@@ -1,6 +1,6 @@
 # Neskuchno - parked test plan / План проверки на стоящей машине
 
-Part 1 is Russian (for Vlad), part 2 is English. Both have the same steps and the same numbers.
+Part 1 is Russian (for the owner), part 2 is English. Both have the same steps and the same numbers.
 Nothing in this project has ever run on the car: this plan is the first run. Do it **parked**, the car in P with the parking brake on, in a place
 with fresh air (engine on in steps 6 to 9), ideally with a second person who can take photos. Do not drive during parts A to I.
 
@@ -31,6 +31,7 @@ with fresh air (engine on in steps 6 to 9), ideally with a second person who can
 Ожидается: через 1-2 с на приборке появляется Neskuchno, короткая заставка, на экране приложения SHOWING.
 Фото приложения и приборки. Если Show отказал («car not ready» / «has not reported its vehicle state»): запишите значение `state` и повторите через 10 с.
 Запишите строку `cluster-render hello` из лога, если лог доступен (иначе достаточно фото).
+Версия 0.2.0 рисует ленты тяжёлым шейдером (`dial.glsl`), которого на панели ещё никто не запускал: следите, нет ли рывков и перезапуска приборки (KOMBI) при первом Show и при смене режима (за ~1 с). Если приборка перезапустилась или анимация заметно рвётся: Hide, остановиться, написать, какой был режим.
 
 **4. ГЛАВНАЯ ПРОВЕРКА: родные лампы и сообщения BMW поверх Neskuchno.** Пока Neskuchno показан:
  a) откройте дверь водителя (сообщение «дверь открыта»);
@@ -112,6 +113,7 @@ head-unit reboot the app must also be OFF (it draws nothing by itself).
 appears on the cluster within 1-2 s with a short start-up animation, and the page says SHOWING. Photograph the page and the cluster. If Show is refused
 ("car not ready" / "has not reported its vehicle state"), note the `state` value and retry after 10 s. Note the `cluster-render hello` line from the
 log if you can reach the log (the photo of the page is enough otherwise).
+Version 0.2.0 draws the ribbons with a heavy shader (`dial.glsl`) that nobody has run on the panel yet: watch for stutter or a restart of the cluster (KOMBI) at the first Show and at a mode change (about 1 s). If the cluster restarts or the animation visibly stutters: Hide, stop, and report which mode it was.
 
 **4. THE MAIN CHECK: BMW's own telltales and messages above Neskuchno.** While Neskuchno is showing:
  a) open the driver's door (the "door open" message);

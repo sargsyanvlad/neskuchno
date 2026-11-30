@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """
 render.py - draws tools/generated/scenes.json (written by tools/make_preview.js) with the real fragment shaders in headless
-Chrome (WebGL1, SwiftShader), layer by layer with straight-alpha blending, on a BMW-like backdrop; then makes
-  preview/<scene>.png        what the driver sees (the hood / bezel cut applied)
-  preview/<scene>_zones.png  the same with the factory zones outlined
+Chrome (WebGL1, SwiftShader), layer by layer with straight-alpha blending, on a plain dark panel (what BMW's own cluster draws
+in the zones is NOT imitated: the zones are just dark, with very faint outlines and a legend), then makes
+  preview/<scene>.png        what the driver sees (the hood / bezel cut applied), 1280 px wide
+  preview/<scene>_zones.png  the same with the factory zones outlined strongly
   preview/sheet_*.png        contact sheets
 
-  python3 -I tools/render.py [scene ...] [--sheets]
+  python3 -I tools/render.py [scene ...] [--sheets] [--full DIR]     (--full: also the 1920x720 original into DIR, no outlines)
+  NSK_SCENES=path.json python3 -I tools/render.py ...                 (another scene file, e.g. the morph scenes)
 """
 import base64, io, json, math, os, sys
 import numpy as np
@@ -39,47 +41,18 @@ def visible_mask():
 
 
 def font(sz, bold=False):
-    for p in ('/usr/share/fonts/opentype/inter/Inter-%s.otf' % ('SemiBold' if bold else 'Regular'),):
-        if os.path.exists(p):
-            return ImageFont.truetype(p, sz)
-    return ImageFont.load_default()
+    """Jost (the design's label font) for the captions; the default font when it is not installed."""
+    try:
+        sys.path.insert(0, os.path.join(ROOT, 'tools'))
+        from nsk_fonts import instance_path
+        return ImageFont.truetype(instance_path('jost', wght=600 if bold else 500), sz)
+    except Exception:
+        return ImageFont.load_default()
 
 
 def backdrop():
-    """A stand-in for BMW's own cluster as it shows through where we leave alpha 0: a dark face, ghost factory dials, the
-    gear bracket with a gear letter, the eDrive box, the top telltales and the bottom telltale strip."""
-    y = np.linspace(0, 1, H)[:, None]
-    base = np.zeros((H, W, 3), dtype=np.float32)
-    base[:] = (np.array([0.075, 0.085, 0.11]) * (1 - y) + np.array([0.03, 0.035, 0.05]) * y)[:, None, :].reshape(H, 1, 3)
-    img = Image.fromarray((np.clip(base, 0, 1) * 255).astype(np.uint8))
-    d = ImageDraw.Draw(img, 'RGBA')
-    # ghost factory dials (what an uncovered pixel would show: BMW's own tach / speedometer)
-    for cx in (470, 1450):
-        d.ellipse([cx - 285, 362 - 285, cx + 285, 362 + 285], outline=(150, 160, 175, 120), width=4)
-        d.ellipse([cx - 240, 362 - 240, cx + 240, 362 + 240], outline=(150, 160, 175, 70), width=2)
-        for k in range(0, 270, 9):
-            a = math.radians(-135 + k)
-            r0, r1 = 245, 270 if k % 27 == 0 else 258
-            d.line([cx + r0 * math.sin(a), 362 - r0 * math.cos(a), cx + r1 * math.sin(a), 362 - r1 * math.cos(a)], fill=(190, 200, 215, 150), width=2)
-    # the factory pieces that are always there
-    x0, y0, x1, y1 = ZONES['gearBracket']
-    d.rounded_rectangle([x0, y0, x1, y1], radius=14, outline=(180, 190, 205, 255), width=3, fill=(14, 16, 22, 255))
-    d.text(((x0 + x1) / 2, (y0 + y1) / 2), 'D 6', font=font(84, True), fill=(235, 238, 245, 255), anchor='mm')
-    x0, y0, x1, y1 = ZONES['eDrive']
-    d.rounded_rectangle([x0, y0, x1, y1], radius=10, outline=(120, 200, 150, 255), width=2, fill=(10, 26, 20, 255))
-    d.rectangle([x0 + 14, y0 + 26, x0 + 100, y0 + 34], fill=(90, 220, 140, 255))
-    x0, y0, x1, y1 = ZONES['cowl']
-    for i, c in enumerate([(70, 200, 110), (60, 150, 255), (255, 190, 40), (255, 80, 60)]):
-        cx = 820 + i * 90
-        d.ellipse([cx - 14, 40 - 14, cx + 14, 40 + 14], fill=c + (255,))
-    # bottom telltale strip
-    d.rectangle([0, 660, W, H], fill=(8, 9, 12, 255))
-    for i in range(14):
-        cx = 600 + i * 66
-        d.ellipse([cx - 11, 690 - 11, cx + 11, 690 + 11], fill=[(255, 170, 30), (80, 200, 120), (90, 150, 255), (230, 70, 60)][i % 4] + (230,))
-    d.rectangle([587, 663, 626, 700], outline=(255, 70, 60, 255), width=2)
-    d.text((960, 690), '12:34   452 km   +14 C', font=font(26), fill=(200, 205, 215, 255), anchor='mm') if False else None
-    return img
+    """A plain dark panel. Where the app leaves alpha 0 (the factory zones) BMW's own cluster would show; it is not imitated."""
+    return Image.new('RGB', (W, H), (7, 8, 10))
 
 
 HTML = """<html><body style='margin:0;background:#000'><canvas id=c width=1920 height=720></canvas><script>
@@ -140,10 +113,45 @@ function renderScene(scene) {
 </script></body></html>"""
 
 
+OUT_W = 1280
+LEGEND = 'factory zones, not part of the app'
+
+
+def outlines(img, strong):
+    """Zone outlines on a copy of img: faint neutral lines (main previews) or strong red ones with names (the *_zones variants)."""
+    z = img.copy()
+    d = ImageDraw.Draw(z, 'RGBA')
+    for k, r in ZONES.items():
+        if k in ('bottomFull',):
+            continue
+        if strong:
+            d.rectangle(r, outline=(255, 60, 60, 230), width=2)
+            d.text((r[0] + 4, r[1] + 3), k, font=font(15, True), fill=(255, 110, 110, 255))
+        else:
+            d.rectangle(r, outline=(255, 255, 255, 26), width=1)
+    if not strong:
+        d.text((24, 688), LEGEND, font=font(15), fill=(150, 156, 166, 255), anchor='lm')
+    return z
+
+
+def small(img):
+    return img.resize((OUT_W, OUT_W * H // W), Image.LANCZOS)
+
+
+def save_png(img, path, colors=160):
+    """A palette PNG (the previews stay small: the panel is dark and smooth, 160 colours are enough)."""
+    img.convert('RGB').quantize(colors=colors, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(path, 'PNG', optimize=True)
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    full_dir = None
+    if '--full' in sys.argv:
+        full_dir = sys.argv[sys.argv.index('--full') + 1]
+        args = [a for a in args if a != full_dir]
+        os.makedirs(full_dir, exist_ok=True)
     sheets = '--sheets' in sys.argv
-    scenes = json.load(open(os.path.join(ROOT, 'tools', 'generated', 'scenes.json')))
+    scenes = json.load(open(os.environ.get('NSK_SCENES') or os.path.join(ROOT, 'tools', 'generated', 'scenes.json')))
     if args:
         scenes = [s for s in scenes if s['name'] in args]
     atlas = np.load(os.path.join(ROOT, 'tools', 'generated', 'atlas_r8.npy'))
@@ -151,14 +159,14 @@ def main():
     back = backdrop()
     buf = io.BytesIO(); back.save(buf, 'PNG')
     back_url = 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode()
-    outdir = os.path.join(ROOT, 'preview')
+    outdir = os.environ.get('NSK_OUT') or os.path.join(ROOT, 'preview')
     os.makedirs(outdir, exist_ok=True)
     mask = visible_mask()
     results = {}
     with sync_playwright() as pw:
         br = pw.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--disable-background-networking', '--disable-sync', '--no-first-run', '--disable-component-update', '--disable-default-apps'])
         pg = br.new_page(viewport={'width': 1920, 'height': 720})
-        pg.on('console', lambda m: print('console:', m.text[:300]))
+        pg.on('console', lambda m: print('console:', m.text[:300]) if 'GPU stall' not in m.text else None)
         pg.set_content(HTML)
         pg.evaluate('init()')
         pg.evaluate('([a, w, h, g]) => { tex8("atlas", a, w, h); tex8("grain", g, 256, 256); }', [base64.b64encode(atlas.tobytes()).decode(), 1024, 1024, base64.b64encode(grain.tobytes()).decode()])
@@ -173,18 +181,26 @@ def main():
             arr = np.array(im)
             arr_v = arr.copy()
             arr_v[~mask] = (0, 0, 0)
-            Image.fromarray(arr_v).save(os.path.join(outdir, sc['name'] + '.png'))
-            z = Image.fromarray(arr_v)
-            d = ImageDraw.Draw(z, 'RGBA')
-            for k, r in ZONES.items():
-                if k in ('bottomFull',):
-                    continue
-                d.rectangle(r, outline=(255, 60, 60, 230), width=2)
-                d.text((r[0] + 4, r[1] + 3), k, font=font(15, True), fill=(255, 110, 110, 255))
-            z.save(os.path.join(outdir, sc['name'] + '_zones.png'))
+            full = Image.fromarray(arr_v)
+            if full_dir:
+                im.save(os.path.join(full_dir, sc['name'] + '.png'))        # without the hood / bezel cut: for the side-by-side with the prototype
             results[sc['name']] = arr_v
-            print('wrote preview/%s.png' % sc['name'])
+            if sc.get('startup'):
+                continue                                                      # drawn together on preview/startup.png
+            if sc.get('pv', 1) or args:
+                save_png(small(outlines(full, False)), os.path.join(outdir, sc['name'] + '.png'))
+                print('wrote %s/%s.png' % (os.path.relpath(outdir, ROOT), sc['name']))
+            if (sc.get('zones') or args) and not os.environ.get('NSK_NO_ZONES'):
+                save_png(small(outlines(full, True)), os.path.join(outdir, sc['name'] + '_zones.png'))
         br.close()
+    ups = [n for n in results if n.startswith('startup_')]
+    if ups and not args:
+        sh = Image.new('RGB', (OUT_W, 2 * (OUT_W // 2) * H // W), (7, 8, 10))
+        for i, n in enumerate(ups[:4]):
+            t = Image.fromarray(results[n]).resize((OUT_W // 2, (OUT_W // 2) * H // W), Image.LANCZOS)
+            sh.paste(t, ((i % 2) * (OUT_W // 2), (i // 2) * t.size[1]))
+        save_png(sh, os.path.join(outdir, 'startup.png'))
+        print('wrote %s/startup.png' % os.path.relpath(outdir, ROOT))
     if sheets:
         names = list(results.keys())
         for si in range(0, len(names), 4):
@@ -195,7 +211,7 @@ def main():
                 d = ImageDraw.Draw(t)
                 d.text((10, 8), n, font=font(18, True), fill=(255, 255, 255))
                 sh.paste(t, ((i % 2) * 960, (i // 2) * 360))
-            sh.save(os.path.join(outdir, 'sheet_%d.png' % (si // 4 + 1)))
+            sh.save(os.path.join(outdir, 'sheet_%d.png' % (si // 4 + 1)), optimize=True)
             print('wrote preview/sheet_%d.png' % (si // 4 + 1))
 
 

@@ -21,9 +21,9 @@ test('the kit build (build.py) accepts app.json and produces the package, in a t
     fs.writeFileSync(path.join(tmp, 'oap-sdk', 'index.js'), "'use strict';\n// stands in for BMW's oap-sdk in this TEMPORARY copy only. Never ship.\nthrow new Error('BENCH_STUB oap-sdk');\n");
     fs.writeFileSync(path.join(tmp, 'oap-sdk', 'package.json'), '{"name":"oap-sdk","version":"0.0.0-bench-stub","main":"index.js"}\n');
     const out = cp.execFileSync('python3', ['-I', path.join(tmp, 'kit/tools/build.py'), 'neskuchno'], { cwd: tmp, encoding: 'utf8' });
-    assert.ok(/neskuchno 0\.1\.0/.test(out), out);
+    assert.ok(/neskuchno 0\.2\.0/.test(out), out);
     stage = path.join(tmp, 'dist', 'neskuchno');
-    ['neskuchno@0.1.0.mgu', 'neskuchno@0.1.0.tgz'].forEach((f) => assert.ok(fs.existsSync(path.join(tmp, 'dist', f)), f));
+    ['neskuchno@0.2.0.mgu', 'neskuchno@0.2.0.tgz'].forEach((f) => assert.ok(fs.existsSync(path.join(tmp, 'dist', f)), f));
     const js = fs.readdirSync(path.join(stage, 'source/javascript')).sort();
     ['NOTICE', 'nsk_atlas.js', 'nsk_engine.js', 'nsk_model.js', 'nsk_shaders.js', 'nsk_signals.js', 'app.js', 'cluster_render_client.js', 'kit', 'vehicle_state.js'].forEach((f) => assert.ok(js.indexOf(f) >= 0, 'missing ' + f));
     assert.ok(js.indexOf('visible.js') < 0, 'preview-only files do not ship');

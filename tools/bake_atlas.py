@@ -4,9 +4,11 @@ bake_atlas.py - bakes the two small assets Neskuchno uploads to cluster-render, 
 
   1. the glyph atlas: an 8-bit signed-distance-field (SDF) atlas, 1024x1024 R8, with
        - 20 cells of 160x200 px (5 columns x 4 rows): the digits 0-9 and the big letters P R N D M S E and a dash,
-         taken from Inter Display Regular (SIL OFL 1.1), one cell per glyph, centred on the glyph's advance box;
-       - fixed label strips ("KM/H", "COOLANT", the mode names ...) set in Inter SemiBold with tracking, packed
-         in shelves in the lower part of the atlas.
+         taken from Archivo (SIL OFL 1.1; variable font, instance wght 330 / wdth 74), one cell per glyph, centred on the
+         glyph's advance box. The shaders thicken / thin the SDF edge and stretch it in x to reach the other weights and
+         widths the design uses (Archivo wght 220-500, wdth 62-84);
+       - fixed label strips ("KM/H", "COOLANT", the mode names ...) set in Jost (SIL OFL 1.1; variable font, wght 500 / 600)
+         with tracking, packed in shelves in the lower part of the atlas.
      The shader samples ONE texel per pixel per glyph (no <text> layer: the service's text layers need hello.text 1,
      and the client's text helper is GPL, which we do not ship).
   2. the grain tile: 256x256 R8, a tileable, horizontally brushed noise for the titanium plates.
@@ -15,8 +17,10 @@ Writes   shared/nsk_atlas.js        the data (deflated, base64) + glyph advances
          tools/generated/atlas.json  the same metadata for pack_shaders.js (sprite rectangles become GLSL #defines)
          preview/atlas.png           a picture of the atlas for a human to look at
 
-Run:  python3 -I tools/bake_atlas.py        (needs Pillow, numpy, scipy)
-The fonts are read from the system (fonts-inter); the baked module is committed, so the car build needs none of this.
+Run:  python3 -I tools/bake_atlas.py        (needs Pillow, numpy, scipy, fontTools, brotli for .woff2)
+The variable fonts are read from NSK_FONT_DIR (default /tmp/apex-serve/fonts: archivo-latin-wdth-normal.woff2 and
+jost-latin-wght-normal.woff2, the Fontsource latin subsets of Archivo and Jost) and instanced with fontTools. The baked module is
+committed, so the car build needs none of this.
 """
 import base64, json, os, sys, zlib
 import numpy as np
@@ -24,40 +28,45 @@ from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-FONT_DIR = '/usr/share/fonts/opentype/inter'
-DIGIT_FONT = os.path.join(FONT_DIR, 'InterDisplay-Regular.otf')
-LABEL_FONT = os.path.join(FONT_DIR, 'Inter-SemiBold.otf')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from nsk_fonts import instance_path     # noqa: E402  (instances a variable font once, caches the .ttf in the temp dir)
+
+DIGIT_AXES = {'wght': 330, 'wdth': 74}      # the base instance of the digit cells; weights / widths around it are made in the shaders
 
 AW, AH = 1024, 1024
 CW, CH = 160, 200            # glyph cell
 COLS, ROWS = 5, 4
 GLYPHS = list('0123456789PRNDMSE-') + ['', '']          # 20 cells; the last two are spare (blank)
-GLYPH_PT = 200               # em size the glyph cells are drawn at
+DIGIT_H = 145                # texels from baseline to the flat top of a digit (the shaders' scale unit)
+CAP_EM = 0.686               # Archivo's cap / flat digit height in em
+GLYPH_PT = DIGIT_H / CAP_EM  # em size the glyph cells are drawn at (211.4 px)
 GLYPH_SPREAD = 14.0          # SDF range: +-14 px in atlas pixels
 LABEL_PT = 28
 LABEL_SPREAD = 5.0
 LABEL_H = 40
 SS = 4                       # supersampling for the distance transform
 
-# label strips: key -> (text, tracking in em)
+# label strips: key -> (text, tracking in em, Jost weight). The prototype sets its labels in Jost, upper case, wide tracking.
 LABELS = [
-    ('KMH', 'KM/H', 0.34),
-    ('RPM', 'x1000 r/min', 0.16),
-    ('COOLANT', 'COOLANT', 0.26),
-    ('OIL', 'OIL', 0.26),
-    ('DEGC', '°C', 0.06),
-    ('COMFORT', 'COMFORT', 0.34),
-    ('SPORT', 'SPORT', 0.34),
-    ('MOTORSPORT', 'MOTORSPORT', 0.34),
-    ('EFFICIENCY', 'EFFICIENCY', 0.34),
-    ('STEALTH', 'STEALTH', 0.34),
-    ('INDIVIDUAL', 'INDIVIDUAL', 0.34),
-    ('REDLINE', 'REDLINE', 0.26),
-    ('COLDOIL', 'COLD OIL', 0.26),
-    ('HOTOIL', 'HOT OIL', 0.26),
-    ('NODATA', 'NO DATA', 0.30),
-    ('SHIFT', 'SHIFT', 0.30),
-    ('GEAR', 'GEAR', 0.30),
+    ('NSK', 'NESKUCHNO', 0.90, 500),
+    ('KMH', 'KM/H', 0.70, 500),
+    ('RPM', 'RPM', 0.34, 500),
+    ('COOLANT', 'COOLANT', 0.34, 500),
+    ('OIL', 'OIL', 0.34, 500),
+    ('DEGC', '\u00b0C', 0.10, 500),
+    ('COMFORT', 'COMFORT', 0.50, 600),
+    ('SPORT', 'SPORT', 0.50, 600),
+    ('MOTORSPORT', 'MOTORSPORT', 0.50, 600),
+    ('EFFICIENCY', 'EFFICIENCY', 0.50, 600),
+    ('STEALTH', 'STEALTH', 0.50, 600),
+    ('INDIVIDUAL', 'INDIVIDUAL', 0.50, 600),
+    ('SEL_D', 'D', 0.0, 600),
+    ('SEL_M', 'M', 0.0, 600),
+    ('SEL_S', 'S', 0.0, 600),
+    ('LIMIT', 'LIMIT', 0.16, 600),
+    ('COLDOIL', 'COLD OIL', 0.16, 600),
+    ('HOTOIL', 'HOT OIL', 0.16, 600),
+    ('NODATA', 'NO DATA', 0.30, 600),
 ]
 
 
@@ -106,28 +115,33 @@ def draw_label(text, tracking, font_big):
     return sdf_from_mask(mask, LABEL_SPREAD, SS), w
 
 
-def make_grain(n=256, seed=7):
-    """Tileable brushed-metal noise: white noise blurred a lot along x (periodic, by FFT) and a little along y."""
+def make_grain(n=256, seed=11):
+    """Tileable brushed-titanium grain, after the prototype's texture: a mid-grey sheet with long horizontal streaks
+    (1-2 px thick, 30-200 px long, white or black at 1.5-6.5 % alpha, wrapping at the tile edge) and a little per-pixel noise."""
     rng = np.random.RandomState(seed)
-    out = np.zeros((n, n), dtype=np.float64)
-    for sx, sy, wgt in ((46.0, 0.7, 0.55), (16.0, 0.6, 0.30), (5.0, 0.5, 0.15)):
-        noise = rng.randn(n, n)
-        fx = np.fft.fftfreq(n)[None, :]
-        fy = np.fft.fftfreq(n)[:, None]
-        k = np.exp(-2.0 * (np.pi ** 2) * ((sx * fx) ** 2 + (sy * fy) ** 2))
-        f = np.real(np.fft.ifft2(np.fft.fft2(noise) * k))
-        f = (f - f.mean()) / (f.std() + 1e-9)
-        out += wgt * f
-    out = (out - out.mean()) / (out.std() + 1e-9)
-    return np.clip(np.round(128 + out * 38), 0, 255).astype(np.uint8)
+    img = np.full((n, n), 128.0)
+    for _ in range(520):
+        y, x = rng.randint(0, n), rng.randint(0, n)
+        ln = int(30 + rng.rand() * 170)
+        v = 255.0 if rng.rand() < 0.5 else 0.0
+        a = 0.015 + rng.rand() * 0.05
+        th = 1 if rng.rand() < 0.7 else 2
+        xs = (x + np.arange(ln)) % n
+        for t in range(th):
+            row = (y + t) % n
+            img[row, xs] = img[row, xs] * (1 - a) + v * a
+    img += (rng.rand(n, n) - 0.5) * 20.0
+    # a gentle horizontal blur so the 2x magnification in the shader does not show single texels
+    img = (np.roll(img, 1, axis=1) + 2 * img + np.roll(img, -1, axis=1)) / 4.0
+    return np.clip(np.round(img), 0, 255).astype(np.uint8)
 
 
 def main():
-    font_g = ImageFont.truetype(DIGIT_FONT, GLYPH_PT * SS)
-    font_l = ImageFont.truetype(LABEL_FONT, LABEL_PT * SS)
+    font_g = ImageFont.truetype(instance_path('archivo', **DIGIT_AXES), GLYPH_PT * SS)
+    font_l = {w: ImageFont.truetype(instance_path('jost', wght=w), LABEL_PT * SS) for w in (500, 600)}
     atlas = np.zeros((AH, AW), dtype=np.uint8)      # 0 = far outside
     meta = {'w': AW, 'h': AH, 'cell': [CW, CH], 'cols': COLS, 'spreadGlyph': GLYPH_SPREAD, 'spreadLabel': LABEL_SPREAD,
-            'glyphPt': GLYPH_PT, 'glyphs': {}, 'sprites': {}}
+            'glyphPt': round(GLYPH_PT, 3), 'digitH': DIGIT_H, 'labelPt': LABEL_PT, 'base': DIGIT_AXES, 'glyphs': {}, 'sprites': {}}
     for i, ch in enumerate(GLYPHS):
         if not ch:
             continue
@@ -138,8 +152,8 @@ def main():
     # label strips: shelf packing below the glyph grid
     y0 = ROWS * CH
     x = y = 0
-    for key, text, tr in LABELS:
-        strip, w = draw_label(text, tr, font_l)
+    for key, text, tr, wt in LABELS:
+        strip, w = draw_label(text, tr, font_l[wt])
         if x + w > AW:
             x = 0
             y += LABEL_H
@@ -157,7 +171,8 @@ def main():
            'grain': {'w': 256, 'h': 256, 'format': 'r8', 'z': pack(grain)},
            'meta': meta}
     js = ("'use strict';\n/* GENERATED by tools/bake_atlas.py - do not edit. Glyph SDF atlas + grain tile for Neskuchno.\n"
-          " * Glyphs: Inter Display Regular, labels: Inter SemiBold (SIL Open Font License 1.1, see licenses/OFL-Inter.txt). */\n"
+          " * Glyphs: Archivo (variable, instance wght 330 / wdth 74), labels: Jost (variable, wght 500 / 600); both SIL Open Font License 1.1,\n"
+          " * see licenses/OFL-Archivo.txt and licenses/OFL-Jost.txt. */\n"
           "const zlib = require('zlib');\nconst D = " + json.dumps(out, separators=(',', ':')) + ";\n"
           "const raw = (a) => zlib.inflateSync(Buffer.from(a.z, 'base64'));\n"
           "module.exports = {\n    meta: D.meta,\n"

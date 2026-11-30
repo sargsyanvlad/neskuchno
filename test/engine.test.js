@@ -136,9 +136,10 @@ test('signals reach the shaders: speed digits, rpm fill, gear, temperatures', as
     await f.step(120, 33, () => { f.sig.rpm(3000); f.sig.speed(87); });                      // ~4 s: past the start-up
     assert.strictEqual(f.text('read', 'u_sd'), '87');
     assert.strictEqual(f.u('read', 'u_sd')[3], 1);
-    const k0 = f.u('dial_l', 'u_k0');
-    assert.ok(Math.abs(k0[2] - 3000 / 7000) < 0.01, 'rpm fill ' + k0[2]);
-    assert.strictEqual(k0[3], 1);
+    const d0 = f.u('dial_l', 'u_d0');
+    assert.ok(Math.abs(d0[0] - 30) < 0.1, 'rpm idx ' + d0[0]);
+    assert.deepStrictEqual(f.u('gear', 'u_rg'), [3, 0, 0, 0], 'the rpm number: 3000');
+    assert.strictEqual(f.u('gear', 'u_rp')[3], 1);
     assert.strictEqual(f.u('gear', 'u_gd')[0], 3);
     assert.strictEqual(f.text('temps', 'u_da'), '90');
     assert.strictEqual(f.text('temps', 'u_db'), '100');
@@ -171,9 +172,10 @@ test('stale or missing data shows dashes and an empty dim dial, never the last v
     await f.step(6);
     assert.strictEqual(f.text('read', 'u_sd'), '--', 'speed 80 is not shown once it is stale');
     assert.strictEqual(f.u('read', 'u_sd')[3], 0, 'dimmed');
-    const k0 = f.u('dial_l', 'u_k0');
-    assert.strictEqual(k0[3], 0, 'the tach is flagged invalid');
-    assert.ok(k0[2] < 0.05, 'the needle fell to zero, it does not stand at the last value: ' + k0[2]);
+    const d0 = f.u('dial_l', 'u_d0');
+    assert.ok(d0[0] < 0.5, 'the needle fell to zero, it does not stand at the last value: ' + d0[0]);
+    assert.deepStrictEqual(f.u('gear', 'u_rg'), [17, 17, 17, 17], 'the rpm number is dashes');
+    assert.ok(f.u('gear', 'u_rp')[3] < 1, 'and dimmed');
     // the slow temperatures stay good for a minute, then they go too
     assert.strictEqual(f.text('temps', 'u_da'), '90');
     f.clock.t += 61000; await f.step(2);
@@ -496,13 +498,13 @@ test('predictive redline follows the oil temperature and is advisory only', asyn
     const f = await setup();
     await f.show();
     f.sig.temps(60, 40); f.sig.rpm(1500); f.sig.speed(0); await f.step(120);
-    const mCold = f.u('dial_l', 'u_m');
+    const cold = f.u('dial_l', 'u_d1')[0];
     f.sig.temps(90, 100); await f.step(5);
-    const mWarm = f.u('dial_l', 'u_m');
-    assert.ok(mCold[0] < mWarm[0], 'cold limit is lower: ' + mCold[0] + ' < ' + mWarm[0]);
-    assert.ok(Math.abs(mWarm[1] - 6500 / 7000) < 1e-3, 'the configured ceiling is marked as it is');
+    const warm = f.u('dial_l', 'u_d1')[0];
+    assert.ok(cold < warm, 'cold limit is lower: ' + cold + ' < ' + warm);
+    assert.ok(Math.abs(f.u('dial_l', 'u_d0')[2] - 65) < 1e-3, 'the configured ceiling is marked as it is');
     f.settings.set('predictive', false); await f.step(2);
-    assert.ok(Math.abs(f.u('dial_l', 'u_m')[0] - 6500 / 7000) < 1e-3);
+    assert.ok(Math.abs(f.u('dial_l', 'u_d1')[0] - 65) < 1e-3);
     await f.done();
 });
 

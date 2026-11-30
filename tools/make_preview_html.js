@@ -9,32 +9,37 @@ const path = require('path');
 const dir = path.join(__dirname, '..', 'preview');
 
 const SECTIONS = [
+    ['Against the APEX prototype', 'The web prototype (top of each picture) and this app (bottom) in the same state. The prototype also draws things that belong to BMW and that the app must not draw (map, turn arrows, limit sign, range, odometer, bottom bar, telltales); there the app leaves the panel dark. See STATUS.md for what still differs.', [
+        ['compare_comfort', 'COMFORT'], ['compare_sport', 'SPORT'], ['compare_motorsport', 'MOTORSPORT'],
+        ['compare_efficiency', 'EFFICIENCY'], ['compare_stealth', 'STEALTH'], ['compare_individual', 'INDIVIDUAL (orange accent, SPORT layout)'],
+        ['compare_all', 'All six in one picture'],
+    ]],
     ['The six modes', 'Each is the same engine and the same six layers; only the numbers differ. COMFORT / SPORT / MOTORSPORT / EFFICIENCY follow the car\'s drive mode; STEALTH is a manual (or night) mode; INDIVIDUAL takes a layout and an accent colour from the settings.', [
-        ['comfort_cruise', 'COMFORT, cruising at 87 km/h in gear 6'],
-        ['sport_drive', 'SPORT: slanted bridge dials, ember palette'],
+        ['comfort_cruise', 'COMFORT, cruising at 87 km/h in gear 6', 1],
+        ['sport_drive', 'SPORT: hexagon dials with hatched bars, ember palette', 1],
         ['motorsport_redline', 'MOTORSPORT: one wide arch, shift cue, 6350 rpm near the redline'],
         ['efficiency_cruise', 'EFFICIENCY: slim flowing rings, teal'],
-        ['stealth_night', 'STEALTH at night: hairlines and amber numerals, nothing else'],
+        ['stealth_night', 'STEALTH at night: hairlines and amber numerals, nothing else', 1],
         ['individual_violet', 'INDIVIDUAL: SPORT layout with the violet accent'],
     ]],
     ['Intelligence', 'The predicted redline comes from the oil temperature (advisory only: BMW\'s own rev limiter is untouched). The shift cue is a chevron that appears near that limit in a forward gear.', [
-        ['redline_cold_oil', 'Cold oil (55 C): the amber hatched band shows the lowered, predicted limit'],
+        ['redline_cold_oil', 'Cold oil (55 C): the amber strip shows the lowered, predicted limit; the chip says LIMIT and why'],
         ['hot_oil_redline', 'Hot oil (138 C), SPORT: the limit comes down again'],
-        ['shift_comfort', 'Shift cue, COMFORT'],
         ['shift_sport', 'Shift cue, SPORT'],
-        ['shift_efficiency', 'Shift cue, EFFICIENCY'],
-        ['shift_stealth', 'Shift cue, STEALTH'],
     ]],
     ['Missing data and night', 'A signal that is missing or stale is never shown as a number: dashes, an empty dim track and a NO DATA label. Night follows the car\'s day / night signal and dims everything.', [
         ['stale_signals', 'Every signal missing or stale'],
         ['night_comfort', 'COMFORT at night'],
         ['park_idle', 'Parked in P, engine idling'],
     ]],
-    ['Start-up animation', 'Four frames of the 2.6 s start-up (a light sweep, the dials draw in, the needle sweeps once). The needle sweep happens only when the car is verified parked (speed 0, P); otherwise it is a plain fade.', [
-        ['startup_a', '16 %'], ['startup_b', '34 %'], ['startup_c', '52 %'], ['startup_d', '68 %'],
+    ['Start-up animation', 'Four frames of the 2.6 s start-up (a light sweep, the dials draw in, the needle sweeps once), at 16, 34, 52 and 68 %. The needle sweep happens only when the car is verified parked (speed 0, P); otherwise it is a plain fade.', [
+        ['startup', 'Start-up, four frames'],
     ]],
-    ['A mode change in the middle', 'COMFORT to SPORT, caught part-way. Changes involving MOTORSPORT dissolve and re-appear instead of travelling (nothing may sweep through BMW\'s gear bracket).', [
+    ['A mode change in the middle', 'COMFORT to SPORT, caught part-way: the ribbons travel from one shape to the other in 1.1 s, each knot a little later than its neighbour; nothing is cross-faded, and every frame is checked against the factory zones.', [
         ['morph_comfort_sport', 'COMFORT to SPORT, mid-morph'],
+    ]],
+    ['The glyph atlas', 'The one baked glyph texture (numerals, P R N D M S, and the label strips) drawn from Archivo and Jost (SIL OFL 1.1).', [
+        ['atlas', 'atlas.png'],
     ]],
 ];
 
@@ -53,18 +58,18 @@ figcaption{padding:8px 12px;color:#aeb9cb;font-size:13.5px}
 label{margin-left:14px;color:#aeb9cb;cursor:pointer}
 .warn{background:#2a1c0c;border:1px solid #5a3b12;color:#f1c98a;padding:10px 14px;border-radius:8px;max-width:980px;margin:12px 0}
 </style></head><body><header><h1>Neskuchno - preview</h1>
-<p class="n">Every picture is rendered from the app's real GLSL shaders (the same six layers, the same numbers the engine sends) in a software WebGL renderer, on a stand-in for BMW's own cluster. The dark backdrop with the gear bracket, the eDrive box, the top lights and the telltale strip is only there to show where BMW's own pieces are; the hood and bezel cut-out is applied.</p>
+<p class="n">Every picture is rendered from the app's real GLSL shaders (the same six layers, the same numbers the engine sends) in a software WebGL renderer, on a plain dark panel. BMW's own pieces (gear bracket, eDrive box, cowl, telltale strip) are not imitated: they are only marked with faint outlines, and the hood and bezel cut-out is applied. The comparison sheets are the exception: there the app is drawn without the hood cut, so it lines up with the prototype's picture.</p>
 <div class="warn">These are not photos of a car. Nothing has been run on a car. The panel looks different on a real cluster (brightness, colour, blur): see docs/PARKED_TEST_PLAN.md.</div>
-<label><input type="checkbox" id="z"> outline the factory zones (cowl, gear bracket, eDrive, telltale strip, belt light)</label></header>`;
+<label><input type="checkbox" id="z"> strongly outline the factory zones (cowl, gear bracket, eDrive, telltale strip, belt light) on the pictures that have that variant</label></header>`;
 SECTIONS.forEach((s) => {
     const items = s[2].filter((x) => have(x[0]));
     if (!items.length) return;
     h += `<section><h2>${s[0]}</h2><p class="n">${s[1]}</p><div class="grid">` +
-        items.map((x) => `<figure><img data-n="${x[0]}" src="${x[0]}.png" alt="${x[1]}" loading="lazy"><figcaption>${x[1]}</figcaption></figure>`).join('') + '</div></section>';
+        items.map((x) => `<figure><img data-n="${x[0]}"${x[2] && have(x[0] + '_zones') ? ' data-z="1"' : ''} src="${x[0]}.png" alt="${x[1]}" loading="lazy"><figcaption>${x[1]}</figcaption></figure>`).join('') + '</div></section>';
 });
 h += `<script>
 const z=document.getElementById('z');
-function sync(){document.querySelectorAll('img[data-n]').forEach(i=>{i.src=i.dataset.n+(z.checked?'_zones':'')+'.png'})}
+function sync(){document.querySelectorAll('img[data-n]').forEach(i=>{i.src=i.dataset.n+(z.checked&&i.dataset.z?'_zones':'')+'.png'})}
 z.addEventListener('change',sync);
 document.querySelectorAll('img[data-n]').forEach(i=>i.addEventListener('click',()=>window.open(i.src)));
 </script></body></html>`;

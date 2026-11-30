@@ -42,6 +42,15 @@ test('text layout: digits of the numeral, dashes for nothing, at most 3 glyphs, 
     assert.deepStrictEqual(M.layoutText('--', 200, atlas.meta).g, [M.GLYPH['-'], M.GLYPH['-'], -1]);
     assert.deepStrictEqual(M.layoutText('1234', 100, atlas.meta).g, [1, 2, 3]);
     assert.deepStrictEqual(M.layoutText('', 100, atlas.meta).g, [-1, -1, -1]);
+    // fixed-pitch layouts (rpm, temperatures): the offsets depend only on the number of glyphs, so a changing value changes only the glyph indices
+    assert.deepStrictEqual(M.layoutNum('3310', 30, atlas.meta).g, [3, 3, 1, 0]);
+    assert.deepStrictEqual(M.layoutNum('----', 30, atlas.meta).g, [17, 17, 17, 17]);
+    assert.deepStrictEqual(M.layoutNum('3310', 30, atlas.meta).o, M.layoutNum('1234', 30, atlas.meta).o);
+    assert.deepStrictEqual(M.layoutTemp('91', 44, atlas.meta).o, M.layoutTemp('88', 44, atlas.meta).o);
+    assert.deepStrictEqual(M.layoutTemp('1234', 44, atlas.meta).g, [1, 2, 3]);
+    const sl = M.layoutSlots('87', 199);
+    assert.deepStrictEqual(sl.g, [8, 7, -1]);
+    assert.deepStrictEqual(sl.o.slice(0, 2), [-75, 75], 'two digits in 150 px slots');
 });
 
 test('every mode: layer rectangles stay in the panel and never reach the bottom telltale strip (y 652)', () => {
@@ -84,17 +93,51 @@ test('no invented values: null / stale inputs give dashes, flags off, empty trac
     const rd = m.uniforms('read');
     assert.deepStrictEqual(rd.u_sd.slice(0, 3), [M.GLYPH['-'], M.GLYPH['-'], -1]);
     assert.strictEqual(rd.u_sd[3], 0);
-    assert.strictEqual(m.uniforms('dial_l').u_k0[3], 0);
-    assert.strictEqual(m.uniforms('dial_l').u_k0[2], 0);
-    assert.strictEqual(m.uniforms('gear').u_gd[0], M.GLYPH['-']);
-    assert.strictEqual(m.uniforms('gear').u_gw[1], 0);
-    assert.strictEqual(m.uniforms('dial_r').u_k0[3], 0);
-    assert.strictEqual(m.uniforms('dial_r').u_k1[3], 0);
+    assert.strictEqual(m.uniforms('dial_l').u_d0[0], 0, 'no rpm: the tach is empty');
+    assert.strictEqual(m.uniforms('dial_r').u_d0[0], 0, 'no coolant: its lane is empty');
+    assert.strictEqual(m.uniforms('dial_r').u_d0[1], 0, 'no oil: its lane is empty');
+    const g = m.uniforms('gear');
+    assert.strictEqual(g.u_gd[0], M.GLYPH['-']);
+    assert.strictEqual(g.u_gw[1], 0);
+    assert.deepStrictEqual(g.u_rg, [M.GLYPH['-'], M.GLYPH['-'], M.GLYPH['-'], M.GLYPH['-']], 'no rpm: four dashes, no number');
+    assert.strictEqual(g.u_lp[3], 0, 'no limit chip without an oil temperature');
     const t = m.uniforms('temps');
     assert.strictEqual(t.u_da[3], 0); assert.strictEqual(t.u_db[3], 0);
+    assert.strictEqual(t.u_ba[3], 0); assert.strictEqual(t.u_bb[3], 0);
     assert.strictEqual(m.view.speedInt, null);
     // no oil: only the nominal ceiling
-    assert.ok(Math.abs(m.uniforms('dial_l').u_m[0] - 6500 / 7000) < 1e-9);
+    assert.ok(Math.abs(m.uniforms('dial_l').u_d1[0] - 65) < 1e-9, 'the predicted limit is the ceiling');
+    assert.ok(Math.abs(m.uniforms('dial_l').u_d0[2] - 65) < 1e-9);
+});
+
+test('the dials: the tip index is rpm / rpmMax * 70, the red zone starts at the ceiling, the limit is advisory', () => {
+    const m = mk({}, Object.assign({}, CAR, { rpm: 3500 }));
+    const d = m.uniforms('dial_l');
+    assert.ok(Math.abs(d.u_d0[0] - 35) < 0.1, String(d.u_d0[0]));
+    assert.ok(Math.abs(d.u_d0[2] - 6500 / 7000 * 70) < 1e-9);
+    assert.ok(d.u_d1[0] <= d.u_d0[2], 'the predicted limit is never above the ceiling');
+    const cold = mk({}, Object.assign({}, CAR, { rpm: 1500, oil: 45 })).uniforms('dial_l');
+    assert.ok(cold.u_d1[0] < cold.u_d0[2], 'cold oil: the advisory zone starts below the ceiling: ' + cold.u_d1[0]);
+    assert.ok(Math.abs(cold.u_d0[2] - 65) < 1e-9, 'the ceiling itself does not move');
+    const chip = mk({}, Object.assign({}, CAR, { rpm: 1500, oil: 45 })).uniforms('gear');
+    assert.strictEqual(chip.u_lp[3], 1, 'the limit chip says why');
+    assert.strictEqual(mk({}, CAR).uniforms('gear').u_lp[3], 0, 'warm oil: no chip');
+    const r = mk({}, Object.assign({}, CAR, { coolant: 85, oil: 100 })).uniforms('dial_r');
+    assert.ok(Math.abs(r.u_d0[0] - (85 - 40) / 90 * 70) < 0.01 && Math.abs(r.u_d0[1] - (100 - 40) / 110 * 70) < 0.01, 'coolant and oil lanes: ' + r.u_d0);
+});
+
+test('the dial knots are packed two coordinates to a float (0.5 px), all inside the panel, exactly representable', () => {
+    BASES.concat(['INDIVIDUAL']).forEach((mode) => {
+        const m = mk({ modeSource: 'manual', manualMode: mode });
+        ['dial_l', 'dial_r'].forEach((l) => {
+            const u = m.uniforms(l);
+            for (let k = 0; k < 4; k++) u['u_k' + k].forEach((v) => {
+                assert.ok(Number.isInteger(v) && v >= 0 && v < 16777216, mode + ' ' + l + ' knot ' + v);
+                const x = Math.floor(v / 4096) / 2, y = (v % 4096) / 2;
+                assert.ok(x >= 0 && x <= 1920 && y >= 0 && y <= 720, mode + ' ' + l + ' knot at ' + x + ',' + y);
+            });
+        });
+    });
 });
 
 test('the shift cue needs a valid rpm, a forward gear in D, and the (predicted) redline within the margin', () => {
@@ -135,30 +178,45 @@ test('night: dims to the night level (follows the car, or the setting), never be
     assert.ok(mk({ brightness: 40 }, CAR).uniforms('bg').u_t[2] >= 0.2 - 1e-9);
 });
 
-test('a mode change involving MOTORSPORT does not travel through the gear bracket: dissolve, swap, fade in', () => {
+test('a mode change is one morph of MORPH_MS: knots move with a stagger, the dial rectangles do not change meanwhile, it ends on the target', () => {
     const m = mk({ modeSource: 'manual', manualMode: 'COMFORT' });
-    m.configure({ modeSource: 'manual', manualMode: 'MOTORSPORT' });
-    let minFade = 1, sawOld = false, sawNew = false;
-    for (let i = 0; i < 50; i++) {
-        m.step(33, CAR);
-        const f = m.uniforms('temps').u_t[3];
-        minFade = Math.min(minFade, f);
-        const x = m.view.L.lay.cool.x;
-        assert.ok(x === 1300 || x === 1790, 'temps never at an in-between x: ' + x);
-        if (x === 1300) sawOld = true; else sawNew = true;
+    const k0 = m.uniforms('dial_l').u_k0.slice();
+    m.configure({ modeSource: 'manual', manualMode: 'SPORT' });
+    m.step(11, CAR);
+    const rl = m.rect('dial_l').join(), rr = m.rect('dial_r').join();
+    let steps = 1, sawMid = false;
+    while (m.morphT < 1 && steps < 200) {
+        m.step(11, CAR); steps++;
+        if (m.morphT < 1) {
+            assert.strictEqual(m.rect('dial_l').join(), rl, 'the dial rectangle is stable during the morph');
+            assert.strictEqual(m.rect('dial_r').join(), rr);
+        }
+        if (m.morphT > 0.3 && m.morphT < 0.7) {
+            sawMid = true;
+            const u = m.uniforms('dial_l');
+            assert.notDeepStrictEqual(u.u_k0, k0);
+            assert.ok(u.u_t[3] === 1, 'full strength: nothing dissolves, the shape travels');
+        }
     }
-    assert.ok(minFade < 0.05 && sawOld && sawNew, 'dissolved at the swap: ' + minFade);
-    assert.strictEqual(m.uniforms('temps').u_t[3], 1, 'fully back at the end');
-    // and a pair that does not involve MOTORSPORT travels smoothly, at full strength
-    const k = mk({ modeSource: 'manual', manualMode: 'COMFORT' });
-    k.configure({ modeSource: 'manual', manualMode: 'SPORT' });
-    for (let i = 0; i < 10; i++) { k.step(33, CAR); assert.strictEqual(k.uniforms('dial_l').u_t[3], 1); }
+    assert.ok(sawMid);
+    assert.ok(Math.abs(steps * 11 - M.MORPH_MS) <= 22, 'the morph lasts ' + M.MORPH_MS + ' ms: ' + steps * 11);
+    const sport = mk({ modeSource: 'manual', manualMode: 'SPORT' });
+    for (let i = 0; i < 3; i++) m.step(33, CAR);
+    assert.deepStrictEqual(m.uniforms('dial_l').u_k0, sport.uniforms('dial_l').u_k0, 'ends on the SPORT line');
+    // a change that is interrupted starts from what is on screen, not from the old look
+    const n = mk({ modeSource: 'manual', manualMode: 'COMFORT' });
+    n.configure({ modeSource: 'manual', manualMode: 'SPORT' });
+    for (let i = 0; i < 40; i++) n.step(11, CAR);
+    const mid = n.uniforms('dial_l').u_k1.slice();
+    n.configure({ modeSource: 'manual', manualMode: 'EFFICIENCY' });
+    n.step(1, CAR);
+    n.uniforms('dial_l').u_k1.forEach((v, i) => assert.ok(Math.abs(v - mid[i]) < 4096 * 20, 'continuous at the interruption'));
 });
 
 test('the geometry tables stay out of the zones at their end states (centres of the numerals and the readings)', () => {
     BASES.forEach((mode) => {
         const L = M.LAY[mode];
-        const pts = { speed: [L.speed.x, L.speed.y], gear: [L.gear.x, L.gear.y], cool: [L.cool.x, L.cool.y], oil: [L.oil.x, L.oil.y] };
+        const pts = { speed: [L.speed.x, L.speed.y], gear: [L.gear.x, L.gear.y], cool: [L.cool.x + 75, L.cool.y], oil: [L.oil.x + 75, L.oil.y], rpm: [L.rpm.x, L.rpm.y] };
         Object.keys(pts).forEach((k) => {
             const z = V.zonesAt(pts[k][0], pts[k][1], 40);
             assert.deepStrictEqual(z, [], mode + ' ' + k + ' is within 40 px of ' + z);

@@ -11,8 +11,9 @@ Used, unchanged or adapted:
 - shared/vehicle_state.js (adapted), tools/shader_budget.js (adapted): MIT, Copyright (c) 2026 bimmer-lab
   (licenses/MIT-bimmer-lab.txt); shader_budget.js after james10424/idrive7-custom (MIT). The switch-off guard follows
   cauliflowermossgrape's Redline (MIT).
-- Glyph atlas (shared/nsk_atlas.js): a baked bitmap derived from Inter Display Regular and Inter SemiBold,
-  SIL Open Font License 1.1, Copyright (c) 2016-2023 The Inter Project Authors (licenses/OFL-Inter.txt).
+- Glyph atlas (shared/nsk_atlas.js): a baked bitmap derived from Archivo (the numerals and big letters) and Jost (the small labels),
+  both SIL Open Font License 1.1: Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo) (licenses/OFL-Archivo.txt);
+  Copyright 2020 The Jost Project Authors (https://github.com/indestructible-type/Jost) (licenses/OFL-Jost.txt).
 
 Facts about BMW's signals, cluster-render's protocol and the cluster's zones were taken from documentation and public MIT / MPL
 projects (cauliflowermossgrape/idrive7-apps, robertnisipeanu/idrive-apps). A GPL-3.0 reference project was read for FACTS only

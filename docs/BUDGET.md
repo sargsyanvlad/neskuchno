@@ -11,10 +11,10 @@ KOMBI's real limits are unknown; the marks below are other people's cars (see th
 | Layers (one connection) | **6** | brief: at most 64, aim 24. cluster-render 0.8+: 64 per client / 96 in all. An older cluster-render allowed 8 per client (confirmed on a car, Nov 5 2026, per the tach-styles bench notes): 6 fits that too |
 | Assets | **2** (glyph atlas, grain tile) | brief: at most 15. cluster-render: 16 per client / 32 in all |
 | Pixel memory | **2.13 MiB** (1024.0 KiB + 64.0 KiB, each asset counted twice) | 16 MiB for every image of every client together |
-| Largest shader source | 7309 bytes | 65 536 bytes per shader (cluster-render) |
-| Largest inlined token count | **3841** | Neskuchno margin 7900 (8748 held on a G01; 8724 crashed another car) |
-| Most texture reads in one shader | **10** | Neskuchno margin 20 (32 held, 38 restarted a KOMBI) |
-| Most uniform vectors in one shader | **17** declared | Neskuchno margin 20; cluster-render: 32 uniforms per layer |
+| Largest shader source | 9644 bytes | 65 536 bytes per shader (cluster-render) |
+| Largest inlined token count | **4844** | Neskuchno margin 7900 (8748 held on a G01; 8724 crashed another car) |
+| Most texture reads in one shader | **14** | Neskuchno margin 20 (32 held, 38 restarted a KOMBI) |
+| Most uniform vectors in one shader | **20** declared | Neskuchno margin 20; cluster-render: 32 uniforms per layer |
 
 ## Layers (draw order, bottom to top)
 
@@ -22,12 +22,12 @@ KOMBI's real limits are unknown; the marks below are other people's cars (see th
 
 | z | Layer | Shader | Largest rectangle x,y,w,h | Share of the panel | Layer bytes (JS source) |
 |---|---|---|---|---|---|
-| 0 | bg | bg | 0, 0, 1920, 652 | 91 % | 1854 |
-| 1 | dial_l | dial | 17, 34, 1504, 618 | 67 % | 7309 |
-| 2 | dial_r | dial | 1291, 25, 629, 627 | 29 % | 7309 |
-| 3 | temps | temps | 1180, 250, 740, 250 | 13 % | 2641 |
-| 4 | read | read | 560, 150, 800, 440 | 25 % | 3179 |
-| 5 | gear | gear | 100, 130, 600, 500 | 22 % | 3021 |
+| 0 | bg | bg | 0, 0, 1920, 652 | 91 % | 1861 |
+| 1 | dial_l | dial | 2, 0, 1726, 652 | 81 % | 9644 |
+| 2 | dial_r | dial | 1239, 0, 681, 652 | 32 % | 9644 |
+| 3 | temps | temps | 1220, 232, 180, 264 | 3 % | 2793 |
+| 4 | read | read | 600, 134, 720, 330 | 17 % | 3672 |
+| 5 | gear | gear | 100, 190, 520, 450 | 17 % | 3944 |
 
 No layer reaches y = 652: the bottom telltale strip is never painted (`test/engine.test.js`, `test/model.test.js`, `test/zones.test.js`).
 
@@ -35,12 +35,12 @@ No layer reaches y = 652: the bottom telltale strip is never painted (`test/engi
 
 | Layer | Tokens | Texture reads | Uniform vectors (declared / packed) | Loop load at the largest rectangle | Status |
 |---|---|---|---|---|---|
-| bg | 727 | 1 | 9 / 8 | 658 | under every Neskuchno margin |
-| dial_l | 3841 | 1 | 17 / 16 | 2583 | under every Neskuchno margin |
-| dial_r | 3841 | 1 | 17 / 16 | 1096 | under every Neskuchno margin |
-| temps | 1940 | 10 | 14 / 13 | 260 | under every Neskuchno margin |
-| read | 1819 | 6 | 15 / 14 | 463 | under every Neskuchno margin |
-| gear | 1497 | 3 | 13 / 12 | 325 | under every Neskuchno margin |
+| bg | 627 | 1 | 9 / 8 | 568 | under every Neskuchno margin |
+| dial_l | 4844 | 1 | 18 / 17 | 25445 | under every Neskuchno margin |
+| dial_r | 4844 | 1 | 18 / 17 | 10039 | under every Neskuchno margin |
+| temps | 2518 | 10 | 18 / 17 | 87 | under every Neskuchno margin |
+| read | 2804 | 10 | 17 / 16 | 482 | under every Neskuchno margin |
+| gear | 3135 | 14 | 20 / 19 | 531 | under every Neskuchno margin |
 
 `dial_l` and `dial_r` are the same shader with different uniforms. Tokens count every function inlined into `main`, loops once, object-like macros expanded.
 The shaders were compiled by Chrome's ANGLE (SwiftShader, GLSL ES 1.00) in `tools/render.py`; glslangValidator was not installed here.
@@ -61,10 +61,10 @@ Counted at the mock socket with a fake clock at the engine's real tick. A unifor
 | Situation | Messages per second | Bytes per second |
 |---|---|---|
 | Steady cruise (nothing changes) | 0 | 0 |
-| Driving: rpm and speed change every tick | 88 | 5635 |
-| Worst case: rpm, speed and both temperatures change every tick | 316 | 20536 |
-| A mode change (about 1.1 s, geometry moves) | 753 | 52900 |
-| The first 3 s after Show (start-up animation) | 96 | 5841 |
+| Driving: rpm and speed change every tick | 103 | 6537 |
+| Worst case: rpm, speed and both temperatures change every tick | 307 | 19691 |
+| A mode change (about 1.1 s, geometry moves) | 916 | 66151 |
+| The first 3 s after Show (start-up animation) | 97 | 5940 |
 
 The deadman re-arms its animation every 2.5 s (6 small messages).
 

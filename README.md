@@ -11,24 +11,28 @@ cluster-render (the cluster service of the idrive-apps project) and installed by
 > a software WebGL renderer that draws the app's real shaders. The pictures in `preview/` are not photos of a car. What must be checked on the car, and in what
 > order, is in [docs/PARKED_TEST_PLAN.md](docs/PARKED_TEST_PLAN.md). Read [docs/SAFETY.md](docs/SAFETY.md) before the first Show.
 
-![modes](preview/sheet_1.png)
+![COMFORT: the APEX web prototype above, this app below](preview/compare_comfort.png)
 
-(Open `preview/index.html` for every scene, with a switch that outlines BMW's own zones.)
+(The APEX web prototype above, this app's real shaders below. Every mode is in [preview/compare_all.png](preview/compare_all.png); open `preview/index.html` for
+every scene. What still differs from the prototype is listed in [STATUS.md](STATUS.md).)
 
 ## What it does
 
 | Mode | Look | Follows the car's drive mode |
 |---|---|---|
-| COMFORT | two round dials, cool blue | Comfort |
-| SPORT | slanted "bridge" dials, ember | Sport |
-| MOTORSPORT | one wide arch across the top, numerals large | Sport Expert / Motorsport |
-| EFFICIENCY | slim flowing rings, teal | Eco Pro |
+| COMFORT | two round ribbon dials made of three stacked glass plates, cool blue, Archivo numerals | Comfort |
+| SPORT | hexagonal "bridge" dials with hatched bars, ember | Sport |
+| MOTORSPORT | one wide shallow arch across the top with slanted segments, large gear on the left | Sport Expert / Motorsport |
+| EFFICIENCY | two slim flowing S-rings, teal | Eco Pro |
 | STEALTH | hairlines and amber numerals only | manual, or automatically at night |
-| INDIVIDUAL | a layout and an accent colour of your choice | Individual |
+| INDIVIDUAL | the layout of one of the five above, in an accent colour of your choice (8 to pick from) | Individual |
 
-- Always on screen: speed (large), rpm on the tach dial with the gear in its centre, coolant and oil temperatures, the mode name.
+- Always on screen: speed (large, in a shelf with a thin speed bar), rpm on the left ribbon (an rpm number under the gear, and the rpm fill), the gear with the D / M / S
+  selector, coolant and oil temperatures (numbers, and two thin lit lanes on the right ribbon), the mode name.
+- The look is the APEX web prototype's: the ribbons, the plates, the lit segments and ticks, the numerals, the mode label under the top cowl, the dark vignetted floor.
+  Between modes the ribbons morph into each other in 1.1 s (no cross-fade; every frame stays out of BMW's zones).
 - **Mode follows the car's drive mode** where the car sends one; otherwise (or on your choice) the mode you pick with the Mode button.
-- **Predicted redline**: an amber band on the tach that comes down when the oil is cold or very hot. It is advisory only; BMW's own limiter is untouched.
+- **Predicted redline**: an amber strip on the tach that comes down when the oil is cold or very hot, with a small `LIMIT 4250 COLD OIL` line under the rpm. It is advisory only; BMW's own limiter is untouched.
 - **Shift cue**: a small chevron near the (predicted) redline in a forward gear.
 - **Start-up animation**: a light sweep, the dials draw in; the needle sweeps once, only when the car is verified parked (speed 0, P).
 - **Day / night**: dims with the car's own signal; the Stealth-at-night option switches to STEALTH.
@@ -59,13 +63,13 @@ render-side deadman on / off, wait for the vehicle state on / off. The defaults 
 ## How it works
 
 - `shared/nsk_engine.js` connects to the cluster-render socket only when you press Show, checks the service's `hello` (iDrive 7, a 1920x720 panel, protocol 1),
-  then creates 2 small assets and 6 effect layers (background, two dials, temperatures, speed, gear) and pushes changed uniforms at up to 30 Hz.
+  then creates 2 small assets and 6 effect layers (background, two ribbon dials, temperatures, speed, gear) and pushes changed uniforms at up to 30 Hz.
   Anything unexpected drops everything and stays off (`failSafe`).
 - `shared/nsk_model.js` is pure: drive mode, readings and clock in, uniforms out. `shared/nsk_signals.js` reads six interfaces through the kit's
   `signals.watch`, nothing else, with an age limit per signal. `shared/vehicle_state.js` keeps the app from starting a layer while the car is switching on or off.
 - `shaders/*.glsl` are GLSL ES 1.00, packed into `shared/nsk_shaders.js` by `tools/pack_shaders.js`; `shared/nsk_atlas.js` is the glyph atlas baked by
-  `tools/bake_atlas.py` from Inter (OFL).
-- Budgets (measured on the bench, see [docs/BUDGET.md](docs/BUDGET.md)): 6 layers, 2 assets, 2.1 MiB pixel memory, largest shader 3841 tokens, 10 texture reads.
+  `tools/bake_atlas.py` from Archivo and Jost (SIL OFL 1.1).
+- Budgets (measured on the bench, see [docs/BUDGET.md](docs/BUDGET.md)): 6 layers, 2 assets, 2.1 MiB pixel memory, largest shader 4844 tokens, 14 texture reads, at most 20 uniform vectors. The ribbon shader is the heaviest piece of GPU work and has never run on the KOMBI.
 
 ## Develop
 
@@ -73,13 +77,13 @@ Node 8.16.2 syntax everywhere (the head unit's version). On a machine with a rec
 
 ```
 node test/run_all.js                 # model, engine (mock cluster-render), safety, kit build + stub head unit, zones (pixel check), budget
-node tools/make_preview.js && python3 -I tools/render.py --sheets && python3 -I tools/zone_check.py && node tools/make_preview_html.js
+tools/make_previews.sh               # scenes -> preview/*.png, the zone check (also on 40 mid-morph scenes), the compare sheets, preview/index.html
 node tools/pack_shaders.js           # after editing shaders/*.glsl
 node tools/make_budget_doc.js        # regenerates docs/BUDGET.md
 ```
-`tools/render.py` needs Playwright with Chrome (software WebGL). The kit's real build (`kit/tools/build.py`) needs `oap-sdk`; `test/build.test.js` runs it
+`tools/render.py` needs Playwright with Chrome (software WebGL). The compare sheets need the web prototype's reference shots (`REF_DIR`, default `/home/claude/ref_shots`); without them `make_previews.sh` leaves the old sheets alone. The kit's real build (`kit/tools/build.py`) needs `oap-sdk`; `test/build.test.js` runs it
 against a stub SDK in a temporary copy to check `app.json` and the manifest, and the stub never leaves that copy.
 
 ## Licences
 Our code: MIT (`LICENSE`). `shared/cluster_render_client.js`: MPL-2.0, unmodified, with its SPDX header (`licenses/MPL-2.0.txt`). `kit/`: the mgu app kit,
-MIT (`licenses/MIT-mgu-app-kit.txt`); two small helpers adapted from MIT code (`licenses/MIT-bimmer-lab.txt`). Inter: SIL OFL 1.1 (`licenses/OFL-Inter.txt`). See `NOTICE`.
+MIT (`licenses/MIT-mgu-app-kit.txt`); two small helpers adapted from MIT code (`licenses/MIT-bimmer-lab.txt`). Archivo and Jost (the baked glyph atlas): SIL OFL 1.1 (`licenses/OFL-Archivo.txt`, `licenses/OFL-Jost.txt`). See `NOTICE`.
