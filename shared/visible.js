@@ -1,0 +1,57 @@
+'use strict';
+/**
+ * visible.js - what the driver can see of the 1920x720 cluster panel, and the zones BMW's own cluster keeps for itself.
+ * One source of truth for the layout test (test/layout.test.js), the offline previews and the docs. Numbers: the hood
+ * profile measured from car photos (Nov 5 2026, as used by the tach-styles project, MIT, adapted), and the factory zones from
+ * the project brief and ALMSTRA's RENDERER.md "reserved zones" (read for facts only).
+ *
+ * "Zone" = BMW draws something of its own there (telltales, the gear bracket, the eDrive meter, the top cowl / camera).
+ * Neskuchno rules: no essential reading (speed, rpm, gear, anything the driver needs) inside a zone; the background layer leaves
+ * the zones transparent (BMW's cluster shows through); decoration of the dials (a metal band) may come close but the
+ * layout test keeps the bands out of the gear bracket and the eDrive box as well.
+ *
+ * Plain Node 8: no optional chaining, no ??, no object spread.
+ */
+const W = 1920, H = 720;
+
+/** Factory zones [x0, y0, x1, y1]. */
+const ZONES = {
+    cowl: [730, 0, 1190, 128],              // top cowl: telltales, driver camera
+    gearBracket: [1406, 262, 1662, 454],    // BMW's gear / selector display (the larger of the two rectangles in the brief)
+    eDrive: [1770, 170, 1920, 265],         // eDrive / power meter box
+    bottomStrip: [560, 652, 1520, 720],     // telltale strip (BMW's own strip is y 660..720 over the whole width)
+    bottomFull: [0, 660, 1920, 720],
+    belt: [587, 663, 626, 700],             // seat-belt light
+};
+
+/** The first visible y at x: the hood curve (measured, linear between points). */
+const HOOD = [
+    [0, 273], [100, 138], [200, 85], [300, 57], [400, 36], [500, 21], [600, 18], [700, 12], [800, 3], [900, 2],
+    [1000, 1], [1100, 2], [1200, 5], [1300, 10], [1400, 19], [1500, 37], [1600, 67], [1700, 84], [1800, 128], [1900, 196],
+    [1920, 240],
+];
+function hoodY(x) {
+    if (x <= HOOD[0][0]) return HOOD[0][1];
+    for (let i = 1; i < HOOD.length; i++) {
+        if (x <= HOOD[i][0]) {
+            const a = HOOD[i - 1], b = HOOD[i];
+            return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]);
+        }
+    }
+    return HOOD[HOOD.length - 1][1];
+}
+/** The slanted bezel corners: nothing above y = 217 - 0.55 * min(x, 1920 - x) is visible. */
+function cornerY(x) { return 217 - 0.55 * Math.min(x, W - x); }
+/** The first visible y at x: the lower of the two limits is not enough, the driver sees below BOTH, so take the larger. */
+function visibleFromY(x) { return Math.max(hoodY(x), cornerY(x), 0); }
+
+function inRect(x, y, r, pad) {
+    const p = pad || 0;
+    return x >= r[0] - p && x <= r[2] + p && y >= r[1] - p && y <= r[3] + p;
+}
+/** Which factory zones a point is in (names). */
+function zonesAt(x, y, pad) {
+    return Object.keys(ZONES).filter((k) => inRect(x, y, ZONES[k], pad));
+}
+
+module.exports = { W, H, ZONES, HOOD, hoodY, cornerY, visibleFromY, inRect, zonesAt };

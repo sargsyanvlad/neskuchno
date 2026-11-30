@@ -1,0 +1,101 @@
+'use strict';
+// The real kit build (kit/tools/build.py, as the Store runs it) in a TEMPORARY copy with a stub oap-sdk (never in the project tree),
+// then the built app run inside the kit's stubbed head unit against the mock cluster-render: main.js, app.json, settings, Show / Hide.
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const cp = require('child_process');
+const { test, run } = require('./harness');
+const H = require('./helpers');
+const { MockCluster } = require('../bench/mock_cluster');
+const { copyTree } = require('../tools/stage');
+
+let tmp = null, stage = null;
+
+test('the kit build (build.py) accepts app.json and produces the package, in a temp copy', () => {
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nsk-build-'));
+    ['apps', 'shared', 'kit'].forEach((d) => copyTree(path.join(H.ROOT, d), path.join(tmp, d)));
+    ['LICENSE', 'NOTICE'].forEach((f) => fs.copyFileSync(path.join(H.ROOT, f), path.join(tmp, f)));
+    fs.mkdirSync(path.join(tmp, 'oap-sdk'));
+    fs.writeFileSync(path.join(tmp, 'oap-sdk', 'index.js'), "'use strict';\n// stands in for BMW's oap-sdk in this TEMPORARY copy only. Never ship.\nthrow new Error('BENCH_STUB oap-sdk');\n");
+    fs.writeFileSync(path.join(tmp, 'oap-sdk', 'package.json'), '{"name":"oap-sdk","version":"0.0.0-bench-stub","main":"index.js"}\n');
+    const out = cp.execFileSync('python3', ['-I', path.join(tmp, 'kit/tools/build.py'), 'neskuchno'], { cwd: tmp, encoding: 'utf8' });
+    assert.ok(/neskuchno 0\.1\.0/.test(out), out);
+    stage = path.join(tmp, 'dist', 'neskuchno');
+    ['neskuchno@0.1.0.mgu', 'neskuchno@0.1.0.tgz'].forEach((f) => assert.ok(fs.existsSync(path.join(tmp, 'dist', f)), f));
+    const js = fs.readdirSync(path.join(stage, 'source/javascript')).sort();
+    ['NOTICE', 'nsk_atlas.js', 'nsk_engine.js', 'nsk_model.js', 'nsk_shaders.js', 'nsk_signals.js', 'app.js', 'cluster_render_client.js', 'kit', 'vehicle_state.js'].forEach((f) => assert.ok(js.indexOf(f) >= 0, 'missing ' + f));
+    assert.ok(js.indexOf('visible.js') < 0, 'preview-only files do not ship');
+});
+
+test('the built manifest asks for the six interfaces as attributes only: no method, no broadcast, no write flag', () => {
+    const m = JSON.parse(fs.readFileSync(path.join(stage, 'source/manifest.json'), 'utf8'));
+    const mine = Object.keys(H.APP.signals);
+    mine.forEach((i) => {
+        const p = m.proxies[i];
+        assert.ok(p && typeof p === 'object', i);
+        assert.deepStrictEqual(Object.keys(p).sort(), ['attributes', 'instances'], i + ' has more than attributes');
+        Object.keys(p.attributes).forEach((a) => assert.ok(['r', 's', 'rs'].indexOf(p.attributes[a]) >= 0, i + '.' + a + ' = ' + p.attributes[a]));
+    });
+    const pkg = JSON.parse(fs.readFileSync(path.join(stage, 'source/package.json'), 'utf8'));
+    assert.strictEqual(pkg.mguAppStartType, 'autostart');
+    assert.ok(/^custom$/.test(pkg.author));
+});
+
+test('the built app runs in the stub head unit: starts OFF and draws nothing; Show draws; Hide gives it all back', async () => {
+    const mock = new MockCluster({ path: H.sockPath() });
+    await mock.start();
+    process.env.NSK_BENCH = '1';              // the bench's socket override only counts together with this
+    process.env.NSK_BENCH_SOCKET = mock.path;
+    const { headUnit } = require(path.join(H.ROOT, 'kit/tools/hu-stub.js'));
+    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nsk-data-'));
+    const log = H.makeLog();
+    const hu = headUnit(stage, { live: true, dataDir, log, image: () => Promise.resolve() });
+    hu.start();
+    await H.waitFor(() => hu.ctx.background, 4000, 'the background engine');
+    const eng = hu.ctx.background;
+    assert.strictEqual(eng.state, 'off', 'OFF after start');
+    await H.sleep(200);
+    assert.strictEqual(mock.ops.length, 0, 'nothing reaches cluster-render before Show');
+    // the car: drive-ready, parked
+    const sig = hu.feed;
+    const I = { CDS: 'de.bmw.infotainment.vehicle.CDS', V2: 'de.bmw.infotainment.vehicle.Vehicle2', VI: 'de.bmw.infrastructure.VehicleInformation', VC: 'de.bmw.infrastructure.VehicleCondition' };
+    await H.waitFor(() => (hu.subs[I.VC] || []).length, 3000, 'subscriptions');
+    sig(I.VC, 'VehicleCondition', { statusConditionVehicle: 'FAHREN' });
+    sig(I.V2, 'statusCarSpeed2', { speedVehicleCentreOfGravity: 0 });
+    sig(I.CDS, 'statusEngineSpeed2', { actualValueRPMEngineCrankshaft: 0 });
+    sig(I.VI, 'statusGearboxDrive', { statusActualGearDrive: 'N_OR_P', statusActualStageDrive: 'P' });
+    hu.ui.comp('BTN_SHOW').emit('action', {});
+    await H.waitFor(() => eng.state === 'on', 4000, 'Show');
+    await H.waitFor(() => mock.liveLayers().length === 6, 2000, '6 layers at the service');
+    hu.ui.comp('BTN_HIDE').emit('action', {});
+    await H.waitFor(() => eng.state === 'off' && mock.liveLayers().length === 0 && mock.conns.length === 0, 2000, 'Hide');
+    // the mode button cycles auto -> COMFORT -> ... -> INDIVIDUAL -> auto
+    const seen = [];
+    for (let i = 0; i < 7; i++) {
+        hu.ui.comp('BTN_MODE').emit('action', {});
+        await H.sleep(30);
+        seen.push(hu.settings.get('modeSource') === 'manual' ? hu.settings.get('manualMode') : 'AUTO');
+    }
+    assert.deepStrictEqual(seen, ['COMFORT', 'SPORT', 'MOTORSPORT', 'EFFICIENCY', 'STEALTH', 'INDIVIDUAL', 'AUTO']);
+    assert.ok(!log.has(/^E /), 'no error logged: ' + log.lines.filter((l) => /^E /.test(l)).join(' | '));
+    eng.stop();
+    await mock.stop();
+    delete process.env.NSK_BENCH; delete process.env.NSK_BENCH_SOCKET;
+});
+
+test('a restart is OFF again whatever happened before (nothing about Show is stored)', () => {
+    const dataDir = fs.readdirSync(os.tmpdir()).filter((n) => /^nsk-data-/.test(n)).map((n) => path.join(os.tmpdir(), n));
+    dataDir.forEach((d) => {
+        const f = path.join(d, 'settings.json');
+        if (!fs.existsSync(f)) return;
+        const s = JSON.parse(fs.readFileSync(f, 'utf8'));
+        Object.keys(s).forEach((k) => assert.ok(!/^(show|shown|visible|on|state)$/i.test(k), 'a stored key that could restore Show: ' + k));
+    });
+});
+
+run('build.test.js').then((n) => {
+    try { if (tmp) fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { /* tmp */ }
+    process.exit(n ? 1 : 0);
+});
