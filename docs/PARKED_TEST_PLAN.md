@@ -1,15 +1,17 @@
 # Neskuchno - parked test plan / План проверки на стоящей машине
 
 Part 1 is Russian (for the owner), part 2 is English. Both have the same steps and the same numbers.
-Nothing in this project has ever run on the car: this plan is the first run. Do it **parked**, the car in P with the parking brake on, in a place
+Nothing in this project has been verified on the car. Version 0.2.0 was started on the car once: **it blanked the whole cluster about 1.5 s after its layers appeared**.
+Version 0.2.1 (this one) has a much lighter ribbon shader and **has not been run on the car yet**; this plan is its first run. Do it **parked**, the car in P with the parking brake on, in a place
 with fresh air (engine on in steps 6 to 9), ideally with a second person who can take photos. Do not drive during parts A to I.
 
 ---
 
 # Часть 1. По-русски
 
-Приложение ни разу не запускалось на машине. Всё, что написано «проверено», проверено только на стенде (макет cluster-render и программный WebGL).
-Этот план - первый запуск. Делать **на месте**: P, ручник, свежий воздух (шаги 6-9 с работающим мотором). Лучше с помощником для фото.
+Ничего из этого не проверено на машине. Версию 0.2.0 запускали на машине один раз: **вся приборка погасла примерно через 1,5 с после появления слоёв**.
+Версия 0.2.1 (эта) - с гораздо более лёгким шейдером лент, **на машине ещё не запускалась**; этот план - её первый запуск. Всё, что написано «проверено», проверено только на стенде (макет cluster-render и программный WebGL).
+Делать **на месте**: P, ручник, свежий воздух (шаги 6-9 с работающим мотором). Лучше с помощником для фото.
 Во время плана не ехать.
 
 **Если что-то не так: нажмите Hide. Если приборка не стала обычной за секунду-две: стоп (см. «Условия остановки» внизу).**
@@ -31,7 +33,9 @@ with fresh air (engine on in steps 6 to 9), ideally with a second person who can
 Ожидается: через 1-2 с на приборке появляется Neskuchno, короткая заставка, на экране приложения SHOWING.
 Фото приложения и приборки. Если Show отказал («car not ready» / «has not reported its vehicle state»): запишите значение `state` и повторите через 10 с.
 Запишите строку `cluster-render hello` из лога, если лог доступен (иначе достаточно фото).
-Версия 0.2.0 рисует ленты тяжёлым шейдером (`dial.glsl`), которого на панели ещё никто не запускал: следите, нет ли рывков и перезапуска приборки (KOMBI) при первом Show и при смене режима (за ~1 с). Если приборка перезапустилась или анимация заметно рвётся: Hide, остановиться, написать, какой был режим.
+**Версия 0.2.0 на этом шаге погасила всю приборку примерно через 1,5 с после появления слоёв. 0.2.1 - тот же шейдер лент, но намного легче (грубо в 7 раз по нагрузке в цикле, 2963 токена вместо 4844); на приборке это не проверено.** Следите за первыми секундами после Show и при смене режима (~1 с): рывки, мигание, приборка гаснет.
+- Если приборка **погасла или перезапустилась**: Hide, не повторять Show подряд. Запишите: через сколько секунд после Show, вернулась ли сама или только после Hide, какой был режим, что показывает страница приложения (фото), строки лога cluster-render про шейдеры / ошибки / перезапуск (если лог доступен). Это нужно, чтобы следующая сборка могла выключать ленты (самое тяжёлое) или слои по одному.
+- Если приборка не гаснет, но **ленты нарисованы неправильно** (рваные края, ступеньки или «прыгающие» полосы, ленты не на месте, цифры шкалы искажены): Hide, фото приборки, написать. Шейдер лент упаковывает координаты узлов по две в одно число (шаг 0,5 px) и рассчитывает на полные 32 бита (`highp`); если GPU приборки считает с меньшей точностью, ленты будут выглядеть именно так.
 
 **4. ГЛАВНАЯ ПРОВЕРКА: родные лампы и сообщения BMW поверх Neskuchno.** Пока Neskuchno показан:
  a) откройте дверь водителя (сообщение «дверь открыта»);
@@ -90,8 +94,9 @@ with fresh air (engine on in steps 6 to 9), ideally with a second person who can
 
 # Part 2. English
 
-The app has never run on the car. Everything called "verified" was verified on the bench only (a mock cluster-render and a software WebGL
-renderer). This plan is the first run. Do it **parked**: P, parking brake on, in fresh air (steps 6 to 9 have the engine running), ideally with a
+Nothing here is verified on the car. Version 0.2.0 was started on the car once: **it blanked the whole cluster about 1.5 s after its layers appeared**.
+Version 0.2.1 (this one) has a much lighter ribbon shader and **has not been run on the car yet**; this plan is its first run. Everything called "verified" was verified on the bench only
+(a mock cluster-render and a software WebGL renderer). Do it **parked**: P, parking brake on, in fresh air (steps 6 to 9 have the engine running), ideally with a
 second person for photos. Do not drive during this plan.
 
 **If anything looks wrong: press Hide. If the cluster is not back to factory within a second or two, stop (see "STOP conditions" below).**
@@ -113,7 +118,9 @@ head-unit reboot the app must also be OFF (it draws nothing by itself).
 appears on the cluster within 1-2 s with a short start-up animation, and the page says SHOWING. Photograph the page and the cluster. If Show is refused
 ("car not ready" / "has not reported its vehicle state"), note the `state` value and retry after 10 s. Note the `cluster-render hello` line from the
 log if you can reach the log (the photo of the page is enough otherwise).
-Version 0.2.0 draws the ribbons with a heavy shader (`dial.glsl`) that nobody has run on the panel yet: watch for stutter or a restart of the cluster (KOMBI) at the first Show and at a mode change (about 1 s). If the cluster restarts or the animation visibly stutters: Hide, stop, and report which mode it was.
+**At this step version 0.2.0 blanked the whole cluster about 1.5 s after its layers appeared. 0.2.1 draws the same ribbons with a much lighter shader (about one seventh of the loop load, 2963 tokens instead of 4844); that is a bench count and is not verified on the cluster.** Watch the first seconds after Show and every mode change (about 1 s): stutter, flicker, the cluster going dark.
+- If the cluster **goes dark or restarts**: press Hide and do not repeat Show in a row. Write down: how many seconds after Show, whether it came back by itself or only after Hide, which mode it was, what the app page says (photo), and any cluster-render log lines about shaders, errors or a restart (if you can reach the log). That is what the next build needs to switch the ribbons (the heaviest piece) or the layers off one at a time.
+- If the cluster does not go dark but **the ribbons are drawn wrongly** (ragged edges, steps or jumping stripes, ribbons in the wrong place, distorted scale numerals): press Hide, take a photo of the cluster and report. The ribbon shader packs two knot coordinates into one float (0.5 px steps) and assumes full 32-bit `highp`; a GPU that cannot compute at that precision would draw exactly this.
 
 **4. THE MAIN CHECK: BMW's own telltales and messages above Neskuchno.** While Neskuchno is showing:
  a) open the driver's door (the "door open" message);

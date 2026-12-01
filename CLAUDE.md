@@ -7,14 +7,16 @@ A custom instrument-cluster app for a BMW G05 X5 2019 xDrive40i (iDrive 7 / MGU 
 It draws on the 1920x720 `panel` target through cluster-render effect layers (GLSL ES 1.00) over BMW's own gauges and is installed by mgu Store from a GitHub repository.
 Six looks: COMFORT, SPORT, MOTORSPORT, EFFICIENCY, STEALTH, INDIVIDUAL (AUTO follows the car's drive mode). "Neskuchno" is the Russian "нескучно", "not boring".
 The look comes from an earlier web prototype ("APEX", React/SVG) that is not part of this repo; here it is re-expressed in shaders and two baked assets (a glyph atlas and a grain tile).
-Since 0.2.0 the look is a close port of that prototype: gauges are ribbons (a 71-point centre line carried as 16 spline knots, a dark channel with the lit part, three stacked glass plates, ticks and
+Since 0.2.0 the look is a close port of that prototype: gauges are ribbons (a 71-point centre line carried as 12 spline knots since 0.2.1, a dark channel with the lit part, two stacked glass plates, ticks and
 numerals), the type is Archivo (numerals) and Jost (labels), and a mode change is a 1.1 s staggered morph. `STATUS.md` lists what still differs from the prototype and why.
 Unofficial hobby project, not affiliated with BMW AG.
 
 ## Honest status
 - Built and tested on the bench only: a mock of the cluster-render socket (`bench/mock_cluster.js`), the mgu kit's stub head unit, and a software WebGL renderer.
   **Nothing has run on the car.** Never write "works" about the car. Say "passes on the bench".
-- `node test/run_all.js` must stay green (67 tests).
+- **0.2.0 blanked the whole cluster about 1.5 s after its layers appeared, on its first real run.** 0.2.1 is the same app with a much lighter ribbon shader (2963 tokens, loop load about one seventh of
+  0.2.0's) and is still unverified on the car. Do not make `shaders/dial.glsl` heavier (`test/budget.test.js` guards it); the likely cause is the KOMBI display service restarting under one heavy shader (a hypothesis).
+- `node test/run_all.js` must stay green (68 tests).
 - Next steps for the owner: put this repo on GitHub with `mgu-repo.json` at the root, add `owner/repo` (branch `main`) as a source in mgu Store, install, run the parked test in
   `docs/PARKED_TEST_PLAN.md`, send photos and logs back. Then fix what the car shows.
 
@@ -42,7 +44,7 @@ The atlas is re-baked with `python3 -I tools/bake_atlas.py` (Archivo and Jost, s
 - Stale or missing data shows dashes, never a last value. Speed is the car's own value to the whole km/h, no scaling.
 - Factory zones (px on 1920x720): top cowl x730-1190,y0-128; gear bracket about x1406-1662,y262-454; eDrive box x1770-1920,y170-265; bottom telltale strip x560-1520,y652-720
   (nothing is painted from y=652 down); belt light 587-626 x 663-700; slanted glass corners; hood curve. Readings stay out of them (`shared/visible.js`, `tools/zone_check.py`).
-- Budgets: at most 64 layers per app (96 total); each shader under about 7.9k inlined tokens (8748 held, 8724 crashed on other cars); now 6 layers, 2 assets, 2.13 MiB, largest shader 4844 (the ribbon shader; it is also the heaviest on the GPU and has not run on the KOMBI).
+- Budgets: at most 64 layers per app (96 total); each shader under about 7.9k inlined tokens (8748 held, 8724 crashed on other cars); now 6 layers, 2 assets, 2.13 MiB, largest shader 2963 (the ribbon shader, loop load 3493 / 1259 at its two largest rectangles; 0.2.0 had 4844 / 25445 / 10039 and blanked the cluster; it has not run on the KOMBI either way; keep it under 3000 tokens, 8 texture reads, and a quarter of 0.2.0's load, as `test/budget.test.js` enforces; it needs fp32 `highp`).
   Measure with `tools/shader_budget.js`.
 - cluster-render 0.8.18 or newer is wanted (older ones drop app layers after about 10 s and allowed 8 layers per client).
 - Head unit runs Node 8.16.2: no `?.`, no `??`, nothing newer than ES2017 (eslint is configured for it).
@@ -50,7 +52,7 @@ The atlas is re-baked with `python3 -I tools/bake_atlas.py` (Archivo and Jost, s
 
 ## Not verified (needs the car; see STATUS.md)
 Factory telltales and pop-ups drawn above our layers (the first and most important check); real look on the panel; shaders on the KOMBI GPU; the render-side deadman
-animation; drive-mode raw values and vehicle-state values (taken from other projects' notes); whether the speed signal equals the factory speedometer; the cluster-render version on the car.
+animation; whether 0.2.1 still blanks the cluster; drive-mode raw values and vehicle-state values (taken from other projects' notes); whether the speed signal equals the factory speedometer; the cluster-render version on the car.
 
 ## Licensing
 Own code MIT (`LICENSE`, "Neskuchno authors"; keep personal names out of repo files). `shared/cluster_render_client.js` is MPL-2.0 with its header kept.

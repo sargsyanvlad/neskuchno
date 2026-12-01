@@ -1,4 +1,4 @@
-# WORKLOG (v0.2.0 visual port of the APEX prototype)
+# WORKLOG (v0.2.0 visual port of the APEX prototype; v0.2.1 lighter shader)
 
 Short, updated at each milestone. The owner compared v0.1.0 previews with the web prototype and said they do not correspond; this round ports the look.
 
@@ -37,3 +37,21 @@ Short, updated at each milestone. The owner compared v0.1.0 previews with the we
 - Version 0.2.0 (`apps/neskuchno/app.json`, `test/build.test.js`); README.md, README.ru.md, STATUS.md, CLAUDE.md, docs/SAFETY.md row 17 updated; docs/BUDGET.md regenerated.
 - `node test/run_all.js`: 67 tests green; eslint ecmaVersion 2017 clean; zone check 0 violations (20 scenes + 40 mid-morph scenes).
 - Source zip `/home/claude/neskuchno.zip`; the tests were run again from a clean extraction.
+
+## 0.2.1 - a lighter ribbon shader after the first real run: DONE on the bench, unverified on the car
+- The owner ran 0.2.0 on the car for the first time: the whole cluster went blank about 1.5 s after the layers appeared. Working hypothesis: the KOMBI display service restarted under one heavy shader
+  (cf. idrive7-apps #120 in the ALMSTRA docs). Not proven; 0.2.1 only removes work.
+- Measured with `tools/shader_budget.js` (0.2.0 -> 0.2.1): ribbon tokens 4844 -> 2963; `dial_l` loop load 25445 -> 3493 (rectangle 1726x652 -> 1666x623 at its largest); `dial_r` 10039 -> 1259;
+  texture reads (temps / read / gear) 10 / 10 / 14 -> 6 / 6 / 8; ribbon uniforms 18 -> 17. v0.1.0 for scale: 3841 tokens, 2583 / 1096.
+- `shaders/dial.glsl` rewritten: no shadows, two plates instead of three, no lane loop (the right ribbon has no lit lane), 12 knots (was 16; SPORT pins [0,4,5,6,7,11] so no corner sits on a numeral),
+  one nearest-chord pass plus 3 Gauss-Newton steps on one span (smooth spans extend 0.3 past their knots so span choice leaves no step), early exit outside the plates' reach, fewer ticks / hairlines,
+  numerals placed with the local frame and the curvature of the span, cheaper `put()`; `num3` / `num4` read only the nearest slot's glyph.
+- `shared/nsk_model.js`: NK = 12, `reachOf` / `extent` / `knotBox` / `morphExtent` (rectangles from the knot boxes plus the largest style reach of the blend, so nothing is cut off mid-morph).
+  Not touched: `shared/vehicle_state.js`, the engine's fail-safe, `apps/neskuchno/main.js`, the factory-zone window mask.
+- Tests: model (aux lane assertions, 12 knots in 3 vectors), `budget.test.js` (new guard: under 3000 tokens, at most 8 reads, loop load at most a quarter of 0.2.0's, no break / continue / discard,
+  no texture read in a loop), `build.test.js` (0.2.1 names): 68 tests green; eslint ecmaVersion 2017 clean; zone check 0 violations (20 scenes, 40 mid-morph scenes, plus 180 dense and 160 interrupted
+  morph frames checked once).
+- Previews regenerated (`tools/make_previews.sh`); the compare sheets show what got worse (flatter plates, no right-ribbon lanes, SPORT hatch width); the list is in STATUS.md.
+- Version 0.2.1 in `apps/neskuchno/app.json`, `test/build.test.js`, README.md, README.ru.md, STATUS.md, CLAUDE.md, docs/SAFETY.md rows 15 and "not verified" 5, docs/PARKED_TEST_PLAN.md (RU + EN: the blanking,
+  what to record if it happens again, the highp symptom); docs/BUDGET.md regenerated.
+- Source zip `/home/claude/neskuchno.zip` rebuilt; the tests were run again from a clean extraction.

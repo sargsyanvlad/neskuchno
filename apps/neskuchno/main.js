@@ -51,6 +51,11 @@ mgu.run({
             const src = ctx.settings.get('modeSource') === 'manual' ? 'my choice' : 'follows the car';
             cv.text('Neskuchno', 80, 56, 52, '#ffffff', { literal: true });
             cv.text(head, 80, 150, 104, col, { literal: true });
+            // the Mode button's choice is always visible here, shown or not (AUTO = the look follows the car's drive mode)
+            const sel = ctx.settings.get('modeSource') === 'manual' ? String(ctx.settings.get('manualMode')) : 'AUTO';
+            let follows = '';
+            try { if (sel === 'AUTO' && eng) follows = ' -> ' + eng.model.chosenMode(); } catch (x) { follows = ''; }
+            cv.text('Mode: ' + sel + follows + '   (press Mode to change)', 80, 232, 36, '#e8eefc', { literal: true });
             cv.text(eng ? (on ? eng.model.mode + ' (' + src + ')' : 'BMW\'s own cluster is showing') : 'Engine failed to start (see the log)', 80, 290, 40, '#c8d0dc', { literal: true });
             cv.text(eng ? (note && !on ? note : eng.status()).slice(0, 78) : '', 80, 350, 28, '#9aa7b8', { literal: true });
             cv.text(eng ? eng.signalsLine().slice(0, 96) : '', 80, 404, 26, '#6f7b8c', { literal: true });

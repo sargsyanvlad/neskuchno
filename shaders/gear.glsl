@@ -25,11 +25,13 @@ float chev(vec2 p, float w) {
     vec2 ba = b - a, qa = q - a;
     return length(qa - ba * clamp(dot(qa, ba) / dot(ba, ba), 0.0, 1.0)) - 0.16 * w;
 }
-// four digits of one readout: glyph indices g, x offsets o (px from the centre), digit height h
+// four digits of one readout: glyph indices g, x offsets o (px from the centre), digit height h; only the glyph of the slot nearest to p is read (see num3 in font.glsl)
 float num4(vec2 p, vec4 g, vec4 o, float h, float xs) {
-    float s = h / 145.0;
     vec2 q = vec2(p.x / xs, p.y);
-    return max(max(digit(q - vec2(o.x / xs, 0.0), g.x, s), digit(q - vec2(o.y / xs, 0.0), g.y, s)), max(digit(q - vec2(o.z / xs, 0.0), g.z, s), digit(q - vec2(o.w / xs, 0.0), g.w, s)));
+    vec4 d = abs(q.x - o / xs) + 1e4 * step(g, vec4(-0.5));
+    float m = min(min(d.x, d.y), min(d.z, d.w));
+    vec2 w = d.x <= m ? vec2(g.x, o.x) : (d.y <= m ? vec2(g.y, o.y) : (d.z <= m ? vec2(g.z, o.z) : vec2(g.w, o.w)));
+    return digit(q - vec2(w.y / xs, 0.0), w.x, h / 145.0);
 }
 
 void main() {

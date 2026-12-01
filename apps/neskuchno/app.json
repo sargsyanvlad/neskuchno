@@ -2,7 +2,7 @@
   "id": "neskuchno",
   "title": "Neskuchno",
   "description": "Neskuchno instrument cluster for the iDrive 7 panel (1920x720): six modes that follow the drive mode, a predictive redline from oil temperature, a shift cue and a start-up sweep. Reads signals only; writes nothing to the car. Starts OFF; the Show button draws it, Hide gives BMW's own cluster back at once.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "vendor": "custom",
   "loggingId": "NSK1",
   "autostart": true,

@@ -19,6 +19,6 @@ float cov(float d) { return clamp(0.5 - d, 0.0, 1.0); }               // AA cove
 float sstep(float a, float b, float x) { return clamp((x - a) / (b - a), 0.0, 1.0); }
 float sdBox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
 // composite colour c with coverage k over the premultiplied accumulator
-void put(inout vec4 a, vec3 c, float k) { k = clamp(k, 0.0, 1.0); a.rgb = a.rgb * (1.0 - k) + c * k; a.a = a.a + k * (1.0 - a.a); }
+void put(inout vec4 a, vec3 c, float k) { k = clamp(k, 0.0, 1.0); a = vec4(mix(a.rgb, c, k), a.a + k - a.a * k); }
 // straight-alpha output: brightness on the colour, the deadman and the start-up reveal on the alpha
 void finish(vec4 a, float shown) { gl_FragColor = vec4(a.rgb / max(a.a, 0.0001) * u_t.z, a.a * u_a * shown * u_t.w); }

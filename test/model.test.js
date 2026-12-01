@@ -94,8 +94,7 @@ test('no invented values: null / stale inputs give dashes, flags off, empty trac
     assert.deepStrictEqual(rd.u_sd.slice(0, 3), [M.GLYPH['-'], M.GLYPH['-'], -1]);
     assert.strictEqual(rd.u_sd[3], 0);
     assert.strictEqual(m.uniforms('dial_l').u_d0[0], 0, 'no rpm: the tach is empty');
-    assert.strictEqual(m.uniforms('dial_r').u_d0[0], 0, 'no coolant: its lane is empty');
-    assert.strictEqual(m.uniforms('dial_r').u_d0[1], 0, 'no oil: its lane is empty');
+    assert.strictEqual(m.uniforms('dial_r').u_s2[3], 1, 'the right ribbon has no lit lane (0.2.1)');
     const g = m.uniforms('gear');
     assert.strictEqual(g.u_gd[0], M.GLYPH['-']);
     assert.strictEqual(g.u_gw[1], 0);
@@ -122,16 +121,21 @@ test('the dials: the tip index is rpm / rpmMax * 70, the red zone starts at the 
     const chip = mk({}, Object.assign({}, CAR, { rpm: 1500, oil: 45 })).uniforms('gear');
     assert.strictEqual(chip.u_lp[3], 1, 'the limit chip says why');
     assert.strictEqual(mk({}, CAR).uniforms('gear').u_lp[3], 0, 'warm oil: no chip');
+    // 0.2.1: the right ribbon carries no reading (the coolant / oil lanes left the shader); the temperatures are the two rows of the temps layer
     const r = mk({}, Object.assign({}, CAR, { coolant: 85, oil: 100 })).uniforms('dial_r');
-    assert.ok(Math.abs(r.u_d0[0] - (85 - 40) / 90 * 70) < 0.01 && Math.abs(r.u_d0[1] - (100 - 40) / 110 * 70) < 0.01, 'coolant and oil lanes: ' + r.u_d0);
+    assert.strictEqual(r.u_s2[3], 1, 'no lane flag on the right ribbon');
+    assert.deepStrictEqual(r.u_d0, [0, 0, 70, 70], 'nothing of the temperatures goes into the dial: ' + r.u_d0);
+    assert.strictEqual(mk({}, CAR).uniforms('dial_l').u_s2[3], 0, 'the tach has its lane');
 });
 
-test('the dial knots are packed two coordinates to a float (0.5 px), all inside the panel, exactly representable', () => {
+test('the dial knots (12, in three vectors) are packed two coordinates to a float (0.5 px), all inside the panel, exactly representable in fp32', () => {
+    assert.strictEqual(M.NK, 12);
     BASES.concat(['INDIVIDUAL']).forEach((mode) => {
         const m = mk({ modeSource: 'manual', manualMode: mode });
         ['dial_l', 'dial_r'].forEach((l) => {
             const u = m.uniforms(l);
-            for (let k = 0; k < 4; k++) u['u_k' + k].forEach((v) => {
+            assert.strictEqual(u.u_k3, undefined, 'three knot vectors');
+            for (let k = 0; k < 3; k++) u['u_k' + k].forEach((v) => {
                 assert.ok(Number.isInteger(v) && v >= 0 && v < 16777216, mode + ' ' + l + ' knot ' + v);
                 const x = Math.floor(v / 4096) / 2, y = (v % 4096) / 2;
                 assert.ok(x >= 0 && x <= 1920 && y >= 0 && y <= 720, mode + ' ' + l + ' knot at ' + x + ',' + y);

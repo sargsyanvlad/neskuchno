@@ -36,6 +36,26 @@ test('every shader: < 7.9k inlined tokens, <= 20 texture reads, <= 20 uniform ve
     });
 });
 
+test('0.2.1 keeps the ribbon shader light: 0.2.0 blanked the cluster on its first run (4844 tokens, loop load 25445 at its largest rectangle)', () => {
+    const b = budget();
+    const by = {};
+    b.rows.forEach((r) => { by[r.layer] = r; assert.ok(r.tokens < 3000, r.layer + ' has ' + r.tokens + ' tokens'); assert.ok(r.reads <= 8, r.layer + ' has ' + r.reads + ' texture reads'); });
+    assert.ok(by.dial_l.load <= 25445 / 4, 'dial_l loop load ' + by.dial_l.load + ' must stay under a quarter of 0.2.0\'s 25445');
+    assert.ok(by.dial_r.load <= 10039 / 4, 'dial_r loop load ' + by.dial_r.load);
+    Object.keys(shaders.layers).forEach((k) => {
+        const fs = shaders.layers[k].fs;
+        assert.ok(!/\b(break|continue|discard)\b/.test(fs), k + ': no break / continue / discard (early exits from loops are a suspect on the KOMBI)');
+        // no texture read inside a loop body (braces matched, so nested blocks count)
+        const re = /for\s*\([^)]*\)\s*\{/g;
+        let m;
+        while ((m = re.exec(fs))) {
+            let i = re.lastIndex, depth = 1;
+            while (depth && i < fs.length) { if (fs[i] === '{') depth++; else if (fs[i] === '}') depth--; i++; }
+            assert.ok(!/texture2D|digit\(|label\(|num[34]\(/.test(fs.slice(re.lastIndex, i)), k + ': a texture read inside a loop');
+        }
+    });
+});
+
 test('traffic: nothing sent while nothing changes; the worst case stays far under what a socket carries', async () => {
     const t = await measureTraffic();
     assert.strictEqual(t.steady.messages, 0);

@@ -1,12 +1,21 @@
-// Neskuchno dial: a "ribbon" gauge. A centre line of 16 knots (a Catmull-Rom spline, two coordinates packed in one float
-// each) carries a dark channel with a lit part, three stacked tapered metal plates around it, tick marks and numerals,
-// as in the APEX prototype. Drawn twice: tach (rpm) on the left and coolant / oil lanes on the right. The engine blends
-// the uniforms between drive modes, so the ribbon morphs. Nothing is painted inside the factory zones (window mask).
+// Neskuchno dial, 0.2.1 (the light version of the ribbon gauge). A centre line of 12 knots (a Catmull-Rom spline, two coordinates
+// packed in one float each) carries a dark channel with a lit part, two stacked tapered metal plates with hairline edges, ticks
+// and numerals, as in the APEX prototype. Drawn twice: the tach (rpm) on the left and an empty ribbon on the right. The engine
+// blends the uniforms between drive modes, so the ribbon morphs. Nothing is painted inside the factory zones (window mask).
 // The position along the line, idx, runs 0..70 (one step per 100 rpm); s is the signed distance to the line, + outwards.
+//
+// What 0.2.1 took out, because 0.2.0's version of this shader blanked the cluster on its first run (the cost is "loop load" in
+// docs/BUDGET.md): the shadow passes, the coolant / oil lane loop, the third plate, the 15-span spline refinement (every pixel
+// ran a Newton search on every span) and the 8-numeral spline loop; the spline has 12 knots, not 16. Per pixel there is now one
+// cheap pass over the 11 chords of the knot polygon, one refinement on the nearest chord's span (3 Gauss-Newton steps), no break,
+// no texture read in a loop.
+//
+// Precision: the knots are packed as round(2 x) * 4096 + round(2 y), up to 2^24, so they need a true fp32 `highp` float
+// (24 bit mantissa; common.glsl declares `precision highp float`, a driver without it refuses the shader and the app drops
+// everything). A highp with a shorter mantissa would scramble the ribbon. Checked only in a software renderer, not on the car.
 uniform vec4 u_k0;   // knots 0..3, each packed as round(2 x) * 4096 + round(2 y)
 uniform vec4 u_k1;   // knots 4..7
 uniform vec4 u_k2;   // knots 8..11
-uniform vec4 u_k3;   // knots 12..15
 uniform vec4 u_cA;   // colour A (rgb), channel half width px
 uniform vec4 u_cB;   // colour B (rgb), lit fraction of the channel
 uniform vec4 u_cC;   // colour C = red zone (rgb), gap between segments 0..1
@@ -14,11 +23,10 @@ uniform vec4 u_cI;   // ink (rgb), segment slant px
 uniform vec4 u_cP;   // plate (rgb), unlit segment alpha
 uniform vec4 u_s0;   // channel alpha, tick alpha, tick length px, numeral alpha
 uniform vec4 u_s1;   // numeral cap height px, numeral offset px (+ outwards), plate band, plate taper
-uniform vec4 u_s2;   // plate outer pad factor, corner sharpness 0..1, normal side (+1 / -1), lanes (0 tach, 1 coolant + oil)
-uniform vec4 u_d0;   // lit tip idx (lane 1), lit tip idx (lane 2), red zone start idx (lane 1), (lane 2)
+uniform vec4 u_s2;   // plate outer pad factor, corner sharpness 0..1, normal side (+1 / -1), no lane (1 on the right ribbon)
+uniform vec4 u_d0;   // lit tip idx, -, red zone start idx, -
 uniform vec4 u_d1;   // predicted limit idx, shift flash 0..1, colour A to B idx, colour B to C idx
-vec2 q[18];
-vec2 unpk(float v) { float x = floor(v / 4096.0); return vec2(x, v - x * 4096.0) * 0.5; }
+vec2 q[14];
 vec2 hm(vec2 a, vec2 b, vec2 m, vec2 n, float t) {
     float t2 = t * t, t3 = t2 * t;
     return a * (2.0 * t3 - 3.0 * t2 + 1.0) + m * (t3 - 2.0 * t2 + t) + b * (3.0 * t2 - 2.0 * t3) + n * (t3 - t2);
@@ -27,141 +35,107 @@ vec2 dh(vec2 a, vec2 b, vec2 m, vec2 n, float t) {
     float t2 = t * t;
     return a * (6.0 * t2 - 6.0 * t) + m * (3.0 * t2 - 4.0 * t + 1.0) + b * (6.0 * t - 6.0 * t2) + n * (3.0 * t2 - 2.0 * t);
 }
-vec2 ddh(vec2 a, vec2 b, vec2 m, vec2 n, float t) {
-    return a * (12.0 * t - 6.0) + m * (6.0 * t - 4.0) + b * (6.0 - 12.0 * t) + n * (6.0 * t - 2.0);
-}
 // factory windows (zones plus 6 px)
 float windows(vec2 p) {
     return min(min(sdBox(p - vec2(960.0, 56.0), vec2(236.0, 78.0), 20.0), sdBox(p - vec2(1534.0, 358.0), vec2(134.0, 102.0), 18.0)),
                sdBox(p - vec2(1845.0, 217.5), vec2(81.0, 53.5), 14.0));
 }
-float edgeA(float g) { return g < 0.5 ? mix(0.62, 0.1, g * 2.0) : mix(0.1, 0.5, g * 2.0 - 1.0); }
 
 void main() {
     vec2 p = u_box.xy + v_uv * u_box.zw;
-    q[1] = unpk(u_k0.x); q[2] = unpk(u_k0.y); q[3] = unpk(u_k0.z); q[4] = unpk(u_k0.w);
-    q[5] = unpk(u_k1.x); q[6] = unpk(u_k1.y); q[7] = unpk(u_k1.z); q[8] = unpk(u_k1.w);
-    q[9] = unpk(u_k2.x); q[10] = unpk(u_k2.y); q[11] = unpk(u_k2.z); q[12] = unpk(u_k2.w);
-    q[13] = unpk(u_k3.x); q[14] = unpk(u_k3.y); q[15] = unpk(u_k3.z); q[16] = unpk(u_k3.w);
+    vec4 h0 = floor(u_k0 / 4096.0), h1 = floor(u_k1 / 4096.0), h2 = floor(u_k2 / 4096.0);
+    vec4 l0 = u_k0 - h0 * 4096.0, l1 = u_k1 - h1 * 4096.0, l2 = u_k2 - h2 * 4096.0;
+    q[1] = vec2(h0.x, l0.x) * 0.5; q[2] = vec2(h0.y, l0.y) * 0.5; q[3] = vec2(h0.z, l0.z) * 0.5; q[4] = vec2(h0.w, l0.w) * 0.5;
+    q[5] = vec2(h1.x, l1.x) * 0.5; q[6] = vec2(h1.y, l1.y) * 0.5; q[7] = vec2(h1.z, l1.z) * 0.5; q[8] = vec2(h1.w, l1.w) * 0.5;
+    q[9] = vec2(h2.x, l2.x) * 0.5; q[10] = vec2(h2.y, l2.y) * 0.5; q[11] = vec2(h2.z, l2.z) * 0.5; q[12] = vec2(h2.w, l2.w) * 0.5;
     q[0] = 2.0 * q[1] - q[2];
-    q[17] = 2.0 * q[16] - q[15];
-    float hw = u_cA.a, band = u_s1.z, sharp = u_s2.y;
-    float best = 1e4, jb = 0.0, tb = 0.0;
-    for (int i = 0; i < 15; i++) {                                       // nearest chord of the knot polygon
+    q[13] = 2.0 * q[12] - q[11];
+    float hw = u_cA.a, band = u_s1.z, sharp = u_s2.y, tl = u_s0.z;
+    float reach = hw + max(88.0 * band * u_s2.x, 64.0) + 6.0;           // plates, ticks and numerals all end within this distance of the line
+    float best = 1e4, jb = 0.0;
+    vec2 sa = q[1], sb = q[2], sm = q[0], sn = q[3];
+    for (int i = 0; i < 11; i++) {                                       // nearest chord of the knot polygon; keeps that span's four knots
         vec2 a = q[i + 1], ab = q[i + 2] - a;
-        float t = clamp(dot(p - a, ab) / max(dot(ab, ab), 1.0), i == 0 ? -0.6 : 0.0, i == 14 ? 1.6 : 1.0);
+        float t = clamp(dot(p - a, ab) / max(dot(ab, ab), 1.0), 0.0, 1.0);
         float d = length(p - a - ab * t);
-        if (d < best) { best = d; jb = float(i); tb = t; }
+        if (d < best) { best = d; jb = float(i); sa = a; sb = a + ab; sm = q[i]; sn = q[i + 3]; }
     }
-    if (best > hw + 88.0 * band * u_s2.x + 50.0) { gl_FragColor = vec4(0.0); return; }
-    float dm = 1e4, ix = 0.0, spd = 1.0;
-    vec2 bP = p, T = vec2(1.0, 0.0);
-    for (int i = 0; i < 15; i++) {                                       // refine on the true curve: this span and a neighbour
-        float dj = float(i) - jb;
-        if (abs(dj) < 0.5 || (dj < -0.5 && dj > -1.5 && tb < 0.3) || (dj > 0.5 && dj < 1.5 && tb > 0.7)) {
-            vec2 a = q[i + 1], b = q[i + 2], ab = b - a;
-            vec2 m = mix((b - q[i]) * 0.5, ab, sharp), n = mix((q[i + 3] - a) * 0.5, ab, sharp);
-            float lo = i == 0 ? -0.6 : 0.0, hi = i == 14 ? 1.6 : 1.0;
-            float t = clamp(dot(p - a, ab) / max(dot(ab, ab), 1.0), lo, hi);
-            for (int k = 0; k < 3; k++) {
-                vec2 D = dh(a, b, m, n, t);
-                float den = max(dot(D, D) + dot(hm(a, b, m, n, t) - p, ddh(a, b, m, n, t)), 0.3 * dot(D, D));
-                t = clamp(t - dot(hm(a, b, m, n, t) - p, D) / max(den, 1.0), lo, hi);
-            }
-            vec2 P = hm(a, b, m, n, t), D = dh(a, b, m, n, t);
-            float d = length(p - P);
-            if (d < dm) { dm = d; bP = P; ix = (float(i) + t) * 4.6666667; T = D / max(length(D), 0.001); spd = max(length(D) * 0.2142857, 0.5); }
-        }
+    if (best > reach) { gl_FragColor = vec4(0.0); return; }
+    // the true curve on that one span (the two end spans run a little beyond the knots, for the end caps): Gauss-Newton on the distance,
+    // started from the chord's foot point; P and D are those of the last but one step (the step after them is below 0.001 of a span)
+    vec2 ab = sb - sa;
+    vec2 m = mix((sb - sm) * 0.5, ab, sharp), n = mix((sn - sa) * 0.5, ab, sharp);
+    float ex = 0.3 * (1.0 - sharp);                                      // a smooth span may run past its knots a little, so that the choice of span leaves no step
+    float lo = jb < 0.5 ? -0.6 : -ex, hi = jb > 9.5 ? 1.6 : 1.0 + ex;
+    float t = clamp(dot(p - sa, ab) / max(dot(ab, ab), 1.0), lo, hi);
+    vec2 P = sa, D = ab;
+    for (int k = 0; k < 3; k++) {
+        P = hm(sa, sb, m, n, t); D = dh(sa, sb, m, n, t);
+        t = clamp(t - dot(P - p, D) / max(dot(D, D), 1.0), lo, hi);
     }
+    float dl = max(length(D), 0.001);
+    vec2 T = D / dl, w = p - P;
+    float spd = max(dl * 0.1571429, 0.5);                                // px per idx step (70 / 11 idx per span)
+    float ix = (jb + t) * 6.3636364;
     vec2 N = u_s2.z * vec2(T.y, -T.x);
-    float s = (dot(p - bP, N) < 0.0 ? -1.0 : 1.0) * dm;
-    float gt = dot(p, vec2(1920.0, 720.0)) / 4204800.0;
+    float kap = dot((6.0 - 12.0 * t) * ab + (6.0 * t - 4.0) * m + (6.0 * t - 2.0) * n, N) / max(dot(D, D), 1.0);   // curvature, + where the line bends away from N
+    float s = dot(w, N) < 0.0 ? -length(w) : length(w);
+    float gv = abs(dot(p, vec2(1920.0, 720.0)) / 2102400.0 - 1.0);       // 1 at the panel's top-left / bottom-right corners, 0 along the other diagonal
+    float eg = 0.1 + 0.5 * gv;                                           // brightness of the hairlines: a streak of light along the panel diagonal
     float dcap = max(-ix * spd, (ix - 70.0) * spd);
     vec4 acc = vec4(0.0);
-    vec3 plate = u_cP.rgb * 0.62, plateHi = u_cP.rgb;
-    float e9 = clamp(min(ix, 70.0 - ix) / 9.0, 0.0, 1.0);
-    float tp = 1.0 - u_s1.w * (1.0 - e9 * e9 * (3.0 - 2.0 * e9) * 0.82);
-    if (band > 0.02) {
-        for (int k = 0; k < 3; k++) {
+    if (band > 0.02) {                                                   // two plates, widest first
+        vec3 plate = u_cP.rgb * 0.62, plateHi = u_cP.rgb;
+        float e9 = clamp(min(ix, 70.0 - ix) / 9.0, 0.0, 1.0);
+        float tp = 1.0 - u_s1.w * (1.0 - e9 * e9 * (3.0 - 2.0 * e9) * 0.82);
+        for (int k = 0; k < 2; k++) {
             float kf = float(k);
-            float ho = (hw + (88.0 - 30.0 * kf) * band * u_s2.x) * tp, hi = (hw + (26.0 - 8.5 * kf) * band) * tp;
-            float d = max(max(s - ho, -s - hi), dcap);
-            if (k < 2) put(acc, vec3(0.0), 0.6 * (1.0 - sstep(-24.0, 24.0, d - 14.0 * ((s - ho > -s - hi) ? 1.0 : -1.0) * N.y)));
-            put(acc, mix(plate, plateHi, abs(2.0 * gt - 1.0)), cov(d) * (0.5 + 0.225 * kf));
-            put(acc, vec3(1.0), cov(abs(d) - 0.6) * edgeA(gt) * 0.55);
+            float ho = (hw + (88.0 - 42.0 * kf) * band * u_s2.x) * tp, hi2 = (hw + (26.0 - 12.0 * kf) * band) * tp;
+            float d = max(max(s - ho, -s - hi2), dcap);
+            put(acc, mix(plate, plateHi, gv), cov(d) * (0.5 + 0.42 * kf));
+            put(acc, vec3(1.0), cov(abs(d) - 0.6) * eg * 0.55);
         }
     }
     float chan = u_s0.x;
     float dC = max(abs(s) - hw, dcap);
     float inR = cov(dcap);
-    if (chan > 0.01) {
-        put(acc, vec3(0.0), 0.5 * chan * (1.0 - sstep(-12.0, 14.0, dC - 10.0 * (s < 0.0 ? -1.0 : 1.0) * N.y)));
-        put(acc, mix(vec3(0.0196, 0.0235, 0.0275), vec3(0.078, 0.09, 0.106), 1.0 - abs(2.0 * gt - 1.0)), cov(dC) * chan);
-    }
+    if (chan > 0.01) put(acc, vec3(0.0196, 0.0235, 0.0275) * (1.0 + 2.9 * (1.0 - gv)), cov(dC) * chan);
     // segments: quads between idx steps, a gap between them, the outer edge sheared by `slant` px along the line
-    float gap = u_cC.a, slant = u_cI.a;
-    float sh = slant * clamp((s + hw) / (2.0 * hw), 0.0, 1.0);
-    float jx = ix - sh / spd;
-    float fr = fract(jx);
-    float seg = cov((abs(fr - 0.5) - (0.5 - gap * 0.5)) * spd - 2.0 * (1.0 - sstep(0.0, 0.08, gap)));
-    float lh = hw * u_cB.a;
+    float gap = u_cC.a;
+    float jx = ix - u_cI.a * clamp((s + hw) / (2.0 * hw), 0.0, 1.0) / spd;
+    float seg = cov((abs(fract(jx) - 0.5) - (0.5 - gap * 0.5)) * spd - 2.0 * step(gap, 0.04));
     vec3 inkc = u_cI.rgb;
-    float inCh = cov(dC);
-    put(acc, inkc, inCh * seg * u_cP.a * step(0.0, 70.0 - jx) * step(0.0, jx));
-    vec3 amber = vec3(1.0, 0.72, 0.18);
-    float flash = u_d1.y;
-    for (int l = 0; l < 2; l++) {
-        float two = u_s2.w;
-        if (l == 1 && two < 0.5) break;
-        float lhh = two > 0.5 ? max(0.9, lh * 0.5) : lh;
-        float lcc = two > 0.5 ? (l == 0 ? 1.0 : -1.0) * lhh : 0.0;
-        float tip = l == 0 ? u_d0.x : u_d0.y, red = l == 0 ? u_d0.z : u_d0.w;
-        float dl = max(abs(s - lcc) - lhh, dcap);
-        float lane = cov(dl) * seg;
-        vec3 col = two > 0.5 ? (l == 0 ? u_cA.rgb : u_cB.rgb) : (jx < u_d1.z ? u_cA.rgb : (jx < u_d1.w ? u_cB.rgb : u_cC.rgb));
-        if (two > 0.5) col = mix(col, u_cC.rgb, step(red, jx));
-        if (two < 0.5) col = mix(col, amber, step(u_d1.x, jx) * step(jx, red) * 0.8);
+    put(acc, inkc, cov(dC) * seg * u_cP.a * step(0.0, 70.0 - jx) * step(0.0, jx));
+    if (u_s2.w < 0.5) {                                                  // the lit lane (the tach only)
+        float tip = u_d0.x, red = u_d0.z, pr = u_d1.x;
+        vec3 amber = vec3(1.0, 0.72, 0.18);
+        float lane = cov(max(abs(s) - hw * u_cB.a, dcap)) * seg;
+        vec3 col = jx < u_d1.z ? u_cA.rgb : (jx < u_d1.w ? u_cB.rgb : u_cC.rgb);
+        col = mix(col, amber, step(pr, jx) * step(jx, red) * 0.8);
         float on = cov((jx - tip) * spd) * step(0.0, jx);
-        if (red < 69.9) put(acc, two > 0.5 ? u_cC.rgb : (u_d1.x < red - 0.5 ? amber : u_cC.rgb), lane * step(two > 0.5 ? red : (u_d1.x < red - 0.5 ? u_d1.x : red), jx) * (1.0 - on) * (two > 0.5 ? 0.25 : 0.5));
-        put(acc, col, lane * on);
-        if (l == 0 && flash > 0.01) put(acc, vec3(1.0), lane * on * step(tip - 10.0, jx) * flash * 0.9);
+        bool lim = pr < red - 0.5;
+        float strip = red < 69.9 ? step(lim ? pr : red, jx) * 0.5 : 0.0;   // the unlit part of the lane beyond the predicted limit / the ceiling
+        col = mix(lim ? amber : u_cC.rgb, mix(col, vec3(1.0), step(tip - 10.0, jx) * u_d1.y * 0.9), on);
+        put(acc, col, lane * max(on, strip));
     }
-    if (u_s0.x > 0.01 || band > 0.02) {
-        float ed = clamp(band, 0.0, 1.0);
-        put(acc, vec3(1.0), cov(abs(s - hw) - 0.7) * edgeA(gt) * ed * inR);
-        put(acc, vec3(0.0), cov(abs(s + hw) - 0.7) * 0.68 * ed * inR);
-    }
-    // ticks inside the channel: every 2 steps, longer at 5, longest at 10
-    float tl = u_s0.z;
+    put(acc, vec3(1.0), cov(abs(s - hw) - 0.7) * eg * clamp(band, 0.0, 1.0) * inR);   // hairline on the channel's outer edge
+    // ticks inside the channel: every 2 steps, longer and wider at every 10
     if (u_s0.y > 0.02) {
-        float inn = -s - hw - 4.0;                                       // px inwards of the tick start
-        float dMaj = abs(fract(ix / 10.0 + 0.5) - 0.5) * 10.0 * spd;
-        float dMid = abs(fract((ix - 5.0) / 10.0 + 0.5) - 0.5) * 10.0 * spd;
-        float dMin = abs(fract(ix / 2.0 + 0.5) - 0.5) * 2.0 * spd;
-        float tk = max(cov(dMaj - 1.1) * cov(abs(inn - 0.5 * tl) - 0.5 * tl),
-                       max(cov(dMid - 0.6) * cov(abs(inn - 0.35 * tl) - 0.35 * tl), cov(dMin - 0.6) * cov(abs(inn - 0.21 * tl) - 0.21 * tl) * 0.55 / max(u_s0.y, 0.55)));
-        put(acc, inkc, tk * u_s0.y * cov(max(-ix * spd, (ix - 70.0) * spd) - 0.5));
+        float maj = cov(abs(fract(ix * 0.1 + 0.5) - 0.5) * 10.0 * spd - 1.1);
+        float tk = tl * mix(0.42, 1.0, maj), inn = -s - hw - 4.0;       // inn: px inwards of the tick start
+        put(acc, inkc, cov(abs(fract(ix * 0.5 + 0.5) - 0.5) * 2.0 * spd - 0.6 - 0.5 * maj) * cov(abs(inn - 0.5 * tk) - 0.5 * tk) * mix(0.55, 1.0, maj) * u_s0.y * inR);
     }
-    if (u_s0.w > 0.02) {                                                  // numerals 0..7 at idx 10 k, upright, inside the channel
-        for (int k = 0; k < 8; k++) {
-            if (abs(float(k) * 10.0 - ix) < 7.0) {
-                vec2 a = q[2 * k + 1], b = q[2 * k + 2], ab = b - a;
-                vec2 m = mix((b - q[2 * k]) * 0.5, ab, sharp), n = mix((q[2 * k + 3] - a) * 0.5, ab, sharp);
-                float t = float(k) / 7.0;
-                vec2 P = hm(a, b, m, n, t), D = dh(a, b, m, n, t);
-                vec2 C = P + u_s2.z * vec2(D.y, -D.x) / max(length(D), 0.001) * u_s1.y;
-                float dd = digit(p - C, float(k), u_s1.x / 145.0);
-                put(acc, inkc * 0.7, cov(-dd) * u_s0.w);
-            }
-        }
+    if (u_s0.w > 0.02) {                                                 // the nearest numeral 0..7 (at idx 10 k), upright, one glyph per pixel
+        float k = clamp(floor(ix * 0.1 + 0.5), 0.0, 7.0), ds = (k * 10.0 - ix) * spd, ph = ds * kap;
+        // the pixel's offset from the numeral's centre: the circle of the local curvature through the pixel's foot point, the numeral's foot point
+        // being ds px along it (so the glyph keeps its size on the inner side of a tight bend)
+        vec2 v = (s - u_s1.y * cos(ph) - 0.5 * kap * ds * ds) * N - (ds * (1.0 - ph * ph / 6.0) - u_s1.y * sin(ph)) * T;
+        put(acc, inkc * 0.7, cov(-digit(v, k, u_s1.x / 145.0)) * u_s0.w);
     }
-    float mL = tl * 0.7;
-    if (mL > 0.5) {                                                       // the needle across the channel at the lit tip
-        float du = (ix - u_d0.x) * spd, w2 = 1.0 + 0.1 * mL;
-        float a0 = -(hw + mL * 0.35), a1 = hw + mL;
-        float ww = mix(w2, w2 * 0.5, clamp((s - a0) / (a1 - a0), 0.0, 1.0));
-        put(acc, inkc, cov(max(abs(du) - ww * 0.5, max(a0 - s, s - a1))) * step(0.0, u_d0.x - 0.01) * (u_s2.w < 0.5 ? 1.0 : 0.0));
+    if (tl > 1.0 && u_s2.w < 0.5) {                                      // the needle across the channel at the lit tip
+        float mL = tl * 0.7;
+        put(acc, inkc, cov(max(abs((ix - u_d0.x) * spd) - 0.8 - 0.05 * mL, max(-hw - 0.35 * mL - s, s - hw - mL))) * step(0.0, u_d0.x - 0.01));
     }
-    acc.a *= sstep(0.0, 4.0, windows(p));
+    acc.a *= clamp(windows(p) * 0.25, 0.0, 1.0);
     finish(acc, clamp(u_t.y * 1.7 - clamp(ix, 0.0, 70.0) / 100.0, 0.0, 1.0));
 }

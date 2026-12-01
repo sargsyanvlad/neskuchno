@@ -7,9 +7,12 @@ cluster-render (the cluster service of the idrive-apps project) and installed by
 
 > **Unofficial.** An independent hobby project, not affiliated with, endorsed by or connected to BMW AG. BMW and the names of its models are trademarks of their owners and are used here only to say which car this is for.
 
-> **Status: not run on a car.** Everything here was built and tested on the bench only: a mock of the cluster-render socket, the mgu kit's stub head unit, and
+> **Status: 0.2.1, not verified on a car.** Everything here was built and tested on the bench only: a mock of the cluster-render socket, the mgu kit's stub head unit, and
 > a software WebGL renderer that draws the app's real shaders. The pictures in `preview/` are not photos of a car. What must be checked on the car, and in what
 > order, is in [docs/PARKED_TEST_PLAN.md](docs/PARKED_TEST_PLAN.md). Read [docs/SAFETY.md](docs/SAFETY.md) before the first Show.
+>
+> **0.2.0 blanked the whole cluster about 1.5 s after its first Show on a real car.** 0.2.1 is the same app with a much lighter ribbon shader (about one seventh of
+> the 0.2.0 "loop load", see [docs/BUDGET.md](docs/BUDGET.md)); it has not been run on the car yet and may still blank it. If the cluster goes dark, press Hide, wait, and report.
 
 ![COMFORT: the APEX web prototype above, this app below](preview/compare_comfort.png)
 
@@ -20,7 +23,7 @@ every scene. What still differs from the prototype is listed in [STATUS.md](STAT
 
 | Mode | Look | Follows the car's drive mode |
 |---|---|---|
-| COMFORT | two round ribbon dials made of three stacked glass plates, cool blue, Archivo numerals | Comfort |
+| COMFORT | two round ribbon dials made of two stacked glass plates, cool blue, Archivo numerals | Comfort |
 | SPORT | hexagonal "bridge" dials with hatched bars, ember | Sport |
 | MOTORSPORT | one wide shallow arch across the top with slanted segments, large gear on the left | Sport Expert / Motorsport |
 | EFFICIENCY | two slim flowing S-rings, teal | Eco Pro |
@@ -28,7 +31,7 @@ every scene. What still differs from the prototype is listed in [STATUS.md](STAT
 | INDIVIDUAL | the layout of one of the five above, in an accent colour of your choice (8 to pick from) | Individual |
 
 - Always on screen: speed (large, in a shelf with a thin speed bar), rpm on the left ribbon (an rpm number under the gear, and the rpm fill), the gear with the D / M / S
-  selector, coolant and oil temperatures (numbers, and two thin lit lanes on the right ribbon), the mode name.
+  selector, coolant and oil temperatures (two rows: number and a thin bar; the right ribbon carries no reading since 0.2.1), the mode name.
 - The look is the APEX web prototype's: the ribbons, the plates, the lit segments and ticks, the numerals, the mode label under the top cowl, the dark vignetted floor.
   Between modes the ribbons morph into each other in 1.1 s (no cross-fade; every frame stays out of BMW's zones).
 - **Mode follows the car's drive mode** where the car sends one; otherwise (or on your choice) the mode you pick with the Mode button.
@@ -69,7 +72,7 @@ render-side deadman on / off, wait for the vehicle state on / off. The defaults 
   `signals.watch`, nothing else, with an age limit per signal. `shared/vehicle_state.js` keeps the app from starting a layer while the car is switching on or off.
 - `shaders/*.glsl` are GLSL ES 1.00, packed into `shared/nsk_shaders.js` by `tools/pack_shaders.js`; `shared/nsk_atlas.js` is the glyph atlas baked by
   `tools/bake_atlas.py` from Archivo and Jost (SIL OFL 1.1).
-- Budgets (measured on the bench, see [docs/BUDGET.md](docs/BUDGET.md)): 6 layers, 2 assets, 2.1 MiB pixel memory, largest shader 4844 tokens, 14 texture reads, at most 20 uniform vectors. The ribbon shader is the heaviest piece of GPU work and has never run on the KOMBI.
+- Budgets (measured on the bench, see [docs/BUDGET.md](docs/BUDGET.md)): 6 layers, 2 assets, 2.1 MiB pixel memory, largest shader 2963 tokens, at most 8 texture reads, at most 20 uniform vectors (the ribbon shader 17). The ribbon shader is still the heaviest piece of GPU work and has never run on the KOMBI.
 
 ## Develop
 

@@ -84,8 +84,8 @@ function theme(mode, cfg) {
 
 // ------------------------------------------------------------------------------------------------ geometry (geometry.ts)
 // A centre line is a function of idx (0..70, one step per 100 rpm) returning a point on the 1920x720 panel. The shader gets
-// 16 knots of it (idx = k * 70 / 15) and draws a Catmull-Rom spline through them.
-const NK = 16;
+// 12 knots of it (idx = k * 70 / 11; 0.2.0 had 16, 0.2.1 has fewer to make the shader cheaper) and draws a Catmull-Rom spline through them.
+const NK = 12;
 const KS = 70 / (NK - 1);
 const CENTER = [960, 372];
 const sgnPow = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e);
@@ -138,10 +138,11 @@ const knotsOf = (fn) => { const k = []; for (let i = 0; i < NK; i++) k.push(fn(i
 const flat = (k) => { const o = []; k.forEach((p) => { o.push(p[0], p[1]); }); return o; };
 
 const MOTOR_DY = 80;   // the arch of MOTORSPORT sits 80 px lower than in the prototype: its plates would be in the top cowl
-// sport: hexagon-like polylines; vertices pinned on knots 0, 5, 6, 9, 10, 15 (a corner between two knots would be cut)
+// sport: hexagon-like polylines; vertices pinned on knots 0, 4, 5, 6, 7, 11 (a corner between two knots would be cut): legs of 4, 1, 1, 1, 4 spans. That puts the corners at idx 25.5, 31.8,
+// 38.2 and 44.5, each at least 1.8 steps from a numeral (10, 20 ... 70): the shader places a numeral from the frame of the line next to it, which a sharp corner would break
 const SPORT_T = [[540, 584], [246, 496], [204, 424], [204, 292], [246, 214], [520, 124]];
 const SPORT_A = [[1380, 584], [1674, 496], [1716, 424], [1716, 292], [1674, 214], [1400, 124]];
-const SPORT_KN = [0, 5, 6, 9, 10, 15];
+const SPORT_KN = [0, 4, 5, 6, 7, 11];
 const TACH_KNOTS = {
     comfort: () => knotsOf(superArc(520, 372, 352, 236, 2.5, 186, 364, 0.1, false)),
     sport: () => polyKnots(SPORT_T, SPORT_KN),
@@ -356,13 +357,27 @@ const COOLANT_RANGE = [40, 130], OIL_RANGE = [40, 150], COOLANT_HOT = 115, OIL_H
 const rect4 = (x0, y0, x1, y1) => { const a = Math.max(0, Math.floor(x0)), b = Math.max(0, Math.floor(y0)), c = Math.min(1920, Math.ceil(x1)), d = Math.min(FACTORY.bottom, Math.ceil(y1)); return [a, b, c - a, d - b]; };
 const pack = (x, y) => Math.round(clamp(x, 0, 2047) * 2) * 4096 + Math.round(clamp(y, 0, 2047) * 2);
 
-/** Extent of one shape (knots plus the plates and their shadow, with the numeral offsets) as [x0, y0, x1, y1]. */
+/** How far from the centre line the shader can paint for a style: the outer plate, the ticks (inside the channel), the numerals (their offset plus half a glyph), and 6 px
+ *  of room for the anti-aliasing. (0.2.0 had the shadows too, 64 px of reach.) */
+function reachOf(st) {
+    return 6 + Math.max(st[SI.w] / 2 + 88 * st[SI.band] * st[SI.bandOut], st[SI.w] / 2 + 4 + st[SI.tickLen], st[SI.num] > 0.02 ? Math.abs(st[SI.numOff]) + 16 : 0);
+}
+/** Extent of one shape (knots plus the paint's reach) as [x0, y0, x1, y1]. */
 function extent(g) {
+    return grow(knotBox([g.k]), reachOf(g.st));
+}
+function knotBox(list) {
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-    for (let i = 0; i < g.k.length; i += 2) { x0 = Math.min(x0, g.k[i]); x1 = Math.max(x1, g.k[i]); y0 = Math.min(y0, g.k[i + 1]); y1 = Math.max(y1, g.k[i + 1]); }
-    const st = g.st;
-    const pad = st[SI.w] / 2 + 88 * st[SI.band] * st[SI.bandOut] + 64;
-    return [x0 - pad, y0 - pad, x1 + pad, y1 + pad];
+    list.forEach((k) => { for (let i = 0; i < k.length; i += 2) { x0 = Math.min(x0, k[i]); x1 = Math.max(x1, k[i]); y0 = Math.min(y0, k[i + 1]); y1 = Math.max(y1, k[i + 1]); } });
+    return [x0, y0, x1, y1];
+}
+const grow = (b, d) => [b[0] - d, b[1] - d, b[2] + d, b[3] + d];
+/** Extent of a morph between two shapes: every knot moves between its two places (so it stays inside the box of both sets), and the style numbers are blended,
+ *  which can reach further than either end (a product of two blended numbers), so the reach is the largest over the blend. */
+function morphExtent(a, b) {
+    let reach = 0;
+    for (let i = 0; i <= 20; i++) reach = Math.max(reach, reachOf(lerpTree(a.st, b.st, i / 20)));
+    return grow(knotBox([a.k, b.k]), reach + 1);
 }
 const unionOf = (a, b) => (a ? [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])] : b);
 
@@ -480,7 +495,7 @@ class NskModel {
         const own = { t: extent(f.tach), a: extent(f.aux) };
         if (this.from && this.morphT < 1) {
             const fe = this.from.ext || own;
-            const te = { t: extent(this.to.tach), a: extent(this.to.aux) };
+            const te = { t: morphExtent(this.from.tach, this.to.tach), a: morphExtent(this.from.aux, this.to.aux) };
             this._ext = { t: unionOf(fe.t, te.t), a: unionOf(fe.a, te.a) };
         } else this._ext = own;
         return f;
@@ -562,7 +577,7 @@ class NskModel {
             const st = g.st;
             const maxR = this.cfg.rpmMax;
             const lit = st[SI.lit];
-            for (let k = 0; k < 4; k++) u['u_k' + k] = [pack(g.k[k * 8], g.k[k * 8 + 1]), pack(g.k[k * 8 + 2], g.k[k * 8 + 3]), pack(g.k[k * 8 + 4], g.k[k * 8 + 5]), pack(g.k[k * 8 + 6], g.k[k * 8 + 7])];
+            for (let k = 0; k < NK / 4; k++) u['u_k' + k] = [pack(g.k[k * 8], g.k[k * 8 + 1]), pack(g.k[k * 8 + 2], g.k[k * 8 + 3]), pack(g.k[k * 8 + 4], g.k[k * 8 + 5]), pack(g.k[k * 8 + 6], g.k[k * 8 + 7])];
             u.u_cA = c4(scaleC(th.zoneA, lit), st[SI.w] / 2);
             u.u_cB = c4(scaleC(th.zoneB, lit), st[SI.fillF]);
             u.u_cC = c4(scaleC(th.zoneC, lit), st[SI.gap]);
@@ -579,9 +594,8 @@ class NskModel {
                 u.u_d0 = [idxOf(fill), 0, red, red];
                 u.u_d1 = [pred, V.shift, L.zones[0] * red, L.zones[1] * red];
             } else {
-                const fc = V.coolOk ? (this.in.coolant - COOLANT_RANGE[0]) / (COOLANT_RANGE[1] - COOLANT_RANGE[0]) : 0;
-                const fo = V.oilOk ? (this.in.oil - OIL_RANGE[0]) / (OIL_RANGE[1] - OIL_RANGE[0]) : 0;
-                u.u_d0 = [idxOf(fc), idxOf(fo), (COOLANT_HOT - COOLANT_RANGE[0]) / (COOLANT_RANGE[1] - COOLANT_RANGE[0]) * 70, (OIL_HOT - OIL_RANGE[0]) / (OIL_RANGE[1] - OIL_RANGE[0]) * 70];
+                // 0.2.1: the right ribbon has no lit lane (the coolant / oil lanes were taken out of the shader): the temperatures are the two rows of the temps layer
+                u.u_d0 = [0, 0, 70, 70];
                 u.u_d1 = [70, 0, 70, 70];
             }
         } else if (layer === 'read') {
