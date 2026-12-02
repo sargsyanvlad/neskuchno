@@ -14,7 +14,7 @@
  *
  * The look is a port of the APEX web prototype (src/engine/geometry.ts, track.ts, src/theme/tokens.ts): a gauge is a ribbon,
  * a centre line of 71 points (one per 100 rpm; here 16 knots of a spline) with a dark channel, a lit part, three tapered
- * metal plates, ticks and numerals. Five looks (comfort, sport, motor, eff, stealth) differ in the line and a table of
+ * metal plates, ticks and numerals. Five looks (comfort, sport, motor, m, stealth) differ in the line and a table of
  * style numbers; changing the mode morphs knots (with a stagger along the line), style numbers, colours and layout.
  *
  * Rules that matter for safety (docs/SAFETY.md):
@@ -28,7 +28,7 @@
  * Plain Node 8: no optional chaining, no ??, no object spread.
  */
 
-const MODES = ['COMFORT', 'SPORT', 'MOTORSPORT', 'EFFICIENCY', 'STEALTH', 'INDIVIDUAL'];
+const MODES = ['COMFORT', 'SPORT', 'MOTORSPORT', 'M', 'STEALTH', 'INDIVIDUAL'];      // 0.5.0: M took EFFICIENCY's place
 const isNum = (v) => typeof v === 'number' && isFinite(v);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -49,7 +49,9 @@ const THEMES = {
     // SPORT since 0.4.0: MOTORSPORT's layout (the arch, the big gear, the speed bar) in harder colours: a black-red floor, electric blue, violet, red
     SPORT: { accent: '#ff1f2d', accent2: '#ffffff', accent3: '#ff5a1f', zoneA: '#1f7bff', zoneB: '#7a2cff', zoneC: '#ff1f2d', bg0: '#1a0609', bg1: '#030102', plate: '#1c0d12', plateHi: '#3a1621', ink: '#ffffff', inkDim: '#c7b3b8', label: '#b07f88', sync: 0, dim: 1 },
     MOTORSPORT: { accent: '#58b2ff', accent2: '#2d6bff', accent3: '#ff2c3c', zoneA: '#58b2ff', zoneB: '#2d6bff', zoneC: '#ff2c3c', bg0: '#10151d', bg1: '#05070a', plate: '#141a22', plateHi: '#243040', ink: '#eef3f9', inkDim: '#a1adbb', label: '#7e8c9e', sync: 0.2, dim: 1 },
-    EFFICIENCY: { accent: '#2de0c6', accent2: '#5aa9ff', accent3: '#c4fff3', zoneA: '#2de0c6', zoneB: '#5aa9ff', zoneC: '#ff9b5a', bg0: '#10222a', bg1: '#050b0e', plate: '#11222a', plateHi: '#1d3a45', ink: '#eaf7f5', inkDim: '#9bb8b8', label: '#78979a', sync: 0.55, dim: 1 },
+    // M since 0.5.0 (the owner's pick, Dec 2 2026): the M cars' own layout (F90 M5, F92 M8): black, two rev counters with a white rim and a red fill,
+    // a big gear over the speed. The rim is the ribbons' plate colour (light here); the info block's cards keep a dark colour of their own (card)
+    M: { accent: '#ff2a1f', accent2: '#ffffff', accent3: '#ff8a1a', zoneA: '#c0211a', zoneB: '#ff3b24', zoneC: '#ff1a12', bg0: '#0b0b0e', bg1: '#000000', plate: '#3a3a40', plateHi: '#d6d7dc', card: '#1b1b20', ink: '#ffffff', inkDim: '#b4b4ba', label: '#8e8e95', sync: 0, dim: 1 },
     STEALTH: { accent: '#ffb25e', accent2: '#f6e6ca', accent3: '#c27a2e', zoneA: '#e39a4a', zoneB: '#e39a4a', zoneC: '#ff6a3a', bg0: '#0a0807', bg1: '#010101', plate: '#0c0a08', plateHi: '#17120d', ink: '#f2dfc0', inkDim: '#a08a68', label: '#7b6850', sync: 0.25, dim: 0.78 },
     INDIVIDUAL: { accent: '#ff8f45', accent2: '#ffd7b0', accent3: '#ffb27d', zoneA: '#ff8f45', zoneB: '#ffb27d', zoneC: '#ff4a4a', bg0: '#1a1c20', bg1: '#08090b', plate: '#1b1d22', plateHi: '#2d3036', ink: '#f4f0ea', inkDim: '#aaa8a6', label: '#8c8d92', sync: 1, dim: 1 },
 };
@@ -75,16 +77,17 @@ function theme(mode, cfg) {
     if (sync > 0) {
         c.accent = mixC(c.accent, AMBIENT, sync);
         c.accent3 = mixC(c.accent3, mixC(AMBIENT, WHITE, 0.45), sync);
-        if (mode === 'COMFORT' || mode === 'EFFICIENCY') { c.zoneA = c.accent.slice(); c.zoneB = c.accent3.slice(); }
+        if (mode === 'COMFORT') { c.zoneA = c.accent.slice(); c.zoneB = c.accent3.slice(); }
         if (mode === 'SPORT') c.zoneA = mixC(c.zoneA, AMBIENT, sync * 0.5);
     }
     const dim = T.dim;
     ['accent', 'accent2', 'accent3', 'zoneA', 'zoneB', 'zoneC', 'ink', 'inkDim', 'label'].forEach((k) => { c[k] = scaleC(c[k], dim); });
     c.ambient = AMBIENT.slice();
-    c.spot = mode === 'STEALTH' ? 0.2 : mode === 'COMFORT' ? 0.25 : mode === 'SPORT' ? 1.6 : 1;
+    c.spot = mode === 'STEALTH' ? 0.2 : mode === 'COMFORT' || mode === 'M' ? 0.25 : mode === 'SPORT' ? 1.6 : 1;
     const D = designOf(cfg);
     if (D.labelLift) { c.label = mixC(c.label, c.ink, D.labelLift); c.inkDim = mixC(c.inkDim, c.ink, D.labelLift * 0.7); }
     if (D.plate !== 1) c.plateHi = scaleC(c.plateHi, D.plate);
+    c.card = T.card ? scaleC(c.card, D.plate) : c.plateHi.slice();       // the info block's cards: the plates' colour unless the theme has its own
     return c;
 }
 
@@ -117,14 +120,10 @@ function polyFn(v) {
         return [mix(v[k][0], v[k + 1][0], f), mix(v[k][1], v[k + 1][1], f)];
     };
 }
-function bezier(p0, p1, p2, p3) {
-    return (idx) => {
-        const t = idx / 70, u = 1 - t;
-        const a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t;
-        return [a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0], a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1]];
-    };
-}
 const knotsOf = (fn) => { const k = []; for (let i = 0; i < NK; i++) k.push(fn(i * KS)); return k; };
+/** The same line with its steps spread evenly along its length (0.6.0): a superellipse's angle crowds the steps in its corners and spreads them
+ *  on its sides (the owner: 80 to 120 far apart, 160 to 240 crowded), so the ticks and numerals of a scale drawn on it were not proportional. */
+const even = (fn) => { const pts = []; for (let i = 0; i <= 280; i++) pts.push(fn(i / 4)); return polyFn(pts); };
 const flat = (k) => { const o = []; k.forEach((p) => { o.push(p[0], p[1]); }); return o; };
 
 // COMFORT (0.4.0): two C-shaped scales like an M car's cluster: the speedometer on the left (0 at its lower end, the top end reaching towards
@@ -135,30 +134,97 @@ const MCL_R = () => superArc(1420, 378, 322, 226, 3.2, 168, -26, 0.05, true);
 const MOTOR_ARCH = () => (idx) => { const t = idx / 70; return [300 + t * 1320, 112 + MOTOR_DY + 20 * Math.sin(Math.PI * t)]; };
 const MOTOR_BAR = () => polyFn([[1800, 620], [1800, 304]]);      // shortened: the top of the prototype's bar is in the right-edge lamps' place
 const MOTOR_DY = 80;   // the arch of MOTORSPORT sits 80 px lower than in the prototype: its plates would be in the top cowl
+// M (0.5.0, 0.6.0): the M cars' two rev counters, mirror images either side of the middle, measured on a photo of an F92 M8 cluster (the
+// owner's design package), in panel px of the left one: its white rim, the outer and the inner edge of its glass band. Each is a branch of a
+// hyperbola, x = a + b d + c (sqrt(d^2 + r^2) - r), d = y - e: nearly straight below, bending in towards the middle above and never the other
+// way (a curve through hand-picked points wobbled: 0.5.0's first try), fitted within 0.9, 0.9 and 0.4 px rms. The band runs from y 546 (0 rpm)
+// up to 45 (the M8's 8000, here rpmMax) and is 42 px wide at its top, 65 at its bend and 46 at its foot: a boomerang. The M8 spaces its
+// thousands evenly along the rim, and so does M_F. Since 0.6.0 the mside layer draws all of it (shaders/mside.glsl); the ribbons only carry
+// the morph into M and out of it (their line is the middle of the band), fading as the mside layer comes up.
+const M_SIDE = {
+    rim: [484.705, -0.221, 0.671, 72.434, 251.059], out: [495.472, -0.2, 0.607, 60.254, 255.149], inn: [560.19, -0.175, 0.504, 63.171, 253.643],
+    yT: 45, yB: 546,
+    // the side screens: the top-outer corner (x, y), the top edge's slope (rising towards the middle), the bottom; the inner side follows the rim
+    screen: { x: 120, y: 152, slope: -0.2, bottom: 560 },
+    num: { cap: 34, gap: 26, top: 8, w: 72 },   // the rev counters' numerals (text layers): cap height, px from the band's inner edge (an even top, 8: top, clear of the cowl), slot width
+    // the left screen's two bars (coolant 70..130 degC, oil 50..150 degC, the M8's scales; red from COOLANT_HOT / OIL_HOT): left x, y, width
+    bars: [{ x: 172, y: 240, w: 268, lo: 70, hi: 130 }, { x: 172, y: 356, w: 268, lo: 50, hi: 150 }],
+};
+const hyp = (k, y) => { const d = y - k[4]; return k[0] + k[1] * d + k[2] * (Math.sqrt(d * d + k[3] * k[3]) - k[3]); };
+const hypSlope = (k, y) => { const d = y - k[4]; return k[1] + k[2] * d / Math.sqrt(d * d + k[3] * k[3]); };
+/** The rpm fraction along the rim, f = k0 + k1 y + k2 q + k3 d / q with the rim's own d = y - e and q = sqrt(d^2 + r^2): least squares over 200
+ *  steps of the rim's length (the shader's u_kf). The rim's terms fit its length within 0.6 px; a cubic in y missed by 2.4 (8 % between two ticks). */
+const M_F = (() => {
+    const S = M_SIDE, N = 200, L = [0], R = S.rim;
+    let len = 0, px = hyp(R, S.yB), py = S.yB;
+    for (let i = 1; i <= N; i++) { const y = mix(S.yB, S.yT, i / N), x = hyp(R, y); len += Math.hypot(x - px, y - py); L.push(len); px = x; py = y; }
+    const A = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], b = [0, 0, 0, 0];
+    for (let i = 0; i <= N; i++) {
+        const y = mix(S.yB, S.yT, i / N), d = y - R[4], q = Math.sqrt(d * d + R[3] * R[3]), w = [1, y / 100, q / 100, d / q], f = L[i] / len;
+        for (let r = 0; r < 4; r++) { b[r] += w[r] * f; for (let c = 0; c < 4; c++) A[r][c] += w[r] * w[c]; }
+    }
+    for (let i = 0; i < 4; i++) {                       // Gauss-Jordan on the 4x4 normal equations (y and q in hundreds of px: well conditioned)
+        for (let r = 0; r < 4; r++) {
+            if (r === i) continue;
+            const k = A[r][i] / A[i][i];
+            for (let c = 0; c < 4; c++) A[r][c] -= k * A[i][c];
+            b[r] -= k * b[i];
+        }
+    }
+    const k = b.map((v, i) => v / A[i][i]);
+    return [k[0], k[1] / 100, k[2] / 100, k[3]];
+})();
+const mFrac = (y) => { const d = y - M_SIDE.rim[4], q = Math.sqrt(d * d + M_SIDE.rim[3] * M_SIDE.rim[3]); return M_F[0] + M_F[1] * y + M_F[2] * q + M_F[3] * d / q; };
+/** The y of an rpm fraction on the M rev counters (bisection on M_F). */
+function mY(f) {
+    let lo = M_SIDE.yT - 20, hi = M_SIDE.yB + 20;
+    for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (mFrac(m) > f) lo = m; else hi = m; }
+    return (lo + hi) / 2;
+}
+function mStick(mirror) {
+    const pts = [];
+    for (let i = 0; i <= 120; i++) {
+        const y = mY(i / 120), x = (hyp(M_SIDE.out, y) + hyp(M_SIDE.inn, y)) / 2;
+        pts.push(mirror ? [1920 - x, y] : [x, y]);
+    }
+    return polyFn(pts);
+}
+// The M look's text layers in the M font (shared/nsk_textfont_m.js, 0.6.0): its line height and the cap height and top of its two sets (atlas px;
+// test/model.test.js checks them against the baked font). sq(): a string in the squared numerals (U+E000 + the ASCII code).
+const MFONT = { line: 88, sq: { cap: 40.25, capTop: 23.75 }, tx: { cap: 38.5, capTop: 25.5 } };
+// the mside layer's rectangle: both screens and rev counters with room for the anti-aliasing (nothing below y 568)
+const M_RECT = [100, 36, 1720, 532];
+const sq = (str) => String(str).replace(/[0-9PRNDSM-]/g, (c) => String.fromCharCode(0xE000 + c.charCodeAt(0)));
+/** A text slot in the M font whose cap (of the squared set or the words) is `cap` px high with its middle at cy: x is the slot's left. */
+const SLM = (key, x, cy, w, cap, align, set, tone) => {
+    const m = MFONT[set], s = cap / m.cap, h = Math.round(MFONT.line * s);
+    return Object.assign(SL(key, Math.round(x), Math.round(cy - (m.capTop + m.cap / 2) * s), w, h, align, 0, set === 'sq' ? 4 : 16, tone), { font: 'm' });
+};
 const TACH_KNOTS = {
-    comfort: () => knotsOf(MCL_L()),
+    comfort: () => knotsOf(even(MCL_L())),
     sport: () => knotsOf(MOTOR_ARCH()),
     motor: () => knotsOf(MOTOR_ARCH()),
-    eff: () => knotsOf(bezier([306, 596], [640, 520], [70, 250], [390, 124])),
-    stealth: () => knotsOf(superArc(520, 372, 352, 236, 2.5, 186, 364, 0.1, false)),
+    m: () => knotsOf(mStick(false)),
+    stealth: () => knotsOf(even(superArc(520, 372, 352, 236, 2.5, 186, 364, 0.1, false))),
 };
 const AUX_KNOTS = {
-    comfort: () => knotsOf(MCL_R()),
+    comfort: () => knotsOf(even(MCL_R())),
     sport: () => knotsOf(MOTOR_BAR()),
     motor: () => knotsOf(MOTOR_BAR()),
-    eff: () => knotsOf(bezier([1644, 596], [1440, 530], [1930, 270], [1610, 124])),
-    stealth: () => knotsOf(superArc(1440, 372, 322, 222, 2.5, 176, -4, 0.1, true)),
+    m: () => knotsOf(mStick(true)),
+    stealth: () => knotsOf(even(superArc(1440, 372, 322, 222, 2.5, 176, -4, 0.1, true))),
 };
 
 const STYLE_KEYS = ['w', 'fillF', 'gap', 'slant', 'unlit', 'chan', 'tick', 'tickLen', 'num', 'numSize', 'numOff', 'band', 'taper', 'bandOut', 'lit',
     'halo', 'glow', 'plates', 'rim'];      // the last four come from the design (DESIGNS), not from the tables below
 const sk = (o) => STYLE_KEYS.map((k) => (o[k] === undefined ? 0 : o[k]));
 const TACH_STYLE = {
-    // COMFORT: the speedometer (the left scale; its numerals are text layers, 0..350 km/h) - a thin white scale, ticks inside, lit to the speed
+    // COMFORT: the speedometer (the left scale; its numerals are text layers, 0..280 km/h) - a thin white scale, ticks inside, lit to the speed
     comfort: sk({ band: 0, bandOut: 1, numOff: -46, taper: 0, w: 7, fillF: 1, gap: 0, slant: 0, unlit: 0.32, chan: 0, tick: 0.85, tickLen: 13, num: 0, numSize: 26, lit: 1 }),
     sport: sk({ band: 0.85, bandOut: 0.3, numOff: -50, taper: 0, w: 48, fillF: 1, gap: 0.2, slant: 11, unlit: 0.18, chan: 0.6, tick: 0, tickLen: 0, num: 0.95, numSize: 24, lit: 1.1 }),   // MOTORSPORT's arch, a little heavier
     motor: sk({ band: 0.8, bandOut: 0.3, numOff: -50, taper: 0, w: 44, fillF: 1, gap: 0.22, slant: 9, unlit: 0.22, chan: 0.5, tick: 0, tickLen: 0, num: 0.85, numSize: 22, lit: 1 }),
-    eff: sk({ band: 1.1, bandOut: 1, numOff: -34, taper: 0.9, w: 11, fillF: 0.5, gap: 0, slant: 0, unlit: 0, chan: 1, tick: 0.4, tickLen: 9, num: 0.5, numSize: 18, lit: 1 }),
+    // M: a dark channel in a light rim, thick outside and thin inside as on the M8 (the plates, kept narrow), lit red from 0 to the rpm, short ticks inside; numerals: text layers
+    m: sk({ band: 0.1, bandOut: 0.8, numOff: 0, taper: 0, w: 54, fillF: 1, gap: 0, slant: 0, unlit: 0.05, chan: 1, tick: 0.85, tickLen: 9, num: 0, numSize: 30, lit: 1 }),
     stealth: sk({ band: 0, bandOut: 1, numOff: -22, w: 3, fillF: 1, gap: 0, slant: 0, unlit: 0.16, chan: 0, tick: 0.18, tickLen: 7, num: 0, numSize: 16, lit: 0.85 }),
 };
 const AUX_STYLE = {
@@ -166,13 +232,13 @@ const AUX_STYLE = {
     comfort: sk({ band: 0, bandOut: 1, numOff: -44, taper: 0, w: 7, fillF: 1, gap: 0, slant: 0, unlit: 0.32, chan: 0, tick: 0.85, tickLen: 13, num: 0, numSize: 30, lit: 1 }),   // numerals: text layers
     sport: sk({ band: 0.85, bandOut: 0.5, numOff: -42, taper: 0, w: 38, fillF: 1, gap: 0.2, slant: 0, unlit: 0.18, chan: 0.6, tick: 0, tickLen: 0, num: 0, numSize: 20, lit: 1.1 }),   // MOTORSPORT's speed bar
     motor: sk({ band: 0.8, bandOut: 0.5, numOff: -42, taper: 0, w: 34, fillF: 1, gap: 0.22, slant: 0, unlit: 0.22, chan: 0.5, tick: 0, tickLen: 0, num: 0, numSize: 20, lit: 1 }),
-    eff: sk({ band: 1.1, bandOut: 1, numOff: -34, taper: 0.9, w: 12, fillF: 0.5, gap: 0, slant: 0, unlit: 0, chan: 1, tick: 0.4, tickLen: 9, num: 0, numSize: 18, lit: 1 }),
+    m: sk({ band: 0.1, bandOut: 0.8, numOff: 0, taper: 0, w: 54, fillF: 1, gap: 0, slant: 0, unlit: 0.05, chan: 1, tick: 0.85, tickLen: 9, num: 0, numSize: 30, lit: 1 }),   // the second rev counter
     stealth: sk({ band: 0, bandOut: 1, numOff: -22, w: 3, fillF: 1, gap: 0, slant: 0, unlit: 0.16, chan: 0, tick: 0.18, tickLen: 7, num: 0, numSize: 16, lit: 0.8 }),
 };
 // colour-zone boundaries of the tach as a fraction of the red-zone start: A to B, B to C
-const ZONES = { comfort: [0.72, 0.98], sport: [0.5, 0.84], motor: [0.58, 0.86], eff: [1, 1], stealth: [1, 1] };
+const ZONES = { comfort: [0.72, 0.98], sport: [0.5, 0.84], motor: [0.58, 0.86], m: [0.8, 0.97], stealth: [1, 1] };
 // stagger of the morph along the line, per destination mode (the prototype's PERSONALITY; the duration is MORPH_MS for all)
-const STAGGER = { COMFORT: 0.6, SPORT: 0.35, MOTORSPORT: 0.5, EFFICIENCY: 0.9, STEALTH: 0.3, INDIVIDUAL: 0.5 };
+const STAGGER = { COMFORT: 0.6, SPORT: 0.35, MOTORSPORT: 0.5, M: 0.5, STEALTH: 0.3, INDIVIDUAL: 0.5 };
 const SI = {}; STYLE_KEYS.forEach((k, i) => { SI[k] = i; });
 
 // ------------------------------------------------------------------------------------------------ layout (px on the panel)
@@ -196,35 +262,41 @@ const DESIGNS = {
     bold: { numInk: 1, plates: 2, halo: 0.35, glow: 0.3, rim: 1.25, wScale: 1.3, numWg: 300, lbl: 1.45, labelLift: 0.55, plate: 1.2, floor: 0.62, spot: 0.8, numGlow: 0, info: 'bottom' },
     neon: { numInk: 0.85, plates: 2, halo: 0.45, glow: 1, rim: 1.7, wScale: 1.05, numWg: 30, lbl: 1.2, labelLift: 0.25, plate: 0.7, floor: 0.45, spot: 2.4, numGlow: 0.7, info: 'bottom' },
 };
-const designOf = (cfg) => DESIGNS[cfg && cfg.design] || DESIGNS.bold;
+const designOf = (cfg) => DESIGNS[cfg && cfg.design] || DESIGNS.neon;
 const LAY = {
     // COMFORT (0.4.0), as an M car's cluster: the speed big in the left bowl, the gear big in the right bowl, shift lights at the top
     // centre (the chevrons are off), the temperatures in the middle, no rpm number (the rev counter has its numerals)
     COMFORT: {
-        speed: { x: 438, y: 352, h: 100, wg: 540, wd: 98 }, shelf: { a: 0 }, tray: { y: 190, a: 1 }, shift: { x: 960, y: 156, w: 360, h: 15, a: 1 },
+        speed: { x: 438, y: 352, h: 100, wg: 540, wd: 98 }, shelf: { a: 0 }, tray: { y: 190, a: 1 }, shift: { x: 960, y: 156, w: 360, h: 15, a: 1, n: 12, line: 0 },
         gear: { x: 1478, y: 352, h: 126, wg: 540, wd: 92, a: 1 }, sel: { x: 1578, y: 306, h: 22, a: 1 }, rpm: { x: 1478, y: 470, h: 26, a: 0 }, chev: { x: 1478, y: 230, s: 26, a: 0 },
-        cool: { x: 886, y: 290, h: ROWS.h, a: 1 }, oil: { x: 886, y: 384, h: ROWS.h, a: 1 }, lim: { x: 1478, y: 446, h: 13 },
+        cool: { x: 886, y: 290, h: ROWS.h, a: 1 }, oil: { x: 886, y: 384, h: ROWS.h, a: 1 }, lim: { x: 1478, y: 446, h: 13 }, unit: { x: 0, y: 0, a: 0 },
     },
     // SPORT (0.4.0): MOTORSPORT's layout (no tray: the arch runs where it would be)
     SPORT: {
-        speed: { x: 960, y: 347, h: 130, wg: 500, wd: 66 }, shelf: { a: 1 }, tray: { y: 148, a: 0 }, shift: { x: 960, y: 150, w: 340, h: 14, a: 0 },   // no tray: the arch runs where it would be
+        speed: { x: 960, y: 347, h: 130, wg: 500, wd: 66 }, shelf: { a: 1 }, tray: { y: 148, a: 0 }, shift: { x: 960, y: 150, w: 340, h: 14, a: 0, n: 12, line: 0 },   // no tray: the arch runs where it would be
         gear: { x: 330, y: 478, h: 200, wg: 500, wd: 66, a: 1 }, sel: { x: 466, y: 414, h: 22, a: 1 }, rpm: { x: 330, y: 276, h: 40, a: 1 }, chev: { x: 466, y: 478, s: 34, a: 1 },
-        cool: { x: ROWS.x, y: ROWS.cool + 34, h: ROWS.h, a: 1 }, oil: { x: ROWS.x, y: ROWS.oil + 34, h: ROWS.h, a: 1 }, lim: { x: 330, y: 616, h: 13 },   // 34 px lower: clear of the arch numerals
+        cool: { x: ROWS.x, y: ROWS.cool + 34, h: ROWS.h, a: 1 }, oil: { x: ROWS.x, y: ROWS.oil + 34, h: ROWS.h, a: 1 }, lim: { x: 330, y: 616, h: 13 }, unit: { x: 0, y: 0, a: 0 },   // 34 px lower: clear of the arch numerals
     },
     MOTORSPORT: {
-        speed: { x: 960, y: 347, h: 130, wg: 500, wd: 66 }, shelf: { a: 1 }, tray: { y: 148, a: 0 }, shift: { x: 960, y: 150, w: 340, h: 14, a: 0 },   // no tray: the arch runs where it would be
+        speed: { x: 960, y: 347, h: 130, wg: 500, wd: 66 }, shelf: { a: 1 }, tray: { y: 148, a: 0 }, shift: { x: 960, y: 150, w: 340, h: 14, a: 0, n: 12, line: 0 },   // no tray: the arch runs where it would be
         gear: { x: 330, y: 478, h: 200, wg: 500, wd: 66, a: 1 }, sel: { x: 466, y: 414, h: 22, a: 1 }, rpm: { x: 330, y: 276, h: 40, a: 1 }, chev: { x: 466, y: 478, s: 34, a: 1 },
-        cool: { x: ROWS.x, y: ROWS.cool + 34, h: ROWS.h, a: 1 }, oil: { x: ROWS.x, y: ROWS.oil + 34, h: ROWS.h, a: 1 }, lim: { x: 330, y: 616, h: 13 },   // 34 px lower: clear of the arch numerals
+        cool: { x: ROWS.x, y: ROWS.cool + 34, h: ROWS.h, a: 1 }, oil: { x: ROWS.x, y: ROWS.oil + 34, h: ROWS.h, a: 1 }, lim: { x: 330, y: 616, h: 13 }, unit: { x: 0, y: 0, a: 0 },   // 34 px lower: clear of the arch numerals
     },
-    EFFICIENCY: {
-        speed: { x: 960, y: 288, h: 200, wg: 220, wd: 84 }, shelf: { a: 0.85 }, tray: { y: 148, a: 1 }, shift: { x: 960, y: 150, w: 340, h: 14, a: 0 },
-        gear: { x: 520, y: 300, h: 62, wg: 300, wd: 74, a: 1 }, sel: { x: 518, y: 254, h: 13, a: 1 }, rpm: { x: 520, y: 392, h: 26, a: 0 }, chev: { x: 520, y: 212, s: 26, a: 1 },
-        cool: { x: ROWS.x, y: ROWS.cool, h: ROWS.h, a: 1 }, oil: { x: ROWS.x, y: ROWS.oil, h: ROWS.h, a: 1 }, lim: { x: 520, y: 430, h: 13 },
+    // M (0.5.0), as the M cars' cluster: the gear big in the middle, a hairline under it (the shift layer as one long segment), the speed under
+    // that with its unit on the right, the temperatures on the left (the M cars' coolant / boost panel; no boost signal here), the info block on
+    // the right (where the M cars show their drive settings), the limit chip low on the left (where they have the LIMIT button). No tray, no rpm number.
+    // 0.6.0: as on the M8's photo (gear 100 px high at y 277, the hairline at 348, the speed 58 px at 421). The gear, the speed, its unit and the
+    // temperatures are the M font's text layers there (slots(): mGear, mSpeed, mUnit, the left screen's rows); the shaders' own fade out (look.ms).
+    // A service without text layers keeps the shaders' (cool / oil: the temperature rows of 0.5.0), so the speed is never missing.
+    M: {
+        speed: { x: 960, y: 421, h: 58, wg: 560, wd: 86 }, shelf: { a: 0 }, tray: { y: 190, a: 0 }, shift: { x: 960, y: 348, w: 500, h: 3, a: 0.9, n: 1, line: 1 },
+        gear: { x: 960, y: 277, h: 100, wg: 560, wd: 94, a: 1 }, sel: { x: 1068, y: 240, h: 22, a: 1 }, rpm: { x: 960, y: 500, h: 26, a: 0 }, chev: { x: 960, y: 520, s: 26, a: 0 },
+        cool: { x: 196, y: 232, h: ROWS.h, a: 1 }, oil: { x: 196, y: 342, h: ROWS.h, a: 1 }, lim: { x: 300, y: 488, h: 13 }, unit: { x: 1172, y: 404, a: 1 },   // unit: NO DATA, right of the speed (clear of a three-digit one)
     },
     STEALTH: {
-        speed: { x: 960, y: 292, h: 207, wg: 300, wd: 72 }, shelf: { a: 0.7 }, tray: { y: 148, a: 1 }, shift: { x: 960, y: 150, w: 340, h: 14, a: 0 },
+        speed: { x: 960, y: 292, h: 207, wg: 300, wd: 72 }, shelf: { a: 0.7 }, tray: { y: 148, a: 1 }, shift: { x: 960, y: 150, w: 340, h: 14, a: 0, n: 12, line: 0 },
         gear: { x: 300, y: 372, h: 50, wg: 300, wd: 72, a: 1 }, sel: { x: 298, y: 333, h: 10, a: 1 }, rpm: { x: 300, y: 430, h: 20, a: 0 }, chev: { x: 300, y: 300, s: 22, a: 1 },
-        cool: { x: ROWS.x, y: ROWS.cool, h: ROWS.h * 0.8, a: 0.8 }, oil: { x: ROWS.x, y: ROWS.oil, h: ROWS.h * 0.8, a: 0.8 }, lim: { x: 300, y: 464, h: 12 },
+        cool: { x: ROWS.x, y: ROWS.cool, h: ROWS.h * 0.8, a: 0.8 }, oil: { x: ROWS.x, y: ROWS.oil, h: ROWS.h * 0.8, a: 0.8 }, lim: { x: 300, y: 464, h: 12 }, unit: { x: 0, y: 0, a: 0 },
     },
 };
 // The info block (0.3.0): what BMW's own media / trip widget showed (the KOMBI takes that widget off screen while the panel is up,
@@ -272,21 +344,54 @@ const INFO_LAYOUTS = {
         car: [797, 562, 1, 1], ring: [1010, 564, 22, 1], line: [1440, 380, 160, 0.35],
         rect: [644, 202, 1004, 438],
         // the bowl's widget (lbl0, val0, unit0, sub0 and the hairline) moves down where a look's ribbon runs low over the bowl
-        bowlDy: { comfort: 0, sport: 84, motor: 84, eff: -22, stealth: 0 }, bowlDx: {},
+        bowlDy: { comfort: 0, sport: 84, motor: 84, m: 0, stealth: 0 }, bowlDx: {},
         bottomFor: ['comfort'],         // COMFORT (an M car's cluster) has the gear in its right bowl: the bottom layout there
         bowlKeys: ['lbl0', 'val0', 'unit0', 'sub0'],
     },
+    // side (M, 0.5.0): the M cars' two side screens. The right one, where they show their drive settings, carries the info block's three sections
+    // under each other (range, tyres round the car outline, now playing / trip); the left one has the temperatures (the M cars' coolant / boost
+    // screen). Since 0.6.0 the screens are the mside layer's (no cards here); this layer draws only the car outline. Every design uses it in M:
+    // the middle of M has the two rev counters' feet where the other layouts put their cards.
+    side: {
+        slots: [
+            SL('lbl0', 1508, 156, 150, 22, 'left', 3, 24, 'label'), SL('val0', 1506, 180, 244, 56, 'left', 0, 16, 'ink'),
+            SL('unit0', 1660, 156, 88, 22, 'right', 1, 16, 'label'), SL('sub0', 1508, 240, 240, 28, 'left', 0, 40, 'inkDim'),
+            SL('lbl1', 1508, 296, 240, 22, 'left', 3, 24, 'label'),
+            SL('tFL', 1526, 326, 84, 46, 'right', 0, 8, 'ink'), SL('tFR', 1642, 326, 84, 46, 'left', 0, 8, 'ink'),
+            SL('tRL', 1526, 382, 84, 46, 'right', 0, 8, 'ink'), SL('tRR', 1642, 382, 84, 46, 'left', 0, 8, 'ink'),
+            SL('lbl2', 1508, 446, 240, 22, 'left', 3, 24, 'label'), SL('ln2a', 1506, 476, 244, 40, 'left', 0, 64, 'ink'),
+            SL('ln2b', 1508, 526, 240, 30, 'left', 0, 64, 'inkDim'),
+        ],
+        cards: [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
+        car: [1626, 377, 1, 1], ring: [0, 0, 1, 0], line: [0, 0, 1, 0],
+        rect: [1604, 338, 44, 78],
+    },
 };
+// a look that has an info layout of its own, whatever the design
+const LOOK_INFO = { m: 'side' };
 const INFO_SLOTS = INFO_LAYOUTS.bottom.slots;
 // the scales' numerals in COMFORT (an M car's cluster), at every major tick, as text layers on the inner side of each scale: the
-// speedometer's (left, 0, 50 ... 350 km/h, keys sn0..sn7) and the rev counter's (right, 0..7, keys rn0..rn7; those at or past the ceiling in the accent)
-const SCALE = { n: 8, step: 50, off: 52, w: 76, h: 38 };
+// speedometer's (left, 0, 40 ... 280 km/h: speedMax / 7 apart, so 120 has one; keys sn0..sn7) and the rev counter's (right, 0..7, keys rn0..rn7; those at or
+// past the ceiling in the accent)
+const SCALE = { n: 8, off: 52, w: 76, h: 38 };
+// per look: how far in from the scale's centre line (off), the text layer's size (w, h; the numeral's size follows h), and whether every
+// thousand gets a numeral (odd) or, as on the M cars' rev counters, only the even ones and the last (M: 0 2 4 6 7)
+const SCALE_LOOK = { comfort: { off: 60, w: 84, h: 34, odd: true }, m: { off: 74, w: 76, h: 72, odd: false } };   // 0.6.0: COMFORT's in the squared numerals, a little smaller and further in
 const SCALE_KEYS = [];
 for (let k = 0; k < SCALE.n; k++) SCALE_KEYS.push('sn' + k);
 for (let k = 0; k < SCALE.n; k++) SCALE_KEYS.push('rn' + k);
-/** The info layout of a design, for a look (its key: comfort, sport, motor, eff, stealth), with the bowl's widget moved for that look. */
+// M's own text layers (0.6.0), in the M font: the gear and the speed in the squared numerals, the speed's unit, the left screen's two rows (word
+// left, value right, over their bars). In M the scales' keys carry the rev counters' numerals (0 2 4 6 and the top) and the bars' labels (1, 3, 5).
+const M_SLOTS = [
+    SLM('mGear', 810, 277, 300, 100, 'center', 'sq', 'ink'), SLM('mSpeed', 810, 421, 300, 58, 'center', 'sq', 'ink'),
+    SLM('mUnit', 1100, 404, 90, 17, 'left', 'tx', 'inkDim'),
+    SLM('mCoolL', 172, 208, 150, 15, 'left', 'tx', 'label'), SLM('mCoolV', 300, 206, 140, 22, 'right', 'tx', 'ink'),
+    SLM('mOilL', 172, 324, 150, 15, 'left', 'tx', 'label'), SLM('mOilV', 300, 322, 140, 22, 'right', 'tx', 'ink'),
+];
+const M_KEYS = M_SLOTS.map((sl) => sl.key);
+/** The info layout of a design, for a look (its key: comfort, sport, motor, m, stealth), with the bowl's widget moved for that look. */
 function infoLayout(cfg, key) {
-    let IL = INFO_LAYOUTS[designOf(cfg).info] || INFO_LAYOUTS.bottom;
+    let IL = INFO_LAYOUTS[LOOK_INFO[key] || designOf(cfg).info] || INFO_LAYOUTS.bottom;
     if (IL.bottomFor && IL.bottomFor.indexOf(key) >= 0) IL = INFO_LAYOUTS.bottom;
     const dy = IL.bowlDy ? IL.bowlDy[key] || 0 : 0, dx = IL.bowlDx ? IL.bowlDx[key] || 0 : 0;
     if (!dy && !dx) return IL;
@@ -296,9 +401,11 @@ function infoLayout(cfg, key) {
     return o;                                    // the rect already reaches down to the cards, below anything the widget moves to
 }
 const DASH = '\u2014';
+/** Where the speed's unit (and NO DATA) goes: under the numeral (x, y given), or the layout's own place (M: on its right), blended by unit.a. */
+const unitAt = (lay, x, y) => [mix(x, lay.unit.x, lay.unit.a), mix(y, lay.unit.y, lay.unit.a)];
 
-const LOOK_KEY = { COMFORT: 'comfort', SPORT: 'sport', MOTORSPORT: 'motor', EFFICIENCY: 'eff', STEALTH: 'stealth' };
-const BASE_OF = { comfort: 'COMFORT', sport: 'SPORT', motor: 'MOTORSPORT', eff: 'EFFICIENCY', stealth: 'STEALTH' };
+const LOOK_KEY = { COMFORT: 'comfort', SPORT: 'sport', MOTORSPORT: 'motor', M: 'm', STEALTH: 'stealth' };
+const BASE_OF = { comfort: 'COMFORT', sport: 'SPORT', motor: 'MOTORSPORT', m: 'M', stealth: 'STEALTH' };
 
 /** The look of a mode: knots, styles, colours, layout. INDIVIDUAL takes the geometry of cfg.indBase and the accent cfg.indAccent. */
 function look(mode, cfg) {
@@ -314,12 +421,14 @@ function look(mode, cfg) {
     const lay = JSON.parse(JSON.stringify(LAY[base]));
     lay.speed.wg += D.numWg; lay.gear.wg += D.numWg;
     return {
-        mode: mode, base: base, key: key, th: theme(mode, cfg), design: cfg && DESIGNS[cfg.design] ? cfg.design : 'bold',
+        mode: mode, base: base, key: key, th: theme(mode, cfg), design: cfg && DESIGNS[cfg.design] ? cfg.design : 'neon',
         tach: { k: flat(TACH_KNOTS[key]()), st: styled(TACH_STYLE[key]) },
         aux: { k: flat(AUX_KNOTS[key]()), st: styled(AUX_STYLE[key]) },
         lay: lay, zones: ZONES[key].slice(), stagger: STAGGER[mode],
         swap: key === 'comfort',        // the speedometer on the left, the rev counter on the right (an M car's cluster)
-        speedScale: key === 'comfort',  // the scales' numerals as text layers
+        twin: key === 'm',              // both ribbons are rev counters (the M cars' own layout); no speedometer scale
+        speedScale: key === 'comfort' || key === 'm',  // the scales' numerals as text layers
+        ms: key === 'm' ? 1 : 0,        // 0.6.0: the mside layer (M's rev counters, screens, text layers) instead of the ribbons, the readings' numerals and the temperature rows
     };
 }
 
@@ -347,7 +456,8 @@ function blendLook(f, o, t) {
     });
     const tS = ease(clamp(t / 0.9, 0, 1));
     return {
-        mode: o.mode, base: o.base, key: o.key, design: o.design, swap: o.swap, speedScale: o.speedScale,
+        mode: o.mode, base: o.base, key: o.key, design: o.design, swap: o.swap, twin: o.twin, speedScale: o.speedScale,
+        ms: mix(f.ms, o.ms, stagger(t, 0.15, 0.85)),
         th: lerpTree(f.th, o.th, stagger(t, 0.05, 0.85)),
         tach: { k: knots(f.tach.k, o.tach.k), st: lerpTree(f.tach.st, o.tach.st, tS) },
         aux: { k: knots(f.aux.k, o.aux.k), st: lerpTree(f.aux.st, o.aux.st, tS) },
@@ -416,10 +526,11 @@ function numStyle(wg, wd, capH) {
 // ------------------------------------------------------------------------------------------------ drive mode mapping
 // FES.statusFESVehicleDynamicSwitchHMI.actualValueModeDrivingExperience, names or wire numbers (cauliflowermossgrape live_data):
 // 1 Sport, 2 Sport plus, 3 Sport individual, 4 Comfort, 5 Comfort plus, 6 Comfort individual, 7 Eco pro, 8 Eco pro plus,
-// 9 Eco pro individual, 10 Adaptive; names SPORT_DYNAMIC, SPORT_EXPERT, ECO_PRO_EFFICIENT.
+// 9 Eco pro individual, 10 Adaptive; names SPORT_DYNAMIC, SPORT_EXPERT, ECO_PRO_EFFICIENT. Since 0.5.0 Eco Pro gives COMFORT (EFFICIENCY is gone;
+// the owner's choice), and M is never chosen by the car: only by hand.
 const DRIVE_MODES = {
     1: 'SPORT', SPORT_DYNAMIC: 'SPORT', 2: 'MOTORSPORT', SPORT_EXPERT: 'MOTORSPORT', 3: 'INDIVIDUAL',
-    4: 'COMFORT', 5: 'COMFORT', 6: 'INDIVIDUAL', 7: 'EFFICIENCY', ECO_PRO_EFFICIENT: 'EFFICIENCY', 8: 'EFFICIENCY', 9: 'INDIVIDUAL', 10: 'COMFORT',
+    4: 'COMFORT', 5: 'COMFORT', 6: 'INDIVIDUAL', 7: 'COMFORT', ECO_PRO_EFFICIENT: 'COMFORT', 8: 'COMFORT', 9: 'INDIVIDUAL', 10: 'COMFORT',
 };
 /** The Neskuchno mode for a drive-mode value from the car, or null when it is not one we know (then the manual mode is used). */
 function modeFromDrive(raw) {
@@ -442,9 +553,9 @@ function predictRedline(oil, ceil) {
 
 // ------------------------------------------------------------------------------------------------ the model
 const DEFAULTS = {
-    rpmMax: 7000, ceiling: 6500, shiftBefore: 400, speedMax: 350, brightness: 100, dayNight: 'auto', nightLevel: 0.62,
+    rpmMax: 7000, ceiling: 6500, shiftBefore: 400, speedMax: 280, brightness: 100, dayNight: 'auto', nightLevel: 0.62,     // 0.6.0: 280 (was 350): a numeral every 40, 120 among them
     modeSource: 'auto', manualMode: 'COMFORT', indBase: 'COMFORT', indAccent: 'violet', nightStealth: false, predictive: true, info: true,
-    design: 'bold',                 // the owner's pick (Dec 2 2026); the others stay in the settings
+    design: 'neon',                 // the owner's pick since 0.6.0 (Bold before, Dec 2 2026); the others stay in the settings
 };
 const MORPH_MS = 1100;
 const STARTUP_MS = 2600;
@@ -486,6 +597,7 @@ class NskModel {
         this.mode = 'COMFORT';
         this.look = look('COMFORT', this.cfg);
         this.from = null;               // the shape a morph started from (a snapshot of whatever was on screen)
+        this.textLayers = true;         // the service draws text layers (the engine sets it from the hello; the previews have them)
         this.to = this.look;
         this.morphT = 1;
         this.rpmDisp = 0;
@@ -635,8 +747,9 @@ class NskModel {
         const e = this._ext || { t: extent(this.to.tach), a: extent(this.to.aux) };
         switch (layer) {
         case 'bg': return [0, 0, 1920, FACTORY.bottom];
-        case 'dial_l': return rect4.apply(null, e.t);
-        case 'dial_r': return rect4.apply(null, e.a);
+        case 'dial_l': return this._settledMs(1) ? [0, 0, 1, 1] : rect4.apply(null, e.t);      // in M the mside layer draws the rev counters
+        case 'dial_r': return this._settledMs(1) ? [0, 0, 1, 1] : rect4.apply(null, e.a);
+        case 'mside': return this._settledMs(0) ? [0, 0, 1, 1] : M_RECT.slice();
         case 'read': return this._layerRect('read', 16);           // the numeral's weight, shadow and glow, the labels' soft edges
         case 'gear': return this._layerRect('gear', 12);
         case 'temps': return this._layerRect('temps', 10);
@@ -645,6 +758,13 @@ class NskModel {
         default: return [0, 0, 1920, FACTORY.bottom];
         }
     }
+
+    /** The look has settled (no morph) with ms = v: then the ribbons (in M, v 1) or the mside layer (elsewhere, v 0) draw nothing and get a 1 px rectangle. */
+    _settledMs(v) { return (!this.from || this.morphT >= 1) && this.to.ms === v; }
+
+    /** How much the M font's text layers stand in for the shaders' readings: the look's ms, 0 without text layers (a service whose hello has no
+     *  `text`: then M keeps the shaders' gear, speed and temperature rows). */
+    _mt(L) { return this.textLayers ? L.ms : 0; }
 
     /** The side the normal points to: the one away from the middle of the cluster (like the prototype), from the knots. */
     _orient(k) {
@@ -680,7 +800,28 @@ class NskModel {
             u.u_c3 = c4(th.ambient, 0.85);
             const sc = this.startup.on ? clamp(this.startup.t / 0.5, 0, 1) : 1;
             u.u_w = [sc * 2100 - 90, this.startup.on && sc < 1 ? 0.26 * (1 - sc * 0.5) : 0, mix(0.6, 0.3, kNight), 0];
+        } else if (layer === 'mside') {
+            // M's rev counters and side screens (0.6.0): the measured edges, the rpm along the rim, the screens, the left screen's two bars
+            const S = M_SIDE, maxR = this.cfg.rpmMax;
+            u.u_kr = S.rim.slice(0, 4); u.u_kb = S.out.slice(0, 4); u.u_ki = S.inn.slice(0, 4);
+            u.u_ke = [S.rim[4], S.out[4], S.inn[4], S.yB];
+            u.u_kf = M_F.slice();
+            u.u_ky = [S.yT, Math.round(maxR / 1000), L.ms, L.ms];
+            const sweep = this.startup.on && this.startup.sweep;
+            u.u_st = [V.rpmOk || sweep ? clamp(V.rpm / maxR, 0, 1) : -1, clamp(this.cfg.ceiling / maxR, 0, 1), clamp(V.redl.rpm / maxR, 0, 1), V.shift >= 1 ? 1 : 0];
+            u.u_sc = [S.screen.x, S.screen.y, S.screen.slope, S.screen.bottom];
+            const bar = (b, v, ok) => [b.x, b.y, b.w, ok ? clamp((v - b.lo) / (b.hi - b.lo), 0, 1) : -1];
+            u.u_b0 = bar(S.bars[0], this.in.coolant, V.coolOk);
+            u.u_b1 = bar(S.bars[1], this.in.oil, V.oilOk);
+            const hot = (b, t) => clamp((t - b.lo) / (b.hi - b.lo), 0, 1);
+            u.u_bz = [hot(S.bars[0], COOLANT_HOT), hot(S.bars[1], OIL_HOT), this._mt(L), 0];     // the bars only with their words (text layers)
+            u.u_c0 = c4(th.ink, 1);
+            u.u_c1 = c4(th.accent, 1);
+            u.u_c2 = c4(th.accent3, 1);
+            u.u_c3 = c4([0.62, 0.63, 0.66], 1);                 // the band's glass: a neutral grey, as on the M8
+            u.u_c4 = c4(scaleC(th.card, 0.75), 1);              // the screens: a little lighter than the floor, as on the M8
         } else if (layer === 'dial_l' || layer === 'dial_r') {
+            u.u_t[3] *= 1 - L.ms;                               // the ribbons give way to the mside layer in M
             const aux = layer === 'dial_r';
             const g = aux ? L.aux : L.tach;
             const st = g.st;
@@ -698,7 +839,7 @@ class NskModel {
             u.u_s3 = [st[SI.halo] * 0.5, st[SI.glow] * 0.6, st[SI.plates], st[SI.rim]];     // the shader's scales: halo 0..0.5, glow 0..0.6
             const idxOf = (x) => clamp(x, 0, 1) * 70;
             const sweep = this.startup.on && this.startup.sweep;
-            if (aux === !!L.swap) {
+            if (L.twin || aux === !!L.swap) {            // a rev counter (in M both are)
                 const fill = V.rpmOk || sweep ? clamp(V.rpm / maxR, 0, 1) : 0;
                 const red = this.cfg.ceiling / maxR * 70;
                 const pred = V.redl.rpm / maxR * 70;
@@ -725,7 +866,9 @@ class NskModel {
             const unitMin = lay.shelf.a > 0.01 ? 0 : 0.8;
             const ky = lay.shelf.a > 0.01 ? top + 25 * sc + 4 * (D.lbl - 1) : sp.y + sp.h / 2 + 10 * sc + Math.max(ns.w, 0) + 6 + 17 * LBL.kmh * D.lbl * Math.max(sc, unitMin);
             u.u_rb = [sp.x, top, sc, frac];
-            u.u_ul = [sp.x, ky, LBL.kmh * D.lbl * Math.max(sc, unitMin), 1];   // without the shelf the unit sits closer, and not smaller than unitMin
+            const un = unitAt(lay, sp.x, ky);                                  // M: on the right of the numeral
+            u.u_ul = [un[0], un[1], LBL.kmh * D.lbl * Math.max(sc, unitMin), 1];   // without the shelf the unit sits closer, and not smaller than unitMin
+            u.u_nv = [1 - this._mt(L)];                         // the numeral and its unit: in M the M font's text layers (NO DATA stays)
             const ms = this.meta.sprites[this.mode] || this.meta.sprites.COMFORT;
             u.u_ml = [ms.x, ms.y, ms.w, ms.h];
             u.u_mp = [960, lay.tray.y + 21, 0.61 * Math.min(D.lbl, 1.2), lay.tray.a];
@@ -747,6 +890,7 @@ class NskModel {
                 }
             } else gl = GLYPH['-'];
             const ns = numStyle(g.wg, g.wd, g.h);
+            if (this._mt(L) > 0.5) gl = -1;                     // in M the M font's text layer draws the gear (from half way into M; the gear layer has no alpha left for it)
             u.u_gd = [gl, g.x, g.y, g.h];
             u.u_gw = [V.gearOk ? ns.w : ns.w - 1.5, V.gearOk ? 1 : 0, sl ? lay.sel.a : 0, ns.xs];
             const sp = sl ? this.meta.sprites[sl] : this.meta.sprites.SEL_D;
@@ -778,26 +922,29 @@ class NskModel {
         } else if (layer === 'shift') {
             // shift lights (SPORT): lit from both ends towards the middle as the rpm nears the shift point, all flashing at the limit
             const sb = lay.shift, i = this.in;
+            // in M the same layer is one long unlit segment: the hairline between the gear and the speed (line 1), never lit
             const shiftAt = V.redl.rpm - this.cfg.shiftBefore;
             const fwd = V.rpmOk && isNum(i.gear) && i.gear >= 1 && i.stage === 'D';
-            const lit = fwd ? clamp((i.rpm - (shiftAt - 1800)) / 1800, 0, 1) : 0;
-            const flash = fwd && i.rpm >= V.redl.rpm - 150 ? (this.shiftPhase < 0.5 ? 1 : 0) : 0;
+            const still = 1 - clamp(sb.line, 0, 1);
+            const lit = fwd ? clamp((i.rpm - (shiftAt - 1800)) / 1800, 0, 1) * still : 0;
+            const flash = fwd && i.rpm >= V.redl.rpm - 150 && still > 0.5 ? (this.shiftPhase < 0.5 ? 1 : 0) : 0;
             u.u_sb = [sb.x, sb.y, sb.w, sb.h];
-            u.u_sl = [lit, flash, sb.a, 12];
+            u.u_sl = [lit, flash, sb.a, Math.max(1, Math.round(sb.n))];
             u.u_c0 = c4(th.accent3, 1);
             u.u_c1 = c4(th.accent, 1);
-            u.u_c2 = c4(scaleC(th.plateHi, 0.9), 1);
+            u.u_c2 = c4(mixC(scaleC(th.plateHi, 0.9), th.ink, 1 - still), 1);
         } else if (layer === 'info') {
             // the info block's cards, the car outline, the ring and the hairline of its layout, in the plates' colour
             const IL = infoLayout(this.cfg, this.to.key);
             const neon = D.rim > 1.5;
-            u.u_c0 = c4(scaleC(th.plateHi, bgF), 0.55 * mix(0.45, 1, th.spot) * (neon ? 0.8 : 1));       // fainter in STEALTH (its spot is 0.2)
+            u.u_c0 = c4(scaleC(th.card, bgF), 0.55 * mix(0.45, 1, th.spot) * (neon ? 0.8 : 1));       // fainter in STEALTH (its spot is 0.2)
             u.u_c1 = c4(th.accent, 0.9);
             u.u_r0 = IL.cards[0].slice(); u.u_r1 = IL.cards[1].slice(); u.u_r2 = IL.cards[2].slice();
             u.u_ik = IL.car.slice(); u.u_io = IL.ring.slice(); u.u_il = IL.line.slice();
             u.u_i1 = [10, this._infoShown() ? 1 : 0, D.rim, 0];
         } else if (layer === 'temps') {
-            const a = lay.cool, b = lay.oil;
+            const keep = 1 - this._mt(L);                       // in M (with text layers) the left screen's rows instead
+            const a = Object.assign({}, lay.cool, { a: lay.cool.a * keep }), b = Object.assign({}, lay.oil, { a: lay.oil.a * keep });
             const ta = layoutTemp(V.coolOk ? String(clamp(Math.round(this.in.coolant), -40, 215)) : '--', a.h, this.meta);
             const tb = layoutTemp(V.oilOk ? String(clamp(Math.round(this.in.oil), -40, 215)) : '--', b.h, this.meta);
             const nsA = numStyle(300, 80, a.h);
@@ -826,21 +973,38 @@ class NskModel {
 
     /** The text layers: the info block's in the current design's layout (the same twelve keys in every layout), then the speedometer's
      *  numerals (text only in SPORT; placed along the left scale of the look shown). */
-    slots() { return infoLayout(this.cfg, this.to.key).slots.concat(this._scaleSlots(this.to)); }
+    slots() { return infoLayout(this.cfg, this.to.key).slots.concat(this._scaleSlots(this.to), M_SLOTS); }
 
     _scaleSlots(L) {
         if (L._scale) return L._scale;
+        if (L.key === 'm') { L._scale = this._mScaleSlots(); return L._scale; }
         const rib = this._ribbonsOf(L);
         const out = SCALE_KEYS.map((key, n) => {
             const k = n % SCALE.n, path = rib[n < SCALE.n ? 0 : 1].path;
             const want = k * 70 / (SCALE.n - 1);
             let j = 0; while (j < path.length - 2 && path[j + 1][4] < want) j++;
             const a = path[j], b = path[j + 1], f = clamp((want - a[4]) / Math.max(b[4] - a[4], 1e-6), 0, 1);
-            const x = mix(a[0], b[0], f) - mix(a[2], b[2], f) * SCALE.off, y = mix(a[1], b[1], f) - mix(a[3], b[3], f) * SCALE.off;
-            return SL(key, Math.round(x - SCALE.w / 2), Math.round(y - SCALE.h / 2), SCALE.w, SCALE.h, 'center', 0, 4, 'ink');
+            const g = SCALE_LOOK[L.key] || SCALE_LOOK.comfort;
+            const x = mix(a[0], b[0], f) - mix(a[2], b[2], f) * g.off, y = mix(a[1], b[1], f) - mix(a[3], b[3], f) * g.off;
+            return Object.assign(SL(key, Math.round(x - g.w / 2), Math.round(y - g.h / 2), g.w, g.h, 'center', 0, 4, 'ink'), { font: 'm' });
         });
         L._scale = out;
         return out;
+    }
+
+    /** M's scale keys (0.6.0): the rev counters' numerals at their thousands, beside the band's inner edge (left of the left one, mirrored on the
+     *  right), and at the odd keys (1, 3, 5) the labels of the left screen's bars (coolant: sn, oil: rn) under the bars' start, middle and end. */
+    _mScaleSlots() {
+        const S = M_SIDE, N = S.num, maxR = this.cfg.rpmMax;
+        return SCALE_KEYS.map((key, n) => {
+            const k = n % SCALE.n, right = n >= SCALE.n;
+            if (k % 2 === 1 && k < SCALE.n - 1) {
+                const b = S.bars[right ? 1 : 0], j = (k - 1) / 2;
+                return SLM(key, b.x + j * (b.w / 2 - 40), b.y + 24, 80, 15, ['left', 'center', 'right'][j], 'tx', 'inkDim');
+            }
+            const fk = clamp(k * 1000 / maxR, 0, 1), y = mY(fk), x = hyp(S.inn, y) + (fk >= 1 ? N.top : N.gap);
+            return SLM(key, right ? 1920 - x - N.w : x, y, N.w, N.cap, right ? 'right' : 'left', 'sq', 'ink');
+        });
     }
 
     /**
@@ -899,11 +1063,33 @@ class NskModel {
         const scaleOn = !!this.to.speedScale && (!this.from || this.morphT >= 1);
         const sa = q(this.reveal * this.vis);
         const red = this.cfg.ceiling / 1000;
-        SCALE_KEYS.forEach((key, n) => { const k = n % SCALE.n; t[key] = !scaleOn ? '' : n < SCALE.n ? String(k * SCALE.step) : String(k); });
+        const twin = !!this.to.twin, sg = SCALE_LOOK[this.to.key] || SCALE_LOOK.comfort;
+        const mScale = this.to.key === 'm', maxK = Math.floor(this.cfg.rpmMax / 1000);
+        SCALE_KEYS.forEach((key, n) => {
+            const k = n % SCALE.n, rev = n >= SCALE.n || twin;           // a rev counter's numeral (M: both scales)
+            if (mScale && k % 2 === 1 && k < SCALE.n - 1) {               // M: the left screen's bar labels
+                const b = M_SIDE.bars[n >= SCALE.n ? 1 : 0], j = (k - 1) / 2;
+                t[key] = !scaleOn ? '' : String(Math.round(mix(b.lo, b.hi, j / 2)));
+                return;
+            }
+            const on = mScale ? k <= maxK && k % 2 === 0 : true;          // M: the even thousands (an odd top, 7, would crowd the 6)
+            t[key] = !scaleOn || !on ? '' : sq(!rev ? String(Math.round(k * this.cfg.speedMax / (SCALE.n - 1))) : sg.odd || k % 2 === 0 || k === SCALE.n - 1 ? String(k) : '');
+        });
+        // M's own text layers (0.6.0): the gear and the speed as the shaders would show them (a dash / dashes without data), the temperatures
+        const g = V.gearOk ? (i.stage === 'D' ? (isNum(i.gear) && i.gear >= 1 && i.gear <= 9 ? String(i.gear) : 'D') : i.stage === 'P' || i.stage === 'R' || i.stage === 'N' ? i.stage : '-') : '-';
+        t.mGear = sq(g);
+        t.mSpeed = sq(V.speedInt === null ? '--' : String(V.speedInt));
+        t.mUnit = V.speedOk ? 'km/h' : '';                                // NO DATA (the read layer's) instead
+        t.mCoolL = 'COOLANT'; t.mOilL = 'OIL';
+        t.mCoolV = (V.coolOk ? String(Math.round(i.coolant)) : DASH) + ' \u00b0C';
+        t.mOilV = (V.oilOk ? String(Math.round(i.oil)) : DASH) + ' \u00b0C';
+        if (!this._mt(V.L)) M_KEYS.forEach((key) => { t[key] = ''; });      // nothing to send while they cannot be seen
+        const ma = q(this.reveal * this.vis * this._mt(V.L));
         this.slots().forEach((sl) => {
             const n = SCALE_KEYS.indexOf(sl.key);
-            const c = n >= SCALE.n && n % SCALE.n >= red ? tone('accent') : tone(sl.tone);     // the rev counter's numerals at the ceiling and past it
+            const c = n >= 0 && !mScale && (n >= SCALE.n || twin) && n % SCALE.n >= red ? tone('accent') : tone(sl.tone);     // COMFORT: the rev counter's numerals at the ceiling and past it
             if (n >= 0) c[3] = scaleOn ? sa : 0;
+            if (M_KEYS.indexOf(sl.key) >= 0) c[3] = ma;                  // whatever the info block's setting: these are readings
             out[sl.key] = { text: t[sl.key], color: c };
         });
         return out;
@@ -921,31 +1107,34 @@ class NskModel {
         if (!V || !V.L) return { boxes: [], ribbons: [] };
         const L = V.L;
         const ribbons = this._ribbonsOf(L);
-        const boxes = this._boxesOf(L).slice();
+        const boxes = this._boxesOf(L).filter((b) => !b.hidden);
         ribbons.forEach((r) => r.numerals.forEach((n, k) => boxes.push({ id: r.name + ' numeral ' + k, layer: r.name, box: n })));
         return { boxes: boxes, ribbons: ribbons };
     }
 
-    /** The boxes of what the reading layers draw in a look's layout (see layoutBoxes); kept on the look, which never changes. */
+    /** The boxes of what the reading layers draw in a look's layout (see layoutBoxes); kept on the look, which never changes. A box `hidden`: its
+     *  layer draws it with alpha 0 in this look (M's text layers stand in), so it counts for the layer's rectangle but not for the layout. */
     _boxesOf(L) {
-        if (L._boxes && L._boxesFor === this.cfg.design) return L._boxes;
-        const lay = L.lay, D = designOf(this.cfg), meta = this.meta;
+        const key = this.cfg.design + (this.textLayers ? ' text' : '');
+        if (L._boxes && L._boxesFor === key) return L._boxes;
+        const lay = L.lay, D = designOf(this.cfg), meta = this.meta, mt = this._mt(L) >= 1;
         const em = (meta.glyphPt || 211.37) / (meta.digitH || 145);
         const adv = (ch) => (meta.glyphs[ch] ? meta.glyphs[ch].adv : 0.5) * em;          // glyph width per px of digit height
         const B = [];
-        const add = (id, layer, b) => { B.push({ id: id, layer: layer, box: b.map((v) => Math.round(v * 10) / 10) }); };
+        const add = (id, layer, b, hidden) => { B.push({ id: id, layer: layer, box: b.map((v) => Math.round(v * 10) / 10), hidden: !!hidden }); };
         const lbl = (name, x, y, sc) => { const sp = meta.sprites[name]; const hw = (sp.w - 16) * sc / 2, hh = 11 * sc; return [x - hw, y - hh, x + hw, y + hh]; };
         // the speed (read layer)
         const sp = lay.speed, ns = numStyle(sp.wg, sp.wd, sp.h), sc = sp.h / 199;
         const sl = layoutSlots('888', sp.h, ns.xs);   // as uniforms('read') lays the digits out
         const half = Math.max(Math.abs(sl.o[0]), Math.abs(sl.o[2])) + adv('8') * sp.h * ns.xs / 2 + Math.max(ns.w, 0);
-        add('speed', 'read', [sp.x - half, sp.y - sp.h / 2 - Math.max(ns.w, 0), sp.x + half, sp.y + sp.h / 2 + 10 * sc + Math.max(ns.w, 0)]);
+        add('speed', 'read', [sp.x - half, sp.y - sp.h / 2 - Math.max(ns.w, 0), sp.x + half, sp.y + sp.h / 2 + 10 * sc + Math.max(ns.w, 0)], mt);
         const top = sp.y + sp.h / 2 + 22 * sc + Math.max(ns.w, 0);
         if (lay.shelf.a > 0.01) add('shelf', 'read', [sp.x - 246 * sc, top, sp.x + 246 * sc, top + 30 * sc]);
         const unitMin = lay.shelf.a > 0.01 ? 0 : 0.8;
         const ky = lay.shelf.a > 0.01 ? top + 25 * sc + 4 * (D.lbl - 1) : sp.y + sp.h / 2 + 10 * sc + Math.max(ns.w, 0) + 6 + 17 * LBL.kmh * D.lbl * Math.max(sc, unitMin);
-        add('kmh', 'read', lbl('KMH', sp.x, ky, LBL.kmh * D.lbl * Math.max(sc, unitMin)));
-        add('nodata', 'read', lbl('NODATA', sp.x, ky, LBL.kmh * D.lbl * Math.max(sc, unitMin) * 1.5));
+        const un = unitAt(lay, sp.x, ky);
+        add('kmh', 'read', lbl('KMH', un[0], un[1], LBL.kmh * D.lbl * Math.max(sc, unitMin)), mt);
+        add('nodata', 'read', lbl('NODATA', un[0], un[1], LBL.kmh * D.lbl * Math.max(sc, unitMin) * 1.5));
         if (lay.tray.a > 0.01) {
             add('wordmark', 'read', lbl('NSK', 960, lay.tray.y, 0.46));
             add('mode', 'read', lbl(meta.sprites[L.mode] ? L.mode : 'COMFORT', 960, lay.tray.y + 21, 0.61 * Math.min(D.lbl, 1.2)));
@@ -954,7 +1143,7 @@ class NskModel {
         // the gear block (gear layer)
         const g = lay.gear, gs = numStyle(g.wg, g.wd, g.h);
         const gw = Math.max(adv('D'), adv('N'), adv('8')) * g.h * gs.xs / 2 + Math.max(gs.w, 0);
-        add('gear', 'gear', [g.x - gw, g.y - g.h / 2 - Math.max(gs.w, 0), g.x + gw, g.y + g.h / 2 + 6 * g.h / 200 + Math.max(gs.w, 0)]);
+        add('gear', 'gear', [g.x - gw, g.y - g.h / 2 - Math.max(gs.w, 0), g.x + gw, g.y + g.h / 2 + 6 * g.h / 200 + Math.max(gs.w, 0)], mt);
         if (lay.sel.a > 0.01) add('sel', 'gear', lbl('SEL_D', lay.sel.x, lay.sel.y, lay.sel.h / 19.6));
         const r = lay.rpm;
         if (r.a > 0.01) {
@@ -972,15 +1161,19 @@ class NskModel {
             if (a.a < 0.01) return;
             const tw = layoutTemp('215', a.h, meta).width, ss = LBL.temp * D.lbl;
             const ly = a.y - a.h / 2 - 17 - 5 * (D.lbl - 1);
-            add(x[0] + 'Label', 'temps', lbl(x[2], a.x + meta.sprites[x[2]].w * ss / 2, ly, ss));
-            add(x[0], 'temps', [a.x, a.y - a.h / 2, a.x + Math.max(ROWS.w, tw + 16 + 24), a.y + a.h / 2 + 14]);
+            add(x[0] + 'Label', 'temps', lbl(x[2], a.x + meta.sprites[x[2]].w * ss / 2, ly, ss), mt);
+            add(x[0], 'temps', [a.x, a.y - a.h / 2, a.x + Math.max(ROWS.w, tw + 16 + 24), a.y + a.h / 2 + 14], mt);
         });
-        L._boxes = B; L._boxesFor = this.cfg.design;
+        // M's left screen: its two bars (the mside layer's), with their start marks and slanted ends; only with their words (text layers)
+        if (L.ms >= 1) M_SIDE.bars.forEach((b, j) => add(['coolantBar', 'oilBar'][j], 'mside', [b.x - 9, b.y - 9, b.x + b.w + 3, b.y + 4], !mt));
+        L._boxes = B; L._boxesFor = key;
         return B;
     }
 
-    /** Each ribbon's centre line as the shader draws it (points: x, y, the outward normal, idx) and how far its paint reaches on each side. */
+    /** Each ribbon's centre line as the shader draws it (points: x, y, the outward normal, idx) and how far its paint reaches on each side. In M the
+     *  mside layer's two rev counters instead (0.6.0): the middle of the rim and the inner edge, reaching to the rim outside and the edge inside. */
     _ribbonsOf(L) {
+        if (L.ms >= 1) return this._mRibbons();
         return [['dial_l', L.tach], ['dial_r', L.aux]].map((x) => {
             const gg = x[1], st = gg.st, k = gg.k, sharp = this._sharp(gg), side = this._orient(k);
             const pts = [];
@@ -1021,6 +1214,22 @@ class NskModel {
         });
     }
 
+    /** M's rev counters for the layout (0.6.0): a path along the band's inner edge (its outward normal towards the screen), reaching 1.5 px inwards
+     *  (the edge's bright line) and outwards over the band, the gap and the rim (its widest) */
+    _mRibbons() {
+        if (this._mRib) return this._mRib;
+        const S = M_SIDE, pts = [];
+        let outer = 0;
+        for (let i = 0; i <= 70; i++) {
+            const y = mY(i / 70), xr = hyp(S.rim, y), xi = hyp(S.inn, y), sl = hypSlope(S.inn, y), c = 1 / Math.sqrt(1 + sl * sl);
+            pts.push([xi, y, -c, sl * c, i]);
+            outer = Math.max(outer, (xi - xr) * c + 2);
+        }
+        const mirror = pts.map((p) => [1920 - p[0], p[1], -p[2], p[3], p[4]]);
+        this._mRib = [{ name: 'mside_l', path: pts, inner: 1.5, outer: outer, numerals: [] }, { name: 'mside_r', path: mirror, inner: 1.5, outer: outer, numerals: [] }];
+        return this._mRib;
+    }
+
     /** A reading layer's rectangle: round everything it can draw in the layout shown and, while the look changes, the one it comes from. */
     _layerRect(layer, pad) {
         const looks = [this.to];
@@ -1040,6 +1249,6 @@ class NskModel {
 
 module.exports = {
     NskModel, MODES, DEFAULTS, MORPH_MS, STARTUP_MS, LAY, ACCENTS, THEMES, STYLE_KEYS, TACH_STYLE, AUX_STYLE, ZONES, NK, INFO, INFO_SLOTS, INFO_LAYOUTS, DESIGNS,
-    SCALE, SCALE_KEYS,
+    SCALE, SCALE_KEYS, M_KEYS, M_SIDE, M_F, MFONT, sq, mY,
     modeFromDrive, predictRedline, layoutText, layoutTab, layoutTemp, layoutNum, layoutSlots, numStyle, lerpTree, look, GLYPH, blendLook,
 };

@@ -21,11 +21,12 @@ test('the kit build (build.py) accepts app.json and produces the package, in a t
     fs.writeFileSync(path.join(tmp, 'oap-sdk', 'index.js'), "'use strict';\n// stands in for BMW's oap-sdk in this TEMPORARY copy only. Never ship.\nthrow new Error('BENCH_STUB oap-sdk');\n");
     fs.writeFileSync(path.join(tmp, 'oap-sdk', 'package.json'), '{"name":"oap-sdk","version":"0.0.0-bench-stub","main":"index.js"}\n');
     const out = cp.execFileSync('python3', ['-I', path.join(tmp, 'kit/tools/build.py'), 'neskuchno'], { cwd: tmp, encoding: 'utf8' });
-    assert.ok(/neskuchno 0\.4\.0/.test(out), out);
+    const v = H.APP.version;
+    assert.ok(out.indexOf('neskuchno ' + v + ':') >= 0, out);
     stage = path.join(tmp, 'dist', 'neskuchno');
-    ['neskuchno@0.4.0.mgu', 'neskuchno@0.4.0.tgz'].forEach((f) => assert.ok(fs.existsSync(path.join(tmp, 'dist', f)), f));
+    ['neskuchno@' + v + '.mgu', 'neskuchno@' + v + '.tgz'].forEach((f) => assert.ok(fs.existsSync(path.join(tmp, 'dist', f)), f));
     const js = fs.readdirSync(path.join(stage, 'source/javascript')).sort();
-    ['NOTICE', 'nsk_atlas.js', 'nsk_textfont.js', 'nsk_engine.js', 'nsk_model.js', 'nsk_shaders.js', 'nsk_signals.js', 'app.js', 'cluster_render_client.js', 'kit', 'vehicle_state.js'].forEach((f) => assert.ok(js.indexOf(f) >= 0, 'missing ' + f));
+    ['NOTICE', 'nsk_atlas.js', 'nsk_textfont.js', 'nsk_textfont_m.js', 'nsk_engine.js', 'nsk_model.js', 'nsk_shaders.js', 'nsk_signals.js', 'app.js', 'cluster_render_client.js', 'kit', 'vehicle_state.js'].forEach((f) => assert.ok(js.indexOf(f) >= 0, 'missing ' + f));
     assert.ok(js.indexOf('visible.js') < 0, 'preview-only files do not ship');
 });
 
@@ -69,11 +70,18 @@ test('the built app runs in the stub head unit: starts OFF and draws nothing; Sh
     sig(I.VI, 'statusGearboxDrive', { statusActualGearDrive: 'N_OR_P', statusActualStageDrive: 'P' });
     hu.ui.comp('BTN_SHOW').emit('action', {});
     await H.waitFor(() => eng.state === 'on', 4000, 'Show');
-    // the core scene (6 effect layers), the info block's plates and its text layers (the mock's hello has text 1), and its font
+    // the effect layers with the info block's plates, the text layers (the mock's hello has text 1: the info block, the scales' numerals, M's readings) and their two fonts
     const SM = require(path.join(stage, 'source/javascript/nsk_model.js'));
-    const want = 8 + SM.INFO_SLOTS.length + SM.SCALE_KEYS.length;
+    const NE = require(path.join(stage, 'source/javascript/nsk_engine.js'));
+    const want = NE.LAYERS.length + SM.INFO_SLOTS.length + SM.SCALE_KEYS.length + SM.M_KEYS.length;
     await H.waitFor(() => mock.liveLayers().length === want, 2000, want + ' layers at the service');
-    assert.strictEqual(mock.fonts.size, 1, 'the info block\'s font');
+    assert.strictEqual(mock.fonts.size, 2, 'the info block\'s font and the M font');
+    // Log (0.6.0): a snapshot line first, then the log a page per press, back to the status after the last page; nothing reaches cluster-render
+    const ops0 = mock.ops.length;
+    hu.ui.comp('BTN_LOG').emit('action', {});
+    await H.waitFor(() => log.has(/log opened: health: on, mode /), 2000, 'the snapshot in the log');
+    for (let i = 0; i < 20; i++) { hu.ui.comp('BTN_LOG').emit('action', {}); await H.sleep(5); }
+    assert.ok(mock.ops.slice(ops0).every((o) => o.op !== 'layer' && o.op !== 'drop'), 'reading the log draws nothing on the cluster');
     hu.ui.comp('BTN_HIDE').emit('action', {});
     await H.waitFor(() => eng.state === 'off' && mock.liveLayers().length === 0 && mock.conns.length === 0, 2000, 'Hide');
     // the mode button cycles auto -> COMFORT -> ... -> INDIVIDUAL -> auto
@@ -83,7 +91,7 @@ test('the built app runs in the stub head unit: starts OFF and draws nothing; Sh
         await H.sleep(30);
         seen.push(hu.settings.get('modeSource') === 'manual' ? hu.settings.get('manualMode') : 'AUTO');
     }
-    assert.deepStrictEqual(seen, ['COMFORT', 'SPORT', 'MOTORSPORT', 'EFFICIENCY', 'STEALTH', 'INDIVIDUAL', 'AUTO']);
+    assert.deepStrictEqual(seen, ['COMFORT', 'SPORT', 'MOTORSPORT', 'M', 'STEALTH', 'INDIVIDUAL', 'AUTO']);
     assert.ok(!log.has(/^E /), 'no error logged: ' + log.lines.filter((l) => /^E /.test(l)).join(' | '));
     eng.stop();
     await mock.stop();

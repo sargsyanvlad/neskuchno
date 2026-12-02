@@ -14,8 +14,12 @@ const budget = () => JSON.parse(cp.execFileSync('node', [path.join(ROOT, 'tools/
 
 test('layers <= 24 (aim), assets <= 15, pixel memory far under 16 MiB', () => {
     assert.ok(NskEngine.LAYERS.length <= 24 && NskEngine.LAYERS.length <= 64);
-    assert.ok(NskEngine.LAYERS.length <= 8, 'fits even the older cluster-render that allowed 8 layers per client');
-    const pix = 2 * (atlas.atlas.w * atlas.atlas.h + atlas.grain.w * atlas.grain.h);
+    // the core scene (a service without text layers: no info plates) fits even the older cluster-render that allowed 8 layers per client;
+    // with text layers (0.8.11+) come the info plates and the text layers, which that one could not take anyway
+    const core = NskEngine.LAYERS.filter((l) => !l.info).length;
+    assert.ok(core <= 8, 'the core scene has ' + core + ' layers');
+    const tf = require('../shared/nsk_textfont'), tfm = require('../shared/nsk_textfont_m');
+    const pix = 2 * (atlas.atlas.w * atlas.atlas.h + atlas.grain.w * atlas.grain.h + tf.w * tf.h + tfm.w * tfm.h);
     assert.ok(pix < 4 * 1048576, 'pixel memory ' + pix);
     assert.strictEqual(atlas.atlas.bytes().length, atlas.atlas.w * atlas.atlas.h);
     assert.strictEqual(atlas.grain.bytes().length, atlas.grain.w * atlas.grain.h);

@@ -1,0 +1,392 @@
+<title>Приборка Neskuchno</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: one column, the cluster panel first (the thing itself), then the controls that drive it, then what the version does.
+   A single dark look on purpose: it is an instrument cluster, seen at night as often as by day. */
+:root {
+  color-scheme: dark;
+  --ground: #08090b;
+  --surface: #101216;
+  --rule: #1f232a;
+  --ink: #eceef2;
+  --muted: #9aa0aa;
+  --red: #ff3b30;
+  --blue: #2f86ff;
+  --f-ui: 'Jost', 'Futura', 'Avenir Next', 'Century Gothic', 'Helvetica Neue', Arial, sans-serif;
+  --f-num: 'Archivo', 'Archivo Narrow', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { background: var(--ground); color: var(--ink); font-family: var(--f-ui); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 48px; }
+.wrap { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; }
+h1 { margin: 0; font-weight: 500; font-size: clamp(26px, 4vw, 36px); letter-spacing: 0.28em; text-transform: uppercase; text-wrap: balance; }
+.sub { color: var(--muted); font-size: 14px; letter-spacing: 0.06em; }
+.note { color: var(--muted); font-size: 13.5px; max-width: 72ch; margin: 0; }
+.note b { color: var(--ink); font-weight: 500; }
+
+.stage { position: relative; width: 100%; max-width: 100%; aspect-ratio: 1920 / 720; background: #000; border-radius: 18px; overflow: hidden;
+  border: 1px solid var(--rule); box-shadow: 0 30px 80px -40px rgba(0, 0, 0, 0.9); }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.stage .fail { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; color: var(--muted); font-size: 14px; }
+
+.turn { display: none; margin: 6px 0 0; color: var(--muted); font-size: 12.5px; text-align: center; }
+/* on a phone the panel stays at the top while the controls below it are used */
+@media (max-width: 900px) {
+  body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--ground); }
+  .pin { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--ground); padding-block: 8px; margin-block: -8px; }
+}
+@media (max-width: 600px) and (orientation: portrait) { .turn { display: block; } }
+.panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); }
+.sec { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; border-bottom: 1px solid var(--rule); }
+.sec h2 { margin: 0; font-size: 11.5px; font-weight: 500; letter-spacing: 0.26em; text-transform: uppercase; color: var(--muted); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+button.chip { appearance: none; font: inherit; font-size: 13.5px; letter-spacing: 0.04em; color: var(--ink); background: transparent;
+  border: 1px solid var(--rule); border-radius: 999px; padding: 7px 14px; min-height: 36px; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+button.chip:hover { border-color: #3a404a; }
+button.chip[aria-pressed='true'] { background: var(--ink); color: var(--ground); border-color: var(--ink); }
+button.chip.hot[aria-pressed='true'] { background: var(--red); border-color: var(--red); color: #fff; }
+button.chip:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+label.sl { display: grid; grid-template-columns: 86px 1fr 64px; gap: 10px; align-items: center; font-size: 13.5px; color: var(--muted); }
+label.sl output { font-family: var(--f-num); font-variant-numeric: tabular-nums; color: var(--ink); text-align: right; font-size: 15px; }
+input[type='range'] { width: 100%; accent-color: var(--blue); }
+select { font: inherit; font-size: 13.5px; color: var(--ink); background: var(--ground); border: 1px solid var(--rule); border-radius: 8px; padding: 6px 8px; min-height: 36px; }
+.hint { color: var(--muted); font-size: 12.5px; margin: 0; }
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px 28px; }
+.facts div { min-width: 0; }
+.facts h3 { margin: 0 0 4px; font-size: 15px; font-weight: 500; }
+.facts p { margin: 0; color: var(--muted); font-size: 14px; }
+footer { color: var(--muted); font-size: 12.5px; }
+@media (prefers-reduced-motion: reduce) { button.chip { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Neskuchno</h1>
+    <span class="sub">приборка для BMW X5 G05 · iDrive 7 · версия @@VERSION@@</span>
+  </header>
+  <p class="note">Это не картинки. В браузере работают <b>настоящие шейдеры и модель приложения</b>, те же, что уходят на машину. Панель 1920 × 720 показана так, как её видит водитель: верх скрыт козырьком, внизу полоса BMW. <b>На машине @@VERSION@@ ещё не запускалась.</b></p>
+
+  <div class="pin">
+  <div class="stage" id="stage">
+    <canvas id="gl" width="1920" height="720" aria-label="Приборка Neskuchno, живой рендер"></canvas>
+    <canvas id="ov" width="1920" height="720" aria-hidden="true"></canvas>
+    <div class="fail" id="fail" hidden>Этот браузер не дал WebGL, поэтому приборку нарисовать нельзя. Откройте страницу в свежем Chrome, Safari или Firefox.</div>
+  </div>
+  <p class="turn">Поверните телефон: панель станет крупнее.</p>
+  </div>
+
+  <section class="panel" aria-label="Управление демо">
+    <div class="sec">
+      <h2>Режим</h2>
+      <div class="row" id="modes"></div>
+      <div class="row" id="indRow" hidden>
+        <select id="indBase" aria-label="INDIVIDUAL: раскладка"></select>
+        <select id="indAccent" aria-label="INDIVIDUAL: цвет"></select>
+      </div>
+    </div>
+    <div class="sec">
+      <h2>Дизайн</h2>
+      <div class="row" id="designs"></div>
+      <p class="hint">Neon выбран основным. Остальные остаются в настройках приложения.</p>
+    </div>
+    <div class="sec">
+      <h2>Сценарий</h2>
+      <div class="row">
+        <button class="chip hot" id="drive" aria-pressed="false">Поехать</button>
+        <button class="chip" id="park" aria-pressed="false">Стоянка</button>
+        <button class="chip" id="cold" aria-pressed="false">Холодный старт</button>
+        <button class="chip" id="popup" aria-pressed="false">Окно BMW</button>
+        <button class="chip" id="night" aria-pressed="false">Ночь</button>
+        <button class="chip" id="stale" aria-pressed="false">Нет данных</button>
+      </div>
+      <p class="hint" id="scenarioHint">«Поехать» разгоняет машину по передачам: смотрите полосу переключения в COMFORT.</p>
+    </div>
+    <div class="sec">
+      <h2>Вручную</h2>
+      <label class="sl" for="rpm">Обороты <input type="range" id="rpm" min="0" max="7000" step="10" value="2100"><output id="rpmV">2100</output></label>
+      <label class="sl" for="speed">Скорость <input type="range" id="speed" min="0" max="250" step="1" value="87"><output id="speedV">87</output></label>
+      <label class="sl" for="oil">Масло, °C <input type="range" id="oil" min="20" max="150" step="1" value="98"><output id="oilV">98</output></label>
+      <label class="sl" for="coolant">ОЖ, °C <input type="range" id="coolant" min="20" max="130" step="1" value="91"><output id="coolantV">91</output></label>
+      <div class="row" id="gears"></div>
+    </div>
+    <div class="sec">
+      <h2>Блок BC</h2>
+      <div class="row">
+        <button class="chip" id="music" aria-pressed="true">Музыка</button>
+        <select id="track" aria-label="Что играет"></select>
+      </div>
+      <p class="hint">Музыка, шины и trip берутся из сигналов машины. Пока ничего не играет, справа показывается поездка.</p>
+    </div>
+  </section>
+
+  <section aria-label="Что умеет @@VERSION@@" class="facts">
+    <div><h3>M как у M8</h3><p>Два зеркальных «бумеранга» оборотов с рисками через каждую тысячу, квадратные цифры, передача над скоростью. По бокам экраны: слева температуры с полосками, справа блок BC. Только кнопкой Mode.</p></div>
+    <div><h3>COMFORT в стиле M</h3><p>Спидометр 0–280 слева (цифры через 40, есть 120), тахометр справа, крупные скорость и передача, полоса переключения сверху. Без логотипов BMW.</p></div>
+    <div><h3>SPORT: дуга и цвет</h3><p>Обороты дугой через всю панель, крупная передача, столбик скорости. Тёмно-красный фон, синие и фиолетовые сегменты.</p></div>
+    <div><h3>Блок BC</h3><p>Запас хода и расход, давление шин, музыка или поездка. Штатный виджет BMW приборка сама прячет, поэтому блок рисует их сам.</p></div>
+    <div><h3>Окна BMW поверх</h3><p>Пока BMW показывает всплывающее окно, все слои Neskuchno становятся прозрачными и возвращаются через 1,5 с.</p></div>
+    <div><h3>Ничего не налезает</h3><p>Тест проверяет каждый режим и каждый дизайн: цифры, подписи и ленты не задевают друг друга и зоны BMW.</p></div>
+    <div><h3>Только чтение</h3><p>Приложение ничего не пишет в машину. При любой ошибке слои убираются и остаётся родная приборка.</p></div>
+  </section>
+  <footer>Неофициальный любительский проект, не связан с BMW AG. Проверено на стенде: 87 тестов и попиксельная проверка зон.</footer>
+</div>
+
+<script>
+'use strict';
+/*@@DATA@@*/
+const MODEL = (function () { const module = { exports: {} }; const exports = module.exports;
+/*@@MODEL@@*/
+return module.exports; })();
+
+(function () {
+  const M = MODEL, D = NSK, W = 1920, H = 720;
+  const $ = (id) => document.getElementById(id);
+  const fail = (msg) => { const f = $('fail'); f.hidden = false; if (msg) f.textContent = msg; };
+  const glc = $('gl'), ov = $('ov'), cx = ov.getContext('2d');
+  const gl = glc.getContext('webgl', { premultipliedAlpha: false, alpha: false, antialias: false });
+  if (!gl) { fail(); return; }
+  if (typeof DecompressionStream === 'undefined') { fail('Этому браузеру нужен DecompressionStream (Chrome 80+, Safari 16.4+, Firefox 113+).'); return; }
+
+  // ---- WebGL, as cluster-render draws: a quad per layer over its rectangle, straight alpha, highp
+  const VS = 'attribute vec2 a; varying vec2 v_uv; uniform vec4 u_rect; void main(){ v_uv=vec2(a.x*0.5+0.5, 0.5-a.y*0.5); vec2 px=u_rect.xy+v_uv*u_rect.zw; gl_Position=vec4(px.x/1920.0*2.0-1.0, 1.0-px.y/720.0*2.0, 0.0, 1.0); }';
+  // a text layer's glyph: the font's distance field scaled to the layer's height, the edge about a pixel wide (as tools/render.py does)
+  const TVS = 'attribute vec2 a; varying vec2 v_uv; uniform vec4 u_rect; uniform vec4 u_src; void main(){ vec2 f=vec2(a.x*0.5+0.5, 0.5-a.y*0.5); v_uv=u_src.xy+f*u_src.zw; vec2 px=u_rect.xy+f*u_rect.zw; gl_Position=vec4(px.x/1920.0*2.0-1.0, 1.0-px.y/720.0*2.0, 0.0, 1.0); }';
+  const TFS = 'precision highp float; varying vec2 v_uv; uniform sampler2D u_tex; uniform vec4 u_col; uniform float u_k; void main(){ float d=(texture2D(u_tex, v_uv).r-0.5)*u_k; gl_FragColor=vec4(u_col.rgb, clamp(d+0.5, 0.0, 1.0)*u_col.a); }';
+  function shader(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+  function link(vs, fs, names) {
+    const p = gl.createProgram();
+    gl.attachShader(p, shader(gl.VERTEX_SHADER, vs)); gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fs));
+    gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    const loc = {}; names.forEach((n) => { loc[n] = gl.getUniformLocation(p, n); });
+    return { p: p, loc: loc };
+  }
+  const progs = {};
+  function program(name) {
+    if (!progs[name]) {
+      const decl = D.shaders[name].uniforms;
+      progs[name] = link(VS, D.shaders[name].fs, decl.map((u) => u.name).concat(['u_rect']));
+      progs[name].decl = decl;
+    }
+    return progs[name];
+  }
+  const quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+
+  async function inflate(b64) {
+    const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const buf = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
+    return new Uint8Array(buf);
+  }
+  const tex = {};
+  async function texture(name, t) {
+    const bytes = await inflate(t.z);
+    const g = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, g);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, t.w, t.h, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, bytes);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    tex[name] = g;
+  }
+  function setU(loc, v) {
+    if (!loc || v === undefined || v === null) return;
+    if (typeof v === 'number') gl.uniform1f(loc, v); else if (v.length === 1) gl.uniform1f(loc, v[0]); else if (v.length === 2) gl.uniform2fv(loc, v);
+    else if (v.length === 3) gl.uniform3fv(loc, v); else gl.uniform4fv(loc, v);
+  }
+
+  // the text font's glyph table: code -> [x, y, w, h, left, top, advance] in atlas px
+  // (0.6.0: two fonts, the info block's and the M font of the scales' numerals and M's readings)
+  const glyphTable = (f) => { const t = {}; f.glyphs.split(' ').forEach((g) => { const c = g.split(':'); t[Number(c[0])] = c[1].split(',').map(Number); }); return t; };
+  const GL = glyphTable(D.text), GLM = glyphTable(D.textm);
+
+  // ---- the car (a simulation of what the signals would say)
+  const TRACKS = [['Группа крови', 'Кино'], ['Midnight City', 'M83'], ['Нас не догонят', 't.A.T.u.'], ['Nightcall', 'Kavinsky']];
+  const car = { rpm: 2100, speed: 87, coolant: 91, oil: 98, stage: 'D', gear: 6, program: 'D', driveMode: null, dayNight: 1,
+    range: 412, fuel: 38, cons: 9.8, consUnit: 'l/100km', tyres: { FL: 2.4, FR: 2.4, RL: 2.5, RR: 2.5 }, pUnit: 'bar', tripKm: 37, tripMin: 44,
+    avgSpeed: 51, speedUnit: 'km/h', title: TRACKS[0][0], artist: TRACKS[0][1] };
+  const cfg = { modeSource: 'manual', manualMode: 'COMFORT', design: 'neon', indBase: 'COMFORT', indAccent: 'violet', dayNight: 'day', info: true };
+  const model = new M.NskModel(D.meta, cfg);
+  const sim = { drive: false, phase: 'accel', hold: 0, stale: false, popupUntil: -1e9, music: true, track: 0 };
+  const RATIO = [0, 118, 74, 52, 40, 32, 26, 21.5, 18];          // rpm per km/h in each gear of an eight-speed box (near enough)
+
+  // ---- controls
+  const MODES = M.MODES;                       // the app's own list
+  const DESIGNS = [['neon', 'Neon'], ['bold', 'Bold'], ['classic', 'Classic'], ['apex', 'APEX']];
+  function chips(host, list, current, onPick) {
+    host.innerHTML = '';
+    list.forEach((it) => {
+      const b = document.createElement('button'); b.className = 'chip'; b.type = 'button';
+      b.textContent = it[1]; b.dataset.v = it[0]; b.setAttribute('aria-pressed', String(it[0] === current));
+      b.addEventListener('click', () => { onPick(it[0]); host.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); });
+      host.appendChild(b);
+    });
+  }
+  chips($('modes'), MODES.map((m) => [m, m]), cfg.manualMode, (m) => { $('indRow').hidden = m !== 'INDIVIDUAL'; model.configure({ manualMode: m }); });
+  chips($('designs'), DESIGNS, cfg.design, (d) => model.configure({ design: d }));
+  M.MODES.filter((b) => b !== 'INDIVIDUAL').forEach((b) => { const o = document.createElement('option'); o.value = b; o.textContent = 'Раскладка ' + b; $('indBase').appendChild(o); });
+  Object.keys(M.ACCENTS).forEach((a) => { const o = document.createElement('option'); o.value = a; o.textContent = 'Цвет ' + a; o.selected = a === cfg.indAccent; $('indAccent').appendChild(o); });
+  $('indBase').addEventListener('change', (e) => model.configure({ indBase: e.target.value }));
+  $('indAccent').addEventListener('change', (e) => model.configure({ indAccent: e.target.value }));
+  TRACKS.forEach((t, i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = t[0] + ' — ' + t[1]; $('track').appendChild(o); });
+  function applyMusic() { car.title = sim.music ? TRACKS[sim.track][0] : null; car.artist = sim.music ? TRACKS[sim.track][1] : null; }
+  $('track').addEventListener('change', (e) => { sim.track = Number(e.target.value); applyMusic(); });
+  $('music').addEventListener('click', (e) => { sim.music = !sim.music; e.currentTarget.setAttribute('aria-pressed', String(sim.music)); applyMusic(); });
+
+  const SLIDERS = ['rpm', 'speed', 'oil', 'coolant'];
+  function showSliders() { SLIDERS.forEach((k) => { const v = String(Math.round(car[k])); $(k).value = v; $(k + 'V').textContent = v; }); }
+  SLIDERS.forEach((k) => $(k).addEventListener('input', (e) => { stopDrive(); car[k] = Number(e.target.value); $(k + 'V').textContent = e.target.value; }));
+  const GEARS = [['P', 'P'], ['R', 'R'], ['N', 'N']].concat([1, 2, 3, 4, 5, 6, 7, 8].map((g) => ['D' + g, 'D' + g]));
+  const gearKey = () => (car.stage === 'D' ? 'D' + car.gear : car.stage);
+  chips($('gears'), GEARS, gearKey(), (g) => {
+    stopDrive();
+    if (g.length > 1) { car.stage = 'D'; car.gear = Number(g.slice(1)); } else { car.stage = g; car.gear = g === 'R' ? -1 : 0; }
+  });
+  function showGear() { const k = gearKey(); $('gears').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === k))); }
+
+  const press = (id, on) => $(id).setAttribute('aria-pressed', String(on));
+  const hint = (t) => { $('scenarioHint').textContent = t; };
+  function stopDrive() { if (sim.drive) { sim.drive = false; press('drive', false); } }
+  $('drive').addEventListener('click', () => {
+    sim.drive = !sim.drive; press('drive', sim.drive);
+    if (sim.drive) {
+      Object.assign(car, { stage: 'D', gear: 1, speed: 0, rpm: 800 }); sim.phase = 'accel';
+      hint('Машина разгоняется по передачам. В COMFORT смотрите полосу переключения сверху, в SPORT дугу оборотов.');
+    }
+  });
+  $('park').addEventListener('click', () => { stopDrive(); Object.assign(car, { stage: 'P', gear: 0, speed: 0, rpm: 720 }); showSliders(); showGear(); flash('park');
+    hint('Стоянка: P, холостые обороты.'); });
+  $('cold').addEventListener('click', () => {
+    stopDrive(); Object.assign(car, { stage: 'P', gear: 0, speed: 0, rpm: 760, oil: 34, coolant: 30 }); showSliders(); showGear();
+    model.startupStart(true); flash('cold');
+    hint('Холодный старт: заставка проходит по шкалам, красная зона опущена до 4000, пока масло холодное. Подвиньте «Масло», и она поднимется.');
+  });
+  $('popup').addEventListener('click', () => { sim.popupUntil = performance.now() + 3000; flash('popup', 4500);
+    hint('BMW показывает своё окно: слои Neskuchno становятся прозрачными и возвращаются через 1,5 с после того, как окно ушло.'); });
+  $('night').addEventListener('click', (e) => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; press('night', on); model.configure({ dayNight: on ? 'night' : 'day' }); });
+  $('stale').addEventListener('click', (e) => { sim.stale = e.currentTarget.getAttribute('aria-pressed') !== 'true'; press('stale', sim.stale);
+    if (sim.stale) hint('Сигналы пропали: вместо цифр прочерки, никогда не последнее значение.'); });
+  function flash(id, ms) { press(id, true); setTimeout(() => press(id, false), ms || 900); }
+
+  // ---- the drive cycle: away in first, up the gears near the shift point, a cruise, a brake, again
+  function driveStep(dt) {
+    const s = dt / 1000;
+    if (sim.phase === 'accel') {
+      car.speed = Math.min(190, car.speed + s * Math.max(4, 16 - car.gear * 1.6));
+      car.rpm = Math.min(6900, car.speed * RATIO[car.gear] + 900 / (car.gear + 1));
+      if (car.rpm > 6050 && car.gear < 8) { car.gear++; car.rpm = car.speed * RATIO[car.gear]; }
+      if (car.speed >= 190) { sim.phase = 'cruise'; sim.hold = 3; }
+    } else if (sim.phase === 'cruise') {
+      sim.hold -= s; car.rpm = car.speed * RATIO[car.gear];
+      if (sim.hold <= 0) sim.phase = 'brake';
+    } else {
+      car.speed = Math.max(20, car.speed - s * 30);
+      while (car.gear > 1 && car.speed * RATIO[car.gear] < 1300) car.gear--;
+      car.rpm = Math.max(800, car.speed * RATIO[car.gear]);
+      if (car.speed <= 20) { sim.phase = 'accel'; car.gear = 1; }
+    }
+    car.stage = 'D';
+    car.program = model.mode === 'SPORT' || model.mode === 'MOTORSPORT' || model.mode === 'M' ? 'S' : 'D';
+    car.oil = Math.min(108, car.oil + s * 0.8); car.coolant = Math.min(95, car.coolant + s * 0.6);
+    car.tripKm += car.speed * s / 3600; car.tripMin += s / 60;
+  }
+
+  // ---- text layers, as cluster-render lays them out: the font scaled to the layer's height, glyphs on whole pixels, the
+  //      spacing between characters, aligned in the rect, cut at its edges (scissor)
+  let tprog = null;
+  function drawTexts() {
+    const inf = model.info(), slots = model.slots();
+    gl.useProgram(tprog.p);
+    gl.activeTexture(gl.TEXTURE0); gl.uniform1i(tprog.loc.u_tex, 0);
+    gl.enable(gl.SCISSOR_TEST);
+    slots.forEach((sl) => {
+      const v = inf[sl.key];
+      if (!v || !v.text || !(v.color[3] > 0)) return;
+      const F = sl.font === 'm' ? D.textm : D.text, T = sl.font === 'm' ? GLM : GL;
+      gl.bindTexture(gl.TEXTURE_2D, sl.font === 'm' ? tex.textm : tex.text);
+      const s = sl.h / F.line;
+      const g = Array.from(v.text).map((c) => T[c.codePointAt(0)] || T[32]);
+      const total = g.reduce((a, x) => a + x[6] * s, 0) + (sl.spacing || 0) * (g.length - 1);
+      const x0 = sl.align === 'left' ? sl.x : sl.align === 'center' ? sl.x + (sl.w - total) / 2 : sl.x + sl.w - total;
+      gl.scissor(sl.x, H - sl.y - sl.h, sl.w, sl.h);
+      setU(tprog.loc.u_col, v.color); setU(tprog.loc.u_k, 2 * F.sdf * s);
+      let pen = Math.round(x0);
+      g.forEach((x) => {
+        if (x[2] > 0 && x[3] > 0) {
+          setU(tprog.loc.u_rect, [Math.round(pen + x[4] * s), Math.round(sl.y + x[5] * s), Math.max(1, Math.round(x[2] * s)), Math.max(1, Math.round(x[3] * s))]);
+          setU(tprog.loc.u_src, [x[0] / F.w, x[1] / F.h, x[2] / F.w, x[3] / F.h]);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        }
+        pen += x[6] * s + (sl.spacing || 0);
+      });
+    });
+    gl.disable(gl.SCISSOR_TEST);
+  }
+
+  // what the driver cannot see (the hood and the slanted corners), BMW's own strip at the bottom, and a stand-in BMW pop-up
+  const CARD = { x: 700, y: 236, w: 520, h: 150 };
+  function drawOverlay(popup) {
+    cx.clearRect(0, 0, W, H);
+    cx.fillStyle = '#000';
+    cx.beginPath(); cx.moveTo(0, 0);
+    D.hood.forEach((y, i) => cx.lineTo(i * D.hoodStep, y));
+    cx.lineTo(W, 0); cx.closePath(); cx.fill();
+    cx.fillStyle = '#050506'; cx.fillRect(0, D.bottom, W, H - D.bottom);
+    cx.textAlign = 'center';
+    cx.fillStyle = 'rgba(154, 160, 170, 0.5)'; cx.font = '400 19px Jost, Futura, sans-serif';
+    cx.fillText('нижняя строка BMW: запас хода, часы, режим, передача', W / 2, 694);
+    if (popup) {
+      cx.fillStyle = 'rgba(22, 24, 28, 0.95)'; cx.strokeStyle = 'rgba(255, 255, 255, 0.2)'; cx.lineWidth = 2;
+      cx.beginPath();
+      if (cx.roundRect) cx.roundRect(CARD.x, CARD.y, CARD.w, CARD.h, 18); else cx.rect(CARD.x, CARD.y, CARD.w, CARD.h);
+      cx.fill(); cx.stroke();
+      cx.fillStyle = 'rgba(236, 238, 242, 0.95)'; cx.font = '500 28px Jost, Futura, sans-serif'; cx.fillText('Окно BMW', W / 2, CARD.y + 64);
+      cx.fillStyle = 'rgba(154, 160, 170, 0.95)'; cx.font = '400 20px Jost, Futura, sans-serif'; cx.fillText('например, звонок или предупреждение', W / 2, CARD.y + 104);
+    }
+    cx.textAlign = 'start';
+  }
+
+  // ---- the frame
+  let last = 0, lastUi = 0;
+  function frame(now) {
+    const dt = last ? Math.min(100, now - last) : 16; last = now;
+    if (sim.drive) { driveStep(dt); if (now - lastUi > 150) { lastUi = now; showSliders(); showGear(); } }
+    const popup = now < sim.popupUntil;
+    model.giveWay(now < sim.popupUntil + 1500);           // the engine holds the give-way 1.5 s after BMW's pop-up has gone
+    const input = Object.assign({}, car);
+    if (sim.stale) Object.assign(input, { rpm: null, speed: null, coolant: null, oil: null, stage: null, gear: null, range: null, fuel: null, cons: null,
+      tyres: null, tripKm: null, tripMin: null, avgSpeed: null });
+    model.step(dt, input);
+    gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    D.layers.forEach((L) => {
+      const P = program(L.shader), u = model.uniforms(L.name);
+      gl.useProgram(P.p);
+      let unit = 0;
+      Object.keys(L.samplers).forEach((name) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex[L.samplers[name]]); gl.uniform1i(P.loc[name], unit); unit++; });
+      P.decl.forEach((d) => { if (d.type.indexOf('sampler') < 0) setU(P.loc[d.name], d.name === 'u_a' ? 1 : u[d.name]); });
+      setU(P.loc.u_rect, model.rect(L.name));
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    });
+    drawTexts();
+    drawOverlay(popup);
+    requestAnimationFrame(frame);
+  }
+
+  Promise.all([texture('atlas', D.atlas), texture('grain', D.grain), texture('text', D.text), texture('textm', D.textm)])
+    .then(() => {
+      D.layers.forEach((L) => program(L.shader));
+      tprog = link(TVS, TFS, ['u_rect', 'u_src', 'u_tex', 'u_col', 'u_k']);
+      model.startupStart(false);
+      requestAnimationFrame(frame);
+    })
+    .catch((e) => fail('Не удалось запустить рендер: ' + (e && e.message ? e.message : e)));
+})();
+</script>

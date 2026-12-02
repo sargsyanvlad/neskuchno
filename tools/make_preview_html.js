@@ -11,14 +11,15 @@ const dir = path.join(__dirname, '..', 'preview');
 const SECTIONS = [
     ['Against the APEX prototype', 'The web prototype (top of each picture) and this app (bottom) in the same state. The prototype also draws things that belong to BMW and that the app must not draw (map, turn arrows, limit sign, range, odometer, bottom bar, telltales); there the app leaves the panel dark. See STATUS.md for what still differs.', [
         ['compare_comfort', 'COMFORT'], ['compare_sport', 'SPORT'], ['compare_motorsport', 'MOTORSPORT'],
-        ['compare_efficiency', 'EFFICIENCY'], ['compare_stealth', 'STEALTH'], ['compare_individual', 'INDIVIDUAL (orange accent, SPORT layout)'],
+        ['compare_stealth', 'STEALTH'], ['compare_individual', 'INDIVIDUAL (orange accent, SPORT layout)'],
         ['compare_all', 'All six in one picture'],
     ]],
-    ['The six modes', 'Each is the same engine and the same six layers; only the numbers differ. COMFORT / SPORT / MOTORSPORT / EFFICIENCY follow the car\'s drive mode; STEALTH is a manual (or night) mode; INDIVIDUAL takes a layout and an accent colour from the settings.', [
-        ['comfort_cruise', 'COMFORT, cruising at 87 km/h in gear 6', 1],
-        ['sport_drive', 'SPORT: hexagon dials with hatched bars, ember palette', 1],
+    ['The six modes', 'Each is the same engine and the same layers; only the numbers differ. COMFORT / SPORT / MOTORSPORT follow the car\'s drive mode (Eco Pro gives COMFORT since 0.5.0); M and STEALTH are chosen by hand (STEALTH also at night); INDIVIDUAL takes a layout and an accent colour from the settings.', [
+        ['comfort_cruise', 'COMFORT in the M cars\' manner: speedometer left, rev counter right, 87 km/h in gear 6', 1],
+        ['sport_drive', 'SPORT: MOTORSPORT\'s arch in blue, violet and red, 142 km/h', 1],
         ['motorsport_redline', 'MOTORSPORT: one wide arch, shift cue, 6350 rpm near the redline'],
-        ['efficiency_cruise', 'EFFICIENCY: slim flowing rings, teal'],
+        ['m_drive', 'M (0.5.0): two mirrored rev counters, the gear over the speed, temperatures on the left, the info block on the right', 1],
+        ['m_park', 'M parked in P with cold oil: the limit comes down and the chip says why'],
         ['stealth_night', 'STEALTH at night: hairlines and amber numerals, nothing else', 1],
         ['individual_violet', 'INDIVIDUAL: SPORT layout with the violet accent'],
     ]],

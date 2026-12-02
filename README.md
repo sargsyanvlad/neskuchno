@@ -7,13 +7,13 @@ cluster-render (the cluster service of the idrive-apps project) and installed by
 
 > **Unofficial.** An independent hobby project, not affiliated with, endorsed by or connected to BMW AG. BMW and the names of its models are trademarks of their owners and are used here only to say which car this is for.
 
-> **Status: 0.3.0, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
+> **Status: 0.6.0, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
 > a software WebGL renderer that draws the app's real shaders. The pictures in `preview/` are not photos of a car. What must be checked on the car, and in what
 > order, is in [docs/PARKED_TEST_PLAN.md](docs/PARKED_TEST_PLAN.md). Read [docs/SAFETY.md](docs/SAFETY.md) before the first Show.
 >
 > **What the car has shown so far:** 0.2.0 blanked the whole cluster about 1.5 s after its first Show. 0.2.1 (a much lighter ribbon shader) ran once, parked, for about 18 s and
-> did not blank it. 0.3.0 fixes what that run showed (windows with bits of BMW's gauges, a dead right ribbon, an unreadable LIMIT line, BMW's media / tyre / trip widget gone)
-> and has not been run on the car yet. If the cluster goes dark, press Hide, wait, and report.
+> did not blank it. 0.3.0 fixed what that run showed (windows with bits of BMW's gauges, a dead right ribbon, an unreadable LIMIT line, BMW's media / tyre / trip widget gone);
+> 0.3.0, 0.4.0, 0.5.0 and 0.6.0 have not been run on the car yet. If the cluster goes dark, press Hide, wait, and report.
 
 ![COMFORT: the APEX web prototype above, this app below](preview/compare_comfort.png)
 
@@ -24,19 +24,19 @@ every scene. What still differs from the prototype is listed in [STATUS.md](STAT
 
 | Mode | Look | Follows the car's drive mode |
 |---|---|---|
-| COMFORT | in the manner of BMW's M cars' cluster: black, thin white scales, the speedometer (0-350, 100 marked) on the left and the rev counter on the right, the speed and the gear big in their bowls, shift lights at the top (no BMW logo) | Comfort |
+| COMFORT | in the manner of BMW's M cars' cluster: black, thin white scales, the speedometer (0-350, 100 marked) on the left and the rev counter on the right, the speed and the gear big in their bowls, shift lights at the top (no BMW logo) | Comfort, Eco Pro |
 | SPORT | MOTORSPORT's arch across the top with the big gear on the left, in harder colours: a black-red floor, electric blue and violet segments, a red end | Sport |
 | MOTORSPORT | one wide shallow arch across the top with slanted segments, large gear on the left | Sport Expert / Motorsport |
-| EFFICIENCY | two slim flowing S-rings, teal | Eco Pro |
+| M | the M cars' own cluster, measured on an F92 M8 photo (0.6.0): two mirrored boomerang rev counters with a white rim divided at every 1000 rpm, the M8's squared numerals, the gear big in the middle over a hairline and the speed, side screens: coolant and oil bars on the left, the info block on the right (no M logo) | by hand only (0.5.0, it replaced EFFICIENCY) |
 | STEALTH | hairlines and amber numerals only | manual, or automatically at night |
 | INDIVIDUAL | the layout of one of the five above, in an accent colour of your choice (8 to pick from) | Individual |
 
-- Always on screen: speed (large, in a shelf with a thin speed bar, and the right ribbon as a speedometer, 0-350 km/h), rpm on the left ribbon (an rpm number and the rpm
+- Always on screen: speed (large, in a shelf with a thin speed bar, and a ribbon as a speedometer, 0-350 km/h; in M both ribbons are rev counters), rpm on a ribbon (an rpm number and the rpm
   fill), the gear with the D / M / S selector, coolant and oil temperatures (two rows: number and a thin bar), the mode name.
 - **Info block** (0.3.0) under the speed: range and average consumption, the four tyre pressures in the car's unit, and now playing (title and artist, Latin or Cyrillic) or,
   when nothing plays, the trip. BMW's own widget with this data is taken off screen by the cluster while the panel is up, so the block redraws it from the car's signals,
   with the service's text layers. A dash where there is no data.
-- **Designs** (setting `design`): Bold (the default: easiest to read), Classic, APEX (closest to the prototype) and Neon (glowing), over the same layout. Nothing overlaps anything
+- **Designs** (setting `design`): Neon (the default since 0.6.0: glowing), Bold (easiest to read), Classic and APEX (closest to the prototype), over the same layout. Nothing overlaps anything
   in any mode or design (`test/layout.test.js`).
 - **Gives way to BMW's pop-ups**: while the cluster shows a pop-up of its own, every layer of Neskuchno turns see-through, and comes back 1.5 s after it.
 - The look is the APEX web prototype's: the ribbons, the plates, the lit segments and ticks, the numerals, the mode label under the top cowl, the dark vignetted floor.

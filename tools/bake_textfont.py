@@ -119,4 +119,5 @@ def main():
     print('wrote shared/nsk_textfont.js: %d glyphs, atlas %dx%d, line %d px, %d KB deflated' % (len(glyphs), ATLAS_W, atlas_h, line, len(z) * 3 // 4 // 1024))
 
 
-main()
+if __name__ == '__main__':
+    main()

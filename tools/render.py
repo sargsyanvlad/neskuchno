@@ -36,32 +36,34 @@ def hood_y(x):
     return HOOD[-1][1]
 
 
-_TEXTFONT = None
+_TEXTFONT = {}
 
 
-def textfont():
-    """The info block's text font (shared/nsk_textfont.js): its SDF atlas, line height, range and glyph table."""
-    global _TEXTFONT
-    if _TEXTFONT is None:
-        meta = json.loads(os.popen("cd %s && node -e \"const f=require('./shared/nsk_textfont.js');console.log(JSON.stringify({line:f.line,sdf:f.sdf,glyphs:f.glyphs}))\"" % ROOT).read())
+def textfont(kind=''):
+    """A text font of the text layers: '' the info block's (shared/nsk_textfont.js), 'm' the M look's (shared/nsk_textfont_m.js, 0.6.0):
+    its SDF atlas, line height, range and glyph table."""
+    if kind not in _TEXTFONT:
+        mod = 'nsk_textfont' + ('_' + kind if kind else '')
+        meta = json.loads(os.popen("cd %s && node -e \"const f=require('./shared/%s.js');console.log(JSON.stringify({line:f.line,sdf:f.sdf,glyphs:f.glyphs}))\"" % (ROOT, mod)).read())
         table = {}
         for row in meta['glyphs'].split(' '):
             code, rest = row.split(':')
             table[int(code)] = [int(v) for v in rest.split(',')]
-        _TEXTFONT = (np.load(os.path.join(ROOT, 'tools', 'generated', 'textfont_r8.npy')), meta['line'], meta['sdf'], table)
-    return _TEXTFONT
+        npy = 'textfont' + ('_' + kind if kind else '') + '_r8.npy'
+        _TEXTFONT[kind] = (np.load(os.path.join(ROOT, 'tools', 'generated', npy)), meta['line'], meta['sdf'], table)
+    return _TEXTFONT[kind]
 
 
 def draw_texts(arr, texts):
     """The info block's text layers drawn as cluster-render lays them out (PROTOCOL.md "Text"): the font scaled to the layer's height,
     each glyph's top-left on whole pixels, the spacing between characters, aligned in the rect by whole pixels, cut at its edges; the
     distance field's edge about a pixel wide. A character the font lacks advances by a space."""
-    atlas, line, spread, table = textfont()
     out = arr.astype(np.float32)
     for t in texts or []:
         col = t.get('color') or [1, 1, 1, 1]
         if not t.get('text') or col[3] <= 0:
             continue
+        atlas, line, spread, table = textfont(t.get('font') or '')
         s = t['h'] / float(line)
         gl = [table.get(ord(c)) or table[32] for c in t['text']]
         total = sum(g[6] * s for g in gl) + t.get('spacing', 0) * (len(gl) - 1)

@@ -15,6 +15,7 @@ uniform vec4 u_c1;   // dimmer ink (rgb), shelf alpha
 uniform vec4 u_c2;   // accent (rgb), -
 uniform vec4 u_c3;   // label colour (rgb), label alpha
 uniform vec4 u_c4;   // plate colour (rgb), glow round the numeral 0..1 (the design)
+uniform float u_nv;  // the numeral's and its unit's alpha (0.6.0: 0 in M, where the M font's text layers draw them)
 
 // signed distance of the numeral in px, + inside, with the weight and the width of the look
 float numeral(vec2 q) {
@@ -27,10 +28,10 @@ void main() {
     vec2 q = p - u_ls.xy;
     float dim = mix(0.42, 1.0, u_sd.w);
     float d = numeral(q);
-    put(acc, vec3(0.0), cov(-numeral(q - vec2(0.0, 10.0 * sc))) * u_c0.a * u_sd.w);
+    put(acc, vec3(0.0), cov(-numeral(q - vec2(0.0, 10.0 * sc))) * u_c0.a * u_sd.w * u_nv);
     float gl = sstep(-10.0 * u_ls.z / 145.0, 0.0, d);                   // the neon design's glow: 0 well inside the field's range (it saturates there)
-    put(acc, u_c2.rgb, gl * gl * u_c4.a * 0.6 * (1.0 - cov(-d)) * u_sd.w);
-    put(acc, mix(u_c0.rgb, u_c1.rgb, sstep(0.3, 1.0, q.y / u_ls.z + 0.5) * 0.7) * dim, cov(-d));
+    put(acc, u_c2.rgb, gl * gl * u_c4.a * 0.6 * (1.0 - cov(-d)) * u_sd.w * u_nv);
+    put(acc, mix(u_c0.rgb, u_c1.rgb, sstep(0.3, 1.0, q.y / u_ls.z + 0.5) * 0.7) * dim, cov(-d) * u_nv);
     // the shelf the road disappears under
     vec2 sp = p - u_rb.xy;
     float yy = clamp(sp.y / (30.0 * sc), 0.0, 1.0);
@@ -45,7 +46,7 @@ void main() {
         put(acc, u_c2.rgb, cov(abs(sp.y - 6.0 * sc) - 2.0 * sc) * inb * cov((tx - u_rb.w) * 456.0 * sc) * u_sd.w);
     }
     float dl = label(p - u_ul.xy, SP_KMH, u_ul.z);
-    put(acc, u_c3.rgb, cov(-dl) * u_ul.w * u_c3.a * u_sd.w);
+    put(acc, u_c3.rgb, cov(-dl) * u_ul.w * u_c3.a * u_sd.w * u_nv);
     float dn = label(p - u_ul.xy, SP_NODATA, u_ul.z * 1.5);
     put(acc, vec3(1.0, 0.72, 0.18), cov(-dn) * u_ul.w * (1.0 - u_sd.w));
     float dm = label(p - u_mp.xy, u_ml, u_mp.z);

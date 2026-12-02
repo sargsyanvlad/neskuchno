@@ -27,7 +27,7 @@
  * layer's share of the 1920 x 720 panel. Dyno 0.14.0's whole-panel "tiles" (load 8306) dropped the cluster, yet M's
  * mdash (8748) holds: static counts don't explain Dyno, so they stay numbers.
  *
- * Neskuchno adaptation: the CLI below measures the six packed layer shaders of shared/nsk_shaders.js at the largest rectangle
+ * Neskuchno adaptation: the CLI below measures the packed layer shaders (the engine's LAYERS) of shared/nsk_shaders.js at the largest rectangle
  * each layer takes in any mode, against Neskuchno's own margins (NSK_TOKENS 7900 inlined tokens, NSK_READS 20 texture reads,
  * NSK_UNIFORMS 20 uniform vectors) which sit under every mark above. docs/BUDGET.md is written from this output.
  *
@@ -216,8 +216,8 @@ if (require.main === module) {
     const shaders = require('../shared/nsk_shaders');
     const atlas = require('../shared/nsk_atlas');
     const { NskModel, MODES } = require('../shared/nsk_model');
-    const LAYERS = ['bg', 'dial_l', 'dial_r', 'temps', 'read', 'gear', 'info', 'shift'];
-    const SHADER = { bg: 'bg', dial_l: 'dial', dial_r: 'dial', temps: 'temps', read: 'read', gear: 'gear', info: 'info', shift: 'shift' };
+    const LAYERS = require('../shared/nsk_engine').LAYERS.map((l) => l.name);
+    const SHADER = {}; require('../shared/nsk_engine').LAYERS.forEach((l) => { SHADER[l.name] = l.shader; });
     // the largest rectangle each layer has in any mode (and while a mode change is under way)
     const big = {};
     const note = (l, r) => { const a = r[2] * r[3]; if (!big[l] || a > big[l][2] * big[l][3]) big[l] = r; };
