@@ -112,7 +112,7 @@ void main() {
         float lane = cov(max(lw, dcap)) * seg;
         vec3 col = jx < u_d1.z ? u_cA.rgb : (jx < u_d1.w ? u_cB.rgb : u_cC.rgb);
         col = mix(col, amber, step(pr, jx) * step(jx, red) * 0.8);
-        float on = cov((jx - tip) * spd) * step(0.0, jx);
+        float on = clamp((tip - jx) * spd * 0.034, 0.0, 1.0) * step(0.0, jx);        // fades in over the last 30 px: a soft end (0.6.0)
         bool lim = pr < red - 0.5;
         float strip = red < 69.9 ? step(lim ? pr : red, jx) * 0.5 : 0.0;   // the unlit part of the lane beyond the predicted limit / the ceiling
         col = mix(lim ? amber : u_cC.rgb, mix(col, vec3(1.0), step(tip - 10.0, jx) * u_d1.y * 0.9), on);

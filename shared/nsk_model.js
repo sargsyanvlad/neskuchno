@@ -121,6 +121,9 @@ function polyFn(v) {
     };
 }
 const knotsOf = (fn) => { const k = []; for (let i = 0; i < NK; i++) k.push(fn(i * KS)); return k; };
+/** The same line with its steps spread evenly along its length (0.6.0): a superellipse's angle crowds the steps in its corners and spreads them
+ *  on its sides (the owner: 80 to 120 far apart, 160 to 240 crowded), so the ticks and numerals of a scale drawn on it were not proportional. */
+const even = (fn) => { const pts = []; for (let i = 0; i <= 280; i++) pts.push(fn(i / 4)); return polyFn(pts); };
 const flat = (k) => { const o = []; k.forEach((p) => { o.push(p[0], p[1]); }); return o; };
 
 // COMFORT (0.4.0): two C-shaped scales like an M car's cluster: the speedometer on the left (0 at its lower end, the top end reaching towards
@@ -198,25 +201,25 @@ const SLM = (key, x, cy, w, cap, align, set, tone) => {
     return Object.assign(SL(key, Math.round(x), Math.round(cy - (m.capTop + m.cap / 2) * s), w, h, align, 0, set === 'sq' ? 4 : 16, tone), { font: 'm' });
 };
 const TACH_KNOTS = {
-    comfort: () => knotsOf(MCL_L()),
+    comfort: () => knotsOf(even(MCL_L())),
     sport: () => knotsOf(MOTOR_ARCH()),
     motor: () => knotsOf(MOTOR_ARCH()),
     m: () => knotsOf(mStick(false)),
-    stealth: () => knotsOf(superArc(520, 372, 352, 236, 2.5, 186, 364, 0.1, false)),
+    stealth: () => knotsOf(even(superArc(520, 372, 352, 236, 2.5, 186, 364, 0.1, false))),
 };
 const AUX_KNOTS = {
-    comfort: () => knotsOf(MCL_R()),
+    comfort: () => knotsOf(even(MCL_R())),
     sport: () => knotsOf(MOTOR_BAR()),
     motor: () => knotsOf(MOTOR_BAR()),
     m: () => knotsOf(mStick(true)),
-    stealth: () => knotsOf(superArc(1440, 372, 322, 222, 2.5, 176, -4, 0.1, true)),
+    stealth: () => knotsOf(even(superArc(1440, 372, 322, 222, 2.5, 176, -4, 0.1, true))),
 };
 
 const STYLE_KEYS = ['w', 'fillF', 'gap', 'slant', 'unlit', 'chan', 'tick', 'tickLen', 'num', 'numSize', 'numOff', 'band', 'taper', 'bandOut', 'lit',
     'halo', 'glow', 'plates', 'rim'];      // the last four come from the design (DESIGNS), not from the tables below
 const sk = (o) => STYLE_KEYS.map((k) => (o[k] === undefined ? 0 : o[k]));
 const TACH_STYLE = {
-    // COMFORT: the speedometer (the left scale; its numerals are text layers, 0..350 km/h) - a thin white scale, ticks inside, lit to the speed
+    // COMFORT: the speedometer (the left scale; its numerals are text layers, 0..280 km/h) - a thin white scale, ticks inside, lit to the speed
     comfort: sk({ band: 0, bandOut: 1, numOff: -46, taper: 0, w: 7, fillF: 1, gap: 0, slant: 0, unlit: 0.32, chan: 0, tick: 0.85, tickLen: 13, num: 0, numSize: 26, lit: 1 }),
     sport: sk({ band: 0.85, bandOut: 0.3, numOff: -50, taper: 0, w: 48, fillF: 1, gap: 0.2, slant: 11, unlit: 0.18, chan: 0.6, tick: 0, tickLen: 0, num: 0.95, numSize: 24, lit: 1.1 }),   // MOTORSPORT's arch, a little heavier
     motor: sk({ band: 0.8, bandOut: 0.3, numOff: -50, taper: 0, w: 44, fillF: 1, gap: 0.22, slant: 9, unlit: 0.22, chan: 0.5, tick: 0, tickLen: 0, num: 0.85, numSize: 22, lit: 1 }),
@@ -259,7 +262,7 @@ const DESIGNS = {
     bold: { numInk: 1, plates: 2, halo: 0.35, glow: 0.3, rim: 1.25, wScale: 1.3, numWg: 300, lbl: 1.45, labelLift: 0.55, plate: 1.2, floor: 0.62, spot: 0.8, numGlow: 0, info: 'bottom' },
     neon: { numInk: 0.85, plates: 2, halo: 0.45, glow: 1, rim: 1.7, wScale: 1.05, numWg: 30, lbl: 1.2, labelLift: 0.25, plate: 0.7, floor: 0.45, spot: 2.4, numGlow: 0.7, info: 'bottom' },
 };
-const designOf = (cfg) => DESIGNS[cfg && cfg.design] || DESIGNS.bold;
+const designOf = (cfg) => DESIGNS[cfg && cfg.design] || DESIGNS.neon;
 const LAY = {
     // COMFORT (0.4.0), as an M car's cluster: the speed big in the left bowl, the gear big in the right bowl, shift lights at the top
     // centre (the chevrons are off), the temperatures in the middle, no rpm number (the rev counter has its numerals)
@@ -368,8 +371,9 @@ const INFO_LAYOUTS = {
 const LOOK_INFO = { m: 'side' };
 const INFO_SLOTS = INFO_LAYOUTS.bottom.slots;
 // the scales' numerals in COMFORT (an M car's cluster), at every major tick, as text layers on the inner side of each scale: the
-// speedometer's (left, 0, 50 ... 350 km/h, keys sn0..sn7) and the rev counter's (right, 0..7, keys rn0..rn7; those at or past the ceiling in the accent)
-const SCALE = { n: 8, step: 50, off: 52, w: 76, h: 38 };
+// speedometer's (left, 0, 40 ... 280 km/h: speedMax / 7 apart, so 120 has one; keys sn0..sn7) and the rev counter's (right, 0..7, keys rn0..rn7; those at or
+// past the ceiling in the accent)
+const SCALE = { n: 8, off: 52, w: 76, h: 38 };
 // per look: how far in from the scale's centre line (off), the text layer's size (w, h; the numeral's size follows h), and whether every
 // thousand gets a numeral (odd) or, as on the M cars' rev counters, only the even ones and the last (M: 0 2 4 6 7)
 const SCALE_LOOK = { comfort: { off: 60, w: 84, h: 34, odd: true }, m: { off: 74, w: 76, h: 72, odd: false } };   // 0.6.0: COMFORT's in the squared numerals, a little smaller and further in
@@ -417,7 +421,7 @@ function look(mode, cfg) {
     const lay = JSON.parse(JSON.stringify(LAY[base]));
     lay.speed.wg += D.numWg; lay.gear.wg += D.numWg;
     return {
-        mode: mode, base: base, key: key, th: theme(mode, cfg), design: cfg && DESIGNS[cfg.design] ? cfg.design : 'bold',
+        mode: mode, base: base, key: key, th: theme(mode, cfg), design: cfg && DESIGNS[cfg.design] ? cfg.design : 'neon',
         tach: { k: flat(TACH_KNOTS[key]()), st: styled(TACH_STYLE[key]) },
         aux: { k: flat(AUX_KNOTS[key]()), st: styled(AUX_STYLE[key]) },
         lay: lay, zones: ZONES[key].slice(), stagger: STAGGER[mode],
@@ -549,9 +553,9 @@ function predictRedline(oil, ceil) {
 
 // ------------------------------------------------------------------------------------------------ the model
 const DEFAULTS = {
-    rpmMax: 7000, ceiling: 6500, shiftBefore: 400, speedMax: 350, brightness: 100, dayNight: 'auto', nightLevel: 0.62,
+    rpmMax: 7000, ceiling: 6500, shiftBefore: 400, speedMax: 280, brightness: 100, dayNight: 'auto', nightLevel: 0.62,     // 0.6.0: 280 (was 350): a numeral every 40, 120 among them
     modeSource: 'auto', manualMode: 'COMFORT', indBase: 'COMFORT', indAccent: 'violet', nightStealth: false, predictive: true, info: true,
-    design: 'bold',                 // the owner's pick (Dec 2 2026); the others stay in the settings
+    design: 'neon',                 // the owner's pick since 0.6.0 (Bold before, Dec 2 2026); the others stay in the settings
 };
 const MORPH_MS = 1100;
 const STARTUP_MS = 2600;
@@ -1069,7 +1073,7 @@ class NskModel {
                 return;
             }
             const on = mScale ? k <= maxK && k % 2 === 0 : true;          // M: the even thousands (an odd top, 7, would crowd the 6)
-            t[key] = !scaleOn || !on ? '' : sq(!rev ? String(k * SCALE.step) : sg.odd || k % 2 === 0 || k === SCALE.n - 1 ? String(k) : '');
+            t[key] = !scaleOn || !on ? '' : sq(!rev ? String(Math.round(k * this.cfg.speedMax / (SCALE.n - 1))) : sg.odd || k % 2 === 0 || k === SCALE.n - 1 ? String(k) : '');
         });
         // M's own text layers (0.6.0): the gear and the speed as the shaders would show them (a dash / dashes without data), the temperatures
         const g = V.gearOk ? (i.stage === 'D' ? (isNum(i.gear) && i.gear >= 1 && i.gear <= 9 ? String(i.gear) : 'D') : i.stage === 'P' || i.stage === 'R' || i.stage === 'N' ? i.stage : '-') : '-';

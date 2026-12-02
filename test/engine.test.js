@@ -252,6 +252,23 @@ test('Show again after Hide builds a fresh scene', async () => {
     await f.done();
 });
 
+test('the log (0.6.0): a health line every minute while showing (state, mode, traffic, signals), none while off', async () => {
+    const f = await setup();
+    f.ready(); f.sig.rpm(2400); f.sig.speed(70);
+    await f.step(3, 30000);
+    assert.ok(!f.log.has(/health:/), 'nothing while off');
+    await f.show();
+    const n0 = f.log.lines.filter((l) => /health:/.test(l)).length;
+    await f.step(10, 33);
+    assert.strictEqual(f.log.lines.filter((l) => /health:/.test(l)).length, n0, 'not every tick');
+    await f.step(2, 31000, () => { f.sig.rpm(2400); f.sig.speed(70); });
+    const h = f.log.lines.filter((l) => /health:/.test(l));
+    assert.strictEqual(h.length, n0 + 1, 'one a minute: ' + h.join(' / '));
+    assert.ok(/health: on, mode COMFORT, \d+ layers \+ \d+ text, frames \d+, messages \d+, pop-ups 0, fail-safes 0, deadman (on|off), text layers no, rss \d+ MB \| rpm .* speed /.test(h[h.length - 1]), h[h.length - 1]);
+    assert.ok(/^health: on/.test(f.eng.health()));
+    await f.done();
+});
+
 test('a refused op (too many layers) drops everything, stays off and does not retry', async () => {
     const f = await setup();
     f.mock.refuse('layer', 'too many layers', 1);
@@ -608,7 +625,7 @@ test('info block: none on a service without text layers (hello text 0); with the
         const t = f.eng.texts.filter((x) => x.key === sl.key)[0];
         assert.strictEqual(Number(String(f.mock.layers.get(t.ref).opts.color).split(/[ ,]/).pop()), 0, sl.key + ' hidden');
     });
-    assert.strictEqual(unsq(f.textOf('sn7')), '350', 'the speedometer numerals in COMFORT');
+    assert.strictEqual(unsq(f.textOf('sn7')), '280', 'the speedometer numerals in COMFORT');
     assert.ok(f.log.has(/off in the settings/));
     await f.done();
 });
@@ -619,10 +636,10 @@ test('COMFORT (an M car\'s cluster): the speedometer on the left with its numera
     f.sig.gear('D', 3); f.sig.temps(90, 100);
     await f.step(110, 33, () => { f.sig.rpm(5900); f.sig.speed(140); });
     const l = f.u('dial_l', 'u_d0'), r = f.u('dial_r', 'u_d0');
-    assert.ok(Math.abs(l[0] - 140 / 350 * 70) < 0.1, 'left: the speed ' + l);
+    assert.ok(Math.abs(l[0] - 140 / 280 * 70) < 0.1, 'left: the speed ' + l);
     assert.ok(Math.abs(r[0] - 5900 / 7000 * 70) < 0.5, 'right: the rpm ' + r);
     assert.ok(r[2] < 70, 'the rev counter has its red end');
-    assert.deepStrictEqual(SCALE_KEYS.slice(0, 8).map(f.textOf).map(unsq), ['0', '50', '100', '150', '200', '250', '300', '350'], 'the speedometer\'s numerals (100 among them)');
+    assert.deepStrictEqual(SCALE_KEYS.slice(0, 8).map(f.textOf).map(unsq), ['0', '40', '80', '120', '160', '200', '240', '280'], 'the speedometer\'s numerals (0.6.0: 0..280, 120 among them)');
     assert.deepStrictEqual(SCALE_KEYS.slice(8).map(f.textOf).map(unsq), ['0', '1', '2', '3', '4', '5', '6', '7'], 'the rev counter\'s numerals');
     const seven = f.eng.texts.filter((x) => x.key === 'rn7')[0], one = f.eng.texts.filter((x) => x.key === 'rn1')[0];
     assert.notStrictEqual(String(f.mock.layers.get(seven.ref).opts.color), String(f.mock.layers.get(one.ref).opts.color), '7 (past the ceiling) in the accent');

@@ -2,8 +2,10 @@
 // the two side screens behind them. One layer for both sides: the right half is the mirror image of the left (x -> 1920 - x).
 //   rev counter: a "boomerang", a glass band narrow at its ends and wide at its bend, between two hyperbola-branch edges
 //     (x = a + b d + c (sqrt(d^2 + r^2) - r), d = y - e); outside it a white rim, divided at every 1000 rpm by a horizontal tick
-//     with a pointed end (longer at the even thousands and the ends); a grey dotted fill up to the rpm, a red bar at the rpm and a
-//     red dotted glow fading above it; the red end from the ceiling, amber dashes from a lower predicted limit (cold oil) up to it.
+//     with a pointed end (longer at the even thousands and the ends); up to the rpm a grey fill as on the M8, but shaded like brushed
+//     titanium (light at the band's outer side, a dark core, a sheen at the inner edge, darker towards 0, a vignette along the edges,
+//     the bar's shadow under it); at the rpm a red bar with a hot top edge, and a red dotted glow fading above it; the red end from the
+//     ceiling, amber dashes from a lower predicted limit (cold oil) up to it.
 //     The rpm runs evenly along the rim's length (the model fits f(y) on the rim's own terms: u_kf). The numerals are text layers.
 //   side screens: a dark plate with a rounded top-outer corner, its top edge rising towards the middle, the inner side following the
 //     rim; on the left one the coolant and oil bars (white fill with a slanted end, grey track, red end), whose words and numbers
@@ -76,12 +78,16 @@ void main() {
     put(g, mix(u_c3.rgb, vec3(1.0), 0.8), cov(abs((I.x - x) * I.y - 1.1) - 1.0) * cov(dE) * 0.95);  // its bright inner edge
     float fn = u_st.x, dn = (f - fn) / fy;                                           // px above the rpm
     vec2 dg = fract(p * 0.25) - 0.5;
-    float dots = 0.68 + 0.32 * cov((length(dg) - 0.28) * 4.0);
+    float dots = 0.78 + 0.22 * cov((length(dg) - 0.28) * 4.0);
     float on = step(0.0, fn) * cov(dB);
     vec3 red = mix(u_c1.rgb, vec3(1.0), u_st.w * 0.7);
-    put(g, u_c3.rgb * 0.78 * dots, on * cov(dn) * 0.9);                              // the grey fill up to the rpm
-    put(g, red, on * cov(-dn) * cov(dn - 11.0));                                     // the red bar at the rpm
-    put(g, red * dots, on * step(11.0, dn) * exp((11.0 - dn) / 55.0) * 0.95);       // and its glow above
+    float s3 = s * s * s;
+    float sh = (s - 0.3) / 0.11;                                                     // a polished streak along the band
+    vec3 ti = u_c3.rgb * (0.4 + 0.5 * exp(-s * 6.0) + 0.5 * s3 * s3 + 0.32 * exp(-sh * sh)) * mix(0.5, 1.08, exp(dn / 150.0)) * mix(0.62, 1.0, sstep(0.0, 0.16, min(s, 1.0 - s)));
+    put(g, ti * dots, on * cov(dn) * 0.95);                                          // the titanium fill up to the rpm
+    put(g, vec3(0.0), on * cov(dn) * exp(dn / 7.0) * 0.6);                           // the bar's shadow on it
+    put(g, mix(red * 0.72, mix(red, vec3(1.0), 0.4), sstep(1.0, 9.0, dn)), on * cov(-dn) * cov(dn - 9.0));   // the red bar, its top edge hot
+    put(g, red * dots, on * step(9.0, dn) * exp((9.0 - dn) / 50.0) * 0.9);          // and its glow above
     float lane = cov(dB) * step(s, 0.3);
     put(g, u_c1.rgb, lane * step(u_st.y, f) * 0.95);                                 // the red end
     put(g, u_c2.rgb, lane * step(u_st.z, f) * step(f, u_st.y) * step(fract((f - u_st.z) * 28.0), 0.45));   // amber dashes below it (cold oil)

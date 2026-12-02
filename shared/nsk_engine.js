@@ -46,6 +46,7 @@ const DEADMAN_REARM_MS = 2500;
 // ours transparent (the slot stays ours, nothing is dropped), and they come back this long after it went. 0x201 and 0x202 are the
 // cluster's pop-up slots (cluster-render.conf; the media and list pop-ups, as other apps for this unit saw on cars).
 const STATUS_MS = 500;
+const HEALTH_MS = 60000;           // 0.6.0: a health line in the log every minute while showing (shared/nsk_logbook.js)
 const POPUP_HOLD_MS = 1500;
 const POPUP_SLOTS = ['201', '202'];
 const LAYERS = [                       // draw order = z
@@ -262,6 +263,7 @@ class NskEngine {
         this.state = state;
         this.reason = reason;
         this.frames = 0;
+        this.healthAt = 0;
     }
 
     _vehicleChanged() {
@@ -512,6 +514,8 @@ class NskEngine {
             this._pushUniforms(false);
             this._pushInfo();
             this.frames++;
+            if (!this.healthAt) this.healthAt = t;
+            else if (t - this.healthAt >= HEALTH_MS) { this.healthAt = t; this.log.info(this.health()); }
         } catch (e) {
             this.failSafe('exception in the draw loop: ' + (e && e.stack || e));
         }
@@ -562,6 +566,16 @@ class NskEngine {
     }
 
     /** One line for the app's page: what the car delivers right now ('--' = not valid, nothing is guessed). */
+    /** One line for the log (every minute while showing, and when the app's Log view opens): what runs, how much it sends, what it reads. */
+    health() {
+        const m = this.model;
+        let rss = 0;
+        try { rss = Math.round(process.memoryUsage().rss / 1048576); } catch (e) { /* no process info */ }
+        return 'health: ' + this.state + ', mode ' + m.mode + ', ' + this.layers.length + ' layers + ' + this.texts.length + ' text, frames ' + this.frames +
+            ', messages ' + this.messages + ', pop-ups ' + this.popup.count + ', fail-safes ' + this.failCount + ', deadman ' + (this.deadman.ok ? 'on' : 'off') +
+            ', text layers ' + (this.textOn ? 'yes' : 'no') + ', rss ' + rss + ' MB | ' + this.signalsLine();
+    }
+
     signalsLine() {
         const i = this.sig.read();
         const f = (v, u) => (v === null || v === undefined ? '--' : String(Math.round(v)) + (u || ''));

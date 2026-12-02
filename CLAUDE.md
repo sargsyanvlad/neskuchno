@@ -8,7 +8,7 @@ It draws on the 1920x720 `panel` target through cluster-render effect layers (GL
 Six looks: COMFORT, SPORT, MOTORSPORT, M, STEALTH, INDIVIDUAL (AUTO follows the car's drive mode; Eco Pro gives COMFORT, M only by hand). COMFORT (0.4.0) is drawn in the manner of BMW's M cars' cluster
 (F95 X5 M: speed 0-350 left, rpm right, shift lights), without any BMW logo; SPORT has MOTORSPORT's arch in harder red / blue colours; M (0.5.0, it replaced EFFICIENCY; 0.6.0 redrew it from an M8 photo: boomerang rev counters with a divided rim, squared numerals, side screens) is the
 M cars' own layout (F92 M8 / F90 M5: two mirrored rev counters, the gear big over the speed, temperatures left, the info block right). Four designs over the same geometry
-(`DESIGNS`, setting `design`); **Bold** is the owner's pick and the default. "Neskuchno" is the Russian "нескучно", "not boring".
+(`DESIGNS`, setting `design`); **Neon** is the owner's pick and the default since 0.6.0 (Bold before). "Neskuchno" is the Russian "нескучно", "not boring".
 The look comes from an earlier web prototype ("APEX", React/SVG) that is not part of this repo; here it is re-expressed in shaders and two baked assets (a glyph atlas and a grain tile).
 Since 0.2.0 the look is a close port of that prototype: gauges are ribbons (a 71-point centre line carried as 12 spline knots since 0.2.1, a dark channel with the lit part, two stacked glass plates, ticks and
 numerals), the type is Archivo (numerals) and Jost (labels), and a mode change is a 1.1 s staggered morph. `STATUS.md` lists what still differs from the prototype and why.
@@ -21,7 +21,7 @@ Unofficial hobby project, not affiliated with BMW AG.
   and did **not** blank it; the owner's video showed the problems 0.3.0 fixes (STATUS.md "What the first run on the car showed"). **0.3.0, 0.4.0, 0.5.0 and 0.6.0 have not run on the car.**
   Do not make `shaders/dial.glsl` heavier (`test/budget.test.js` guards it); the likely cause of the blanking is the KOMBI display service restarting under one heavy shader
   (a hypothesis; cluster-render's author warns of exactly that and advises one small layer per piece).
-- `node test/run_all.js` must stay green (81 tests; `test/engine.test.js` has an old timing flake: about one run in four fails a Show / Hide timing assert, rerun it). `test/layout.test.js` is the owner's rule "nothing sits on anything else": every new element gets a box in `layoutBoxes()`.
+- `node test/run_all.js` must stay green (87 tests; `test/engine.test.js` has an old timing flake: about one run in four fails a Show / Hide timing assert, rerun it). `test/layout.test.js` is the owner's rule "nothing sits on anything else": every new element gets a box in `layoutBoxes()`.
 - The repo is on GitHub (`sargsyanvlad/neskuchno`, branch `main`) and is a source in the owner's mgu Store. Next: install 0.3.0, run `docs/PARKED_TEST_PLAN.md`, send photos and logs back.
 
 ## Layout
@@ -29,7 +29,7 @@ Unofficial hobby project, not affiliated with BMW AG.
 - `shared/` nsk_engine.js, nsk_model.js (pure model: what to draw for a set of signals, incl. the info block's strings), nsk_signals.js (read-only signal whitelist), nsk_shaders.js (GENERATED),
   nsk_atlas.js (GENERATED), nsk_textfont.js (GENERATED: the info block's Jost distance-field font for the service's text layers), nsk_textfont_m.js (GENERATED, 0.6.0: the M font,
   squared Orbitron numerals at U+E000 + ASCII and Saira words; the scales' numerals and M's readings), vehicle_state.js (switch-off guard),
-  visible.js (factory zones: NEVER_PAINT / NO_READING), cluster_render_client.js (unmodified MPL-2.0; its GPL-3.0 text helper is NOT used)
+  visible.js (factory zones: NEVER_PAINT / NO_READING), nsk_logbook.js (0.6.0: the app's log read back on the app page, Log button; a health line a minute), cluster_render_client.js (unmodified MPL-2.0; its GPL-3.0 text helper is NOT used)
 - `shaders/*.glsl` sources (bg, dial (the spline ribbon: tach left, speedometer right; swapped in COMFORT), mside (M's boomerang rev counters and side screens, 0.6.0), read, temps, gear, info (the info block's plates), shift (COMFORT's shift lights, M's hairline), font, common); `tools/` packing, budgets,
   previews, zone check, `bake_textfont.py`, `bake_textfont_m.py`; `test/`; `bench/`; `kit/` pruned mgu App Kit
 - `docs/` SAFETY.md (18 rules mapped to code and tests), PARKED_TEST_PLAN.md (RU + EN), BUDGET.md (generated)

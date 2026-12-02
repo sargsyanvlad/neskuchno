@@ -76,6 +76,12 @@ test('the built app runs in the stub head unit: starts OFF and draws nothing; Sh
     const want = NE.LAYERS.length + SM.INFO_SLOTS.length + SM.SCALE_KEYS.length + SM.M_KEYS.length;
     await H.waitFor(() => mock.liveLayers().length === want, 2000, want + ' layers at the service');
     assert.strictEqual(mock.fonts.size, 2, 'the info block\'s font and the M font');
+    // Log (0.6.0): a snapshot line first, then the log a page per press, back to the status after the last page; nothing reaches cluster-render
+    const ops0 = mock.ops.length;
+    hu.ui.comp('BTN_LOG').emit('action', {});
+    await H.waitFor(() => log.has(/log opened: health: on, mode /), 2000, 'the snapshot in the log');
+    for (let i = 0; i < 20; i++) { hu.ui.comp('BTN_LOG').emit('action', {}); await H.sleep(5); }
+    assert.ok(mock.ops.slice(ops0).every((o) => o.op !== 'layer' && o.op !== 'drop'), 'reading the log draws nothing on the cluster');
     hu.ui.comp('BTN_HIDE').emit('action', {});
     await H.waitFor(() => eng.state === 'off' && mock.liveLayers().length === 0 && mock.conns.length === 0, 2000, 'Hide');
     // the mode button cycles auto -> COMFORT -> ... -> INDIVIDUAL -> auto

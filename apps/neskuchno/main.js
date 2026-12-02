@@ -5,15 +5,26 @@
  *
  * Safe by construction: the app reads signals and draws; it writes nothing to the car. It starts OFF after every boot
  * (nothing is drawn until Show is pressed) and Hide gives BMW's own cluster back at once.
+ * Log (0.6.0): the page shows the app's log, newest first, a page per press of Log (shared/nsk_logbook.js); the last page goes back.
  */
 const mgu = require('./kit/mgu');
 const NskEngine = require('./nsk_engine');
+const { LogBook, page } = require('./nsk_logbook');
 
 const W = 1600, H = 520;
 const MODE_CYCLE = ['AUTO', 'COMFORT', 'SPORT', 'MOTORSPORT', 'M', 'STEALTH', 'INDIVIDUAL'];
+const LOG_ROWS = 13, LOG_WIDTH = 100;      // the Log view: rows a page, characters a row
+
+// one log book for the background engine and the page: the log the engine writes to keeps its lines here too
+let book = null;
+function bookFor(c) {
+    if (!book) book = new LogBook({ dataDir: c.dataDir, id: (c.spec && c.spec.id) || 'neskuchno' });
+    return book;
+}
 
 function startEngine(ctx) {
     try {
+        ctx.log = bookFor(ctx).wrap(ctx.log);
         const e = new NskEngine(ctx);
         e.start();
         process.on('exit', () => { try { e.stop(); } catch (x) { /* exiting */ } });
@@ -36,14 +47,36 @@ mgu.run({
     // the platform starts the app at boot ("autostart"): the engine is made and reads signals, it draws NOTHING until Show
     background(bg) { return startEngine(bg); },
     start(ctx) {
-        const eng = ctx.background || startEngine(ctx);
+        const lb = bookFor(ctx);
+        const eng = ctx.background || startEngine(ctx);         // (wraps ctx.log)
+        if (ctx.background) ctx.log = lb.wrap(ctx.log);
         let note = '';
-        ctx.ui.onClick('BTN_SHOW', () => { note = eng ? eng.show().msg : 'The engine did not start (see the log)'; });
-        ctx.ui.onClick('BTN_HIDE', () => { if (eng) eng.hide(); note = ''; });
-        ctx.ui.onClick('BTN_MODE', () => { nextMode(ctx.settings); });
+        // the Log view: 0 = the status page; n = page n of the log (read once when the view opens, newest first)
+        let logPage = 0, logLines = [];
+        ctx.ui.onClick('BTN_SHOW', () => { logPage = 0; note = eng ? eng.show().msg : 'The engine did not start (see the log)'; });
+        ctx.ui.onClick('BTN_HIDE', () => { if (eng) eng.hide(); logPage = 0; note = ''; });
+        ctx.ui.onClick('BTN_MODE', () => { logPage = 0; nextMode(ctx.settings); });
+        ctx.ui.onClick('BTN_LOG', () => {
+            if (logPage === 0) {
+                // a snapshot first, so the newest line says how things are now
+                ctx.log.info('log opened: ' + (eng ? eng.health() : 'the engine did not start'));
+                logLines = lb.lines();
+                logPage = 1;
+            } else {
+                logPage = logPage < page(logLines, logPage, LOG_ROWS, LOG_WIDTH).pages ? logPage + 1 : 0;
+            }
+        });
         ctx.loop('MAIN', 4, () => {
             const cv = ctx.canvas(W, H);
             cv.clear('#05070b');
+            if (logPage > 0) {
+                const pg = page(logLines, logPage, LOG_ROWS, LOG_WIDTH);
+                cv.text('Log  ' + pg.page + ' / ' + pg.pages + '   newest first', 80, 44, 36, '#ffffff', { literal: true });
+                cv.text(lb.file ? lb.file : 'kept in memory (no log file)', 80, 82, 22, '#6f7b8c', { literal: true });
+                pg.rows.forEach((r, i) => cv.text(r, 80, 122 + i * 27, 22, /\b(ERROR|FATAL)\b/.test(r) ? '#ff8a7a' : /\bWARN\b/.test(r) ? '#ffc46b' : '#c8d0dc', { literal: true }));
+                cv.text(pg.page < pg.pages ? 'Log: older page' : 'Log: back to the status', 80, 498, 22, '#6f7b8c', { literal: true });
+                return ctx.ui.image('MAIN_GFX', cv);
+            }
             const on = !!eng && eng.state === 'on';
             const failed = !!eng && eng.state === 'failed';
             const head = !eng ? 'NOT RUNNING' : on ? 'SHOWING' : eng.state === 'connecting' ? 'CONNECTING' : failed ? 'OFF (fail-safe)' : 'OFF';

@@ -106,4 +106,11 @@ Short, updated at each milestone. The owner compared v0.1.0 previews with the we
   hook (Saira's expanded 7 instead). Words in Saira 600. One baked font with both sets; the squared set at U+E000 + ASCII.
 - M keeps a fallback for a service without text layers (the shaders' readings). COMFORT's scale numerals moved to the squared set (smaller, further in: the layout test).
 - 81 tests green, eslint clean, zone check 22 + 40 mid-morph scenes with 0 violations. Not run on the car.
+- Then the owner: the grey under the red bar looked dull; keep it, but richer. The fill is now shaded like brushed titanium (outer light, a polished streak, a dark
+  core, darker towards 0 and the edges), the bar casts a shadow on it and has a hot top edge. mside.glsl 2939 tokens (under 3000).
+- Then: the speedometer had no 120 (0..350 every 50): now 0..280 every 40. Neon is the default design. The ribbons' lit part fades in over its last 30 px
+  (the ribbon shader 2996 -> 2990 tokens: a plain clamp instead of cov). The M font one step lighter (Orbitron 800, Saira 500). A Log page on the app
+  (shared/nsk_logbook.js): the kit's log file read back newest first, a health line a minute while showing, a snapshot when it opens. 86 tests.
+- Then: the speedometer's numerals were not proportional (80..120 far apart, 160..240 crowded). The superellipse's angle is not its length; the curved
+  scales' knots are now taken at equal lengths (COMFORT, STEALTH): 142..146 px a step. A model test keeps it. 87 tests.
 

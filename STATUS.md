@@ -8,29 +8,31 @@ while driving, and **0.3.0 / 0.4.0 / 0.5.0 / 0.6.0 have not run on the car at al
 Version **0.6.0** (see "What changed in 0.6.0"): **M redone as on the M8's photo**: two boomerang rev counters with a divided rim, the M8's squared numerals (a second
 text font), side screens. 0.5.0 brought M in EFFICIENCY's place, drawn as the M cars' own cluster. 0.4.0 (below) brought COMFORT in the manner of
 BMW's M cars' cluster (F95 X5 M), SPORT with MOTORSPORT's arch in harder red / blue colours, the check that nothing sits on anything else in any mode or design, and four
-designs in the settings; **Bold** is the default (the owner's pick).
-Last full run: `node test/run_all.js` all green (model 19, layout 1, engine 41, safety 9, build 4, zones 2, budget 5 = 81 tests), eslint clean, the pixel zone check
+designs in the settings; **Neon** is the default since 0.6.0 (the owner's pick; Bold before).
+Last full run: `node test/run_all.js` all green (model 20, layout 1, engine 42, safety 9, build 4, logbook 4, zones 2, budget 5 = 87 tests), eslint clean, the pixel zone check
 22 scenes and 40 mid-morph scenes, 0 violations. `test/engine.test.js` has a timing flake that 0.4.0 has too (about one run in four fails one or two Show / Hide timing
 asserts against the mock; checked on the 0.4.0 commit): rerun it.
 
 ## What changed in 0.6.0
 - **M's rev counters as the M8 draws them** (the owner: "make the scales like the M8's: not plain ribbons but boomerangs, with divisions; the M8's font; the screens left
-  and right"). A new layer `mside` (shader `shaders/mside.glsl`: 2706 inlined tokens, no texture read, no loop, one layer for both sides, the right half mirrored) draws:
+  and right"). A new layer `mside` (shader `shaders/mside.glsl`: 2939 inlined tokens, no texture read, no loop, one layer for both sides, the right half mirrored) draws:
   - the band as a boomerang between two measured edges (the M8 photo of the owner's design package, traced row by row, each edge a hyperbola branch: 0.9 / 0.4 px rms):
     42 px wide at its top, 65 at its bend, 46 at its foot; glass grey, darker in the middle, a bright inner edge, a hairline on its outer edge;
   - outside it, a gap and a white rim (a third measured edge, 0.9 px rms), **divided at every 1000 rpm**: a horizontal tick with a pointed end (34 px at the even
     thousands, 19 at the odd ones, 28 at the ends) and a cut in the rim just under it. The M8 spaces its thousands evenly along the rim; so does `M_F` (fitted on the rim's
     own terms within 0.6 px; the ticks are even within about 1 %);
   - as on the photo at idle: a grey dotted fill up to the rpm, a red bar at the rpm and a red dotted glow fading above it; the red end from the ceiling on the band's
-    outer side, amber dashes below it from a lower predicted limit (cold oil), the bar and the glow flashing at the limit;
+    outer side, amber dashes below it from a lower predicted limit (cold oil), the bar and the glow flashing at the limit. The grey is shaded like brushed titanium
+    (the owner: keep the grey but make it richer): light at the band's outer side, a polished streak along it, a dark core, darker towards 0 and along the edges, the
+    bar's shadow under it; the bar has a hot top edge;
   - **the side screens**: dark plates with a rounded top-outer corner, the top edge rising towards the middle, the inner side following the rim. The left one has the
     coolant (70..130 degC) and oil (50..150) rows as the M8 has its coolant / boost bars: the word and the value above a bar (white fill with a slanted end, grey track,
     red end, a red start mark), the scale under it. The right one carries the info block (no cards any more).
   The ribbons give way: in M they have no alpha and a 1 px rectangle; the mside layer has a 1 px rectangle in every other look. A mode change into M or out of it morphs
   the ribbons onto the band's middle line and fades one into the other.
-- **The M8's numerals**: a second text font, `shared/nsk_textfont_m.js` (`tools/bake_textfont_m.py`): squared numerals from Orbitron (wght 900, drawn 1.22 times as
+- **The M8's numerals**: a second text font, `shared/nsk_textfont_m.js` (`tools/bake_textfont_m.py`): squared numerals from Orbitron (wght 800 since the owner asked for a lighter one; drawn 1.22 times as
   wide; its O for the 0, which has a slash in Orbitron; Saira's expanded 7, Orbitron's has a hook), picked by `sq()` from the Private Use Area, and words from Saira
-  (wght 600). Both SIL OFL 1.1 (`licenses/OFL-Orbitron.txt`, `licenses/OFL-Saira.txt`, NOTICE). In M the gear, the speed, its unit, the rev counters' numerals (0 2 4 6:
+  (wght 500). Both SIL OFL 1.1 (`licenses/OFL-Orbitron.txt`, `licenses/OFL-Saira.txt`, NOTICE). In M the gear, the speed, its unit, the rev counters' numerals (0 2 4 6:
   an odd top would crowd the 6), the temperatures and the bars' labels are text layers in it (7 new: mGear, mSpeed, mUnit, mCoolL / V, mOilL / V; the bars' labels use
   the scale keys M had free). The shaders' own gear, speed and temperature rows fade out there. **COMFORT's scale numerals are in the squared numerals too** (the same
   text layers; an M car's numerals, a little smaller, further in; the owner kept them, Dec 2 2026).
@@ -38,7 +40,19 @@ asserts against the mock; checked on the 0.4.0 commit): rerun it.
 - The hairline under M's gear has thick pieces at its ends, as on the M8 (`shaders/shift.glsl`).
 - Budgets: 9 effect layers (8 without text layers: still fits a service that allows 8) and 35 text layers, 4 assets and 2 fonts, 3.12 MiB of pixel memory
   (`docs/BUDGET.md`). The ribbon shader is unchanged.
-- Not verified: everything on the car (the new layer on the KOMBI GPU, the second font, the look on the real panel).
+- **Also in 0.6.0** (the owner, after looking at it):
+  - COMFORT's (and INDIVIDUAL's on COMFORT) speedometer is **0..280 km/h** with a numeral every 40 (it was 0..350 every 50, with no 120). `speedMax` 280: the
+    ribbon's ticks stay where they were (a major every 10 steps), so a minor tick is 8 km/h. **The steps are now even along the scale**: COMFORT's (and
+    STEALTH's) superellipse put equal steps of its angle on unequal lengths of the line (80 to 120 far apart, 160 to 240 crowded: 57 to 202 px); the knots
+    are now taken at equal lengths (`even()` in the model), so every 40 km/h / 1000 rpm is 142..146 px of the scale (`model.test.js` keeps it within 6 %).
+  - **Neon is the default design.** The lit part of every ribbon (tach and speedometer) **fades in over its last 30 px** instead of ending in a hard cut; the needle
+    stays the exact mark. The ribbon shader got lighter doing it (2990 tokens).
+  - The M font one step lighter: Orbitron 800, Saira 500 (the 7: 700).
+  - **Log**: a button on the app page shows the app's log, newest first, a page per press, back to the status after the last page (`shared/nsk_logbook.js`). The
+    kit already wrote every line to `<data>/neskuchno.log` (rotated at 256 KB); the engine adds a health line every minute while showing (state, mode, layers,
+    frames, messages, pop-ups, fail-safes, the deadman, text layers, memory, the signals) and a snapshot whenever the log is opened. Only the app's own data
+    directory is read or written.
+- Not verified: everything on the car (the new layer on the KOMBI GPU, the second font, the look on the real panel, the Log page on the head unit's screen).
 
 ## What changed in 0.5.0
 - **M replaces EFFICIENCY** (the owner's ask, Dec 2 2026, with photos of the F92 M8 and F90 M5 clusters as the reference): two rev counters, mirror images either side of the

@@ -210,10 +210,23 @@ test('M (0.6.0): the mside layer draws both rev counters (the measured boomerang
     });
     // COMFORT keeps its speedometer and its ribbons; the mside layer is a 1 px rectangle there
     const c = mk({ modeSource: 'manual', manualMode: 'COMFORT' }, car);
-    assert.ok(!c.to.twin && unsq(c.info().sn1.text) === '50' && unsq(c.info().rn1.text) === '1');
+    assert.ok(!c.to.twin && unsq(c.info().sn1.text) === '40' && unsq(c.info().sn3.text) === '120' && unsq(c.info().rn1.text) === '1', 'COMFORT: 0, 40 ... 280 km/h (0.6.0), 120 among them');
     assert.deepStrictEqual(c.rect('mside'), [0, 0, 1, 1]);
     assert.strictEqual(c.info().mGear.color[3], 0);
     assert.strictEqual(c.uniforms('read').u_nv[0], 1);
+});
+
+test('the scales are proportional (0.6.0): the thousands / 40 km/h steps are evenly spread along every curved scale (COMFORT, STEALTH)', () => {
+    ['COMFORT', 'STEALTH'].forEach((mode) => {
+        const m = mk({ modeSource: 'manual', manualMode: mode });
+        m._ribbonsOf(m.to).forEach((r) => {
+            const P = r.path, acc = [0];
+            for (let i = 1; i < P.length; i++) acc.push(acc[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+            const at = (idx) => { let j = 0; while (j < P.length - 2 && P[j + 1][4] < idx) j++; const f = (idx - P[j][4]) / (P[j + 1][4] - P[j][4]); return acc[j] + f * (acc[j + 1] - acc[j]); };
+            const g = []; for (let k = 1; k <= 7; k++) g.push(at(k * 10) - at((k - 1) * 10));
+            assert.ok(Math.max.apply(null, g) / Math.min.apply(null, g) < 1.06, mode + ' ' + r.name + ': ' + g.map(Math.round));
+        });
+    });
 });
 
 test('the M font (0.6.0): the metrics the model sizes its text layers by are the baked font\'s; sq() picks the squared numerals', () => {

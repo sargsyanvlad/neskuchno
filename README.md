@@ -36,7 +36,7 @@ every scene. What still differs from the prototype is listed in [STATUS.md](STAT
 - **Info block** (0.3.0) under the speed: range and average consumption, the four tyre pressures in the car's unit, and now playing (title and artist, Latin or Cyrillic) or,
   when nothing plays, the trip. BMW's own widget with this data is taken off screen by the cluster while the panel is up, so the block redraws it from the car's signals,
   with the service's text layers. A dash where there is no data.
-- **Designs** (setting `design`): Bold (the default: easiest to read), Classic, APEX (closest to the prototype) and Neon (glowing), over the same layout. Nothing overlaps anything
+- **Designs** (setting `design`): Neon (the default since 0.6.0: glowing), Bold (easiest to read), Classic and APEX (closest to the prototype), over the same layout. Nothing overlaps anything
   in any mode or design (`test/layout.test.js`).
 - **Gives way to BMW's pop-ups**: while the cluster shows a pop-up of its own, every layer of Neskuchno turns see-through, and comes back 1.5 s after it.
 - The look is the APEX web prototype's: the ribbons, the plates, the lit segments and ticks, the numerals, the mode label under the top cowl, the dark vignetted floor.

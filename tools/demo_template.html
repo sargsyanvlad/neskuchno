@@ -94,7 +94,7 @@ footer { color: var(--muted); font-size: 12.5px; }
     <div class="sec">
       <h2>Дизайн</h2>
       <div class="row" id="designs"></div>
-      <p class="hint">Bold выбран основным. Остальные остаются в настройках приложения.</p>
+      <p class="hint">Neon выбран основным. Остальные остаются в настройках приложения.</p>
     </div>
     <div class="sec">
       <h2>Сценарий</h2>
@@ -128,14 +128,14 @@ footer { color: var(--muted); font-size: 12.5px; }
 
   <section aria-label="Что умеет @@VERSION@@" class="facts">
     <div><h3>M как у M8</h3><p>Два зеркальных «бумеранга» оборотов с рисками через каждую тысячу, квадратные цифры, передача над скоростью. По бокам экраны: слева температуры с полосками, справа блок BC. Только кнопкой Mode.</p></div>
-    <div><h3>COMFORT в стиле M</h3><p>Спидометр 0–350 слева, тахометр справа, крупные скорость и передача, полоса переключения сверху. Без логотипов BMW.</p></div>
+    <div><h3>COMFORT в стиле M</h3><p>Спидометр 0–280 слева (цифры через 40, есть 120), тахометр справа, крупные скорость и передача, полоса переключения сверху. Без логотипов BMW.</p></div>
     <div><h3>SPORT: дуга и цвет</h3><p>Обороты дугой через всю панель, крупная передача, столбик скорости. Тёмно-красный фон, синие и фиолетовые сегменты.</p></div>
     <div><h3>Блок BC</h3><p>Запас хода и расход, давление шин, музыка или поездка. Штатный виджет BMW приборка сама прячет, поэтому блок рисует их сам.</p></div>
     <div><h3>Окна BMW поверх</h3><p>Пока BMW показывает всплывающее окно, все слои Neskuchno становятся прозрачными и возвращаются через 1,5 с.</p></div>
     <div><h3>Ничего не налезает</h3><p>Тест проверяет каждый режим и каждый дизайн: цифры, подписи и ленты не задевают друг друга и зоны BMW.</p></div>
     <div><h3>Только чтение</h3><p>Приложение ничего не пишет в машину. При любой ошибке слои убираются и остаётся родная приборка.</p></div>
   </section>
-  <footer>Неофициальный любительский проект, не связан с BMW AG. Проверено на стенде: 81 тест и попиксельная проверка зон.</footer>
+  <footer>Неофициальный любительский проект, не связан с BMW AG. Проверено на стенде: 87 тестов и попиксельная проверка зон.</footer>
 </div>
 
 <script>
@@ -212,14 +212,14 @@ return module.exports; })();
   const car = { rpm: 2100, speed: 87, coolant: 91, oil: 98, stage: 'D', gear: 6, program: 'D', driveMode: null, dayNight: 1,
     range: 412, fuel: 38, cons: 9.8, consUnit: 'l/100km', tyres: { FL: 2.4, FR: 2.4, RL: 2.5, RR: 2.5 }, pUnit: 'bar', tripKm: 37, tripMin: 44,
     avgSpeed: 51, speedUnit: 'km/h', title: TRACKS[0][0], artist: TRACKS[0][1] };
-  const cfg = { modeSource: 'manual', manualMode: 'COMFORT', design: 'bold', indBase: 'COMFORT', indAccent: 'violet', dayNight: 'day', info: true };
+  const cfg = { modeSource: 'manual', manualMode: 'COMFORT', design: 'neon', indBase: 'COMFORT', indAccent: 'violet', dayNight: 'day', info: true };
   const model = new M.NskModel(D.meta, cfg);
   const sim = { drive: false, phase: 'accel', hold: 0, stale: false, popupUntil: -1e9, music: true, track: 0 };
   const RATIO = [0, 118, 74, 52, 40, 32, 26, 21.5, 18];          // rpm per km/h in each gear of an eight-speed box (near enough)
 
   // ---- controls
   const MODES = M.MODES;                       // the app's own list
-  const DESIGNS = [['bold', 'Bold'], ['classic', 'Classic'], ['apex', 'APEX'], ['neon', 'Neon']];
+  const DESIGNS = [['neon', 'Neon'], ['bold', 'Bold'], ['classic', 'Classic'], ['apex', 'APEX']];
   function chips(host, list, current, onPick) {
     host.innerHTML = '';
     list.forEach((it) => {
