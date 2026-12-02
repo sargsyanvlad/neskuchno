@@ -8,9 +8,9 @@ KOMBI's real limits are unknown; the marks below are other people's cars (see th
 
 | Resource | Neskuchno | Limit it is measured against |
 |---|---|---|
-| Layers (one connection) | **20**: 8 effect layers and 12 text layers of the info block (without the info block: 7) | brief: at most 64, aim 24. cluster-render 0.8+: 64 per client / 96 in all. An older cluster-render allowed 8 per client (confirmed on a car, Nov 5 2026, per the tach-styles bench notes); text layers need 0.8.11, and 0.8.18 is wanted anyway |
-| Assets | **3** (glyph atlas, grain tile, the info block's font atlas) and 1 font | brief: at most 15. cluster-render: 16 per client / 32 in all, 8 fonts per client |
-| Pixel memory | **2.49 MiB** (1024.0 KiB + 64.0 KiB + 186.0 KiB, each asset counted twice) | 16 MiB for every image of every client together |
+| Layers (one connection) | **44**: 9 effect layers and 35 text layers (the info block, the scales' numerals, M's readings; without text layers: 8) | brief: at most 64, aim 24. cluster-render 0.8+: 64 per client / 96 in all. An older cluster-render allowed 8 per client (confirmed on a car, Nov 5 2026, per the tach-styles bench notes); text layers need 0.8.11, and 0.8.18 is wanted anyway |
+| Assets | **4** (glyph atlas, grain tile, the two text fonts' atlases) and 2 fonts | brief: at most 15. cluster-render: 16 per client / 32 in all, 8 fonts per client |
+| Pixel memory | **3.12 MiB** (1024.0 KiB + 64.0 KiB + 186.0 KiB + 324.0 KiB, each asset counted twice) | 16 MiB for every image of every client together |
 | Largest shader source | 7574 bytes | 65 536 bytes per shader (cluster-render) |
 | Largest inlined token count | **2996** | Neskuchno margin 7900 (8748 held on a G01; 8724 crashed another car) |
 | Most texture reads in one shader | **8** | Neskuchno margin 20 (32 held, 38 restarted a KOMBI) |
@@ -23,13 +23,14 @@ KOMBI's real limits are unknown; the marks below are other people's cars (see th
 | z | Layer | Shader | Largest rectangle x,y,w,h | Share of the panel | Layer bytes (JS source) |
 |---|---|---|---|---|---|
 | 0 | bg | bg | 0, 0, 1920, 652 | 91 % | 1568 |
-| 1 | dial_l | dial | 167, 1, 1576, 651 | 74 % | 7574 |
-| 2 | dial_r | dial | 1114, 0, 753, 652 | 36 % | 7574 |
-| 3 | temps | temps | 876, 232, 520, 248 | 9 % | 2856 |
-| 4 | read | read | 282, 126, 950, 355 | 24 % | 3864 |
-| 5 | gear | gear | 233, 244, 1369, 392 | 39 % | 4081 |
-| 6 | info | info | 596, 464, 728, 176 | 9 % | 1995 |
-| 7 | shift | shift | 762, 130, 396, 52 | 1 % | 1431 |
+| 1 | dial_l | dial | 95, 63, 1598, 589 | 68 % | 7574 |
+| 2 | dial_r | dial | 1184, 0, 697, 652 | 33 % | 7574 |
+| 3 | mside | mside | 100, 36, 1720, 532 | 66 % | 4730 |
+| 4 | info | info | 596, 464, 728, 176 | 9 % | 1995 |
+| 5 | temps | temps | 186, 174, 1210, 306 | 27 % | 2856 |
+| 6 | read | read | 282, 126, 950, 355 | 24 % | 3912 |
+| 7 | gear | gear | 233, 244, 1369, 392 | 39 % | 4081 |
+| 8 | shift | shift | 692, 130, 536, 238 | 9 % | 1583 |
 
 No layer reaches y = 652: the bottom telltale strip is never painted (`test/engine.test.js`, `test/model.test.js`, `test/zones.test.js`).
 
@@ -38,13 +39,14 @@ No layer reaches y = 652: the bottom telltale strip is never painted (`test/engi
 | Layer | Tokens | Texture reads | Uniform vectors (declared / packed) | Loop load at the largest rectangle | Status |
 |---|---|---|---|---|---|
 | bg | 409 | 1 | 9 / 8 | 370 | under every Neskuchno margin |
-| dial_l | 2996 | 1 | 18 / 17 | 3863 | under every Neskuchno margin |
-| dial_r | 2996 | 1 | 18 / 17 | 1849 | under every Neskuchno margin |
-| temps | 2030 | 6 | 18 / 17 | 189 | under every Neskuchno margin |
-| read | 2423 | 6 | 17 / 16 | 591 | under every Neskuchno margin |
-| gear | 2429 | 8 | 20 / 19 | 943 | under every Neskuchno margin |
+| dial_l | 2996 | 1 | 18 / 17 | 3544 | under every Neskuchno margin |
+| dial_r | 2996 | 1 | 18 / 17 | 1711 | under every Neskuchno margin |
+| mside | 2706 | 0 | 19 / 19 | 1791 | under every Neskuchno margin |
 | info | 1207 | 0 | 12 / 12 | 112 | under every Neskuchno margin |
-| shift | 495 | 0 | 8 / 8 | 7 | under every Neskuchno margin |
+| temps | 2030 | 6 | 18 / 17 | 544 | under every Neskuchno margin |
+| read | 2431 | 6 | 18 / 16 | 593 | under every Neskuchno margin |
+| gear | 2429 | 8 | 20 / 19 | 943 | under every Neskuchno margin |
+| shift | 563 | 0 | 8 / 8 | 52 | under every Neskuchno margin |
 
 `dial_l` and `dial_r` are the same shader with different uniforms. Tokens count every function inlined into `main`, loops once, object-like macros expanded.
 The shaders were compiled by Chrome's ANGLE (SwiftShader, GLSL ES 1.00) in `tools/render.py`; glslangValidator was not installed here.
@@ -55,9 +57,10 @@ The shaders were compiled by Chrome's ANGLE (SwiftShader, GLSL ES 1.00) in `tool
 |---|---|---|---|---|
 | atlas | R8, bilinear | 1024 x 1024 | 1048576 | the dials, temperatures, speed, gear layers (glyph signed-distance field and the label strips) |
 | grain | R8, bilinear | 256 x 256 | 65536 | the background layer |
-| text font | R8, bilinear (a distance field, range 4 px) | 512 x 372 | 190464 | the info block's 12 text layers (cluster-render lays the strings out and draws each glyph itself) |
+| text font | R8, bilinear (a distance field, range 4 px) | 512 x 372 | 190464 | the info block's text layers (Jost; cluster-render lays the strings out and draws each glyph itself) |
+| M text font | R8, bilinear (a distance field, range 6 px) | 512 x 648 | 331776 | the scales' numerals and M's gear, speed and temperatures (squared Orbitron numerals, Saira words) |
 
-All three are sent once at Show (one frame each, `1274.0 KiB`), never again. The service's upload cap (5500 KB/s) is not a concern.
+All four are sent once at Show (one frame each, `1598.0 KiB`), never again. The service's upload cap (5500 KB/s) is not a concern.
 
 ## Traffic to cluster-render (30 Hz tick, changed uniforms only)
 
@@ -66,12 +69,12 @@ Counted at the mock socket with a fake clock at the engine's real tick. A unifor
 | Situation | Messages per second | Bytes per second |
 |---|---|---|
 | Steady cruise (nothing changes) | 0 | 0 |
-| Driving: rpm and speed change every tick | 132 | 8373 |
-| Worst case: rpm, speed and both temperatures change every tick | 321 | 20047 |
-| A mode change (about 1.1 s, geometry moves) | 1218 | 87611 |
-| The first 3 s after Show (start-up animation) | 247 | 18737 |
+| Driving: rpm and speed change every tick | 162 | 10467 |
+| Worst case: rpm, speed and both temperatures change every tick | 408 | 25963 |
+| A mode change (about 1.1 s, geometry moves) | 1290 | 92787 |
+| The first 3 s after Show (start-up animation) | 272 | 20359 |
 
-The deadman re-arms its animations every 2.5 s (20 small messages with the info block, 7 without).
+The deadman re-arms its animations every 2.5 s (44 small messages with the info block, 8 without).
 
 ## Memory and CPU of the app (not measured)
 

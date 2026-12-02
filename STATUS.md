@@ -3,12 +3,65 @@
 Updated at every milestone. "Bench" means: against `bench/mock_cluster.js` (a mock of the cluster-render socket), in the mgu kit's stub head unit, or in a
 software WebGL renderer (Chrome / SwiftShader) that draws the app's real GLSL. **What has run on the car:** 0.2.0 once (it blanked the whole cluster about 1.5 s
 after its layers appeared) and 0.2.1 once, parked, for about 18 s (Dec 1 2026, the owner's video and photo: it did **not** blank the cluster). Nothing longer, nothing
-while driving, and **0.3.0 / 0.4.0 have not run on the car at all**.
+while driving, and **0.3.0 / 0.4.0 / 0.5.0 / 0.6.0 have not run on the car at all**.
 
-Version **0.4.0** (see "What changed in 0.4.0"): COMFORT drawn in the manner of BMW's M cars' cluster (F95 X5 M), SPORT with MOTORSPORT's arch in harder
-red / blue colours, a check that nothing sits on anything else in any mode or design, and four designs in the settings; **Bold** is the default (the owner's pick).
-Last full run: `node test/run_all.js` all green (model 17, layout 1, engine 41, safety 9, build 4, zones 2, budget 5 = 79 tests), eslint clean, the pixel zone check
-21 scenes, 40 mid-morph scenes and 20 design scenes, 0 violations.
+Version **0.6.0** (see "What changed in 0.6.0"): **M redone as on the M8's photo**: two boomerang rev counters with a divided rim, the M8's squared numerals (a second
+text font), side screens. 0.5.0 brought M in EFFICIENCY's place, drawn as the M cars' own cluster. 0.4.0 (below) brought COMFORT in the manner of
+BMW's M cars' cluster (F95 X5 M), SPORT with MOTORSPORT's arch in harder red / blue colours, the check that nothing sits on anything else in any mode or design, and four
+designs in the settings; **Bold** is the default (the owner's pick).
+Last full run: `node test/run_all.js` all green (model 19, layout 1, engine 41, safety 9, build 4, zones 2, budget 5 = 81 tests), eslint clean, the pixel zone check
+22 scenes and 40 mid-morph scenes, 0 violations. `test/engine.test.js` has a timing flake that 0.4.0 has too (about one run in four fails one or two Show / Hide timing
+asserts against the mock; checked on the 0.4.0 commit): rerun it.
+
+## What changed in 0.6.0
+- **M's rev counters as the M8 draws them** (the owner: "make the scales like the M8's: not plain ribbons but boomerangs, with divisions; the M8's font; the screens left
+  and right"). A new layer `mside` (shader `shaders/mside.glsl`: 2706 inlined tokens, no texture read, no loop, one layer for both sides, the right half mirrored) draws:
+  - the band as a boomerang between two measured edges (the M8 photo of the owner's design package, traced row by row, each edge a hyperbola branch: 0.9 / 0.4 px rms):
+    42 px wide at its top, 65 at its bend, 46 at its foot; glass grey, darker in the middle, a bright inner edge, a hairline on its outer edge;
+  - outside it, a gap and a white rim (a third measured edge, 0.9 px rms), **divided at every 1000 rpm**: a horizontal tick with a pointed end (34 px at the even
+    thousands, 19 at the odd ones, 28 at the ends) and a cut in the rim just under it. The M8 spaces its thousands evenly along the rim; so does `M_F` (fitted on the rim's
+    own terms within 0.6 px; the ticks are even within about 1 %);
+  - as on the photo at idle: a grey dotted fill up to the rpm, a red bar at the rpm and a red dotted glow fading above it; the red end from the ceiling on the band's
+    outer side, amber dashes below it from a lower predicted limit (cold oil), the bar and the glow flashing at the limit;
+  - **the side screens**: dark plates with a rounded top-outer corner, the top edge rising towards the middle, the inner side following the rim. The left one has the
+    coolant (70..130 degC) and oil (50..150) rows as the M8 has its coolant / boost bars: the word and the value above a bar (white fill with a slanted end, grey track,
+    red end, a red start mark), the scale under it. The right one carries the info block (no cards any more).
+  The ribbons give way: in M they have no alpha and a 1 px rectangle; the mside layer has a 1 px rectangle in every other look. A mode change into M or out of it morphs
+  the ribbons onto the band's middle line and fades one into the other.
+- **The M8's numerals**: a second text font, `shared/nsk_textfont_m.js` (`tools/bake_textfont_m.py`): squared numerals from Orbitron (wght 900, drawn 1.22 times as
+  wide; its O for the 0, which has a slash in Orbitron; Saira's expanded 7, Orbitron's has a hook), picked by `sq()` from the Private Use Area, and words from Saira
+  (wght 600). Both SIL OFL 1.1 (`licenses/OFL-Orbitron.txt`, `licenses/OFL-Saira.txt`, NOTICE). In M the gear, the speed, its unit, the rev counters' numerals (0 2 4 6:
+  an odd top would crowd the 6), the temperatures and the bars' labels are text layers in it (7 new: mGear, mSpeed, mUnit, mCoolL / V, mOilL / V; the bars' labels use
+  the scale keys M had free). The shaders' own gear, speed and temperature rows fade out there. **COMFORT's scale numerals are in the squared numerals too** (the same
+  text layers; an M car's numerals, a little smaller, further in; the owner kept them, Dec 2 2026).
+- **Without text layers** (a cluster-render older than 0.8.11) M keeps the shaders' gear, speed and temperature rows and draws no bars: the speed is never missing.
+- The hairline under M's gear has thick pieces at its ends, as on the M8 (`shaders/shift.glsl`).
+- Budgets: 9 effect layers (8 without text layers: still fits a service that allows 8) and 35 text layers, 4 assets and 2 fonts, 3.12 MiB of pixel memory
+  (`docs/BUDGET.md`). The ribbon shader is unchanged.
+- Not verified: everything on the car (the new layer on the KOMBI GPU, the second font, the look on the real panel).
+
+## What changed in 0.5.0
+- **M replaces EFFICIENCY** (the owner's ask, Dec 2 2026, with photos of the F92 M8 and F90 M5 clusters as the reference): two rev counters, mirror images either side of the
+  middle, both lit red from 0 to the rpm and both carrying the red end, the predicted limit and the
+  shift flash; a dark channel in a light rim, thick outside and thin inside (the ribbon's plates kept narrow), short ticks inside, numerals 0 2 4 6 7 as text layers (the 7
+  red; the M8's 8 is our 7). **Their line is measured, not drawn by eye**: the first try ran a spline through five hand-picked points and wobbled ("crooked lines", the
+  owner). Both edges of the M8's band, traced on the photo in the owner's design package (`bmw-g05-cluster-design-package.zip`, its `cluster-reference.png`; its SVG is
+  only a rough sketch), are hyperbola branches (fitted within 0.6 and 1.6 px rms), so they bend one way only; the centre line is the middle of the two. The M8's band is 54
+  px wide at its ends and 84 at its bend; the ribbon shader has one width (70 px in Bold), and it stays at its token limit, so the band does not taper, and its ticks
+  stay on the inner side (the M8's sit on the outer edge). The numerals are the service's text font (Jost 450): the M8's are bolder, and the service has no weight option.
+  In the middle the gear big, a hairline under it (the shift layer drawn as one long unlit segment), the speed under that with KM/H on its right. The coolant and oil rows
+  on a card on the left (where the M cars show coolant and boost; this car has no boost signal), the info block on a card on the right (where they show their drive
+  settings; an X5 40i has no M setup), the LIMIT chip low on the left (their LIMIT button). No M logo or stripes. The dial shader is unchanged (2996 tokens): M is numbers
+  in the model plus `twin` (both ribbons rpm), `unit` (where KM/H goes), `shift.n` / `shift.line`, `SCALE_LOOK` and `LOOK_INFO` (the info layout `side` in every design).
+- **AUTO**: Eco Pro (7, 8, ECO_PRO_EFFICIENT) now gives COMFORT; the car never chooses M, only the Mode button or the setting do (the owner's choice). A saved choice of
+  EFFICIENCY from an older version falls back to COMFORT.
+- **The info block's plates are drawn under the readings** (layer order bg, dial_l, dial_r, info, temps, read, gear, shift): M's left card lies under the temperatures.
+  Themes have a `card` colour for those plates (the ribbons' plate colour unless the theme has its own: M's rim is light, its cards dark).
+- Previews: `m_drive`, `m_park` (P, cold oil: the limit comes down, the chip says why) and `shift_m` replace the EFFICIENCY scenes; the design scenes and mid-morph scenes
+  include M.
+- A live web demo is built from the repo: `node tools/make_demo.js` writes `tools/generated/demo.html` (not tracked) with the real model, the packed shaders, the atlas and
+  the info block's font; the text layers are drawn from the baked font as the service lays them out.
+- Not verified: everything on the car, M included (its look on the real panel, the two lit ribbons on the KOMBI GPU).
 
 ## What changed in 0.4.0
 - **COMFORT after an M car's cluster** (the owner asked for the F95 X5 M look, first for SPORT, then moved it to COMFORT; reference: photos of the iDrive 7 M clusters of the
@@ -161,7 +214,7 @@ Differences in the drawn instruments:
 |---|---|---|
 | M0 skeleton | DONE (bench) | Engine states off / connecting / on / failed; Show connects and checks `hello`, builds 2 assets + 6 layers; Hide and every failure drop it all; starts OFF after every boot; mock cluster and 34 engine tests. |
 | M1 core instrument | DONE (bench), look redone in 0.2.0, ribbon lightened in 0.2.1 | Six effect layers (bg, dial_l, dial_r, temps, read, gear): speed numeral, rpm ribbon with rpm fill, gear block, coolant / oil rows and ribbon lanes, mode name; glyph atlas (Archivo / Jost, OFL) and grain tile; signals whitelist with per-signal age; dashes / `NO DATA` for anything not valid. |
-| M2 modes + morph | DONE (bench), redone in 0.2.0 | COMFORT, SPORT, MOTORSPORT, EFFICIENCY, STEALTH, INDIVIDUAL (8 accents, 5 layouts); follow the car's drive mode, else manual; 1.1 s staggered morph between all looks. |
+| M2 modes + morph | DONE (bench), redone in 0.2.0 | COMFORT, SPORT, MOTORSPORT, M (0.5.0; EFFICIENCY before), STEALTH, INDIVIDUAL (8 accents, 5 layouts); follow the car's drive mode, else manual; 1.1 s staggered morph between all looks. |
 | M3 intelligence | DONE (bench) | Predicted redline from oil temperature (advisory), shift cue near the (predicted) redline in a forward gear, start-up animation (needle sweep only at a verified standstill in P), day / night follow plus Stealth-at-night, brightness; render-side deadman. |
 | M4 hardening | DONE (bench) | Tests, budgets (`docs/BUDGET.md`), pixel-level zone check, `docs/SAFETY.md`, `docs/PARKED_TEST_PLAN.md` (RU + EN), README (EN) and README.ru.md, preview pictures and `preview/index.html`, source zip. |
 
@@ -170,7 +223,7 @@ Differences in the drawn instruments:
   formula, shift cue rules, standstill-only sweep, the kit's real `build.py` (against a stub SDK in a temporary copy) and the built app in the stub head unit.
 - Zones: every layer of every scene (21) and every sampled mid-morph frame (40) is rendered alone; no pixel of alpha >= 48 in BMW's bottom strip or belt lamp; the reading layers have no pixel at all in any zone;
   no layer is cut by its own rectangle. Only two points of each morph are sampled (35 % and 65 %): the frames in between are not all rendered.
-- Budgets (`docs/BUDGET.md`): 7 effect layers and 11 text layers, 3 assets and 1 font, 2.49 MiB pixel memory, largest shader under 3000 inlined tokens (margin 7900), 8 texture reads (margin 20), 20 declared uniform vectors (margin 20);
+- Budgets (`docs/BUDGET.md`, 0.6.0): 9 effect layers and 35 text layers, 4 assets and 2 fonts, 3.12 MiB pixel memory, every shader under 3000 inlined tokens (margin 7900), 8 texture reads (margin 20), 20 declared uniform vectors (margin 20);
   steady cruise sends nothing, driving about 133 small messages (8.5 KB) a second (the speedometer ribbon moves now), the worst case 307 (19.3 KB), a 1.1 s mode change about 932 (67 KB).
 - The shaders were compiled and run only by Chrome's ANGLE / SwiftShader; `glslangValidator` is not installed here.
 

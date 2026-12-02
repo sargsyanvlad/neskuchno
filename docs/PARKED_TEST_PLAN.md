@@ -59,8 +59,9 @@ with fresh air (engine on in steps 6 to 9), ideally with a second person who can
 **7. Режимы.** По очереди включайте режимы движения, какие есть на машине (Comfort, Sport, Eco Pro, Individual, ...).
 Для каждого: фото экрана приложения (в строке сигналов `drive mode N`: **запишите пары режим -> N**), смотрите, как Neskuchno меняет вид (около секунды),
 и что ничего не закрывает буквы передачи и лампы BMW. Потом кнопкой **Mode** пройдите все шесть режимов вручную
-(AUTO, COMFORT, SPORT, MOTORSPORT, EFFICIENCY, STEALTH, INDIVIDUAL) и сфотографируйте каждый: яркость, цвет, читаемость на настоящей панели.
+(AUTO, COMFORT, SPORT, MOTORSPORT, M, STEALTH, INDIVIDUAL) и сфотографируйте каждый: яркость, цвет, читаемость на настоящей панели.
 Ночь: включите габариты / выберите в настройках «Day / night -> Always night»: всё должно потемнеть, родные элементы остаться читаемыми.
+**M (новое в 0.6.0)** сфотографируйте отдельно, на холостых и при газе в P: шкалы-«бумеранги» с рисками, квадратные цифры передачи, скорости и шкал, экраны слева и справа. Если вместо квадратных цифр видны обычные (или цифр нет) - фото и строку версии cluster-render.
 
 **6а. COMFORT, SPORT и дизайны (новое в 0.4.0).** COMFORT: слева спидометр (0…350, метки через 50, есть 100), справа тахометр (0…7), крупные скорость и передача, сверху полоса переключения (в D при оборотах у точки переключения загораются сегменты от краёв к центру, у предела мигают). SPORT: дуга оборотов сверху, крупная передача слева, тёмно-красный фон, синие и фиолетовые сегменты. Фото обоих. В настройках (Design) по очереди выберите Bold (по умолчанию) / Classic / APEX / Neon и сфотографируйте каждый: какой лучше читается на настоящей панели. Ничто не должно налезать друг на друга - если налезает, фото.
 
@@ -152,9 +153,10 @@ Touch the throttle in P (not above about 3000): the needle follows with no obvio
 
 **7. Modes.** Select each drive mode the car has (Comfort, Sport, Eco Pro, Individual, ...) in turn. For each: a photo of the page (the signal line
 shows `drive mode N`: **record the pairs mode -> N**), watch the transition (about a second), and check that nothing covers BMW's gear letter or lamps.
-Then use the **Mode** button to go through all of Neskuchno's modes by hand (AUTO, COMFORT, SPORT, MOTORSPORT, EFFICIENCY, STEALTH, INDIVIDUAL) and
+Then use the **Mode** button to go through all of Neskuchno's modes by hand (AUTO, COMFORT, SPORT, MOTORSPORT, M, STEALTH, INDIVIDUAL) and
 photograph each: brightness, colour, legibility on the real panel. Night: switch the lights on / set "Day / night -> Always night" in the settings:
 everything dims, BMW's own elements stay readable.
+**M (new in 0.6.0)**: photograph it on its own, at idle and with a little throttle in P: the boomerang rev counters with their ticks, the squared numerals of the gear, the speed and the scales, the screens left and right. If plain numerals show instead of the squared ones (or none at all): a photo and the cluster-render version line.
 
 **6a. COMFORT, SPORT and the designs (new in 0.4.0).** COMFORT: the speedometer on the left (0..350, a numeral every 50, 100 among them), the rev counter on the right (0..7), the speed and the gear big, the shift lights at the top (in D near the shift point the segments light from the ends to the middle, and flash at the limit). SPORT: the arch across the top, the big gear on the left, a black-red floor, blue and violet segments. Photos of both. In the settings (Design) pick Bold (the default) / Classic / APEX / Neon in turn and photograph each: which reads best on the real panel. Nothing may sit on anything else - if something does, photo.
 

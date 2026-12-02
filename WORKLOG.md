@@ -1,4 +1,4 @@
-# WORKLOG (v0.2.0 visual port of the APEX prototype; v0.2.1 lighter shader; v0.3.0 after the first run on the car; v0.4.0 designs, SPORT, no overlaps)
+# WORKLOG (v0.2.0 visual port of the APEX prototype; v0.2.1 lighter shader; v0.3.0 after the first run on the car; v0.4.0 designs, SPORT, no overlaps; v0.5.0 M; v0.6.0 M as on the M8)
 
 Short, updated at each milestone. The owner compared v0.1.0 previews with the web prototype and said they do not correspond; this round ports the look.
 
@@ -84,3 +84,26 @@ Short, updated at each milestone. The owner compared v0.1.0 previews with the we
   red / blue colours. Done: the per-look tables moved (COMFORT <- the M look, SPORT <- MOTORSPORT's geometry and layout with its own palette), the speed scale is 0..350
   (a numeral every 50 km/h on the major ticks), the rev counter's numerals are text layers too (16 scale numerals), the ribbons' own numerals are full ink in Bold, text
   layers change colour at most every third tick (the start-up traffic stayed under its limit). 79 tests green, eslint clean, the zone check 21 + 40 + 20 scenes, 0 violations.
+
+## v0.5.0 - M in EFFICIENCY's place: DONE (bench)
+- The owner sent photos of the F92 M8 and F90 M5 clusters and asked for that look "1:1" instead of EFFICIENCY; chose the name M, Eco Pro -> COMFORT, M by hand only.
+- Read from the photos: two mirrored rev counters (0 2 4 6 8, the M8's numerals inside, a white rim, a red fill), P and the speed in the middle with a line between, coolant /
+  boost bars on the left, drive settings on the right, LIMIT on the left, fuel and oil gauges in the bottom corners. Kept: the rev counters (0..7 here), the gear over the
+  line and the speed, the left panel (coolant and oil: there is no boost signal), the right panel (the info block: no M setup on this car), LIMIT. Left out: the M8 / M
+  logo, the fuel and oil corner gauges (range is in the info block, oil on the left), the M settings rows.
+- Model only, no shader change; the layout test, the pixel zone check (22 scenes, 40 mid-morph) and the new model test cover M in every design and as INDIVIDUAL base.
+- Then the owner: "M is very bad, crooked lines", with a design package (an SVG sketch, configs, and the M8 photo). The SVG's rev counter is one rough Bezier, so the
+  line was taken from the photo instead: both band edges traced row by row and fitted with a hyperbola branch each (0.6 / 1.6 px rms; a polynomial fit had inflection
+  points, i.e. the same wobble), the centre line the middle of the two, the band 70 px (Bold), the inner ticks 9 px so the larger numerals (text layers 72 px) clear it.
+
+## v0.6.0 - M as on the M8: DONE (bench)
+- The owner: the scales must be the M8's, "not plain ribbons but boomerangs, with divisions", the M8's font, the screens left and right.
+- Measured on the M8 photo (design package): three edges of the left rev counter (rim, the band's outer and inner edge), each a hyperbola branch (0.9 / 0.9 / 0.4 px rms);
+  the ticks at every thousand (even along the rim within a few %), 34 / 19 px long. The ribbon shader could not taper or carry a divided rim under its 3000-token cap, so
+  a new small layer `mside` draws the rev counters and both side screens analytically (three square roots per pixel, no texture, no loop); the ribbons fade out in M.
+- rpm along the rim: a cubic in y missed the rim's length by 2.4 px (ticks 8 % uneven); the rim's own terms (1, y, q, d / q) fit it within 0.6 px (1 %).
+- The font: Orbitron (squared, closest to the M8's digits of the OFL fonts tried; Saira was rounder), 900, 1.22 times as wide; its 0 has a slash (the O instead) and its 7 a
+  hook (Saira's expanded 7 instead). Words in Saira 600. One baked font with both sets; the squared set at U+E000 + ASCII.
+- M keeps a fallback for a service without text layers (the shaders' readings). COMFORT's scale numerals moved to the squared set (smaller, further in: the layout test).
+- 81 tests green, eslint clean, zone check 22 + 40 mid-morph scenes with 0 violations. Not run on the car.
+

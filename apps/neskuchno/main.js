@@ -10,7 +10,7 @@ const mgu = require('./kit/mgu');
 const NskEngine = require('./nsk_engine');
 
 const W = 1600, H = 520;
-const MODE_CYCLE = ['AUTO', 'COMFORT', 'SPORT', 'MOTORSPORT', 'EFFICIENCY', 'STEALTH', 'INDIVIDUAL'];
+const MODE_CYCLE = ['AUTO', 'COMFORT', 'SPORT', 'MOTORSPORT', 'M', 'STEALTH', 'INDIVIDUAL'];
 
 function startEngine(ctx) {
     try {

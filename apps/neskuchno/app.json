@@ -1,8 +1,8 @@
 {
   "id": "neskuchno",
   "title": "Neskuchno",
-  "description": "Neskuchno instrument cluster for the iDrive 7 panel (1920x720): six modes that follow the drive mode (SPORT in the manner of BMW's M cars' cluster), a tachometer and a speedometer ribbon, a predictive redline from oil temperature, a shift cue and shift lights, a start-up sweep and an info block (range, tyre pressures, now playing or the trip). Reads signals only; writes nothing to the car. Starts OFF; the Show button draws it, Hide gives BMW's own cluster back at once.",
-  "version": "0.4.0",
+  "description": "Neskuchno instrument cluster for the iDrive 7 panel (1920x720): six modes, most of them following the drive mode (COMFORT and M in the manner of BMW's M cars' clusters; M as an M8's: two boomerang rev counters, squared numerals and side screens, chosen by hand), tachometer and speedometer ribbons, a predictive redline from oil temperature, a shift cue and shift lights, a start-up sweep and an info block (range, tyre pressures, now playing or the trip). Reads signals only; writes nothing to the car. Starts OFF; the Show button draws it, Hide gives BMW's own cluster back at once.",
+  "version": "0.6.0",
   "vendor": "custom",
   "loggingId": "NSK1",
   "autostart": true,
@@ -14,6 +14,7 @@
     "nsk_shaders.js",
     "nsk_atlas.js",
     "nsk_textfont.js",
+    "nsk_textfont_m.js",
     "cluster_render_client.js",
     "vehicle_state.js"
   ],
@@ -122,8 +123,8 @@
           "Motorsport"
         ],
         [
-          "EFFICIENCY",
-          "Efficiency"
+          "M",
+          "M"
         ],
         [
           "STEALTH",
@@ -178,8 +179,8 @@
           "Motorsport"
         ],
         [
-          "EFFICIENCY",
-          "Efficiency"
+          "M",
+          "M"
         ],
         [
           "STEALTH",

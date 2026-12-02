@@ -454,12 +454,13 @@ test('drive mode: follows the car, falls back to the manual choice, STEALTH at n
     f.sig.drive(2); await f.step(3);
     assert.strictEqual(f.eng.model.mode, 'MOTORSPORT');
     f.sig.drive(7); await f.step(3);
-    assert.strictEqual(f.eng.model.mode, 'EFFICIENCY');
-    f.settings.set('modeSource', 'manual'); f.settings.set('manualMode', 'SPORT'); await f.step(3);
-    assert.strictEqual(f.eng.model.mode, 'SPORT', 'manual wins');
-    f.settings.set('modeSource', 'auto'); f.settings.set('manualMode', 'COMFORT');
+    assert.strictEqual(f.eng.model.mode, 'COMFORT', 'Eco Pro gives COMFORT since 0.5.0');
+    f.sig.drive(1); await f.step(3);
+    f.settings.set('modeSource', 'manual'); f.settings.set('manualMode', 'M'); await f.step(3);
+    assert.strictEqual(f.eng.model.mode, 'M', 'manual wins');
+    f.settings.set('modeSource', 'auto'); f.settings.set('manualMode', 'M');
     await f.step(3);
-    assert.strictEqual(f.eng.model.mode, 'EFFICIENCY');
+    assert.strictEqual(f.eng.model.mode, 'SPORT', 'the car again');
     f.sig.drive(4); await f.step(3);
     assert.strictEqual(f.eng.model.mode, 'COMFORT');
     f.settings.set('nightStealth', true); f.sig.dayNight('NACHT'); await f.step(3);
@@ -522,8 +523,9 @@ test('predictive redline follows the oil temperature and is advisory only', asyn
 });
 
 // ---------------------------------------------------------------------------------------------- the info block (0.3.0)
-const { INFO_SLOTS, SCALE_KEYS } = require('../shared/nsk_model');
-const NTEXT = INFO_SLOTS.length + SCALE_KEYS.length;      // the info block's text layers and the speedometer's numerals
+const { INFO_SLOTS, SCALE_KEYS, M_KEYS } = require('../shared/nsk_model');
+const NTEXT = INFO_SLOTS.length + SCALE_KEYS.length + M_KEYS.length;      // the info block's text layers, the scales' numerals, M's readings (0.6.0)
+const unsq = (t) => String(t).replace(/[\ue000-\ue07f]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xe000));     // the M font's squared numerals, read back
 const V = require('../shared/visible');
 const outside = (t, r) => t.x + t.w <= r[0] || t.x >= r[2] || t.y + t.h <= r[1] || t.y >= r[3];
 
@@ -533,16 +535,19 @@ test('info block: a service that draws text (hello text 1) gets the plates, one 
     await f.step(3);
     const m = f.mock;
     m.ops.forEach((o) => assert.ok(ALLOWED_OPS.indexOf(o.op) >= 0, 'op ' + o.op + ' is not one Neskuchno uses'));
-    assert.strictEqual(m.opsOf('asset').length, 3, 'the atlas, the grain, the font\'s atlas');
+    assert.strictEqual(m.opsOf('asset').length, 4, 'the atlas, the grain, the two fonts\' atlases');
     assert.ok(Array.from(m.assets.values()).every((a) => a.bytes && a.bytes.length === a.opts.w * a.opts.h), 'every asset has all its pixels');
     const fonts = m.opsOf('font');
-    assert.strictEqual(fonts.length, 1);
+    assert.strictEqual(fonts.length, 2);
     assert.ok(fonts[0].sdf > 0 && fonts[0].line > 0 && /(^| )1046:/.test(fonts[0].glyphs), 'a distance-field font with Cyrillic letters');
+    assert.ok(fonts[1].sdf > 0 && fonts[1].line > 0 && /(^| )57424:/.test(fonts[1].glyphs), 'the M font, with the squared P (U+E050)');
+    const byKey = {}; f.eng.texts.forEach((t) => { byKey[t.key] = m.layers.get(t.ref).opts.font; });
+    SCALE_KEYS.concat(M_KEYS).forEach((k) => assert.strictEqual(byKey[k], fonts[1].ref, k + ' in the M font'));
+    INFO_SLOTS.forEach((sl) => assert.strictEqual(byKey[sl.key], fonts[0].ref, sl.key + ' in the info block\'s font'));
     const texts = m.opsOf('layer').filter((l) => l.kind === 'text');
     assert.strictEqual(texts.length, NTEXT);
     texts.forEach((t) => {
         assert.strictEqual(t.target, 'panel');
-        assert.strictEqual(t.font, fonts[0].ref);
         assert.ok(t.y + t.h <= 652, 'above BMW\'s bottom strip: ' + JSON.stringify([t.x, t.y, t.w, t.h]));
         Object.keys(V.ZONES).forEach((z) => assert.ok(outside(t, V.ZONES[z]), 'a text layer in the zone ' + z + ': ' + JSON.stringify([t.x, t.y, t.w, t.h])));
         assert.ok(t.y >= V.visibleFromY(t.x) + 40 && t.y >= V.visibleFromY(t.x + t.w) + 40, 'well under the hood');
@@ -553,7 +558,7 @@ test('info block: a service that draws text (hello text 1) gets the plates, one 
     const sc = m.opsOf('animate').filter((a) => a.property === 'scale');
     assert.strictEqual(sc.length, NTEXT);
     sc.forEach((a) => assert.ok(/^0:1,1,1 \d+:1,1,1 \d+:0,0,0$/.test(a.keys), a.keys));
-    assert.ok(f.log.has(new RegExp(NTEXT + ' text layers and 1 font, the info block')), 'the log says the info block is up');
+    assert.ok(f.log.has(new RegExp(NTEXT + ' text layers and 2 fonts, the info block')), 'the log says the info block is up');
     await f.done();
 });
 
@@ -603,7 +608,7 @@ test('info block: none on a service without text layers (hello text 0); with the
         const t = f.eng.texts.filter((x) => x.key === sl.key)[0];
         assert.strictEqual(Number(String(f.mock.layers.get(t.ref).opts.color).split(/[ ,]/).pop()), 0, sl.key + ' hidden');
     });
-    assert.strictEqual(f.textOf('sn7'), '350', 'the speedometer numerals in COMFORT');
+    assert.strictEqual(unsq(f.textOf('sn7')), '350', 'the speedometer numerals in COMFORT');
     assert.ok(f.log.has(/off in the settings/));
     await f.done();
 });
@@ -617,8 +622,8 @@ test('COMFORT (an M car\'s cluster): the speedometer on the left with its numera
     assert.ok(Math.abs(l[0] - 140 / 350 * 70) < 0.1, 'left: the speed ' + l);
     assert.ok(Math.abs(r[0] - 5900 / 7000 * 70) < 0.5, 'right: the rpm ' + r);
     assert.ok(r[2] < 70, 'the rev counter has its red end');
-    assert.deepStrictEqual(SCALE_KEYS.slice(0, 8).map(f.textOf), ['0', '50', '100', '150', '200', '250', '300', '350'], 'the speedometer\'s numerals (100 among them)');
-    assert.deepStrictEqual(SCALE_KEYS.slice(8).map(f.textOf), ['0', '1', '2', '3', '4', '5', '6', '7'], 'the rev counter\'s numerals');
+    assert.deepStrictEqual(SCALE_KEYS.slice(0, 8).map(f.textOf).map(unsq), ['0', '50', '100', '150', '200', '250', '300', '350'], 'the speedometer\'s numerals (100 among them)');
+    assert.deepStrictEqual(SCALE_KEYS.slice(8).map(f.textOf).map(unsq), ['0', '1', '2', '3', '4', '5', '6', '7'], 'the rev counter\'s numerals');
     const seven = f.eng.texts.filter((x) => x.key === 'rn7')[0], one = f.eng.texts.filter((x) => x.key === 'rn1')[0];
     assert.notStrictEqual(String(f.mock.layers.get(seven.ref).opts.color), String(f.mock.layers.get(one.ref).opts.color), '7 (past the ceiling) in the accent');
     const sl = f.u('shift', 'u_sl');

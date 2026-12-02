@@ -3,3 +3,4 @@ __pycache__/
 *.pyc
 dist/
 tools/generated/scenes_designs.json
+tools/generated/demo.html

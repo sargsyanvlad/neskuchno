@@ -35,6 +35,7 @@ const { NskModel } = require('./nsk_model');
 const shaders = require('./nsk_shaders');
 const atlas = require('./nsk_atlas');
 const textfont = require('./nsk_textfont');
+const textfontM = require('./nsk_textfont_m');      // 0.6.0: the M look's squared numerals and words
 
 const TICK_MS = 33;
 const CONNECT_TIMEOUT_MS = 5000;
@@ -51,10 +52,11 @@ const LAYERS = [                       // draw order = z
     { name: 'bg', shader: 'bg', samplers: { u_grain: 'grain' } },
     { name: 'dial_l', shader: 'dial', samplers: { u_font: 'atlas' } },
     { name: 'dial_r', shader: 'dial', samplers: { u_font: 'atlas' } },
+    { name: 'mside', shader: 'mside', samplers: {} },                // the M look's rev counters and side screens (0.6.0; a 1 px rectangle in the other looks)
+    { name: 'info', shader: 'info', samplers: {}, info: true },      // the info block's plates (0.3.0), only with its text layers; under the readings since 0.5.0 (M's left card holds the temperatures)
     { name: 'temps', shader: 'temps', samplers: { u_font: 'atlas' } },
     { name: 'read', shader: 'read', samplers: { u_font: 'atlas' } },
     { name: 'gear', shader: 'gear', samplers: { u_font: 'atlas' } },
-    { name: 'info', shader: 'info', samplers: {}, info: true },      // the info block's plates (0.3.0), only with its text layers
     { name: 'shift', shader: 'shift', samplers: {} },                // the shift lights (0.4.0, the SPORT look; alpha 0 in the other modes)
 ];
 const MAX_LAYERS = 64, MAX_ASSETS = 15;     // the budgets of the brief (the service's: 64 / 96 layers, 16 / 32 assets)
@@ -89,6 +91,7 @@ class NskEngine {
         this.layers = [];               // the LAYERS entries this scene has (the info plates only with the info block)
         this.texts = [];                // the info block's text layers: { key, ref, text, color }
         this.fontRef = 0;
+        this.fontRefM = 0;
         this.infoOn = false;
         this.textOn = false;
         this.assetRefs = {};
@@ -238,6 +241,7 @@ class NskEngine {
             // the text layers first, then their font (it drops its own atlas), then the effect layers
             try { this.texts.forEach((t) => { try { cr.drop(t.ref); } catch (e) { /* gone */ } }); } catch (e) { /* gone */ }
             try { if (this.fontRef) cr.drop(this.fontRef); } catch (e) { /* gone */ }
+            try { if (this.fontRefM) cr.drop(this.fontRefM); } catch (e) { /* gone */ }
             try { this.refs.forEach((r) => { try { cr.drop(r); } catch (e) { /* gone */ } }); } catch (e) { /* gone */ }
             try { Object.keys(this.assetRefs).forEach((k) => { try { cr.drop(this.assetRefs[k]); } catch (e) { /* gone */ } }); } catch (e) { /* gone */ }
             try { cr.removeAllListeners(); cr.on('error', () => {}); } catch (e) { /* gone */ }
@@ -247,6 +251,7 @@ class NskEngine {
         this.layers = [];
         this.texts = [];
         this.fontRef = 0;
+        this.fontRefM = 0;
         this.infoOn = false;
         this.textOn = false;
         this.assetRefs = {};
@@ -320,8 +325,9 @@ class NskEngine {
     _build(cr) {
         this.infoOn = this._infoWanted(cr);
         this.textOn = !!cr.texts;
+        this.model.textLayers = this.textOn;      // without text layers M keeps the shaders' gear, speed and temperature rows
         this.layers = LAYERS.filter((L) => !L.info || this.infoOn);
-        if (this.layers.length + (this.textOn ? this.model.slots().length : 0) > MAX_LAYERS || 3 > MAX_ASSETS) throw new Error('budget');
+        if (this.layers.length + (this.textOn ? this.model.slots().length : 0) > MAX_LAYERS || 4 > MAX_ASSETS) throw new Error('budget');     // the atlas, the grain, the two fonts' atlases
         const a = cr.asset({ target: 'panel', format: 'r8', w: atlas.atlas.w, h: atlas.atlas.h, sampling: 'bilinear' });
         const g = cr.asset({ target: 'panel', format: 'r8', w: atlas.grain.w, h: atlas.grain.h, sampling: 'bilinear' });
         if (!a || !g) return this.failSafe('the assets were refused by the client');
@@ -358,20 +364,23 @@ class NskEngine {
             this.statusTimer = setInterval(() => { try { if (this.cr === cr && this.state === 'on') cr.status(); } catch (e) { /* gone */ } }, STATUS_MS);
             if (this.statusTimer.unref) this.statusTimer.unref();
         }
-        this.log.info('Neskuchno on the cluster: ' + this.layers.length + ' layers, 2 assets' + (this.textOn ? ', ' + this.texts.length + ' text layers and 1 font' : ', no text layers (the service draws none)')
+        this.log.info('Neskuchno on the cluster: ' + this.layers.length + ' layers, 2 assets' + (this.textOn ? ', ' + this.texts.length + ' text layers and 2 fonts' : ', no text layers (the service draws none)')
             + (this.infoOn ? ', the info block' : ', no info block (' + (this.settings.get('info') === false ? 'off in the settings' : 'the service draws no text layers') + ')') + ', mode ' + this.model.mode);
     }
 
-    /** The info block's font (one R8 atlas of its own) and text layers, over the effect layers. false: the client refused one (fail-safe done). */
+    /** The text layers' two fonts (one R8 atlas each: the info block's, the M look's numerals and words) and the text layers, over the effect
+     *  layers. false: the client refused one (fail-safe done). */
     _buildInfo(cr) {
         this.fontRef = cr.font({ target: 'panel', w: textfont.w, h: textfont.h, pixels: textfont.bytes(), line: textfont.line, glyphs: textfont.glyphs, sdf: textfont.sdf });
         if (!this.fontRef) { this.failSafe('the info block\'s font was refused by the client'); return false; }
+        this.fontRefM = cr.font({ target: 'panel', w: textfontM.w, h: textfontM.h, pixels: textfontM.bytes(), line: textfontM.line, glyphs: textfontM.glyphs, sdf: textfontM.sdf });
+        if (!this.fontRefM) { this.failSafe('the M look\'s font was refused by the client'); return false; }
         const inf = this.model.info();
         const slots = this.model.slots();
         this.texts = [];
         for (let i = 0; i < slots.length; i++) {
             const sl = slots[i], v = inf[sl.key] || { text: '', color: [0, 0, 0, 0] };
-            const ref = cr.text({ target: 'panel', klass: 'content', z: this.layers.length + i, x: sl.x, y: sl.y, w: sl.w, h: sl.h, font: this.fontRef,
+            const ref = cr.text({ target: 'panel', klass: 'content', z: this.layers.length + i, x: sl.x, y: sl.y, w: sl.w, h: sl.h, font: sl.font === 'm' ? this.fontRefM : this.fontRef,
                 max: sl.max, align: sl.align, spacing: sl.spacing, size: 0, color: v.color, text: v.text });
             if (!ref) { this.failSafe('the info block\'s ' + sl.key + ' text layer was refused by the client'); return false; }
             this.texts.push({ key: sl.key, ref: ref, text: v.text, color: v.color.join(','), rect: [sl.x, sl.y, sl.w, sl.h].join(','), style: sl.align + ' ' + sl.spacing });
@@ -562,7 +571,7 @@ class NskEngine {
     }
 
     snapshot() {
-        return { state: this.state, reason: this.reason, layers: this.refs.slice(), texts: this.texts.map((t) => t.ref), font: this.fontRef, assets: Object.assign({}, this.assetRefs),
+        return { state: this.state, reason: this.reason, layers: this.refs.slice(), texts: this.texts.map((t) => t.ref), font: this.fontRef, fontM: this.fontRefM, assets: Object.assign({}, this.assetRefs),
             frames: this.frames, messages: this.messages, hello: this.hello, mode: this.model.mode, failCount: this.failCount };
     }
 }

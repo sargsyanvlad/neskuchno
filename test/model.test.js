@@ -10,15 +10,18 @@ const V = require('../shared/visible');
 const CAR = { rpm: 2100, speed: 87, coolant: 91, oil: 98, stage: 'D', gear: 6, program: 'D', driveMode: 4, dayNight: 1 };
 const LAYERS = ['bg', 'dial_l', 'dial_r', 'temps', 'read', 'gear'];
 const SHADER = { bg: 'bg', dial_l: 'dial', dial_r: 'dial', temps: 'temps', read: 'read', gear: 'gear' };
-const BASES = ['COMFORT', 'SPORT', 'MOTORSPORT', 'EFFICIENCY', 'STEALTH'];
+const BASES = ['COMFORT', 'SPORT', 'MOTORSPORT', 'M', 'STEALTH'];
 // the rev counter's and the speedometer's layers: COMFORT (an M car's cluster, 0.4.0) has the speedometer on the left
 const TACH = (m) => (m.to.swap ? 'dial_r' : 'dial_l'), SPEEDO = (m) => (m.to.swap ? 'dial_l' : 'dial_r');
 const mk = (cfg, car) => { const m = new M.NskModel(atlas.meta, cfg || {}); for (let i = 0; i < 80; i++) m.step(33, car || CAR); return m; };
 
 test('drive mode mapping: the car\'s wire numbers and names; unknown values fall back to the manual mode', () => {
-    const want = { 1: 'SPORT', SPORT_DYNAMIC: 'SPORT', 2: 'MOTORSPORT', SPORT_EXPERT: 'MOTORSPORT', 3: 'INDIVIDUAL', 4: 'COMFORT', 5: 'COMFORT', 6: 'INDIVIDUAL', 7: 'EFFICIENCY', ECO_PRO_EFFICIENT: 'EFFICIENCY', 8: 'EFFICIENCY', 9: 'INDIVIDUAL', 10: 'COMFORT' };
+    const want = { 1: 'SPORT', SPORT_DYNAMIC: 'SPORT', 2: 'MOTORSPORT', SPORT_EXPERT: 'MOTORSPORT', 3: 'INDIVIDUAL', 4: 'COMFORT', 5: 'COMFORT', 6: 'INDIVIDUAL', 7: 'COMFORT', ECO_PRO_EFFICIENT: 'COMFORT', 8: 'COMFORT', 9: 'INDIVIDUAL', 10: 'COMFORT' };
     Object.keys(want).forEach((k) => assert.strictEqual(M.modeFromDrive(isNaN(k) ? k : Number(k)), want[k], 'drive mode ' + k));
     [null, undefined, 0, 11, 99, 'NOPE'].forEach((v) => assert.strictEqual(M.modeFromDrive(v), null, String(v)));
+    // 0.5.0: EFFICIENCY is gone (Eco Pro gives COMFORT) and M is only ever chosen by hand
+    assert.ok(M.MODES.indexOf('EFFICIENCY') < 0 && M.MODES.indexOf('M') === 3, M.MODES.join(' '));
+    for (let v = 0; v <= 12; v++) assert.notStrictEqual(M.modeFromDrive(v), 'M', 'drive mode ' + v);
 });
 
 test('predictive redline: cold oil limits, warm oil is the ceiling, hot oil lowers it, no oil = the ceiling only', () => {
@@ -135,6 +138,94 @@ test('the dials: the tip index is rpm / rpmMax * 70, the red zone starts at the 
     assert.strictEqual(tm.uniforms(TACH(tm)).u_s2[3], 0, 'the tach has its lane');
 });
 
+const unsq = (t) => t.replace(/[\ue000-\ue07f]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xe000));     // the M font's squared numerals, read back
+test('M (0.6.0): the mside layer draws both rev counters (the measured boomerangs, the rpm along the rim) and the screens; the ribbons give way', () => {
+    const car = Object.assign({}, CAR, { rpm: 3500, speed: 134, gear: 4, oil: 104, coolant: 93 });
+    const m = mk({ modeSource: 'manual', manualMode: 'M' }, car);
+    assert.ok(m.to.twin && !m.to.swap && m.to.ms === 1);
+    // the ribbons have a 1 px rectangle and no alpha; the mside layer covers both sides above BMW's strip
+    ['dial_l', 'dial_r'].forEach((l) => { assert.deepStrictEqual(m.rect(l), [0, 0, 1, 1]); assert.strictEqual(m.uniforms(l).u_t[3], 0); });
+    const r = m.rect('mside');
+    assert.ok(r[0] >= 0 && r[0] + r[2] <= 1920 && r[1] + r[3] < 652, 'mside ' + r);
+    const u = m.uniforms('mside');
+    assert.ok(Math.abs(u.u_st[0] - 0.5) < 0.01, 'lit to 3500 of 7000 rpm: ' + u.u_st);
+    assert.ok(Math.abs(u.u_st[1] - 6500 / 7000) < 1e-9, 'the red end from the ceiling');
+    assert.deepStrictEqual(u.u_ky.slice(1), [7, 1, 1], 'seven thousands, the rev counters and the screens shown');
+    // the edges are the measured ones; the band is a boomerang (narrow ends, wide bend) and the rpm runs evenly along the rim
+    const S = M.M_SIDE, hyp = (k, y) => { const d = y - k[4]; return k[0] + k[1] * d + k[2] * (Math.sqrt(d * d + k[3] * k[3]) - k[3]); };
+    const w = (y) => hyp(S.inn, y) - hyp(S.out, y);
+    assert.ok(w(S.yT) < 45 && w(250) > 60 && w(S.yB) < 50, 'widths ' + [w(S.yT), w(250), w(S.yB)].map(Math.round));
+    const len = [];
+    for (let k = 0; k < 7; k++) {
+        let L = 0, y0 = M.mY(k / 7), x0 = hyp(S.rim, y0);
+        for (let i = 1; i <= 50; i++) { const y = M.mY((k + i / 50) / 7), x = hyp(S.rim, y); L += Math.hypot(x - x0, y - y0); x0 = x; y0 = y; }
+        len.push(L);
+    }
+    assert.ok(Math.max.apply(null, len) / Math.min.apply(null, len) < 1.05, 'the thousands along the rim: ' + len.map(Math.round));
+    assert.ok(Math.abs(M.mY(0) - S.yB) < 1 && Math.abs(M.mY(1) - S.yT) < 1, 'the band ends at 0 and at rpmMax');
+    // the numerals: 0 2 4 6 on both rev counters in the squared numerals (an odd top would crowd the 6), the bars' labels at the odd keys
+    const inf = m.info(), shown = (p) => [0, 2, 4, 6, 7].map((k) => unsq(inf[p + k].text)).filter((t) => t).join(' ');
+    assert.strictEqual(shown('sn'), '0 2 4 6');
+    assert.strictEqual(shown('rn'), '0 2 4 6');
+    assert.strictEqual([1, 3, 5].map((k) => inf['sn' + k].text).join(' '), '70 100 130');
+    assert.strictEqual([1, 3, 5].map((k) => inf['rn' + k].text).join(' '), '50 100 150');
+    const sl = {}; m.slots().forEach((x) => { sl[x.key] = x; });
+    assert.ok(M.SCALE_KEYS.concat(M.M_KEYS).every((k) => sl[k].font === 'm'), 'in the M font');
+    assert.ok(sl.sn4.x > hyp(S.inn, M.mY(4 / 7)) && sl.rn4.x + sl.rn4.w < 1920 - hyp(S.inn, M.mY(4 / 7)), 'beside the bands, inside');
+    // M's readings: the gear and the speed in the squared numerals, the temperatures; dashes without data
+    assert.strictEqual(unsq(inf.mGear.text), '4');
+    assert.strictEqual(unsq(inf.mSpeed.text), '134');
+    assert.strictEqual(inf.mCoolV.text, '93 \u00b0C');
+    assert.strictEqual(inf.mOilV.text, '104 \u00b0C');
+    assert.ok(inf.mGear.color[3] > 0.99);
+    const st = mk({ modeSource: 'manual', manualMode: 'M' }, Object.assign({}, car, { speed: null, coolant: null, rpm: null })).info();
+    assert.strictEqual(unsq(st.mSpeed.text), '--');
+    assert.strictEqual(st.mUnit.text, '', 'NO DATA (the read layer) instead of the unit');
+    assert.strictEqual(st.mCoolV.text, '\u2014 \u00b0C');
+    assert.strictEqual(mk({ modeSource: 'manual', manualMode: 'M' }, Object.assign({}, car, { rpm: null })).uniforms('mside').u_st[0], -1, 'no rpm: no fill, no bar');
+    // the shaders' own gear, speed and temperature rows give way to the text layers ...
+    assert.strictEqual(m.uniforms('read').u_nv[0], 0);
+    assert.strictEqual(m.uniforms('gear').u_gd[0], -1);
+    assert.strictEqual(m.uniforms('temps').u_c0[3], 0);
+    assert.strictEqual(m.uniforms('mside').u_bz[2], 1, 'the bars with their words');
+    // ... but not on a service without text layers: then M keeps them, and the bars (without their words) are not drawn
+    const nt = mk({ modeSource: 'manual', manualMode: 'M' }, car);
+    nt.textLayers = false;
+    nt.step(33, car);
+    assert.strictEqual(nt.uniforms('read').u_nv[0], 1);
+    assert.strictEqual(nt.uniforms('gear').u_gd[0], 4);
+    assert.ok(nt.uniforms('temps').u_c0[3] > 0.99);
+    assert.strictEqual(nt.uniforms('mside').u_bz[2], 0);
+    assert.strictEqual(nt.info().mGear.color[3], 0);
+    // the shift layer is the hairline under the gear, one segment, never lit, even at the limit
+    const hot = mk({ modeSource: 'manual', manualMode: 'M' }, Object.assign({}, car, { rpm: 6450, gear: 3 }));
+    assert.ok(hot.view.shift > 0, 'the shift cue is on (the rev counters flash)');
+    assert.deepStrictEqual(hot.uniforms('shift').u_sl.slice(0, 2).concat([hot.uniforms('shift').u_sl[3]]), [0, 0, 1], 'the line stays a line');
+    // every design: the side layout (the info block in the right screen; no cards), M's own text layers alpha 0 elsewhere
+    Object.keys(M.DESIGNS).forEach((d) => {
+        const md = mk({ modeSource: 'manual', manualMode: 'M', design: d }, car);
+        const iu = md.uniforms('info');
+        assert.ok(iu.u_r0[3] === 0 && iu.u_r1[3] === 0 && iu.u_r2[3] === 0, d + ': no cards');
+        md.slots().filter((x) => M.INFO_SLOTS.some((y) => y.key === x.key)).forEach((x) => assert.ok(x.x >= 1490, d + ' ' + x.key + ' at ' + x.x));
+    });
+    // COMFORT keeps its speedometer and its ribbons; the mside layer is a 1 px rectangle there
+    const c = mk({ modeSource: 'manual', manualMode: 'COMFORT' }, car);
+    assert.ok(!c.to.twin && unsq(c.info().sn1.text) === '50' && unsq(c.info().rn1.text) === '1');
+    assert.deepStrictEqual(c.rect('mside'), [0, 0, 1, 1]);
+    assert.strictEqual(c.info().mGear.color[3], 0);
+    assert.strictEqual(c.uniforms('read').u_nv[0], 1);
+});
+
+test('the M font (0.6.0): the metrics the model sizes its text layers by are the baked font\'s; sq() picks the squared numerals', () => {
+    const f = require('../shared/nsk_textfont_m');
+    assert.strictEqual(M.MFONT.line, f.line);
+    assert.deepStrictEqual(M.MFONT.sq, f.sq);
+    assert.deepStrictEqual(M.MFONT.tx, f.tx);
+    const have = {}; f.glyphs.split(' ').forEach((g) => { have[Number(g.split(':')[0])] = true; });
+    '0123456789PRND-'.split('').forEach((c) => assert.ok(have[M.sq(c).charCodeAt(0)], 'squared ' + c));
+    'COOLANT OIL km/h 0123456789\u00b0\u2014'.split('').forEach((c) => assert.ok(have[c.charCodeAt(0)], c));
+});
+
 test('the dial knots (12, in three vectors) are packed two coordinates to a float (0.5 px), all inside the panel, exactly representable in fp32', () => {
     assert.strictEqual(M.NK, 12);
     BASES.concat(['INDIVIDUAL']).forEach((mode) => {
@@ -219,7 +310,7 @@ test('a mode change is one morph of MORPH_MS: knots move with a stagger, the dia
     n.configure({ modeSource: 'manual', manualMode: 'SPORT' });
     for (let i = 0; i < 40; i++) n.step(11, CAR);
     const mid = n.uniforms('dial_l').u_k1.slice();
-    n.configure({ modeSource: 'manual', manualMode: 'EFFICIENCY' });
+    n.configure({ modeSource: 'manual', manualMode: 'M' });
     n.step(1, CAR);
     n.uniforms('dial_l').u_k1.forEach((v, i) => assert.ok(Math.abs(v - mid[i]) < 4096 * 20, 'continuous at the interruption'));
 });
@@ -245,7 +336,7 @@ test('info block: range, consumption, tyres in the car\'s unit, the trip; dashes
         tripKm: 37, tripMin: 64, avgSpeed: 51.4, speedUnit: 'km/h', title: null, artist: null });
     let inf = mk({}, base).info();
     const t = (k) => inf[k].text;
-    assert.deepStrictEqual(Object.keys(inf), M.INFO_SLOTS.map((x) => x.key).concat(M.SCALE_KEYS));
+    assert.deepStrictEqual(Object.keys(inf), M.INFO_SLOTS.map((x) => x.key).concat(M.SCALE_KEYS, M.M_KEYS));
     assert.strictEqual(t('val0'), '412 km');
     assert.strictEqual(t('sub0'), 'Ø 9.8 l/100km');
     assert.deepStrictEqual(['tFL', 'tFR', 'tRL', 'tRR'].map(t), ['2.4', '2.4', '—', '2.5']);
