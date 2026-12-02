@@ -21,21 +21,22 @@ test('the kit build (build.py) accepts app.json and produces the package, in a t
     fs.writeFileSync(path.join(tmp, 'oap-sdk', 'index.js'), "'use strict';\n// stands in for BMW's oap-sdk in this TEMPORARY copy only. Never ship.\nthrow new Error('BENCH_STUB oap-sdk');\n");
     fs.writeFileSync(path.join(tmp, 'oap-sdk', 'package.json'), '{"name":"oap-sdk","version":"0.0.0-bench-stub","main":"index.js"}\n');
     const out = cp.execFileSync('python3', ['-I', path.join(tmp, 'kit/tools/build.py'), 'neskuchno'], { cwd: tmp, encoding: 'utf8' });
-    assert.ok(/neskuchno 0\.2\.1/.test(out), out);
+    assert.ok(/neskuchno 0\.4\.0/.test(out), out);
     stage = path.join(tmp, 'dist', 'neskuchno');
-    ['neskuchno@0.2.1.mgu', 'neskuchno@0.2.1.tgz'].forEach((f) => assert.ok(fs.existsSync(path.join(tmp, 'dist', f)), f));
+    ['neskuchno@0.4.0.mgu', 'neskuchno@0.4.0.tgz'].forEach((f) => assert.ok(fs.existsSync(path.join(tmp, 'dist', f)), f));
     const js = fs.readdirSync(path.join(stage, 'source/javascript')).sort();
-    ['NOTICE', 'nsk_atlas.js', 'nsk_engine.js', 'nsk_model.js', 'nsk_shaders.js', 'nsk_signals.js', 'app.js', 'cluster_render_client.js', 'kit', 'vehicle_state.js'].forEach((f) => assert.ok(js.indexOf(f) >= 0, 'missing ' + f));
+    ['NOTICE', 'nsk_atlas.js', 'nsk_textfont.js', 'nsk_engine.js', 'nsk_model.js', 'nsk_shaders.js', 'nsk_signals.js', 'app.js', 'cluster_render_client.js', 'kit', 'vehicle_state.js'].forEach((f) => assert.ok(js.indexOf(f) >= 0, 'missing ' + f));
     assert.ok(js.indexOf('visible.js') < 0, 'preview-only files do not ship');
 });
 
-test('the built manifest asks for the six interfaces as attributes only: no method, no broadcast, no write flag', () => {
+test('the built manifest asks for every interface of app.json as attributes only: no method, no broadcast, no write flag', () => {
     const m = JSON.parse(fs.readFileSync(path.join(stage, 'source/manifest.json'), 'utf8'));
     const mine = Object.keys(H.APP.signals);
     mine.forEach((i) => {
         const p = m.proxies[i];
         assert.ok(p && typeof p === 'object', i);
         assert.deepStrictEqual(Object.keys(p).sort(), ['attributes', 'instances'], i + ' has more than attributes');
+        if (H.APP.signals[i]._instances) assert.deepStrictEqual([].concat(p.instances), [H.APP.signals[i]._instances], i + ': its named instance');
         Object.keys(p.attributes).forEach((a) => assert.ok(['r', 's', 'rs'].indexOf(p.attributes[a]) >= 0, i + '.' + a + ' = ' + p.attributes[a]));
     });
     const pkg = JSON.parse(fs.readFileSync(path.join(stage, 'source/package.json'), 'utf8'));
@@ -68,7 +69,11 @@ test('the built app runs in the stub head unit: starts OFF and draws nothing; Sh
     sig(I.VI, 'statusGearboxDrive', { statusActualGearDrive: 'N_OR_P', statusActualStageDrive: 'P' });
     hu.ui.comp('BTN_SHOW').emit('action', {});
     await H.waitFor(() => eng.state === 'on', 4000, 'Show');
-    await H.waitFor(() => mock.liveLayers().length === 6, 2000, '6 layers at the service');
+    // the core scene (6 effect layers), the info block's plates and its text layers (the mock's hello has text 1), and its font
+    const SM = require(path.join(stage, 'source/javascript/nsk_model.js'));
+    const want = 8 + SM.INFO_SLOTS.length + SM.SCALE_KEYS.length;
+    await H.waitFor(() => mock.liveLayers().length === want, 2000, want + ' layers at the service');
+    assert.strictEqual(mock.fonts.size, 1, 'the info block\'s font');
     hu.ui.comp('BTN_HIDE').emit('action', {});
     await H.waitFor(() => eng.state === 'off' && mock.liveLayers().length === 0 && mock.conns.length === 0, 2000, 'Hide');
     // the mode button cycles auto -> COMFORT -> ... -> INDIVIDUAL -> auto

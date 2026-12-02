@@ -17,9 +17,13 @@ from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W, H = 1920, 720
-ZONES = json.loads(os.popen("cd %s && node -e \"const v=require('./shared/visible.js');console.log(JSON.stringify({z:v.ZONES,h:v.HOOD}))\"" % ROOT).read())
+ZONES = json.loads(os.popen("cd %s && node -e \"const v=require('./shared/visible.js');console.log(JSON.stringify({z:v.ZONES,h:v.HOOD,np:v.NEVER_PAINT,nr:v.NO_READING}))\"" % ROOT).read())
 HOOD = ZONES['h']
+NEVER_PAINT = ZONES['np']
+NO_READING = ZONES['nr']
 ZONES = ZONES['z']
+# Chrome with a software WebGL path: NSK_CHROME, else the usual Linux or macOS place
+CHROME = os.environ.get('NSK_CHROME') or next((c for c in ('/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome') if os.path.exists(c)), '/usr/bin/google-chrome')
 
 
 def hood_y(x):
@@ -30,6 +34,54 @@ def hood_y(x):
             a, b = HOOD[i - 1], HOOD[i]
             return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])
     return HOOD[-1][1]
+
+
+_TEXTFONT = None
+
+
+def textfont():
+    """The info block's text font (shared/nsk_textfont.js): its SDF atlas, line height, range and glyph table."""
+    global _TEXTFONT
+    if _TEXTFONT is None:
+        meta = json.loads(os.popen("cd %s && node -e \"const f=require('./shared/nsk_textfont.js');console.log(JSON.stringify({line:f.line,sdf:f.sdf,glyphs:f.glyphs}))\"" % ROOT).read())
+        table = {}
+        for row in meta['glyphs'].split(' '):
+            code, rest = row.split(':')
+            table[int(code)] = [int(v) for v in rest.split(',')]
+        _TEXTFONT = (np.load(os.path.join(ROOT, 'tools', 'generated', 'textfont_r8.npy')), meta['line'], meta['sdf'], table)
+    return _TEXTFONT
+
+
+def draw_texts(arr, texts):
+    """The info block's text layers drawn as cluster-render lays them out (PROTOCOL.md "Text"): the font scaled to the layer's height,
+    each glyph's top-left on whole pixels, the spacing between characters, aligned in the rect by whole pixels, cut at its edges; the
+    distance field's edge about a pixel wide. A character the font lacks advances by a space."""
+    atlas, line, spread, table = textfont()
+    out = arr.astype(np.float32)
+    for t in texts or []:
+        col = t.get('color') or [1, 1, 1, 1]
+        if not t.get('text') or col[3] <= 0:
+            continue
+        s = t['h'] / float(line)
+        gl = [table.get(ord(c)) or table[32] for c in t['text']]
+        total = sum(g[6] * s for g in gl) + t.get('spacing', 0) * (len(gl) - 1)
+        x0 = t['x'] if t['align'] == 'left' else t['x'] + (t['w'] - total) / 2.0 if t['align'] == 'center' else t['x'] + t['w'] - total
+        pen = float(round(x0))
+        rx0, ry0, rx1, ry1 = t['x'], t['y'], t['x'] + t['w'], t['y'] + t['h']
+        for g in gl:
+            gx, gy, gw, gh, left, top, adv = g
+            if gw > 0 and gh > 0:
+                tw, th = max(1, int(round(gw * s))), max(1, int(round(gh * s)))
+                X, Y = int(round(pen + left * s)), int(round(t['y'] + top * s))
+                cell = Image.fromarray(atlas[gy:gy + gh, gx:gx + gw]).resize((tw, th), Image.BILINEAR)
+                d = (np.asarray(cell, dtype=np.float32) / 255.0 - 0.5) * 2.0 * spread * s      # px inside the edge
+                a = np.clip(d + 0.5, 0.0, 1.0) * col[3]
+                xa, ya, xb, yb = max(X, rx0, 0), max(Y, ry0, 0), min(X + tw, rx1, 1920), min(Y + th, ry1, 720)
+                if xb > xa and yb > ya:
+                    aa = a[ya - Y:yb - Y, xa - X:xb - X][..., None]
+                    out[ya:yb, xa:xb] = out[ya:yb, xa:xb] * (1 - aa) + np.array(col[:3], dtype=np.float32) * 255.0 * aa
+            pen += adv * s + t.get('spacing', 0)
+    return np.clip(out, 0, 255).astype(np.uint8)
 
 
 def visible_mask():
@@ -164,7 +216,7 @@ def main():
     mask = visible_mask()
     results = {}
     with sync_playwright() as pw:
-        br = pw.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--disable-background-networking', '--disable-sync', '--no-first-run', '--disable-component-update', '--disable-default-apps'])
+        br = pw.chromium.launch(executable_path=CHROME, args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--disable-background-networking', '--disable-sync', '--no-first-run', '--disable-component-update', '--disable-default-apps'])
         pg = br.new_page(viewport={'width': 1920, 'height': 720})
         pg.on('console', lambda m: print('console:', m.text[:300]) if 'GPU stall' not in m.text else None)
         pg.set_content(HTML)
@@ -178,7 +230,8 @@ def main():
                 print('SHADER ERROR in scene', sc['name'], ':', str(e)[:1800])
                 continue
             im = Image.open(io.BytesIO(base64.b64decode(url.split(',')[1]))).convert('RGB')
-            arr = np.array(im)
+            arr = draw_texts(np.array(im), sc.get('texts'))
+            im = Image.fromarray(arr)
             arr_v = arr.copy()
             arr_v[~mask] = (0, 0, 0)
             full = Image.fromarray(arr_v)

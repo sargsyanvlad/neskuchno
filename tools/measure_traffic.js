@@ -20,7 +20,8 @@ async function session() {
     eng.show();
     await H.waitFor(() => eng.state === 'on', 3000);
     const sync = () => new Promise((res) => { const t = setTimeout(res, 500); eng.cr.once('status', () => { clearTimeout(t); res(); }); eng.cr.status(); });
-    await H.waitFor(() => mock.assets.size === 2 && Array.from(mock.assets.values()).every((a) => a.bytes), 3000, 'the asset pixels');   // frames can trail the layers
+    // the atlas, the grain and (with the info block) its font's atlas; frames can trail the layers
+    await H.waitFor(() => mock.assets.size === (eng.infoOn ? 3 : 2) && Array.from(mock.assets.values()).every((a) => a.bytes), 3000, 'the asset pixels');
     await sync();
     const b1 = mock.bytesIn; await sync();
     const syncBytes = mock.bytesIn - b1;            // what one sync() itself costs on the wire (subtracted below)

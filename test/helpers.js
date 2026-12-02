@@ -58,6 +58,7 @@ function makeSignals() {
     const I = {
         CDS: 'de.bmw.infotainment.vehicle.CDS', V2: 'de.bmw.infotainment.vehicle.Vehicle2', VINFO: 'de.bmw.infrastructure.VehicleInformation',
         FES: 'de.bmw.infotainment.drivingexcitement.FES', V: 'de.bmw.infotainment.vehicle.Vehicle', VCOND: 'de.bmw.infrastructure.VehicleCondition',
+        TPMS: 'de.bmw.infotainment.vehicle.TPMS', KOMBI: 'de.bmw.infotainment.KombiIF', MEDIA: 'de.bmw.infotainment.hmi.hmimediastate.HmiMediaState',
     };
     s.I = I;
     s.rpm = (v) => s.feed(I.CDS, 'statusEngineSpeed2', { actualValueRPMEngineCrankshaft: Math.round(v * 4) });
@@ -67,6 +68,15 @@ function makeSignals() {
     s.drive = (n) => s.feed(I.FES, 'statusFESVehicleDynamicSwitchHMI', { actualValueModeDrivingExperience: n });
     s.dayNight = (v) => s.feed(I.V, 'statusDayNightChangeOver', v);
     s.condition = (v) => s.feed(I.VCOND, 'VehicleCondition', { statusConditionVehicle: v });
+    // the info block (0.3.0), raw as the car sends them
+    s.units = (p) => s.feed(I.V, 'statusNewCurrentUnitsStatusExt', { unitOfMeasurementAirPressure: p });
+    s.tyres = (fl, fr, rl, rr) => s.feed(I.TPMS, 'statusTyrePressure', { actualValuePressureTyreFLH: Math.round(fl * 10), actualValuePressureTyreFRH: Math.round(fr * 10),
+        actualValuePressureTyreRLH: Math.round(rl * 10), actualValuePressureTyreRRH: Math.round(rr * 10) });
+    s.range = (km, litres) => s.feed(I.KOMBI, 'statusRangeTankStatus', { range: km, fluidLevelFuelTank: litres, mileageKilometre: 41234 });
+    s.average = (cons, speed) => s.feed(I.KOMBI, 'statusBordcomputerAverage', { consumptionAverage1BC1: Math.round(cons * 10), speedAverage1BC1: Math.round(speed * 10),
+        statusUnitOfMeasurementConsumptionBC: 1, statusUnitOfMeasurementSpeedBC: 1 });
+    s.travel = (h, m, km) => s.feed(I.KOMBI, 'statusBordcomputerTravelData', { rideDurationHours: h, rideDurationMinutes: m, wayPassed: km });
+    s.media = (title, artist) => s.feed(I.MEDIA, 'playerMetadata', { sink: 0, firstLineText: artist, firstLineType: 1, secondLineText: title, secondLineType: 3 });
     return s;
 }
 

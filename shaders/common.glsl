@@ -4,7 +4,7 @@
 //
 // Uniform contract (names are the same in every layer that declares them; the engine sends only what a shader has):
 //   u_box  vec4  this layer's rectangle: x, y, w, h (px on the panel)   (set once, and when the rect changes)
-//   u_t    vec4  x -, y reveal 0..1 (start-up), z brightness 0..1, w fade 0..1 (a mode change that swaps geometry dissolves the layer)
+//   u_t    vec4  x -, y reveal 0..1 (start-up), z brightness 0..1, w shown 0..1 (0 while the layers give way to a pop-up of BMW's own)
 //   u_a    float alive 0..1: the deadman, animated by the renderer itself and multiplied into every alpha
 precision highp float;
 varying vec2 v_uv;

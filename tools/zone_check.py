@@ -3,9 +3,9 @@
 zone_check.py - renders every preview scene layer by layer with the REAL fragment shaders (headless Chrome, WebGL1, SwiftShader)
 onto a transparent canvas and measures, per layer, where it has alpha:
 
-  - in the factory zones (top cowl, gear bracket, eDrive box, bottom telltale strip, belt light): must be zero for EVERY layer
-    (Neskuchno is stricter than the brief: nothing of ours sits in a zone at all, so even a layer order that put us above BMW's own
-    pieces could not hide them);
+  - in BMW's bottom strip and belt lamp (shared/visible.js NEVER_PAINT): zero for EVERY layer (a faint brush of glow at most);
+  - in every zone (also the top cowl and the right-edge lamps, NO_READING): zero for the reading layers; the background and the
+    ribbons may pass under BMW's lamps, which the KOMBI draws over the panel;
   - outside what the driver can see (hood curve and slanted corners): the reading layers (read, gear, temps) must have none.
 
   python3 -I tools/zone_check.py [--json out.json]     exit 1 on a violation
@@ -19,6 +19,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 spec = importlib.util.spec_from_file_location('nsk_render', os.path.join(ROOT, 'tools', 'render.py'))
 R = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(R)
+# the layers that carry readings: none of their pixels may sit in any zone or under the hood
+READING_LAYERS = ('read', 'gear', 'temps', 'info')
 
 JS = """
 function renderAlpha(scene, zones, vis) {
@@ -93,7 +95,7 @@ def dump(scene, layer, out):
     grain = np.load(os.path.join(ROOT, 'tools', 'generated', 'grain_r8.npy'))
     html = R.HTML.replace('alpha: false', 'alpha: true').replace('</script></body></html>', DUMP_JS + '</script></body></html>')
     with sync_playwright() as pw:
-        br = pw.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--disable-background-networking', '--disable-sync', '--no-first-run', '--disable-component-update', '--disable-default-apps'])
+        br = pw.chromium.launch(executable_path=R.CHROME, args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--disable-background-networking', '--disable-sync', '--no-first-run', '--disable-component-update', '--disable-default-apps'])
         pg = br.new_page(viewport={'width': 1920, 'height': 720})
         pg.set_content(html)
         pg.evaluate('init()')
@@ -131,7 +133,7 @@ def main():
     bad = []
     faint = []
     with sync_playwright() as pw:
-        br = pw.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--disable-background-networking', '--disable-sync', '--no-first-run', '--disable-component-update', '--disable-default-apps'])
+        br = pw.chromium.launch(executable_path=R.CHROME, args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--disable-background-networking', '--disable-sync', '--no-first-run', '--disable-component-update', '--disable-default-apps'])
         pg = br.new_page(viewport={'width': 1920, 'height': 720})
         pg.on('console', lambda m: print('console:', m.text[:300]))
         pg.set_content(html)
@@ -148,15 +150,19 @@ def main():
             report[sc['name']] = res
             for layer, r in res.items():
                 for zk, z in r['zones'].items():
-                    # rule: no solid pixel (alpha >= 48/255) of ANY layer in a zone; the reading layers (read, gear, temps) have no
-                    # pixel at all there (alpha >= 6); the dials' and the background's own soft glow may brush a zone, faintly (<= 40/255)
-                    if z['solid'] > 0 or (layer in ('read', 'gear', 'temps') and z['n'] > 0) or z['max'] > 40:
+                    # rules (0.3.0): in a NEVER_PAINT zone (BMW's bottom strip, the belt lamp) no solid pixel (alpha >= 48/255) of ANY
+                    # layer, only a faint brush of soft glow (<= 40/255); in every zone the reading layers have no pixel at all (alpha >= 6).
+                    # The background and the ribbons may pass under a NO_READING zone (BMW's telltales are drawn over the panel).
+                    reading = layer in READING_LAYERS and z['n'] > 0
+                    if zk not in R.NEVER_PAINT and not reading:
+                        continue
+                    if reading or z['solid'] > 0 or z['max'] > 40:
                         bad.append((sc['name'], '%s has %d px (%d solid, max alpha %d) in zone %s' % (layer, z['n'], z['solid'], z['max'], zk)))
                     elif z['n'] > 0:
                         faint.append((sc['name'], '%s: %d faint glow px (max alpha %d) in zone %s' % (layer, z['n'], z['max'], zk)))
                 if r['clip'] > 0:
                     bad.append((sc['name'], '%s is cut off by its own rectangle (%d border px with paint)' % (layer, r['clip'])))
-                if layer in ('read', 'gear', 'temps') and r['hidden'] > 0:
+                if layer in READING_LAYERS and r['hidden'] > 0:
                     bad.append((sc['name'], '%s has %d solid px outside the visible area (hood / corners)' % (layer, r['hidden'])))
         br.close()
     if out_json:

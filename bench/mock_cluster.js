@@ -2,7 +2,7 @@
 /**
  * mock_cluster.js - a stand-in for cluster-render's socket (protocol v1) for the bench and the automated tests.
  * MIT. It speaks the framing of shared/cluster_render_client.js (u32le length, u8 type 'J' JSON / 'F' frame) and
- * answers like the service for the ops Neskuchno uses: hello, layer (effect), asset, bind, uniform, set, animate,
+ * answers like the service for the ops Neskuchno uses: hello, layer (effect, text), asset, font, text, bind, uniform, set, animate,
  * stop, drop, status, and asset frames. It is NOT the real service: it checks sizes, ref bookkeeping and the
  * limits it is told about, and it can be told to misbehave (refuse an op, send a layer error, drop the
  * connection, never answer the hello, leave out a hello field).
@@ -59,6 +59,8 @@ class MockCluster extends EventEmitter {
         this.ops = [];
         this.layers = new Map();
         this.assets = new Map();
+        this.fonts = new Map();
+        this.slotTable = '';
         this.refusals = [];
         this.warnings = [];
         this.t0 = Date.now();
@@ -121,6 +123,7 @@ class MockCluster extends EventEmitter {
             // what a connection made goes with it
             this.layers.forEach((l, ref) => { if (l.conn === conn.id && l.state !== 'dropped') l.state = 'dropped'; });
             this.assets.forEach((a, ref) => { if (a.conn === conn.id) this.assets.delete(ref); });
+            this.fonts.forEach((f, ref) => { if (f.conn === conn.id) this.fonts.delete(ref); });
             this.emit('closed', conn.id);
         });
         sock.on('data', (d) => {
@@ -159,8 +162,35 @@ class MockCluster extends EventEmitter {
         if (r) { r.times--; return this._error(conn, m, r.reason); }
         const L = this.limits;
         switch (m.op) {
+        case 'font': {
+            // PROTOCOL.md "Text": an r8 asset of this client's, a line height, a glyph table (0.3.0, the info block)
+            const a = this.assets.get(m.asset);
+            if (!a || a.conn !== conn.id || a.opts.format !== 'r8') return this._error(conn, m, "a font's atlas is an r8 asset");
+            if (!(m.line >= 1 && m.line <= 2048) || typeof m.glyphs !== 'string' || !m.glyphs.length) return this._error(conn, m, 'a font needs line and glyphs');
+            const bad = m.glyphs.split(' ').filter((g) => { const v = g.split(':')[1].split(',').map(Number); return v[0] + v[2] > a.opts.w || v[1] + v[3] > a.opts.h; });
+            if (bad.length) return this._error(conn, m, 'glyph ' + bad[0].split(':')[0] + ': its box is outside the atlas');
+            this.fonts.set(m.ref, { opts: m, conn: conn.id });
+            return undefined;
+        }
+        case 'text': {
+            const l = this.layers.get(m.ref);
+            if (!l || l.opts.kind !== 'text') return this._error(conn, m, 'no such text layer');
+            if (m.text !== undefined) { if (Buffer.byteLength(String(m.text)) > 1024) return this._error(conn, m, 'text is at most 1024 bytes of UTF-8'); l.text = String(m.text); }
+            ['align', 'spacing', 'size', 'color'].forEach((k) => { if (m[k] !== undefined) l.opts[k] = m[k]; });
+            return undefined;
+        }
         case 'layer': {
-            if (m.kind !== 'effect') return this._error(conn, m, 'the mock only takes effect layers');
+            if (m.kind === 'text') {
+                const mine = Array.from(this.layers.values()).filter((l) => l.conn === conn.id && l.state !== 'dropped').length;
+                if (mine >= L.layers) return this._error(conn, m, 'too many layers');
+                if (!this.fonts.has(m.font)) return this._error(conn, m, 'no such font');
+                if (!(m.w > 0 && m.h > 0) || m.x < 0 || m.y < 0 || m.x + m.w > 1920 || m.y + m.h > 720) return this._error(conn, m, 'the layer runs off the target');
+                if (!(m.max >= 1 && m.max <= 256)) return this._error(conn, m, 'max is 1 to 256');
+                this.layers.set(m.ref, { opts: m, text: m.text === undefined ? '' : String(m.text), uniforms: {}, dropped: {}, binds: {}, anims: {}, state: 'created', conn: conn.id, decl: {} });
+                if (this.autoShow) this.setLayerState(m.ref, 'shown');
+                return undefined;
+            }
+            if (m.kind !== 'effect') return this._error(conn, m, 'the mock only takes effect and text layers');
             const mine = Array.from(this.layers.values()).filter((l) => l.conn === conn.id && l.state !== 'dropped').length;
             if (mine >= L.layers) return this._error(conn, m, 'too many layers');
             if (m.target !== 'panel') return this._error(conn, m, 'no such target ' + m.target);
@@ -216,18 +246,25 @@ class MockCluster extends EventEmitter {
             return undefined;
         }
         case 'drop': {
-            const l = this.layers.get(m.ref), a = this.assets.get(m.ref);
+            const l = this.layers.get(m.ref), a = this.assets.get(m.ref), f = this.fonts.get(m.ref);
             if (l) { l.state = 'dropped'; return undefined; }
+            if (f) {
+                if (Array.from(this.layers.values()).some((x) => x.state !== 'dropped' && x.opts.kind === 'text' && x.opts.font === m.ref)) return this._error(conn, m, 'font in use');
+                this.fonts.delete(m.ref);
+                return undefined;
+            }
             if (a) {
                 const used = Array.from(this.layers.values()).some((x) => x.state !== 'dropped' && Object.keys(x.binds).some((k) => x.binds[k] === m.ref));
                 if (used) return this._error(conn, m, 'asset in use');
+                if (Array.from(this.fonts.values()).some((x) => x.opts.asset === m.ref)) return this._error(conn, m, 'asset in use: a font draws from it');
                 this.assets.delete(m.ref);
                 return undefined;
             }
             return this._error(conn, m, 'no such ref');
         }
         case 'status':
-            return this.send({ ev: 'status', text: 'mock: ' + this.liveLayers().length + ' layers' }, conn);
+            // tests put the KOMBI's slot table rows here, as the service prints them: 'slot 0x202 status 2: 0x1000351 class 0 map 1'
+            return this.send({ ev: 'status', text: 'mock: ' + this.liveLayers().length + ' layers' + (this.slotTable ? '\n' + this.slotTable : '') }, conn);
         default:
             this.warnings.push('op not known to the mock: ' + m.op);
             return this._error(conn, m, 'unknown op ' + m.op);

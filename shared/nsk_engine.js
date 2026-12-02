@@ -4,7 +4,9 @@
  *
  * What it does: while SHOWN, six effect layers (shared/nsk_shaders.js, built from shaders/*.glsl) and two small R8 assets
  * (the glyph atlas and a grain tile, shared/nsk_atlas.js) are on the panel; every 33 ms the model (shared/nsk_model.js)
- * turns the car's signals (shared/nsk_signals.js, read-only) into uniforms and only the changed ones are sent.
+ * turns the car's signals (shared/nsk_signals.js, read-only) into uniforms and only the changed ones are sent. Since 0.3.0
+ * also the info block (range, tyres, now playing / trip): a seventh effect layer for its plates and cluster-render text
+ * layers for its words, drawn from one font (shared/nsk_textfont.js), only to a service whose hello has `text` 1.
  *
  * What it never does: write to the car (no CAN / diagnostic / SOME/IP method or setter; reads only), show a made-up
  * warning, hide or mimic a factory warning, paint the bottom telltale strip (y >= 652), or draw anything on its own after
@@ -32,11 +34,19 @@ const Signals = require('./nsk_signals');
 const { NskModel } = require('./nsk_model');
 const shaders = require('./nsk_shaders');
 const atlas = require('./nsk_atlas');
+const textfont = require('./nsk_textfont');
 
 const TICK_MS = 33;
 const CONNECT_TIMEOUT_MS = 5000;
 const DEADMAN_KEYS = '0:1 4200:1 5000:0';
+const DEADMAN_SCALE = '0:1,1,1 4200:1,1,1 5000:0,0,0';     // the text layers' deadman: they shrink away (their u_color is the client's)
 const DEADMAN_REARM_MS = 2500;
+// giving way to BMW's own pop-ups (0.3.0): the slot table is asked for this often, a pop-up slot that shows content makes every layer of
+// ours transparent (the slot stays ours, nothing is dropped), and they come back this long after it went. 0x201 and 0x202 are the
+// cluster's pop-up slots (cluster-render.conf; the media and list pop-ups, as other apps for this unit saw on cars).
+const STATUS_MS = 500;
+const POPUP_HOLD_MS = 1500;
+const POPUP_SLOTS = ['201', '202'];
 const LAYERS = [                       // draw order = z
     { name: 'bg', shader: 'bg', samplers: { u_grain: 'grain' } },
     { name: 'dial_l', shader: 'dial', samplers: { u_font: 'atlas' } },
@@ -44,6 +54,8 @@ const LAYERS = [                       // draw order = z
     { name: 'temps', shader: 'temps', samplers: { u_font: 'atlas' } },
     { name: 'read', shader: 'read', samplers: { u_font: 'atlas' } },
     { name: 'gear', shader: 'gear', samplers: { u_font: 'atlas' } },
+    { name: 'info', shader: 'info', samplers: {}, info: true },      // the info block's plates (0.3.0), only with its text layers
+    { name: 'shift', shader: 'shift', samplers: {} },                // the shift lights (0.4.0, the SPORT look; alpha 0 in the other modes)
 ];
 const MAX_LAYERS = 64, MAX_ASSETS = 15;     // the budgets of the brief (the service's: 64 / 96 layers, 16 / 32 assets)
 
@@ -73,7 +85,12 @@ class NskEngine {
         this.reason = 'Press Show to draw the Neskuchno cluster';
         this.cr = null;
         this.hello = null;
-        this.refs = [];                 // layer refs in LAYERS order
+        this.refs = [];                 // layer refs in this.layers order
+        this.layers = [];               // the LAYERS entries this scene has (the info plates only with the info block)
+        this.texts = [];                // the info block's text layers: { key, ref, text, color }
+        this.fontRef = 0;
+        this.infoOn = false;
+        this.textOn = false;
         this.assetRefs = {};
         this.layerState = {};
         this.sent = {};                 // layer name -> { uniform -> string }
@@ -83,6 +100,8 @@ class NskEngine {
         this.timer = null;
         this.rearm = null;
         this.connectTimer = null;
+        this.statusTimer = null;
+        this.popup = { last: 0, slot: '', count: 0 };
         this.last = 0;
         this.frames = 0;
         this.messages = 0;
@@ -125,6 +144,8 @@ class NskEngine {
             rpmMax: this._num('rpmMax', 7000),
             shiftBefore: this._num('shiftBefore', 400),
             predictive: s.get('predictive') !== false,
+            info: s.get('info') !== false,
+            design: s.get('design') || 'bold',
         };
     }
 
@@ -206,17 +227,28 @@ class NskEngine {
         if (this.timer) clearInterval(this.timer);
         if (this.rearm) clearInterval(this.rearm);
         if (this.connectTimer) clearTimeout(this.connectTimer);
-        this.timer = this.rearm = this.connectTimer = null;
+        if (this.statusTimer) clearInterval(this.statusTimer);
+        this.timer = this.rearm = this.connectTimer = this.statusTimer = null;
+        this.popup = { last: 0, slot: '', count: 0 };
+        try { this.model.giveWay(false); } catch (e) { /* the model is plain data */ }
         this.cr = null;
         if (cr) {
             // layers first (an asset a layer samples cannot be dropped before it), then the assets; then the socket: the
             // service removes whatever is left of this connection when it closes
+            // the text layers first, then their font (it drops its own atlas), then the effect layers
+            try { this.texts.forEach((t) => { try { cr.drop(t.ref); } catch (e) { /* gone */ } }); } catch (e) { /* gone */ }
+            try { if (this.fontRef) cr.drop(this.fontRef); } catch (e) { /* gone */ }
             try { this.refs.forEach((r) => { try { cr.drop(r); } catch (e) { /* gone */ } }); } catch (e) { /* gone */ }
             try { Object.keys(this.assetRefs).forEach((k) => { try { cr.drop(this.assetRefs[k]); } catch (e) { /* gone */ } }); } catch (e) { /* gone */ }
             try { cr.removeAllListeners(); cr.on('error', () => {}); } catch (e) { /* gone */ }
             try { cr.close(); } catch (e) { /* gone */ }
         }
         this.refs = [];
+        this.layers = [];
+        this.texts = [];
+        this.fontRef = 0;
+        this.infoOn = false;
+        this.textOn = false;
         this.assetRefs = {};
         this.layerState = {};
         this.sent = {};
@@ -273,11 +305,23 @@ class NskEngine {
         if (name === 'panel' && disabled) this.failSafe('the panel target is disabled by cluster-render');
     }
 
-    _nameOf(ref) { const i = this.refs.indexOf(ref); return i >= 0 ? LAYERS[i].name : null; }
+    _nameOf(ref) {
+        const i = this.refs.indexOf(ref);
+        if (i >= 0) return this.layers[i].name;
+        const t = this.texts.filter((x) => x.ref === ref)[0];
+        return t ? 'text ' + t.key : null;
+    }
+
+    /** The info block is drawn when the setting wants it and the service draws text layers (hello `text` 1). The text layers themselves
+     *  (also the speedometer's numerals in SPORT) are made whenever the service draws text. */
+    _infoWanted(cr) { return this.settings.get('info') !== false && !!cr.texts; }
 
     // ------------------------------------------------------------------------------------------ scene
     _build(cr) {
-        if (LAYERS.length > MAX_LAYERS || 2 > MAX_ASSETS) throw new Error('budget');
+        this.infoOn = this._infoWanted(cr);
+        this.textOn = !!cr.texts;
+        this.layers = LAYERS.filter((L) => !L.info || this.infoOn);
+        if (this.layers.length + (this.textOn ? this.model.slots().length : 0) > MAX_LAYERS || 3 > MAX_ASSETS) throw new Error('budget');
         const a = cr.asset({ target: 'panel', format: 'r8', w: atlas.atlas.w, h: atlas.atlas.h, sampling: 'bilinear' });
         const g = cr.asset({ target: 'panel', format: 'r8', w: atlas.grain.w, h: atlas.grain.h, sampling: 'bilinear' });
         if (!a || !g) return this.failSafe('the assets were refused by the client');
@@ -287,8 +331,8 @@ class NskEngine {
         // a first frame of the model so the first uniforms are real (a start-up animation may follow)
         this._stepModel(this.tickMs);
         this.refs = [];
-        for (let i = 0; i < LAYERS.length; i++) {
-            const L = LAYERS[i];
+        for (let i = 0; i < this.layers.length; i++) {
+            const L = this.layers[i];
             const rect = this.model.rect(L.name);
             const ref = cr.effect({ target: 'panel', klass: 'content', z: i, x: rect[0], y: rect[1], w: rect[2], h: rect[3], fs: shaders.layers[L.shader].fs });
             if (!ref) return this.failSafe('the ' + L.name + ' layer was refused by the client');
@@ -297,9 +341,10 @@ class NskEngine {
             this.rects[L.name] = rect.join(',');
         }
         this.sent = {};
-        LAYERS.forEach((L) => { this.sent[L.name] = {}; });
+        this.layers.forEach((L) => { this.sent[L.name] = {}; });
         this._pushUniforms(true);
         this.refs.forEach((ref) => cr.uniform(ref, 'u_a', [1]));     // u_a is 0 until it is set: every layer is opaque only from here
+        if (this.textOn && !this._buildInfo(cr)) return undefined;
         this._startup();
         if (this._deadmanWanted()) this._armDeadman(true);
         else this.log.info('the render-side deadman is off in the settings');
@@ -308,8 +353,80 @@ class NskEngine {
         this.last = this.now();
         this.timer = setInterval(() => this._tick(), this.tickMs);
         if (this.timer.unref) this.timer.unref();
-        this.log.info('Neskuchno on the cluster: ' + LAYERS.length + ' layers, 2 assets, mode ' + this.model.mode);
+        if (this.settings.get('giveWay') !== false) {
+            cr.on('status', (text) => this._onStatus(cr, text));
+            this.statusTimer = setInterval(() => { try { if (this.cr === cr && this.state === 'on') cr.status(); } catch (e) { /* gone */ } }, STATUS_MS);
+            if (this.statusTimer.unref) this.statusTimer.unref();
+        }
+        this.log.info('Neskuchno on the cluster: ' + this.layers.length + ' layers, 2 assets' + (this.textOn ? ', ' + this.texts.length + ' text layers and 1 font' : ', no text layers (the service draws none)')
+            + (this.infoOn ? ', the info block' : ', no info block (' + (this.settings.get('info') === false ? 'off in the settings' : 'the service draws no text layers') + ')') + ', mode ' + this.model.mode);
     }
+
+    /** The info block's font (one R8 atlas of its own) and text layers, over the effect layers. false: the client refused one (fail-safe done). */
+    _buildInfo(cr) {
+        this.fontRef = cr.font({ target: 'panel', w: textfont.w, h: textfont.h, pixels: textfont.bytes(), line: textfont.line, glyphs: textfont.glyphs, sdf: textfont.sdf });
+        if (!this.fontRef) { this.failSafe('the info block\'s font was refused by the client'); return false; }
+        const inf = this.model.info();
+        const slots = this.model.slots();
+        this.texts = [];
+        for (let i = 0; i < slots.length; i++) {
+            const sl = slots[i], v = inf[sl.key] || { text: '', color: [0, 0, 0, 0] };
+            const ref = cr.text({ target: 'panel', klass: 'content', z: this.layers.length + i, x: sl.x, y: sl.y, w: sl.w, h: sl.h, font: this.fontRef,
+                max: sl.max, align: sl.align, spacing: sl.spacing, size: 0, color: v.color, text: v.text });
+            if (!ref) { this.failSafe('the info block\'s ' + sl.key + ' text layer was refused by the client'); return false; }
+            this.texts.push({ key: sl.key, ref: ref, text: v.text, color: v.color.join(','), rect: [sl.x, sl.y, sl.w, sl.h].join(','), style: sl.align + ' ' + sl.spacing });
+        }
+        return true;
+    }
+
+    /** The info block's strings and colours that changed since last time. */
+    _pushInfo() {
+        const cr = this.cr;
+        if (!cr || !this.texts.length) return;
+        const inf = this.model.info();
+        const slots = {};
+        this.model.slots().forEach((sl) => { slots[sl.key] = sl; });
+        this.texts.forEach((t) => {
+            const v = inf[t.key], sl = slots[t.key];
+            if (!v) return;
+            // a change of design moves the text layers to its layout (the same keys in every layout)
+            if (sl) {
+                const rk = [sl.x, sl.y, sl.w, sl.h].join(',');
+                if (rk !== t.rect) { t.rect = rk; cr.set(t.ref, { x: sl.x, y: sl.y, w: sl.w, h: sl.h }); this.messages++; }
+                const sk = sl.align + ' ' + sl.spacing;
+                if (sk !== t.style) { t.style = sk; cr.textStyle(t.ref, { align: sl.align, spacing: sl.spacing }); this.messages++; }
+            }
+            if (v.text !== t.text) { t.text = v.text; cr.setText(t.ref, v.text); this.messages++; }
+            // a colour (the start-up reveal, a pop-up, a mode change) goes at most every third tick, about 10 a second: with 28 text layers
+            // every tick would be most of the traffic, and nobody sees the difference
+            const ck = v.color.join(',');
+            if (ck !== t.color && this.frames % 3 === 0) { t.color = ck; cr.textStyle(t.ref, { color: v.color }); this.messages++; }
+        });
+    }
+
+    /**
+     * The service's status text: among its lines the KOMBI's slot table, `slot 0x202 status 2: 0x1000351 class 0 map 1, ...` (each row a
+     * content, its class and its map status; 1 foreground, 2 background = shown). A pop-up slot with a shown row is a pop-up of BMW's own.
+     */
+    _onStatus(cr, text) {
+        if (this.cr !== cr || typeof text !== 'string') return;
+        let slot = '';
+        text.split(/\r?\n/).forEach((line) => {
+            const m = /slot 0x0*([0-9a-f]+) status \d+:(.*)$/i.exec(line);
+            if (!m || POPUP_SLOTS.indexOf(m[1].toLowerCase()) < 0) return;
+            if (/map [12]\b/.test(m[2])) slot = m[1];
+        });
+        if (!slot) return;
+        if (!this.popup.last || this.now() - this.popup.last >= POPUP_HOLD_MS) {
+            this.popup.count++;
+            this.log.info('a BMW pop-up shows (slot 0x' + slot + '): giving way');
+        }
+        this.popup.last = this.now();
+        this.popup.slot = slot;
+    }
+
+    /** True while a pop-up of BMW's own shows, and POPUP_HOLD_MS after it went. */
+    _givingWay() { return !!this.popup.last && this.now() - this.popup.last < POPUP_HOLD_MS; }
 
     _deadmanWanted() { return this.settings.get('deadman') !== false; }
 
@@ -325,6 +442,7 @@ class NskEngine {
             if (this.anim[ref]) { try { cr.stop(ref, this.anim[ref]); } catch (e) { /* gone */ } }
             try { cr.uniform(ref, 'u_a', [1]); } catch (e) { /* gone */ }
         });
+        this.texts.forEach((t) => { if (this.anim[t.ref]) { try { cr.stop(t.ref, this.anim[t.ref]); } catch (e) { /* gone */ } } });
         this.anim = {};
     }
 
@@ -335,6 +453,11 @@ class NskEngine {
             if (!this.deadman.ok) return;
             const id = cr.animate(ref, { property: 'uniform', name: 'u_a', keys: DEADMAN_KEYS, loop: false, anim: this.anim[ref] || 0 });
             if (id) this.anim[ref] = id;
+        });
+        this.texts.forEach((t) => {
+            if (!this.deadman.ok) return;
+            const id = cr.animate(t.ref, { property: 'scale', keys: DEADMAN_SCALE, loop: false, anim: this.anim[t.ref] || 0 });
+            if (id) this.anim[t.ref] = id;
         });
         this.deadman.armed = true;
         if (first) {
@@ -375,8 +498,10 @@ class NskEngine {
             const dt = Math.min(250, Math.max(1, t - this.last));
             this.last = t;
             if (this.vs.drop()) return this.failSafe('the car is switching off (vehicle state ' + this.vs.text() + ')');
+            this.model.giveWay(this._givingWay());
             this._stepModel(dt);
             this._pushUniforms(false);
+            this._pushInfo();
             this.frames++;
         } catch (e) {
             this.failSafe('exception in the draw loop: ' + (e && e.stack || e));
@@ -387,7 +512,7 @@ class NskEngine {
     _pushUniforms(force) {
         const cr = this.cr;
         if (!cr) return;
-        LAYERS.forEach((L, i) => {
+        this.layers.forEach((L, i) => {
             const ref = this.refs[i];
             if (!ref) return;
             const u = this.model.uniforms(L.name);
@@ -423,7 +548,7 @@ class NskEngine {
         const sig = this.sig;
         const bad = ['rpm', 'speed'].filter((k) => !sig.sig(k).valid);
         return 'SHOWING ' + m.mode + (this.settings.get('modeSource') === 'manual' ? ' (manual)' : ' (follows the car)') +
-            (bad.length ? ' | no data: ' + bad.join(', ') : '') + (this.deadman.ok ? '' : ' | deadman unavailable') +
+            (bad.length ? ' | no data: ' + bad.join(', ') : '') + (this.deadman.ok ? '' : ' | deadman unavailable') + (this._givingWay() ? ' | giving way to a BMW pop-up' : '') + (this.infoOn ? '' : ' | no info block' + (this.settings.get('info') === false ? ' (off)' : ' (no text layers)')) +
             (Object.keys(this.layerState).some((r) => this.layerState[r] !== 'shown') ? ' | layers: ' + Object.keys(this.layerState).map((r) => (this._nameOf(Number(r)) || r) + '=' + this.layerState[r]).join(' ') : '');
     }
 
@@ -437,7 +562,8 @@ class NskEngine {
     }
 
     snapshot() {
-        return { state: this.state, reason: this.reason, layers: this.refs.slice(), assets: Object.assign({}, this.assetRefs), frames: this.frames, messages: this.messages, hello: this.hello, mode: this.model.mode, failCount: this.failCount };
+        return { state: this.state, reason: this.reason, layers: this.refs.slice(), texts: this.texts.map((t) => t.ref), font: this.fontRef, assets: Object.assign({}, this.assetRefs),
+            frames: this.frames, messages: this.messages, hello: this.hello, mode: this.model.mode, failCount: this.failCount };
     }
 }
 

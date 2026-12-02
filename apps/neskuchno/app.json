@@ -1,8 +1,8 @@
 {
   "id": "neskuchno",
   "title": "Neskuchno",
-  "description": "Neskuchno instrument cluster for the iDrive 7 panel (1920x720): six modes that follow the drive mode, a predictive redline from oil temperature, a shift cue and a start-up sweep. Reads signals only; writes nothing to the car. Starts OFF; the Show button draws it, Hide gives BMW's own cluster back at once.",
-  "version": "0.2.1",
+  "description": "Neskuchno instrument cluster for the iDrive 7 panel (1920x720): six modes that follow the drive mode (SPORT in the manner of BMW's M cars' cluster), a tachometer and a speedometer ribbon, a predictive redline from oil temperature, a shift cue and shift lights, a start-up sweep and an info block (range, tyre pressures, now playing or the trip). Reads signals only; writes nothing to the car. Starts OFF; the Show button draws it, Hide gives BMW's own cluster back at once.",
+  "version": "0.4.0",
   "vendor": "custom",
   "loggingId": "NSK1",
   "autostart": true,
@@ -13,6 +13,7 @@
     "nsk_signals.js",
     "nsk_shaders.js",
     "nsk_atlas.js",
+    "nsk_textfont.js",
     "cluster_render_client.js",
     "vehicle_state.js"
   ],
@@ -37,11 +38,27 @@
     },
     "de.bmw.infotainment.vehicle.Vehicle": {
       "statusDayNightChangeOver": "rs",
-      "_optional": "the car's day / night: the Day / night setting then decides"
+      "statusNewCurrentUnitsStatusExt": "rs",
+      "_optional": "the car's day / night and its pressure unit: the Day / night setting then decides, tyre pressures show without a unit"
     },
     "de.bmw.infrastructure.VehicleCondition": {
       "VehicleCondition": "s",
       "_optional": "the car switching off: Neskuchno then waits for the vehicle state and will not Show (setting: Wait for the vehicle state)"
+    },
+    "de.bmw.infotainment.vehicle.TPMS": {
+      "statusTyrePressure": "rs",
+      "_optional": "tyre pressures in the info block (dashes without them)"
+    },
+    "de.bmw.infotainment.KombiIF": {
+      "statusRangeTankStatus": "rs",
+      "statusBordcomputerAverage": "rs",
+      "statusBordcomputerTravelData": "rs",
+      "_optional": "range, fuel and the trip computer in the info block (dashes without them)"
+    },
+    "de.bmw.infotainment.hmi.hmimediastate.HmiMediaState": {
+      "_instances": "HMI_CID",
+      "playerMetadata": "rs",
+      "_optional": "now playing in the info block (the trip shows instead)"
     }
   },
   "screens": [
@@ -115,6 +132,30 @@
         [
           "INDIVIDUAL",
           "Individual"
+        ]
+      ]
+    },
+    {
+      "key": "design",
+      "label": "Design",
+      "type": "choice",
+      "default": "bold",
+      "options": [
+        [
+          "bold",
+          "Bold (easiest to read)"
+        ],
+        [
+          "classic",
+          "Classic (0.3.0)"
+        ],
+        [
+          "apex",
+          "APEX (closest to the prototype)"
+        ],
+        [
+          "neon",
+          "Neon (glowing)"
         ]
       ]
     },
@@ -256,6 +297,18 @@
     {
       "key": "predictive",
       "label": "Predictive redline (from oil temperature)",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "info",
+      "label": "Info block (range, tyres, now playing / trip)",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "giveWay",
+      "label": "Give way to BMW's pop-ups (the layers turn see-through while one shows)",
       "type": "bool",
       "default": true
     },

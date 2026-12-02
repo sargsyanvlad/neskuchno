@@ -10,6 +10,8 @@ const path = require('path');
 const cp = require('child_process');
 const NskEngine = require('../shared/nsk_engine');
 const atlas = require('../shared/nsk_atlas');
+const textfont = require('../shared/nsk_textfont');
+const { INFO_SLOTS } = require('../shared/nsk_model');
 const shaders = require('../shared/nsk_shaders');
 const { measureTraffic } = require('./measure_traffic');
 
@@ -19,8 +21,9 @@ const KIB = (n) => (n / 1024).toFixed(1) + ' KiB';
 async function build() {
     const b = JSON.parse(cp.execFileSync('node', [path.join(__dirname, 'shader_budget.js'), '--json'], { cwd: ROOT, encoding: 'utf8' }));
     const traffic = await measureTraffic();
-    const aBytes = atlas.atlas.w * atlas.atlas.h, gBytes = atlas.grain.w * atlas.grain.h;
-    const pix = 2 * (aBytes + gBytes);
+    const aBytes = atlas.atlas.w * atlas.atlas.h, gBytes = atlas.grain.w * atlas.grain.h, fBytes = textfont.w * textfont.h;
+    const pix = 2 * (aBytes + gBytes + fBytes);
+    const nText = INFO_SLOTS.length;
     const L = NskEngine.LAYERS;
     const area = (r) => r[2] * r[3];
     const lines = [];
@@ -35,9 +38,9 @@ async function build() {
     P();
     P('| Resource | Neskuchno | Limit it is measured against |');
     P('|---|---|---|');
-    P('| Layers (one connection) | **' + L.length + '** | brief: at most 64, aim 24. cluster-render 0.8+: 64 per client / 96 in all. An older cluster-render allowed 8 per client (confirmed on a car, Nov 5 2026, per the tach-styles bench notes): 6 fits that too |');
-    P('| Assets | **2** (glyph atlas, grain tile) | brief: at most 15. cluster-render: 16 per client / 32 in all |');
-    P('| Pixel memory | **' + (pix / 1048576).toFixed(2) + ' MiB** (' + KIB(aBytes) + ' + ' + KIB(gBytes) + ', each asset counted twice) | 16 MiB for every image of every client together |');
+    P('| Layers (one connection) | **' + (L.length + nText) + '**: ' + L.length + ' effect layers and ' + nText + ' text layers of the info block (without the info block: ' + L.filter((l) => !l.info).length + ') | brief: at most 64, aim 24. cluster-render 0.8+: 64 per client / 96 in all. An older cluster-render allowed 8 per client (confirmed on a car, Nov 5 2026, per the tach-styles bench notes); text layers need 0.8.11, and 0.8.18 is wanted anyway |');
+    P('| Assets | **3** (glyph atlas, grain tile, the info block\'s font atlas) and 1 font | brief: at most 15. cluster-render: 16 per client / 32 in all, 8 fonts per client |');
+    P('| Pixel memory | **' + (pix / 1048576).toFixed(2) + ' MiB** (' + KIB(aBytes) + ' + ' + KIB(gBytes) + ' + ' + KIB(fBytes) + ', each asset counted twice) | 16 MiB for every image of every client together |');
     P('| Largest shader source | ' + Math.max.apply(null, b.rows.map((r) => r.bytes)) + ' bytes | 65 536 bytes per shader (cluster-render) |');
     P('| Largest inlined token count | **' + Math.max.apply(null, b.rows.map((r) => r.tokens)) + '** | Neskuchno margin ' + b.margins.tokens + ' (8748 held on a G01; 8724 crashed another car) |');
     P('| Most texture reads in one shader | **' + Math.max.apply(null, b.rows.map((r) => r.reads)) + '** | Neskuchno margin ' + b.margins.reads + ' (32 held, 38 restarted a KOMBI) |');
@@ -71,8 +74,9 @@ async function build() {
     P('|---|---|---|---|---|');
     P('| atlas | R8, bilinear | ' + atlas.atlas.w + ' x ' + atlas.atlas.h + ' | ' + aBytes + ' | the dials, temperatures, speed, gear layers (glyph signed-distance field and the label strips) |');
     P('| grain | R8, bilinear | ' + atlas.grain.w + ' x ' + atlas.grain.h + ' | ' + gBytes + ' | the background layer |');
+    P('| text font | R8, bilinear (a distance field, range ' + textfont.sdf + ' px) | ' + textfont.w + ' x ' + textfont.h + ' | ' + fBytes + ' | the info block\'s ' + nText + ' text layers (cluster-render lays the strings out and draws each glyph itself) |');
     P();
-    P('Both are sent once at Show (one frame each, `' + KIB(aBytes + gBytes) + '`), never again. The service\'s upload cap (5500 KB/s) is not a concern.');
+    P('All three are sent once at Show (one frame each, `' + KIB(aBytes + gBytes + fBytes) + '`), never again. The service\'s upload cap (5500 KB/s) is not a concern.');
     P();
     P('## Traffic to cluster-render (30 Hz tick, changed uniforms only)');
     P();
@@ -87,7 +91,7 @@ async function build() {
     row('A mode change (about 1.1 s, geometry moves)', traffic.modeChange);
     row('The first 3 s after Show (start-up animation)', traffic.startup);
     P();
-    P('The deadman re-arms its animation every 2.5 s (6 small messages).');
+    P('The deadman re-arms its animations every 2.5 s (' + (L.length + nText) + ' small messages with the info block, ' + L.filter((l) => !l.info).length + ' without).');
     P();
     P('## Memory and CPU of the app (not measured)');
     P();

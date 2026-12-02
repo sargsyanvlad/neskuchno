@@ -20,11 +20,13 @@ test('app.json signals are exactly the whitelist, read / subscribe flags only', 
         got[i] = {};
         Object.keys(APP.signals[i]).forEach((k) => {
             if (k === '_optional') return;
-            assert.ok(!/^_/.test(k), 'no _methods / _broadcasts / _instances: ' + i + '.' + k);
+            if (k === '_instances') { assert.strictEqual(APP.signals[i][k], Signals.INSTANCES[i], i + ': only the instances nsk_signals.js watches'); return; }
+            assert.ok(!/^_/.test(k), 'no _methods / _broadcasts: ' + i + '.' + k);
             got[i][k] = APP.signals[i][k];
         });
     });
     assert.deepStrictEqual(got, Signals.WHITELIST);
+    Object.keys(Signals.INSTANCES).forEach((i) => assert.strictEqual(APP.signals[i]._instances, Signals.INSTANCES[i], i + ' needs "_instances" in app.json'));
     Object.keys(got).forEach((i) => Object.keys(got[i]).forEach((k) => assert.ok(['r', 's', 'rs'].indexOf(got[i][k]) >= 0, i + '.' + k + ' flag ' + got[i][k] + ' (no "w")')));
 });
 

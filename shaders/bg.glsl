@@ -1,7 +1,8 @@
 // Neskuchno background, as in the APEX prototype: a graphite-blue floor that darkens towards the edges, the faint accent
 // glow behind the speed numeral, a vignette, two thin vertical rim lights at the panel edges and a brushed-metal grain.
-// The three factory windows are cut out (alpha 0 = BMW's own cluster shows through: the top cowl, the gear bracket, the
-// eDrive box). The layer stops at y = 652: the bottom telltale strip is never painted.
+// Whole since 0.3.0: the three windows of 0.2.x showed only bits of BMW's own gauges on the car, BMW's telltales are drawn over
+// the panel anyway, and its media / trip widget cannot be shown through a window (shared/visible.js). The layer stops at
+// y = 652: BMW's bottom strip (range, clock, drive mode, the gear letter) is never painted.
 uniform sampler2D u_grain;
 uniform vec4 u_c0;   // floor colour in the middle (rgb), grain amount
 uniform vec4 u_c1;   // floor colour at the edge (rgb), vignette strength
@@ -23,10 +24,5 @@ void main() {
     float sc = (p.x - u_w.x) / 46.0;
     c += u_c2.rgb * u_w.y * exp(-sc * sc) * 1.6;
     put(acc, c, 1.0);
-    // the three windows are the factory zones (x730-1190 y<=128, x1406-1662 y262-454, x1770-1920 y170-265) plus 6 px all round
-    float dW = min(min(sdBox(p - vec2(960.0, 56.0), vec2(236.0, 78.0), 20.0),
-                       sdBox(p - vec2(1534.0, 358.0), vec2(134.0, 102.0), 18.0)),
-                   sdBox(p - vec2(1845.0, 217.5), vec2(81.0, 53.5), 14.0));
-    acc.a *= clamp(dW + 0.5, 0.0, 1.0);
     finish(acc, sstep(0.0, 0.3, u_t.y));
 }

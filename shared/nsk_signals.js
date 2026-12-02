@@ -29,6 +29,11 @@ const CDS = 'de.bmw.infotainment.vehicle.CDS';
 const FES = 'de.bmw.infotainment.drivingexcitement.FES';
 const VINFO = 'de.bmw.infrastructure.VehicleInformation';
 const VCOND = 'de.bmw.infrastructure.VehicleCondition';
+// 0.3.0, the info block (tyres, trip computer, now playing). Names and scalings as other apps for this unit read them on cars
+// (cauliflowermossgrape/idrive7-apps live_data, car_vitals and redline; bimmer-lab/apps cluster_themes), written again here.
+const TPMS = 'de.bmw.infotainment.vehicle.TPMS';
+const KOMBI = 'de.bmw.infotainment.KombiIF';
+const MEDIA = 'de.bmw.infotainment.hmi.hmimediastate.HmiMediaState';
 
 /** The only fields this app reads. app.json "signals" must say the same (test/safety.test.js compares them). */
 const WHITELIST = {
@@ -36,16 +41,30 @@ const WHITELIST = {
     [VEHICLE2]: { statusCarSpeed2: 'rs' },
     [VINFO]: { statusGearboxDrive: 's', DataPowerTrain2: 's' },
     [FES]: { statusFESVehicleDynamicSwitchHMI: 'rs' },
-    [VEHICLE]: { statusDayNightChangeOver: 'rs' },
+    [VEHICLE]: { statusDayNightChangeOver: 'rs', statusNewCurrentUnitsStatusExt: 'rs' },
     [VCOND]: { VehicleCondition: 's' },
+    [TPMS]: { statusTyrePressure: 'rs' },
+    [KOMBI]: { statusRangeTankStatus: 'rs', statusBordcomputerAverage: 'rs', statusBordcomputerTravelData: 'rs' },
+    [MEDIA]: { playerMetadata: 'rs' },
 };
-// only the slow state-like interfaces are re-read (the same read as the initial one); the fast ones are never polled
-const POLL_MS = { [VINFO]: 2000, [FES]: 2000, [VEHICLE]: 5000 };
+/** The instance an interface is watched on: '1' unless named here (the head unit names HmiMediaState's instances; asking for "1"
+ *  makes BMW's installer refuse the whole app, bimmer-lab/apps issue #29). app.json "_instances" says the same. */
+const INSTANCES = { [MEDIA]: 'HMI_CID' };
+// fields re-read now and then (the same read as the initial one, a getter, never a write). The car sends a value only when it
+// changes, so a steady speed or temperature would otherwise go quiet; 0.3.0 polls the speed every 2 s and the engine values every
+// 5 s, as the other apps for this unit do (their notes: a parked or cruising car sends no speed samples).
+const POLL_MS = { [VINFO]: 2000, [FES]: 2000, [VEHICLE]: 5000, [VEHICLE2]: 2000, [CDS]: 5000, [TPMS]: 10000, [KOMBI]: 10000 };
 
 // age limits in ms: cyclic signals are short, slow ones long, state-like ones have none (0)
-const LIMITS = { rpm: 2000, speed: 2000, coolant: 60000, oil: 60000, stage: 0, gear: 0, driveMode: 0, dayNight: 0 };
+const LIMITS = { rpm: 2000, speed: 2000, coolant: 60000, oil: 60000, stage: 0, gear: 0, driveMode: 0, dayNight: 0,
+    // the info block: the tyres come rarely while parked (10 min, as Redline holds them); the trip computer is polled every 10 s;
+    // the units and now playing are state-like (no age limit, the provider must be up)
+    tyreFL: 600000, tyreFR: 600000, tyreRL: 600000, tyreRR: 600000, range: 120000, fuel: 120000, cons: 120000, avgSpeed: 120000,
+    tripKm: 120000, tripMin: 120000, pUnit: 0, consUnit: 0, speedUnit: 0, title: 0, artist: 0 };
 const HOLD_ZERO = { rpm: true, speed: true };       // a 0 stands (the car notifies on change) while the provider is up
-const PROVIDER = { rpm: CDS, speed: VEHICLE2, coolant: CDS, oil: CDS, stage: VINFO, gear: VINFO, driveMode: FES, dayNight: VEHICLE };
+const PROVIDER = { rpm: CDS, speed: VEHICLE2, coolant: CDS, oil: CDS, stage: VINFO, gear: VINFO, driveMode: FES, dayNight: VEHICLE,
+    tyreFL: TPMS, tyreFR: TPMS, tyreRL: TPMS, tyreRR: TPMS, pUnit: VEHICLE, range: KOMBI, fuel: KOMBI, cons: KOMBI, consUnit: KOMBI,
+    avgSpeed: KOMBI, speedUnit: KOMBI, tripKm: KOMBI, tripMin: KOMBI, title: MEDIA, artist: MEDIA };
 
 // ---- decoding (raw SOME/IP values: the kit's binding hands over raw numbers and enum names or wire numbers)
 const raw = (v, f, o, invalid) => (isNum(v) && v !== invalid ? v * f + o : null);
@@ -77,6 +96,50 @@ function programOf(o) {
     return 'D';
 }
 const DAY_NIGHT = { KEINE_AENDERUNG: 0, TAG: 1, NACHT: 2, SIGNAL_UNGUELTIG: 3 };
+// ---- the info block's decoding (0.3.0)
+/** The car's pressure unit (statusNewCurrentUnitsStatusExt.unitOfMeasurementAirPressure: 1 bar, 2 kPa, 3 psi; or the enum's name). */
+function pressureUnitOf(x) {
+    if (x === 1 || x === 2 || x === 3) return ['bar', 'kPa', 'psi'][x - 1];
+    const t = String(x === undefined || x === null ? '' : x).toUpperCase();
+    return /KPA/.test(t) ? 'kPa' : /PSI/.test(t) ? 'psi' : /BAR/.test(t) ? 'bar' : null;
+}
+/** The trip computer's consumption and speed units (1..4: l/100km, mpg UK, mpg US, km/l; 1 / 2: km/h, mph; or the enum names). */
+function consUnitOf(x) {
+    const n = { 1: 'l/100km', 2: 'mpg', 3: 'mpg', 4: 'km/l' }[x];
+    if (n) return n;
+    const t = String(x === undefined || x === null ? '' : x).toUpperCase();
+    return /100KM/.test(t) ? 'l/100km' : /MPG/.test(t) ? 'mpg' : /KM_S_L|KM\/L/.test(t) ? 'km/l' : null;
+}
+function speedUnitOf(x) {
+    if (x === 1) return 'km/h';
+    if (x === 2) return 'mph';
+    const t = String(x === undefined || x === null ? '' : x).toUpperCase();
+    return /MPH/.test(t) ? 'mph' : /KM/.test(t) ? 'km/h' : null;
+}
+/** A tyre pressure, raw x 0.1 in the car's unit; 65532 and up mean none. Plausible in any unit: above 0, under 700 (kPa). */
+const tyreOf = (v) => (isNum(v) && v < 65532 && v > 0 && v < 7000 ? v / 10 : null);
+const MEDIA_TYPES = { 1: 'ARTIST', 2: 'ALBUM', 3: 'TITLE' };
+/** A media string as the text layer gets it: control characters out, spaces collapsed, at most 64 characters. */
+function cleanText(v) {
+    const t = String(v === undefined || v === null ? '' : v).replace(/[\u0000-\u001f\u007f-\u009f\ufffd]/g, ' ').replace(/\s+/g, ' ').trim();
+    return Array.from(t).slice(0, 64).join('');
+}
+/** playerMetadata of the front screen -> { title, artist } (two lines tagged TITLE / ARTIST / ALBUM, else three rows), or null. */
+function mediaOf(v) {
+    if (!v || typeof v !== 'object') return null;
+    if (v.sink !== undefined && v.sink !== 0 && v.sink !== 'FRONT') return null;
+    const type = (t) => MEDIA_TYPES[t] || String(t || '').toUpperCase();
+    const lines = [[cleanText(v.firstLineText), type(v.firstLineType)], [cleanText(v.secondLineText), type(v.secondLineType)]];
+    let title = '', artist = '';
+    lines.forEach((l) => { if (!l[0]) return; if (l[1] === 'TITLE' && !title) title = l[0]; else if (l[1] === 'ARTIST' && !artist) artist = l[0]; });
+    if (!title) { const o = lines.filter((l) => l[0] && l[1] !== 'ARTIST' && l[0] !== artist)[0]; title = o ? o[0] : ''; }
+    if (!artist) { const o = lines.filter((l) => l[0] && l[0] !== title)[0]; artist = o ? o[0] : ''; }
+    if (!title && v.threeRowText) {
+        const rows = String(v.threeRowText).split(/[\r\n]+/).map(cleanText).filter(Boolean);
+        title = rows[0] || ''; artist = rows[1] || '';
+    }
+    return { title: title, artist: artist };
+}
 
 class Signals {
     /**
@@ -156,12 +219,46 @@ class Signals {
             if (c === 1 || c === 2) this._put('dayNight', c);
         } };
         handlers[VCOND] = { VehicleCondition: (v) => this.onVehicleCondition(v) };
+        // the info block (0.3.0). The units are read with the day / night on the same interface.
+        handlers[VEHICLE].statusNewCurrentUnitsStatusExt = (v) => {
+            const u = pressureUnitOf(v && v.unitOfMeasurementAirPressure);
+            this._once('units ' + JSON.stringify(v && v.unitOfMeasurementAirPressure), 'pressure unit: ' + JSON.stringify(v && v.unitOfMeasurementAirPressure));
+            if (u) this._put('pUnit', u);
+        };
+        handlers[TPMS] = { statusTyrePressure: (v) => {
+            ['FL', 'FR', 'RL', 'RR'].forEach((c) => { const p = tyreOf(v && v['actualValuePressureTyre' + c + 'H']); if (p !== null) this._put('tyre' + c, p); });
+        } };
+        handlers[KOMBI] = {
+            statusRangeTankStatus: (v) => {
+                const r = raw(v && v.range, 1, 0, 4095), f = raw(v && v.fluidLevelFuelTank, 1, 0, 255);
+                if (r !== null && r >= 0 && r < 4095) this._put('range', r);
+                if (f !== null && f >= 0 && f < 255) this._put('fuel', f);
+            },
+            statusBordcomputerAverage: (v) => {
+                const c = raw(v && v.consumptionAverage1BC1, 0.1, 0, 65535), sp = raw(v && v.speedAverage1BC1, 0.1, 0, 65535);
+                if (c !== null && c >= 0 && c < 1000) this._put('cons', c);
+                if (sp !== null && sp >= 0 && sp < 500) this._put('avgSpeed', sp);
+                const cu = consUnitOf(v && v.statusUnitOfMeasurementConsumptionBC), su = speedUnitOf(v && v.statusUnitOfMeasurementSpeedBC);
+                if (cu) this._put('consUnit', cu);
+                if (su) this._put('speedUnit', su);
+            },
+            statusBordcomputerTravelData: (v) => {
+                const h = v && v.rideDurationHours, m = v && v.rideDurationMinutes, w = raw(v && v.wayPassed, 1, 0, 65535);
+                if (isNum(h) && isNum(m) && h >= 0 && h < 65535 && m >= 0 && m < 60) this._put('tripMin', h * 60 + m);
+                if (w !== null && w >= 0) this._put('tripKm', w);
+            },
+        };
+        handlers[MEDIA] = { playerMetadata: (v) => {
+            const md = mediaOf(v);
+            this._once('media', 'now playing (first value): ' + JSON.stringify(v).slice(0, 240));
+            if (md) { this._put('title', md.title); this._put('artist', md.artist); }
+        } };
 
         const jobs = Object.keys(handlers).map((iface) => {
             // the whitelist is the gate: a field that is not in it is never subscribed
             Object.keys(handlers[iface]).forEach((f) => { if (!WHITELIST[iface] || !WHITELIST[iface][f]) throw new Error('not whitelisted: ' + iface + '.' + f); });
             const opt = POLL_MS[iface] ? { pollMs: POLL_MS[iface] } : undefined;
-            return Promise.resolve(this.ctx.signals.watch(iface, '1', handlers[iface], this.log, opt)).then((res) => {
+            return Promise.resolve(this.ctx.signals.watch(iface, INSTANCES[iface] || '1', handlers[iface], this.log, opt)).then((res) => {
                 this.subs[iface] = res;
                 this.log.info('signal ' + iface.split('.').pop() + (res && res.error ? ' error: ' + res.error : ' subscribed'));
             }, (e) => this.log.warn('signal ' + iface + ': ' + (e && e.message || e)));
@@ -219,6 +316,10 @@ class Signals {
         return {
             rpm: g('rpm'), speed: g('speed'), coolant: g('coolant'), oil: g('oil'),
             stage: stage, gear: gear, program: this.program, driveMode: g('driveMode'), dayNight: g('dayNight'),
+            // the info block
+            tyres: { FL: g('tyreFL'), FR: g('tyreFR'), RL: g('tyreRL'), RR: g('tyreRR') }, pUnit: g('pUnit'),
+            range: g('range'), fuel: g('fuel'), cons: g('cons'), consUnit: g('consUnit'), avgSpeed: g('avgSpeed'), speedUnit: g('speedUnit'),
+            tripKm: g('tripKm'), tripMin: g('tripMin'), title: g('title'), artist: g('artist'),
         };
     }
 
@@ -227,7 +328,9 @@ class Signals {
 }
 
 Signals.WHITELIST = WHITELIST;
+Signals.INSTANCES = INSTANCES;
 Signals.LIMITS = LIMITS;
 Signals.POLL_MS = POLL_MS;
-Signals.decode = { gearOf: gearOf, selectionOf: selectionOf, programOf: programOf, raw: raw };
+Signals.decode = { gearOf: gearOf, selectionOf: selectionOf, programOf: programOf, raw: raw, pressureUnitOf: pressureUnitOf, consUnitOf: consUnitOf,
+    speedUnitOf: speedUnitOf, tyreOf: tyreOf, mediaOf: mediaOf, cleanText: cleanText };
 module.exports = Signals;

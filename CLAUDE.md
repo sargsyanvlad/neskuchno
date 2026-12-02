@@ -4,27 +4,32 @@ Read this first. It carries the context of the chat that built the project. Then
 
 ## What this is
 A custom instrument-cluster app for a BMW G05 X5 2019 xDrive40i (iDrive 7 / MGU head unit, firmware 07/2020.30, rooted, mgu Store and cluster-render installed).
-It draws on the 1920x720 `panel` target through cluster-render effect layers (GLSL ES 1.00) over BMW's own gauges and is installed by mgu Store from a GitHub repository.
-Six looks: COMFORT, SPORT, MOTORSPORT, EFFICIENCY, STEALTH, INDIVIDUAL (AUTO follows the car's drive mode). "Neskuchno" is the Russian "нескучно", "not boring".
+It draws on the 1920x720 `panel` target through cluster-render effect layers (GLSL ES 1.00), and the info block's words through the service's own text layers, over BMW's own gauges, and is installed by mgu Store from a GitHub repository.
+Six looks: COMFORT, SPORT, MOTORSPORT, EFFICIENCY, STEALTH, INDIVIDUAL (AUTO follows the car's drive mode). COMFORT (0.4.0) is drawn in the manner of BMW's M cars' cluster
+(F95 X5 M: speed 0-350 left, rpm right, shift lights), without any BMW logo; SPORT has MOTORSPORT's arch in harder red / blue colours. Four designs over the same geometry
+(`DESIGNS`, setting `design`); **Bold** is the owner's pick and the default. "Neskuchno" is the Russian "нескучно", "not boring".
 The look comes from an earlier web prototype ("APEX", React/SVG) that is not part of this repo; here it is re-expressed in shaders and two baked assets (a glyph atlas and a grain tile).
 Since 0.2.0 the look is a close port of that prototype: gauges are ribbons (a 71-point centre line carried as 12 spline knots since 0.2.1, a dark channel with the lit part, two stacked glass plates, ticks and
 numerals), the type is Archivo (numerals) and Jost (labels), and a mode change is a 1.1 s staggered morph. `STATUS.md` lists what still differs from the prototype and why.
 Unofficial hobby project, not affiliated with BMW AG.
 
 ## Honest status
-- Built and tested on the bench only: a mock of the cluster-render socket (`bench/mock_cluster.js`), the mgu kit's stub head unit, and a software WebGL renderer.
-  **Nothing has run on the car.** Never write "works" about the car. Say "passes on the bench".
-- **0.2.0 blanked the whole cluster about 1.5 s after its layers appeared, on its first real run.** 0.2.1 is the same app with a much lighter ribbon shader (2963 tokens, loop load about one seventh of
-  0.2.0's) and is still unverified on the car. Do not make `shaders/dial.glsl` heavier (`test/budget.test.js` guards it); the likely cause is the KOMBI display service restarting under one heavy shader (a hypothesis).
-- `node test/run_all.js` must stay green (68 tests).
-- Next steps for the owner: put this repo on GitHub with `mgu-repo.json` at the root, add `owner/repo` (branch `main`) as a source in mgu Store, install, run the parked test in
-  `docs/PARKED_TEST_PLAN.md`, send photos and logs back. Then fix what the car shows.
+- Built and tested on the bench: a mock of the cluster-render socket (`bench/mock_cluster.js`), the mgu kit's stub head unit, and a software WebGL renderer.
+  Never write "works" about the car. Say "passes on the bench", or say exactly what the car showed.
+- What has run on the car: **0.2.0 blanked the whole cluster about 1.5 s after its layers appeared.** 0.2.1 (a much lighter ribbon shader) ran once, parked, about 18 s, Dec 1 2026,
+  and did **not** blank it; the owner's video showed the problems 0.3.0 fixes (STATUS.md "What the first run on the car showed"). **0.3.0 has not run on the car.**
+  Do not make `shaders/dial.glsl` heavier (`test/budget.test.js` guards it); the likely cause of the blanking is the KOMBI display service restarting under one heavy shader
+  (a hypothesis; cluster-render's author warns of exactly that and advises one small layer per piece).
+- `node test/run_all.js` must stay green (79 tests). `test/layout.test.js` is the owner's rule "nothing sits on anything else": every new element gets a box in `layoutBoxes()`.
+- The repo is on GitHub (`sargsyanvlad/neskuchno`, branch `main`) and is a source in the owner's mgu Store. Next: install 0.3.0, run `docs/PARKED_TEST_PLAN.md`, send photos and logs back.
 
 ## Layout
 - `apps/neskuchno/` app.json, main.js (app page: Show / Hide / Mode), icon.png
-- `shared/` nsk_engine.js, nsk_model.js (pure model: what to draw for a set of signals), nsk_signals.js (read-only signal whitelist), nsk_shaders.js (GENERATED),
-  nsk_atlas.js (GENERATED), vehicle_state.js (switch-off guard), visible.js (factory zones), cluster_render_client.js (unmodified MPL-2.0)
-- `shaders/*.glsl` sources (bg, dial (the spline ribbon, used by both dial layers), read, temps, gear, font, common); `tools/` packing, budgets, previews, zone check; `test/`; `bench/`; `kit/` pruned mgu App Kit
+- `shared/` nsk_engine.js, nsk_model.js (pure model: what to draw for a set of signals, incl. the info block's strings), nsk_signals.js (read-only signal whitelist), nsk_shaders.js (GENERATED),
+  nsk_atlas.js (GENERATED), nsk_textfont.js (GENERATED: the info block's Jost distance-field font for the service's text layers), vehicle_state.js (switch-off guard),
+  visible.js (factory zones: NEVER_PAINT / NO_READING), cluster_render_client.js (unmodified MPL-2.0; its GPL-3.0 text helper is NOT used)
+- `shaders/*.glsl` sources (bg, dial (the spline ribbon: tach left, speedometer right; swapped in COMFORT), read, temps, gear, info (the info block's plates), shift (COMFORT's shift lights), font, common); `tools/` packing, budgets,
+  previews, zone check, `bake_textfont.py`; `test/`; `bench/`; `kit/` pruned mgu App Kit
 - `docs/` SAFETY.md (18 rules mapped to code and tests), PARKED_TEST_PLAN.md (RU + EN), BUDGET.md (generated)
 
 ## Commands
@@ -36,27 +41,35 @@ tools/make_previews.sh               # scenes, zone check (20 scenes + 40 mid-mo
 node tools/pack_shaders.js && node tools/make_budget_doc.js && node test/run_all.js   # after any shader or model edit, in this order
 ```
 The preview rendering needs Chrome with a software WebGL path; see `tools/render.py`. The compare sheets need the prototype's reference shots (`REF_DIR`, default `/home/claude/ref_shots`).
-The atlas is re-baked with `python3 -I tools/bake_atlas.py` (Archivo and Jost, see `tools/nsk_fonts.py`).
+The atlas is re-baked with `python3 -I tools/bake_atlas.py` (Archivo and Jost, see `tools/nsk_fonts.py`). The info block's font with
+`NSK_TEXTFONT=<Jost[wght].ttf of google/fonts ofl/jost> python3 -I tools/bake_textfont.py` (needs Pillow, numpy, scipy, fontTools).
+On a Mac: `NSK_CHROME` (default: Chrome in /Applications) and `NSK_PYTHON` (a Python with playwright, numpy, Pillow) make `tools/render.py` and `test/zones.test.js` run.
 
 ## Hard rules (do not relax without the owner's say-so)
 - Read-only: only whitelisted signals through `watch()`. No writes, no coding, no diagnostics, no DTC handling, no custom warnings, no fake Check Control or telltales.
 - Starts OFF after every boot. Hide drops every layer. Any refusal, error, lost socket, bad `hello`, switch-off (vehicle state) or exception drops all layers and stays off.
 - Stale or missing data shows dashes, never a last value. Speed is the car's own value to the whole km/h, no scaling.
-- Factory zones (px on 1920x720): top cowl x730-1190,y0-128; gear bracket about x1406-1662,y262-454; eDrive box x1770-1920,y170-265; bottom telltale strip x560-1520,y652-720
-  (nothing is painted from y=652 down); belt light 587-626 x 663-700; slanted glass corners; hood curve. Readings stay out of them (`shared/visible.js`, `tools/zone_check.py`).
-- Budgets: at most 64 layers per app (96 total); each shader under about 7.9k inlined tokens (8748 held, 8724 crashed on other cars); now 6 layers, 2 assets, 2.13 MiB, largest shader 2963 (the ribbon shader, loop load 3493 / 1259 at its two largest rectangles; 0.2.0 had 4844 / 25445 / 10039 and blanked the cluster; it has not run on the KOMBI either way; keep it under 3000 tokens, 8 texture reads, and a quarter of 0.2.0's load, as `test/budget.test.js` enforces; it needs fp32 `highp`).
+- Factory zones (px on 1920x720, `shared/visible.js`): NEVER_PAINT: BMW's bottom strip x560-1520,y652-720 and y660-720 (range, clock, drive mode, the gear letter; nothing is
+  painted from y=652 down) and the belt light 587-626 x 663-700. NO_READING: top cowl x730-1190,y0-128 and the right-edge lamps (AUTO H / PARK) x1770-1920,y170-265; slanted
+  glass corners; hood curve. Readings stay out of every zone (`tools/zone_check.py`). Since 0.3.0 the background has no windows: BMW's telltales are drawn over the panel
+  anyway, and BMW's media / trip widget is taken off screen by the KOMBI while the panel is up (cluster-render's source), so the info block redraws range, tyres, now playing / trip.
+- BMW pop-ups: the engine reads the KOMBI slot table (`status`) twice a second and makes every layer transparent while slot 0x201 / 0x202 shows (setting `giveWay`).
+- Budgets: at most 64 layers per app (96 total); each shader under about 7.9k inlined tokens (8748 held, 8724 crashed on other cars); now 8 effect layers + 28 text layers (12 of the info block, 16 scale numerals in COMFORT; 7 layers without text), 3 assets + 1 font, 2.49 MiB; the largest shader is the ribbon shader (under 3000 tokens; 0.2.0 had 4844 / loop load 25445 and blanked the cluster, 0.2.1 did not in 18 s; keep it under 3000 tokens, 8 texture reads, and a quarter of 0.2.0's load, as `test/budget.test.js` enforces; it needs fp32 `highp`). New pieces go into small layers of their own (`shaders/info.glsl`: no texture read, no loop) or the service's text layers, never into the ribbon shader.
   Measure with `tools/shader_budget.js`.
-- cluster-render 0.8.18 or newer is wanted (older ones drop app layers after about 10 s and allowed 8 layers per client).
+- cluster-render 0.8.18 or newer is wanted (older ones drop app layers after about 10 s and allowed 8 layers per client); text layers need 0.8.11+ (hello `text` 1), else no info block.
+- New signals go into `nsk_signals.js` WHITELIST and app.json with `_optional` (BMW's installer refuses a whole app for one interface or field the unit lacks); a named instance
+  goes into `INSTANCES` and app.json `_instances` (HmiMediaState is `HMI_CID`; "1" makes the installer refuse the app).
 - Head unit runs Node 8.16.2: no `?.`, no `??`, nothing newer than ES2017 (eslint is configured for it).
 - No `oap-sdk` here, so no package is built or shipped; mgu Store builds from source on the car. Never ship a bench/stub build.
 
 ## Not verified (needs the car; see STATUS.md)
-Factory telltales and pop-ups drawn above our layers (the first and most important check); real look on the panel; shaders on the KOMBI GPU; the render-side deadman
-animation; whether 0.2.1 still blanks the cluster; drive-mode raw values and vehicle-state values (taken from other projects' notes); whether the speed signal equals the factory speedometer; the cluster-render version on the car.
+BMW's pop-ups over our layers and the give-way (the first check of 0.3.0); real look on the panel; 0.3.0's new pieces on the KOMBI GPU (the lit right ribbon, the info plates,
+the text layers) and a long run; the render-side deadman animation; the info block's signals on this car (TPMS, KombiIF, HmiMediaState; which trip computer BC1 is); whether the
+speed moves while driving and equals the factory speedometer; drive-mode raw values and vehicle-state values (taken from other projects' notes); the cluster-render version on the car.
 
 ## Licensing
 Own code MIT (`LICENSE`, "Neskuchno authors"; keep personal names out of repo files). `shared/cluster_render_client.js` is MPL-2.0 with its header kept.
-`kit/` is the MIT mgu App Kit. The glyph atlas is baked from Archivo and Jost, both SIL OFL 1.1 (`licenses/`, `NOTICE`). Do not copy code, shaders or themes from other apps. ALMSTRA/idv7lol is GPL-3.0-or-later: its docs may be read for
+`kit/` is the MIT mgu App Kit. The glyph atlas is baked from Archivo and Jost, and the info block's text font from Jost, all SIL OFL 1.1 (`licenses/`, `NOTICE`). Do not copy code, shaders or themes from other apps. ALMSTRA/idv7lol is GPL-3.0-or-later: its docs may be read for
 facts about the cluster, its code must not be copied here.
 
 ## Working with the owner

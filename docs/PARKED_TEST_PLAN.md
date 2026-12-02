@@ -1,16 +1,18 @@
 # Neskuchno - parked test plan / План проверки на стоящей машине
 
 Part 1 is Russian (for the owner), part 2 is English. Both have the same steps and the same numbers.
-Nothing in this project has been verified on the car. Version 0.2.0 was started on the car once: **it blanked the whole cluster about 1.5 s after its layers appeared**.
-Version 0.2.1 (this one) has a much lighter ribbon shader and **has not been run on the car yet**; this plan is its first run. Do it **parked**, the car in P with the parking brake on, in a place
+Almost nothing in this project has been verified on the car. Version 0.2.0 was started on the car once: **it blanked the whole cluster about 1.5 s after its layers appeared**.
+Version 0.2.1 (a much lighter ribbon shader) ran once, parked, for about 18 s on Dec 1 2026 **without blanking the cluster**. Version 0.3.0 (this one) has not been run on the car:
+it has no windows in the background, a speedometer on the right-hand ribbon, an info block (range, tyres, now playing / trip) and gives way to BMW's pop-ups; this plan is its first run. Do it **parked**, the car in P with the parking brake on, in a place
 with fresh air (engine on in steps 6 to 9), ideally with a second person who can take photos. Do not drive during parts A to I.
 
 ---
 
 # Часть 1. По-русски
 
-Ничего из этого не проверено на машине. Версию 0.2.0 запускали на машине один раз: **вся приборка погасла примерно через 1,5 с после появления слоёв**.
-Версия 0.2.1 (эта) - с гораздо более лёгким шейдером лент, **на машине ещё не запускалась**; этот план - её первый запуск. Всё, что написано «проверено», проверено только на стенде (макет cluster-render и программный WebGL).
+Почти ничего из этого не проверено на машине. Версию 0.2.0 запускали на машине один раз: **вся приборка погасла примерно через 1,5 с после появления слоёв**.
+Версия 0.2.1 (лёгкий шейдер лент) один раз проработала на стоящей машине около 18 с (1 декабря 2026) **и приборку не погасила**.
+Версия 0.3.0 (эта) **на машине ещё не запускалась**: в фоне больше нет окон, правая лента - спидометр, внизу блок BC (запас хода, шины, музыка / trip), на время всплывающих окон BMW слои становятся прозрачными. Этот план - её первый запуск. Всё, что написано «проверено», проверено только на стенде (макет cluster-render и программный WebGL).
 Делать **на месте**: P, ручник, свежий воздух (шаги 6-9 с работающим мотором). Лучше с помощником для фото.
 Во время плана не ехать.
 
@@ -33,7 +35,7 @@ with fresh air (engine on in steps 6 to 9), ideally with a second person who can
 Ожидается: через 1-2 с на приборке появляется Neskuchno, короткая заставка, на экране приложения SHOWING.
 Фото приложения и приборки. Если Show отказал («car not ready» / «has not reported its vehicle state»): запишите значение `state` и повторите через 10 с.
 Запишите строку `cluster-render hello` из лога, если лог доступен (иначе достаточно фото).
-**Версия 0.2.0 на этом шаге погасила всю приборку примерно через 1,5 с после появления слоёв. 0.2.1 - тот же шейдер лент, но намного легче (грубо в 7 раз по нагрузке в цикле, 2963 токена вместо 4844); на приборке это не проверено.** Следите за первыми секундами после Show и при смене режима (~1 с): рывки, мигание, приборка гаснет.
+**Версия 0.2.0 на этом шаге погасила всю приборку примерно через 1,5 с после появления слоёв. 0.2.1 (тот же шейдер лент, но в 7 раз легче) не погасила за 18 с. В 0.3.0 добавлены блок BC (маленький слой подложек и 11 текстовых слоёв, которые рисует сам сервис) и заливка правой ленты (тот же шейдер, что слева).** На странице приложения в строке состояния не должно быть `no info block`; если есть `no info block (no text layers)` - версия cluster-render не умеет текст, запишите. Следите за первыми секундами после Show и при смене режима (~1 с): рывки, мигание, приборка гаснет.
 - Если приборка **погасла или перезапустилась**: Hide, не повторять Show подряд. Запишите: через сколько секунд после Show, вернулась ли сама или только после Hide, какой был режим, что показывает страница приложения (фото), строки лога cluster-render про шейдеры / ошибки / перезапуск (если лог доступен). Это нужно, чтобы следующая сборка могла выключать ленты (самое тяжёлое) или слои по одному.
 - Если приборка не гаснет, но **ленты нарисованы неправильно** (рваные края, ступеньки или «прыгающие» полосы, ленты не на месте, цифры шкалы искажены): Hide, фото приборки, написать. Шейдер лент упаковывает координаты узлов по две в одно число (шаг 0,5 px) и рассчитывает на полные 32 бита (`highp`); если GPU приборки считает с меньшей точностью, ленты будут выглядеть именно так.
 
@@ -41,8 +43,9 @@ with fresh air (engine on in steps 6 to 9), ideally with a second person who can
  a) откройте дверь водителя (сообщение «дверь открыта»);
  b) расстегните и застегните ремень водителя (лампа ремня внизу, на (587-626, 663-700) px);
  c) включите и выключите ручной тормоз и дальний свет (если лампа загорается);
- d) переключите P -> D -> P с ногой на тормозе (родное окно передачи справа, нужно видеть и его);
- e) любое другое родное сообщение, которое удобно вызвать.
+ d) переключите P -> D -> P с ногой на тормозе (буква передачи в нижней строке BMW, рядом с COMFORT / SPORT, должна быть видна всегда);
+ e) любое другое родное сообщение, которое удобно вызвать;
+ f) **всплывающие окна BMW** (новое в 0.3.0): переключите источник музыки, громкость, подогрев руля или что-то ещё, что даёт короткое окно на приборке. Пока окно BMW на экране, весь Neskuchno должен стать прозрачным (видна родная приборка с окном), а через ~1,5 с после него вернуться; в строке состояния на это время `giving way to a BMW pop-up`. Видео. Если окно BMW закрыто Neskuchno: Hide, стоп, видео.
 Каждое родное сообщение/лампа должно быть **полностью видно**: не закрыто, не затемнено нашими слоями. Фото каждого.
 Если хоть одно закрыто или затемнено: нажать Hide, остановиться, прислать фото. С такими слоями ездить нельзя.
 
@@ -55,9 +58,15 @@ with fresh air (engine on in steps 6 to 9), ideally with a second person who can
 
 **7. Режимы.** По очереди включайте режимы движения, какие есть на машине (Comfort, Sport, Eco Pro, Individual, ...).
 Для каждого: фото экрана приложения (в строке сигналов `drive mode N`: **запишите пары режим -> N**), смотрите, как Neskuchno меняет вид (около секунды),
-и что ничего не «пролетает» через родное окно передачи. Потом кнопкой **Mode** пройдите все шесть режимов вручную
+и что ничего не закрывает буквы передачи и лампы BMW. Потом кнопкой **Mode** пройдите все шесть режимов вручную
 (AUTO, COMFORT, SPORT, MOTORSPORT, EFFICIENCY, STEALTH, INDIVIDUAL) и сфотографируйте каждый: яркость, цвет, читаемость на настоящей панели.
 Ночь: включите габариты / выберите в настройках «Day / night -> Always night»: всё должно потемнеть, родные элементы остаться читаемыми.
+
+**6а. COMFORT, SPORT и дизайны (новое в 0.4.0).** COMFORT: слева спидометр (0…350, метки через 50, есть 100), справа тахометр (0…7), крупные скорость и передача, сверху полоса переключения (в D при оборотах у точки переключения загораются сегменты от краёв к центру, у предела мигают). SPORT: дуга оборотов сверху, крупная передача слева, тёмно-красный фон, синие и фиолетовые сегменты. Фото обоих. В настройках (Design) по очереди выберите Bold (по умолчанию) / Classic / APEX / Neon и сфотографируйте каждый: какой лучше читается на настоящей панели. Ничто не должно налезать друг на друга - если налезает, фото.
+
+**6б. Блок BC (новое в 0.3.0).** Внизу по центру три плашки: RANGE (запас хода и средний расход), TYRES (давление четырёх шин в единицах машины), справа NOW PLAYING (название и исполнитель) или TRIP (пробег и время поездки, средняя скорость), когда музыка не играет.
+Сравните с родными данными BMW: запас хода и расход - с бортовым компьютером (на миг Hide), давление шин - с экраном iDrive (Мой автомобиль -> Состояние -> Давление в шинах). Включите песню с латинским и с русским названием: оба должны быть читаемы. Фото.
+Где данных нет, должен быть прочерк, а не старое число. Запишите, совпадает ли расход (BMW показывает два бортовых компьютера; какой из них мы читаем, неизвестно).
 
 **8. Пропадание данных.** Это нельзя вызвать по желанию, поэтому смотрим на естественные случаи:
  a) При работающем Neskuchno выключите зажигание: Neskuchno должен сам исчезнуть (на странице `OFF (fail-safe): the car is switching off`), приборка родная.
@@ -70,9 +79,9 @@ with fresh air (engine on in steps 6 to 9), ideally with a second person who can
 перезагружается, головное устройство не тормозит. Периодически смотрите на строку состояния. Если есть SSH: одна строка `top` для процесса приложения (CPU и память).
 
 **10. Что прислать.** Версии (шаг 1); фото/видео шагов 3-9; таблицу «режим -> N» (шаг 7); строки лога (если доступен: ищите `NSK1`; важны `hello`,
-`vehicle state`, `layer ... shown/waiting/stalled`, `FAIL-SAFE`, `deadman`); заметки, что отличалось от ожидаемого.
+`vehicle state`, `layer ... shown/waiting/stalled`, `FAIL-SAFE`, `deadman`, `info block`, `now playing (first value)`, `pressure unit`, `BMW pop-up shows`); заметки, что отличалось от ожидаемого.
 
-**11. Позже, отдельно (только если шаги 1-10 прошли чисто).** Скорость. Приложение показывает значение сигнала скорости как есть (целые км/ч).
+**11. Позже, отдельно (только если шаги 1-10 прошли чисто).** Скорость. Приложение показывает значение сигнала скорости как есть (целые км/ч): крупной цифрой и заливкой ленты спидометра (0-350 км/ч; в COMFORT это левая шкала, в остальных режимах правая лента). Цифра и лента должны меняться при езде; если стоят на 0 - Hide и написать (в 0.3.0 скорость дополнительно опрашивается каждые 2 с).
 Неизвестно, равно ли оно показанию родного спидометра (родной спидометр показывает чуть больше реальной). Сравните при 50 и при 100 км/ч
 (помощник смотрит на экран, водитель на дорогу; на мгновение Hide показывает родной). Расхождение больше 2 км/ч: не полагаться на скорость Neskuchno
 и написать. Подсказка переключения и «предсказанный редлайн» только справочные.
@@ -94,8 +103,10 @@ with fresh air (engine on in steps 6 to 9), ideally with a second person who can
 
 # Part 2. English
 
-Nothing here is verified on the car. Version 0.2.0 was started on the car once: **it blanked the whole cluster about 1.5 s after its layers appeared**.
-Version 0.2.1 (this one) has a much lighter ribbon shader and **has not been run on the car yet**; this plan is its first run. Everything called "verified" was verified on the bench only
+Almost nothing here is verified on the car. Version 0.2.0 was started on the car once: **it blanked the whole cluster about 1.5 s after its layers appeared**.
+Version 0.2.1 (a much lighter ribbon shader) ran once, parked, for about 18 s on Dec 1 2026 **without blanking the cluster**. Version 0.3.0 (this one) **has not been run on the
+car**: no windows in the background, the right-hand ribbon is a speedometer, an info block at the bottom (range, tyres, now playing / trip), and the layers turn see-through
+while a BMW pop-up shows. This plan is its first run. Everything called "verified" was verified on the bench only
 (a mock cluster-render and a software WebGL renderer). Do it **parked**: P, parking brake on, in fresh air (steps 6 to 9 have the engine running), ideally with a
 second person for photos. Do not drive during this plan.
 
@@ -118,7 +129,7 @@ head-unit reboot the app must also be OFF (it draws nothing by itself).
 appears on the cluster within 1-2 s with a short start-up animation, and the page says SHOWING. Photograph the page and the cluster. If Show is refused
 ("car not ready" / "has not reported its vehicle state"), note the `state` value and retry after 10 s. Note the `cluster-render hello` line from the
 log if you can reach the log (the photo of the page is enough otherwise).
-**At this step version 0.2.0 blanked the whole cluster about 1.5 s after its layers appeared. 0.2.1 draws the same ribbons with a much lighter shader (about one seventh of the loop load, 2963 tokens instead of 4844); that is a bench count and is not verified on the cluster.** Watch the first seconds after Show and every mode change (about 1 s): stutter, flicker, the cluster going dark.
+**At this step version 0.2.0 blanked the whole cluster about 1.5 s after its layers appeared. 0.2.1 (the same ribbons, about one seventh of the loop load) did not blank it in 18 s. 0.3.0 adds the info block (a small plates layer and 11 text layers the service draws itself) and lights the right-hand ribbon (the same shader as the left).** The status line on the app page must not say `no info block`; if it says `no info block (no text layers)`, this cluster-render cannot draw text: note it. Watch the first seconds after Show and every mode change (about 1 s): stutter, flicker, the cluster going dark.
 - If the cluster **goes dark or restarts**: press Hide and do not repeat Show in a row. Write down: how many seconds after Show, whether it came back by itself or only after Hide, which mode it was, what the app page says (photo), and any cluster-render log lines about shaders, errors or a restart (if you can reach the log). That is what the next build needs to switch the ribbons (the heaviest piece) or the layers off one at a time.
 - If the cluster does not go dark but **the ribbons are drawn wrongly** (ragged edges, steps or jumping stripes, ribbons in the wrong place, distorted scale numerals): press Hide, take a photo of the cluster and report. The ribbon shader packs two knot coordinates into one float (0.5 px steps) and assumes full 32-bit `highp`; a GPU that cannot compute at that precision would draw exactly this.
 
@@ -126,8 +137,9 @@ log if you can reach the log (the photo of the page is enough otherwise).
  a) open the driver's door (the "door open" message);
  b) unbuckle and buckle the driver's belt (the belt light is in the bottom strip, at about 587-626 x 663-700 px);
  c) apply and release the parking brake, and switch the high beam on and off if its telltale lights;
- d) shift P -> D -> P with the foot on the brake (BMW's own gear window on the right: you must see it too);
- e) any other factory message you can safely provoke.
+ d) shift P -> D -> P with the foot on the brake (the gear letter in BMW's bottom strip, next to COMFORT / SPORT, must always be visible);
+ e) any other factory message you can safely provoke;
+ f) **BMW's pop-ups** (new in 0.3.0): change the media source or the volume, switch the steering-wheel heating, anything that gives a short pop-up on the cluster. While BMW's pop-up shows, all of Neskuchno must turn see-through (BMW's cluster with its pop-up shows) and come back about 1.5 s after it; the status line says `giving way to a BMW pop-up` meanwhile. Video. If a BMW pop-up is covered by Neskuchno: Hide, stop, send the video.
 Every factory message or lamp must be **fully visible**: not covered and not dimmed by our layers. Photograph each. If even one is covered or dimmed:
 press Hide, stop, send the photos. Do not drive with Neskuchno in that state.
 
@@ -139,10 +151,16 @@ the whole app from mgu Store: the layers must go at once as well.
 Touch the throttle in P (not above about 3000): the needle follows with no obvious lag (note anything over 0.3 s). No shift cue at idle.
 
 **7. Modes.** Select each drive mode the car has (Comfort, Sport, Eco Pro, Individual, ...) in turn. For each: a photo of the page (the signal line
-shows `drive mode N`: **record the pairs mode -> N**), watch the transition (about a second), and check that nothing sweeps across BMW's gear window.
+shows `drive mode N`: **record the pairs mode -> N**), watch the transition (about a second), and check that nothing covers BMW's gear letter or lamps.
 Then use the **Mode** button to go through all of Neskuchno's modes by hand (AUTO, COMFORT, SPORT, MOTORSPORT, EFFICIENCY, STEALTH, INDIVIDUAL) and
 photograph each: brightness, colour, legibility on the real panel. Night: switch the lights on / set "Day / night -> Always night" in the settings:
 everything dims, BMW's own elements stay readable.
+
+**6a. COMFORT, SPORT and the designs (new in 0.4.0).** COMFORT: the speedometer on the left (0..350, a numeral every 50, 100 among them), the rev counter on the right (0..7), the speed and the gear big, the shift lights at the top (in D near the shift point the segments light from the ends to the middle, and flash at the limit). SPORT: the arch across the top, the big gear on the left, a black-red floor, blue and violet segments. Photos of both. In the settings (Design) pick Bold (the default) / Classic / APEX / Neon in turn and photograph each: which reads best on the real panel. Nothing may sit on anything else - if something does, photo.
+
+**6b. The info block (new in 0.3.0).** Three plates at the bottom centre: RANGE (range and average consumption), TYRES (the four pressures in the car's unit), and on the right NOW PLAYING (title and artist) or, when nothing plays, TRIP (distance and time of the trip, average speed).
+Compare with BMW's own: range and consumption with the on-board computer (a moment of Hide), the tyres with iDrive (My Vehicle -> Vehicle status -> Tyre Pressure Monitor). Play a song with a Latin and one with a Russian title: both must be readable. Photo.
+Where there is no data there must be a dash, not an old number. Note whether the consumption matches (BMW has two trip computers; which one we read is not known).
 
 **8. Data loss.** This cannot be provoked at will, so look at the natural cases:
  a) With Neskuchno showing, switch the ignition off: Neskuchno must remove itself (the page says `OFF (fail-safe): the car is switching off`) and the
@@ -155,10 +173,10 @@ everything dims, BMW's own elements stay readable.
 restart, the head unit does not slow down. Glance at the status line now and then. If you have SSH: one `top` line for the app's process (CPU and memory).
 
 **10. What to send.** The versions (step 1); photos / video of steps 3-9; the table mode -> N (step 7); the log lines if you can reach the log (look for
-`NSK1`; the important ones are `hello`, `vehicle state`, `layer ... shown/waiting/stalled`, `FAIL-SAFE`, `deadman`); notes on anything that differed
-from what is written here.
+`NSK1`; the important ones are `hello`, `vehicle state`, `layer ... shown/waiting/stalled`, `FAIL-SAFE`, `deadman`, `info block`, `now playing (first value)`,
+`pressure unit`, `BMW pop-up shows`); notes on anything that differed from what is written here.
 
-**11. Later and separately (only if steps 1-10 were clean).** Speed. The app shows the speed signal as it is (whole km/h). It is not known whether
+**11. Later and separately (only if steps 1-10 were clean).** Speed. The app shows the speed signal as it is (whole km/h): the big numeral and the fill of the speedometer ribbon (0-350 km/h; the left scale in COMFORT, the right-hand ribbon in the other modes). Both must move while driving; if they stay at 0, Hide and report it (0.3.0 also reads the speed every 2 s). It is not known whether
 that equals BMW's own speedometer reading (BMW's own speedometer reads a little above true speed). Compare at 50 and at 100 km/h (a passenger watches
 the screen, the driver watches the road; a moment of Hide shows the factory one). More than 2 km/h apart: do not rely on Neskuchno's speed, and report it.
 The shift cue and the predicted redline are advisory only.

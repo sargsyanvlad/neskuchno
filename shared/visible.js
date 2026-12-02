@@ -5,10 +5,16 @@
  * profile measured from car photos (Nov 5 2026, as used by the tach-styles project, MIT, adapted), and the factory zones from
  * the project brief and ALMSTRA's RENDERER.md "reserved zones" (read for facts only).
  *
- * "Zone" = BMW draws something of its own there (telltales, the gear bracket, the eDrive meter, the top cowl / camera).
- * Neskuchno rules: no essential reading (speed, rpm, gear, anything the driver needs) inside a zone; the background layer leaves
- * the zones transparent (BMW's cluster shows through); decoration of the dials (a metal band) may come close but the
- * layout test keeps the bands out of the gear bracket and the eDrive box as well.
+ * "Zone" = BMW draws something of its own there. Two kinds since 0.3.0 (after the first run on the car, Dec 1 2026, and what
+ * cluster-render's own source says: the panel is drawn over BMW's gauges and UNDER its telltales):
+ *   - NEVER_PAINT: BMW's bottom strip (range, clock, drive mode, the gear letter) and the belt lamp. No layer paints there, so the
+ *     gear letter is never covered and the KOMBI never draws its fallback gear box.
+ *   - NO_READING: places where BMW draws over us (telltales) or the driver may not see: no reading of ours there. The background
+ *     and the ribbons' plates may pass under them.
+ * 0.2.x cut three windows into the background (top cowl, "gear bracket", "eDrive box"). Those rectangles were measured by another
+ * project on a G05 xDrive45e (a plug-in hybrid); on this car they showed bits of BMW's own gauges and nothing useful, and BMW's
+ * media / trip widget cannot be shown through a window at all (the KOMBI takes it off screen while the panel is up). So the
+ * background is whole now and the gear bracket is not a zone any more (Neskuchno's own info block sits there).
  *
  * Plain Node 8: no optional chaining, no ??, no object spread.
  */
@@ -16,13 +22,16 @@ const W = 1920, H = 720;
 
 /** Factory zones [x0, y0, x1, y1]. */
 const ZONES = {
-    cowl: [730, 0, 1190, 128],              // top cowl: telltales, driver camera
-    gearBracket: [1406, 262, 1662, 454],    // BMW's gear / selector display (the larger of the two rectangles in the brief)
-    eDrive: [1770, 170, 1920, 265],         // eDrive / power meter box
+    cowl: [730, 0, 1190, 128],              // top centre under the driver camera: kept free of readings
+    lamps: [1770, 170, 1920, 265],          // the AUTO H / PARK lamps on the right edge (on a plug-in hybrid: the eDrive box)
     bottomStrip: [560, 652, 1520, 720],     // telltale strip (BMW's own strip is y 660..720 over the whole width)
     bottomFull: [0, 660, 1920, 720],
     belt: [587, 663, 626, 700],             // seat-belt light
 };
+/** No layer paints here at all. */
+const NEVER_PAINT = ['bottomStrip', 'bottomFull', 'belt'];
+/** No reading layer paints here (the background and the ribbons may). */
+const NO_READING = ['cowl', 'lamps'];
 
 /** The first visible y at x: the hood curve (measured, linear between points). */
 const HOOD = [
@@ -54,4 +63,4 @@ function zonesAt(x, y, pad) {
     return Object.keys(ZONES).filter((k) => inRect(x, y, ZONES[k], pad));
 }
 
-module.exports = { W, H, ZONES, HOOD, hoodY, cornerY, visibleFromY, inRect, zonesAt };
+module.exports = { W, H, ZONES, NEVER_PAINT, NO_READING, HOOD, hoodY, cornerY, visibleFromY, inRect, zonesAt };

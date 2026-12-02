@@ -14,7 +14,7 @@ uniform vec4 u_c0;   // ink (rgb), shadow alpha
 uniform vec4 u_c1;   // dimmer ink (rgb), shelf alpha
 uniform vec4 u_c2;   // accent (rgb), -
 uniform vec4 u_c3;   // label colour (rgb), label alpha
-uniform vec4 u_c4;   // plate colour (rgb), -
+uniform vec4 u_c4;   // plate colour (rgb), glow round the numeral 0..1 (the design)
 
 // signed distance of the numeral in px, + inside, with the weight and the width of the look
 float numeral(vec2 q) {
@@ -28,6 +28,8 @@ void main() {
     float dim = mix(0.42, 1.0, u_sd.w);
     float d = numeral(q);
     put(acc, vec3(0.0), cov(-numeral(q - vec2(0.0, 10.0 * sc))) * u_c0.a * u_sd.w);
+    float gl = sstep(-10.0 * u_ls.z / 145.0, 0.0, d);                   // the neon design's glow: 0 well inside the field's range (it saturates there)
+    put(acc, u_c2.rgb, gl * gl * u_c4.a * 0.6 * (1.0 - cov(-d)) * u_sd.w);
     put(acc, mix(u_c0.rgb, u_c1.rgb, sstep(0.3, 1.0, q.y / u_ls.z + 0.5) * 0.7) * dim, cov(-d));
     // the shelf the road disappears under
     vec2 sp = p - u_rb.xy;
