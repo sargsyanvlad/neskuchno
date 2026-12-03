@@ -7,13 +7,13 @@ cluster-render (the cluster service of the idrive-apps project) and installed by
 
 > **Unofficial.** An independent hobby project, not affiliated with, endorsed by or connected to BMW AG. BMW and the names of its models are trademarks of their owners and are used here only to say which car this is for.
 
-> **Status: 0.7.0, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
+> **Status: 0.8.0, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
 > a software WebGL renderer that draws the app's real shaders. The pictures in `preview/` are not photos of a car. What must be checked on the car, and in what
 > order, is in [docs/PARKED_TEST_PLAN.md](docs/PARKED_TEST_PLAN.md). Read [docs/SAFETY.md](docs/SAFETY.md) before the first Show.
 >
 > **What the car has shown so far:** 0.2.0 blanked the whole cluster about 1.5 s after its first Show. 0.2.1 (a much lighter ribbon shader) ran once, parked, for about 18 s and
 > did not blank it. 0.3.0 fixed what that run showed (windows with bits of BMW's gauges, a dead right ribbon, an unreadable LIMIT line, BMW's media / tyre / trip widget gone);
-> 0.3.0 to 0.7.0 have not been run on the car yet. If the cluster goes dark, press Hide, wait, and report.
+> 0.3.0 to 0.8.0 have not been run on the car yet. If the cluster goes dark, press Hide, wait, and report.
 
 ![COMFORT: the APEX web prototype above, this app below](preview/compare_comfort.png)
 
@@ -35,6 +35,9 @@ Every look shows the car's own drive mode (COMFORT, INDIVIDUAL, ECO PRO, SPORT P
 - **Info block** (0.3.0) under the speed: range and average consumption, the four tyre pressures in the car's unit, and now playing (title and artist, Latin or Cyrillic) or,
   when nothing plays, the trip. BMW's own widget with this data is taken off screen by the cluster while the panel is up, so the block redraws it from the car's signals,
   with the service's text layers. A dash where there is no data.
+- **Warm-up line** (0.8.0) under the LIMIT chip (in COMFORT under the temperatures): `WARM-UP · 12 MIN LEFT` while the oil (and the gearbox oil, when the car
+  sends it) warms up, from the rate it warms at; `READY` when it is warm (where the cold-oil limit ends, 83 °C at a 6500 ceiling; a tick on the oil bar marks it).
+  In P after a hard drive, `TURBO COOL-DOWN · 1:58`: an estimate from the load, advice only. Setting `warmup`.
 - **Designs** (setting `design`): Neon (the default since 0.6.0: glowing), Bold (easiest to read), Classic and APEX (closest to the prototype), over the same layout. Nothing overlaps anything
   in any mode or design (`test/layout.test.js`).
 - **Gives way to BMW's pop-ups**: while the cluster shows a pop-up of its own, every layer of Neskuchno turns see-through, and comes back 1.5 s after it.

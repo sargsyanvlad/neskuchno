@@ -148,6 +148,7 @@ class NskEngine {
             rpmMax: this._num('rpmMax', 7000),
             shiftBefore: this._num('shiftBefore', 400),
             predictive: s.get('predictive') !== false,
+            warmup: s.get('warmup') !== false,
             info: s.get('info') !== false,
             design: s.get('design') || 'bold',
         };
@@ -573,7 +574,7 @@ class NskEngine {
         try { rss = Math.round(process.memoryUsage().rss / 1048576); } catch (e) { /* no process info */ }
         return 'health: ' + this.state + ', mode ' + m.mode + ', ' + this.layers.length + ' layers + ' + this.texts.length + ' text, frames ' + this.frames +
             ', messages ' + this.messages + ', pop-ups ' + this.popup.count + ', fail-safes ' + this.failCount + ', deadman ' + (this.deadman.ok ? 'on' : 'off') +
-            ', text layers ' + (this.textOn ? 'yes' : 'no') + ', rss ' + rss + ' MB | ' + this.signalsLine();
+            ', text layers ' + (this.textOn ? 'yes' : 'no') + ', rss ' + rss + ' MB | ' + this.signalsLine() + ' | ' + this.warmLine();
     }
 
     signalsLine() {
@@ -581,7 +582,15 @@ class NskEngine {
         const f = (v, u) => (v === null || v === undefined ? '--' : String(Math.round(v)) + (u || ''));
         return 'rpm ' + f(i.rpm) + '  speed ' + f(i.speed) + '  oil ' + f(i.oil, ' C') + '  coolant ' + f(i.coolant, ' C') +
             '  gear ' + (i.stage === null ? '--' : i.stage + (i.stage === 'D' && i.gear ? i.gear : '')) + '  drive mode ' + (i.driveMode === null ? '--' : i.driveMode) +
-            '  state ' + this.vs.text();
+            '  torque ' + f(i.torque, ' Nm') + '  gearbox oil ' + f(i.gearbox, ' C') + '  state ' + this.vs.text();
+    }
+
+    /** The warm-up / turbo cool-down line's state (0.8.0), for the log: what it shows, the estimate, the turbo heat estimate. */
+    warmLine() {
+        const w = this.model.warm.state || {};
+        const n = (v, d) => (typeof v === 'number' && isFinite(v) ? v.toFixed(d) : '--');
+        return 'warm-up ' + (w.phase || 'none') + (w.text ? ' "' + w.text + '"' : '') + ', ready at ' + this.model.oilReady() + ' C, eta ' + n(w.eta, 1) + ' min, turbo heat ' +
+            n(w.heat, 2) + ', cool-down ' + n(w.left, 0) + ' s' + (this.settings.get('warmup') === false ? ' (line off)' : '');
     }
 
     snapshot() {

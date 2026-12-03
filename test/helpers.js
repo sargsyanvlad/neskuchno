@@ -59,6 +59,7 @@ function makeSignals() {
         CDS: 'de.bmw.infotainment.vehicle.CDS', V2: 'de.bmw.infotainment.vehicle.Vehicle2', VINFO: 'de.bmw.infrastructure.VehicleInformation',
         FES: 'de.bmw.infotainment.drivingexcitement.FES', V: 'de.bmw.infotainment.vehicle.Vehicle', VCOND: 'de.bmw.infrastructure.VehicleCondition',
         TPMS: 'de.bmw.infotainment.vehicle.TPMS', KOMBI: 'de.bmw.infotainment.KombiIF', MEDIA: 'de.bmw.infotainment.hmi.hmimediastate.HmiMediaState',
+        BDS: 'de.bmw.infrastructure.analytics.BasicDataSet',
     };
     s.I = I;
     s.rpm = (v) => s.feed(I.CDS, 'statusEngineSpeed2', { actualValueRPMEngineCrankshaft: Math.round(v * 4) });
@@ -76,6 +77,8 @@ function makeSignals() {
     s.average = (cons, speed) => s.feed(I.KOMBI, 'statusBordcomputerAverage', { consumptionAverage1BC1: Math.round(cons * 10), speedAverage1BC1: Math.round(speed * 10),
         statusUnitOfMeasurementConsumptionBC: 1, statusUnitOfMeasurementSpeedBC: 1 });
     s.travel = (h, m, km) => s.feed(I.KOMBI, 'statusBordcomputerTravelData', { rideDurationHours: h, rideDurationMinutes: m, wayPassed: km });
+    s.torque = (nm) => s.feed(I.FES, 'statusActualValueTorque2', { actualValueTorqueCrankshaft: Math.round((nm + 1023.5) * 2) });     // 0.8.0
+    s.gearboxOil = (c) => s.feed(I.BDS, 'basicDataSet', { valueTemperatureTransmissionOil: c + 48 });
     s.media = (title, artist) => s.feed(I.MEDIA, 'playerMetadata', { sink: 0, firstLineText: artist, firstLineType: 1, secondLineText: title, secondLineType: 3 });
     return s;
 }

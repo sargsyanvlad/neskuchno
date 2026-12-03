@@ -8,7 +8,7 @@ KOMBI's real limits are unknown; the marks below are other people's cars (see th
 
 | Resource | Neskuchno | Limit it is measured against |
 |---|---|---|
-| Layers (one connection) | **47**: 9 effect layers and 38 text layers (the info block, the scales' numerals, M's readings; without text layers: 8) | brief: at most 64, aim 24. cluster-render 0.8+: 64 per client / 96 in all. An older cluster-render allowed 8 per client (confirmed on a car, Nov 5 2026, per the tach-styles bench notes); text layers need 0.8.11, and 0.8.18 is wanted anyway |
+| Layers (one connection) | **48**: 9 effect layers and 39 text layers (the info block, the scales' numerals, M's readings; without text layers: 8) | brief: at most 64, aim 24. cluster-render 0.8+: 64 per client / 96 in all. An older cluster-render allowed 8 per client (confirmed on a car, Nov 5 2026, per the tach-styles bench notes); text layers need 0.8.11, and 0.8.18 is wanted anyway |
 | Assets | **4** (glyph atlas, grain tile, the two text fonts' atlases) and 2 fonts | brief: at most 15. cluster-render: 16 per client / 32 in all, 8 fonts per client |
 | Pixel memory | **3.12 MiB** (1024.0 KiB + 64.0 KiB + 186.0 KiB + 322.0 KiB, each asset counted twice) | 16 MiB for every image of every client together |
 | Largest shader source | 7594 bytes | 65 536 bytes per shader (cluster-render) |
@@ -25,9 +25,9 @@ KOMBI's real limits are unknown; the marks below are other people's cars (see th
 | 0 | bg | bg | 0, 0, 1920, 652 | 91 % | 1568 |
 | 1 | dial_l | dial | 52, 32, 1641, 620 | 74 % | 7594 |
 | 2 | dial_r | dial | 1170, 25, 710, 627 | 32 % | 7594 |
-| 3 | mside | mside | 100, 102, 1720, 532 | 66 % | 5070 |
+| 3 | mside | mside | 100, 102, 1720, 532 | 66 % | 5159 |
 | 4 | info | info | 596, 464, 728, 176 | 9 % | 1995 |
-| 5 | temps | temps | 186, 242, 1210, 238 | 21 % | 2856 |
+| 5 | temps | temps | 186, 242, 1210, 241 | 21 % | 3015 |
 | 6 | read | read | 274, 168, 981, 369 | 26 % | 3912 |
 | 7 | gear | gear | 233, 244, 1381, 392 | 39 % | 4081 |
 | 8 | shift | shift | 692, 130, 536, 304 | 12 % | 1583 |
@@ -41,9 +41,9 @@ No layer reaches y = 652: the bottom telltale strip is never painted (`test/engi
 | bg | 409 | 1 | 9 / 8 | 370 | under every Neskuchno margin |
 | dial_l | 2990 | 1 | 18 / 17 | 3826 | under every Neskuchno margin |
 | dial_r | 2990 | 1 | 18 / 17 | 1674 | under every Neskuchno margin |
-| mside | 2939 | 0 | 19 / 19 | 1945 | under every Neskuchno margin |
+| mside | 2984 | 0 | 19 / 19 | 1975 | under every Neskuchno margin |
 | info | 1207 | 0 | 12 / 12 | 112 | under every Neskuchno margin |
-| temps | 2030 | 6 | 18 / 17 | 423 | under every Neskuchno margin |
+| temps | 2156 | 6 | 19 / 18 | 455 | under every Neskuchno margin |
 | read | 2431 | 6 | 18 / 16 | 637 | under every Neskuchno margin |
 | gear | 2429 | 8 | 20 / 19 | 951 | under every Neskuchno margin |
 | shift | 563 | 0 | 8 / 8 | 66 | under every Neskuchno margin |
@@ -70,11 +70,11 @@ Counted at the mock socket with a fake clock at the engine's real tick. A unifor
 |---|---|---|
 | Steady cruise (nothing changes) | 0 | 0 |
 | Driving: rpm and speed change every tick | 163 | 10567 |
-| Worst case: rpm, speed and both temperatures change every tick | 408 | 25984 |
-| A mode change (about 1.1 s, geometry moves) | 1301 | 93754 |
+| Worst case: rpm, speed and both temperatures change every tick | 410 | 26146 |
+| A mode change (about 1.1 s, geometry moves) | 1305 | 94020 |
 | The first 3 s after Show (start-up animation) | 276 | 20780 |
 
-The deadman re-arms its animations every 2.5 s (47 small messages with the info block, 8 without).
+The deadman re-arms its animations every 2.5 s (48 small messages with the info block, 8 without).
 
 ## Memory and CPU of the app (not measured)
 

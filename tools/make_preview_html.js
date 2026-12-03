@@ -21,6 +21,12 @@ const SECTIONS = [
         ['hot_oil_redline', 'Hot oil (138 C), SPORT: the limit comes down again'],
         ['shift_sport', 'Shift cue, SPORT'],
     ]],
+    ['Warm-up (0.8.0)', 'A line under the LIMIT chip (in COMFORT under the temperatures): how long until the oil, and the gearbox oil when the car sends it, is warm, from the rate it warms at; READY when it is (where the cold-oil limit ends: 83 C at a 6500 ceiling, a tick on the oil bar). In P after a hard drive, a turbo cool-down countdown: an estimate from the load, advice only.', [
+        ['warmup_comfort', 'COMFORT, 3 minutes after a cold start: 12 minutes left'],
+        ['warmup_sport', 'SPORT: the line under the LIMIT chip'],
+        ['warmup_m', 'M: the line in the left screen, the warm tick on the oil bar'],
+        ['cooldown_park', 'In P after a hard drive: the turbo cool-down counts down'],
+    ]],
     ['Missing data and night', 'A signal that is missing or stale is never shown as a number: dashes, an empty dim track and a NO DATA label. Night follows the car\'s day / night signal and dims everything.', [
         ['stale_signals', 'Every signal missing or stale'],
         ['night_comfort', 'COMFORT at night'],

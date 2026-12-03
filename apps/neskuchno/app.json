@@ -1,8 +1,8 @@
 {
   "id": "neskuchno",
   "title": "Neskuchno",
-  "description": "Neskuchno instrument cluster for the iDrive 7 panel (1920x720): three looks: COMFORT for the car's Comfort, Individual, Eco Pro and Adaptive, SPORT for Sport and Sport+, M (an M8's: two boomerang rev counters, squared numerals and side screens) by hand; the car's own drive mode and the gearbox's sport program are shown on each, tachometer and speedometer ribbons, a predictive redline from oil temperature, a shift cue and shift lights, a start-up sweep and an info block (range, tyre pressures, now playing or the trip). Reads signals only; writes nothing to the car. Starts OFF; the Show button draws it, Hide gives BMW's own cluster back at once; Log shows the app's log on the page.",
-  "version": "0.7.0",
+  "description": "Neskuchno instrument cluster for the iDrive 7 panel (1920x720): three looks: COMFORT for the car's Comfort, Individual, Eco Pro and Adaptive, SPORT for Sport and Sport+, M (an M8's: two boomerang rev counters, squared numerals and side screens) by hand; the car's own drive mode and the gearbox's sport program are shown on each, tachometer and speedometer ribbons, a predictive redline from oil temperature, a warm-up line (ready in about so many minutes, from the oil and, when the car sends it, the gearbox oil) and a turbo cool-down countdown in P, a shift cue and shift lights, a start-up sweep and an info block (range, tyre pressures, now playing or the trip). Reads signals only; writes nothing to the car. Starts OFF; the Show button draws it, Hide gives BMW's own cluster back at once; Log shows the app's log on the page.",
+  "version": "0.8.0",
   "vendor": "custom",
   "loggingId": "NSK1",
   "autostart": true,
@@ -10,6 +10,7 @@
   "shared": [
     "nsk_engine.js",
     "nsk_model.js",
+    "nsk_warmup.js",
     "nsk_signals.js",
     "nsk_shaders.js",
     "nsk_atlas.js",
@@ -37,7 +38,8 @@
     "de.bmw.infotainment.drivingexcitement.FES": {
       "statusFESVehicleDynamicSwitchHMI": "rs",
       "statusSwitchDriveDynamicSport2": "rs",
-      "_optional": "the drive mode and the sport display's boost: the mode then follows the manual choice only, SPORT's boost bar shows dashes"
+      "statusActualValueTorque2": "rs",
+      "_optional": "the drive mode, the sport display's boost and the engine's torque: the mode then follows the manual choice only, SPORT's boost bar shows dashes, the turbo cool-down estimate goes by rpm"
     },
     "de.bmw.infotainment.vehicle.Vehicle": {
       "statusDayNightChangeOver": "rs",
@@ -62,6 +64,10 @@
       "_instances": "HMI_CID",
       "playerMetadata": "rs",
       "_optional": "now playing in the info block (the trip shows instead)"
+    },
+    "de.bmw.infrastructure.analytics.BasicDataSet": {
+      "basicDataSet": "s",
+      "_optional": "the gearbox oil temperature for the warm-up line (it then goes by the engine oil only)"
     }
   },
   "screens": [
@@ -218,6 +224,12 @@
     {
       "key": "predictive",
       "label": "Predictive redline (from oil temperature)",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "warmup",
+      "label": "Warm-up and turbo cool-down line (under the LIMIT chip; a warm mark on the oil bar)",
       "type": "bool",
       "default": true
     },

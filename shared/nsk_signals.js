@@ -34,18 +34,23 @@ const VCOND = 'de.bmw.infrastructure.VehicleCondition';
 const TPMS = 'de.bmw.infotainment.vehicle.TPMS';
 const KOMBI = 'de.bmw.infotainment.KombiIF';
 const MEDIA = 'de.bmw.infotainment.hmi.hmimediastate.HmiMediaState';
+// 0.8.0, the warm-up line: the gearbox oil temperature from the car's analytics data set (cauliflowermossgrape/idrive7-apps warmup, MIT: some cars
+// send it there, some hold it at one number). Read only, like everything here; the gearbox unit itself is never asked.
+const BDS = 'de.bmw.infrastructure.analytics.BasicDataSet';
 
 /** The only fields this app reads. app.json "signals" must say the same (test/safety.test.js compares them). */
 const WHITELIST = {
     [CDS]: { statusEngineSpeed2: 'rs', statusEngineTemperature: 'rs' },
     [VEHICLE2]: { statusCarSpeed2: 'rs' },
     [VINFO]: { statusGearboxDrive: 's', DataPowerTrain2: 's' },
-    [FES]: { statusFESVehicleDynamicSwitchHMI: 'rs', statusSwitchDriveDynamicSport2: 'rs' },     // 0.7.0: the sport display's boost (SPORT's right bar)
+    [FES]: { statusFESVehicleDynamicSwitchHMI: 'rs', statusSwitchDriveDynamicSport2: 'rs',     // 0.7.0: the sport display's boost (SPORT's right bar)
+        statusActualValueTorque2: 'rs' },                                                          // 0.8.0: the engine's torque (the turbo cool-down's load)
     [VEHICLE]: { statusDayNightChangeOver: 'rs', statusNewCurrentUnitsStatusExt: 'rs' },
     [VCOND]: { VehicleCondition: 's' },
     [TPMS]: { statusTyrePressure: 'rs' },
     [KOMBI]: { statusRangeTankStatus: 'rs', statusBordcomputerAverage: 'rs', statusBordcomputerTravelData: 'rs' },
     [MEDIA]: { playerMetadata: 'rs' },
+    [BDS]: { basicDataSet: 's' },                  // 0.8.0: the gearbox oil temperature (warm-up)
 };
 /** The instance an interface is watched on: '1' unless named here (the head unit names HmiMediaState's instances; asking for "1"
  *  makes BMW's installer refuse the whole app, bimmer-lab/apps issue #29). app.json "_instances" says the same. */
@@ -56,13 +61,13 @@ const INSTANCES = { [MEDIA]: 'HMI_CID' };
 const POLL_MS = { [VINFO]: 2000, [FES]: 2000, [VEHICLE]: 5000, [VEHICLE2]: 2000, [CDS]: 5000, [TPMS]: 10000, [KOMBI]: 10000 };
 
 // age limits in ms: cyclic signals are short, slow ones long, state-like ones have none (0)
-const LIMITS = { rpm: 2000, speed: 2000, coolant: 60000, oil: 60000, stage: 0, gear: 0, driveMode: 0, dayNight: 0, boost: 6000,
+const LIMITS = { rpm: 2000, speed: 2000, coolant: 60000, oil: 60000, stage: 0, gear: 0, driveMode: 0, dayNight: 0, boost: 6000, torque: 6000, gearbox: 120000,
     // the info block: the tyres come rarely while parked (10 min, as Redline holds them); the trip computer is polled every 10 s;
     // the units and now playing are state-like (no age limit, the provider must be up)
     tyreFL: 600000, tyreFR: 600000, tyreRL: 600000, tyreRR: 600000, range: 120000, fuel: 120000, cons: 120000, avgSpeed: 120000,
     tripKm: 120000, tripMin: 120000, pUnit: 0, consUnit: 0, speedUnit: 0, title: 0, artist: 0 };
 const HOLD_ZERO = { rpm: true, speed: true };       // a 0 stands (the car notifies on change) while the provider is up
-const PROVIDER = { rpm: CDS, speed: VEHICLE2, coolant: CDS, oil: CDS, stage: VINFO, gear: VINFO, driveMode: FES, boost: FES, dayNight: VEHICLE,
+const PROVIDER = { rpm: CDS, speed: VEHICLE2, coolant: CDS, oil: CDS, stage: VINFO, gear: VINFO, driveMode: FES, boost: FES, torque: FES, gearbox: BDS, dayNight: VEHICLE,
     tyreFL: TPMS, tyreFR: TPMS, tyreRL: TPMS, tyreRR: TPMS, pUnit: VEHICLE, range: KOMBI, fuel: KOMBI, cons: KOMBI, consUnit: KOMBI,
     avgSpeed: KOMBI, speedUnit: KOMBI, tripKm: KOMBI, tripMin: KOMBI, title: MEDIA, artist: MEDIA };
 
@@ -120,6 +125,11 @@ function speedUnitOf(x) {
  *  set to bar or kPa, 0.1 psi on one set to psi (cauliflowermossgrape's Redline, MIT, issue #186); 255 means none. Not every car sends it,
  *  and its scaling is not confirmed on this one. */
 const boostOf = (v, unit) => (isNum(v) && v >= 0 && v < 255 ? (unit === 'psi' ? v * 0.1 / 14.5038 : v * 0.01) : null);
+/** The engine's torque at the crankshaft (FES.statusActualValueTorque2.actualValueTorqueCrankshaft, 0.8.0), in Nm: raw x 0.5 - 1023.5, 4095 means none
+ *  (cauliflowermossgrape's Warm-Up, MIT). Plausible from -500 to 1500 Nm. Not confirmed on this car. */
+const torqueOf = (v) => { const t = raw(v, 0.5, -1023.5, 4095); return t !== null && v >= 0 && t > -500 && t < 1500 ? t : null; };
+/** The gearbox oil temperature (BasicDataSet.basicDataSet.valueTemperatureTransmissionOil, 0.8.0), in degC: raw - 48, 255 means none. */
+const gearboxOf = (v) => { const t = raw(v, 1, -48, 255); return t !== null && t >= -40 && t <= 160 ? t : null; };
 /** A tyre pressure, raw x 0.1 in the car's unit; 65532 and up mean none. Plausible in any unit: above 0, under 700 (kPa). */
 const tyreOf = (v) => (isNum(v) && v < 65532 && v > 0 && v < 7000 ? v / 10 : null);
 const MEDIA_TYPES = { 1: 'ARTIST', 2: 'ALBUM', 3: 'TITLE' };
@@ -160,6 +170,8 @@ class Signals {
         this.store = {};              // key -> { v, t, n, last, sum }
         this.subs = {};               // iface -> watch result (res.available)
         this.program = 'D';
+        this.gbFirst = null;          // the gearbox oil temperature counts only once it has moved from the first value (some cars hold one number)
+        this.gbMoved = false;
         this.started = false;
         this.t0 = this.now();
         this.seenRaw = {};            // things logged once
@@ -223,6 +235,12 @@ class Signals {
                 const b = boostOf(r, this.sig('pUnit').value);
                 if (b !== null) this._put('boost', b);
             },
+            statusActualValueTorque2: (v) => {
+                const r = v && v.actualValueTorqueCrankshaft;
+                this._once('torque', 'engine torque: raw ' + JSON.stringify(r));
+                const t = torqueOf(r);
+                if (t !== null) this._put('torque', t);
+            },
         };
         handlers[VEHICLE] = { statusDayNightChangeOver: (v) => {
             const x = v && typeof v === 'object' ? v.dayNightChangeOver : v;
@@ -260,6 +278,15 @@ class Signals {
                 if (w !== null && w >= 0) this._put('tripKm', w);
             },
         };
+        handlers[BDS] = { basicDataSet: (v) => {
+            const r = v && v.valueTemperatureTransmissionOil;
+            this._once('gearbox oil', 'gearbox oil (BasicDataSet): raw ' + JSON.stringify(r) + ', fields ' + Object.keys(v || {}).length);
+            const g = gearboxOf(r);
+            if (g === null) return;
+            if (this.gbFirst === null) this.gbFirst = g;
+            if (Math.abs(g - this.gbFirst) >= 1 && !this.gbMoved) { this.gbMoved = true; this.log.info('gearbox oil: it moves (' + this.gbFirst + ' -> ' + g + ' C): used from now'); }
+            if (this.gbMoved) this._put('gearbox', g);
+        } };
         handlers[MEDIA] = { playerMetadata: (v) => {
             const md = mediaOf(v);
             this._once('media', 'now playing (first value): ' + JSON.stringify(v).slice(0, 240));
@@ -328,6 +355,7 @@ class Signals {
         return {
             rpm: g('rpm'), speed: g('speed'), coolant: g('coolant'), oil: g('oil'),
             stage: stage, gear: gear, program: this.program, driveMode: g('driveMode'), dayNight: g('dayNight'), boost: g('boost'),
+            torque: g('torque'), gearbox: g('gearbox'),       // 0.8.0: the warm-up line
             // the info block
             tyres: { FL: g('tyreFL'), FR: g('tyreFR'), RL: g('tyreRL'), RR: g('tyreRR') }, pUnit: g('pUnit'),
             range: g('range'), fuel: g('fuel'), cons: g('cons'), consUnit: g('consUnit'), avgSpeed: g('avgSpeed'), speedUnit: g('speedUnit'),
@@ -344,5 +372,6 @@ Signals.INSTANCES = INSTANCES;
 Signals.LIMITS = LIMITS;
 Signals.POLL_MS = POLL_MS;
 Signals.decode = { gearOf: gearOf, selectionOf: selectionOf, programOf: programOf, raw: raw, pressureUnitOf: pressureUnitOf, consUnitOf: consUnitOf, boostOf: boostOf,
+    torqueOf: torqueOf, gearboxOf: gearboxOf,
     speedUnitOf: speedUnitOf, tyreOf: tyreOf, mediaOf: mediaOf, cleanText: cleanText };
 module.exports = Signals;

@@ -15,6 +15,7 @@ uniform vec4 u_c0;   // coolant accent (rgb), row alpha
 uniform vec4 u_c1;   // oil accent (rgb), row alpha
 uniform vec4 u_c2;   // numeral colour (rgb), -
 uniform vec4 u_c3;   // label colour (rgb), label alpha
+uniform vec4 u_wm;   // 0.8.0: the oil bar's warm mark: its place on the bar 0..1, alpha
 
 void row(inout vec4 acc, vec2 p, vec4 t, vec4 dg, vec4 of, vec4 lb, vec4 br, vec3 ac, float al, vec4 spr, float unitS) {
     float a = num3(p - t.xy, dg.xyz, of.xyz, t.z / 145.0) + t.w;
@@ -33,5 +34,7 @@ void main() {
     vec4 acc = vec4(0.0);
     row(acc, p, u_ta, u_da, u_oa, u_la, u_ba, u_c0.rgb, u_c0.a, SP_COOLANT, 0.5);
     row(acc, p, u_tb, u_db, u_ob, u_lb, u_bb, u_c1.rgb, u_c1.a, SP_OIL, 0.5);
+    vec2 w = p - u_bb.xy - vec2(u_wm.x * u_bb.z, 0.0);                             // where the oil counts as warm: a tick across the bar
+    put(acc, u_c2.rgb, cov(abs(w.x) - 0.9) * cov(abs(w.y) - 4.0) * u_wm.y * u_c1.a);
     finish(acc, 1.0);
 }

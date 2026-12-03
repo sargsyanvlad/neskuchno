@@ -3,16 +3,39 @@
 Updated at every milestone. "Bench" means: against `bench/mock_cluster.js` (a mock of the cluster-render socket), in the mgu kit's stub head unit, or in a
 software WebGL renderer (Chrome / SwiftShader) that draws the app's real GLSL. **What has run on the car:** 0.2.0 once (it blanked the whole cluster about 1.5 s
 after its layers appeared) and 0.2.1 once, parked, for about 18 s (Dec 1 2026, the owner's video and photo: it did **not** blank the cluster). Nothing longer, nothing
-while driving, and **0.3.0 / 0.4.0 / 0.5.0 / 0.6.0 / 0.7.0 have not run on the car at all**.
+while driving, and **0.3.0 / 0.4.0 / 0.5.0 / 0.6.0 / 0.7.0 / 0.8.0 have not run on the car at all**.
 
-Version **0.7.0** (see "What changed in 0.7.0"): **three looks** (COMFORT, SPORT, M), the car's own drive mode on each, SPORT's boost bar, COMFORT larger, M lower.
+Version **0.8.0** (see "What changed in 0.8.0"): **the warm-up line** (how long until the oil, and the gearbox oil when the car sends it, is warm; a warm mark on
+the oil bar) and **a turbo cool-down countdown in P** after hard driving.
+0.7.0: **three looks** (COMFORT, SPORT, M), the car's own drive mode on each, SPORT's boost bar, COMFORT larger, M lower.
 0.6.0: **M redone as on the M8's photo**: two boomerang rev counters with a divided rim, the M8's squared numerals (a second
 text font), side screens. 0.5.0 brought M in EFFICIENCY's place, drawn as the M cars' own cluster. 0.4.0 (below) brought COMFORT in the manner of
 BMW's M cars' cluster (F95 X5 M), SPORT with MOTORSPORT's arch in harder red / blue colours, the check that nothing sits on anything else in any mode or design, and four
 designs in the settings; **Neon** is the default since 0.6.0 (the owner's pick; Bold before).
-Last full run: `node test/run_all.js` all green (model 22, layout 1, engine 42, safety 9, build 4, logbook 4, zones 2, budget 5 = 89 tests), eslint clean, the pixel zone check
-19 scenes and 12 mid-morph scenes, 0 violations. `test/engine.test.js` has a timing flake that 0.4.0 has too (about one run in four fails one or two Show / Hide timing
+Last full run: `node test/run_all.js` all green (model 22, layout 1, engine 42, safety 9, build 4, logbook 4, warmup 9, zones 2, budget 5 = 98 tests), eslint clean, the pixel zone
+check 23 scenes and 12 mid-morph scenes, 0 violations. `test/engine.test.js` has a timing flake that 0.4.0 has too (about one run in four fails one or two Show / Hide timing
 asserts against the mock; checked on the 0.4.0 commit): rerun it.
+
+## What changed in 0.8.0
+The owner picked the warm-up from a study of the apps in the mgu Store worth writing anew (Dec 3 2026: the store's Warm-Up apps draw on the centre screen;
+this is on the cluster, read-only, in Neskuchno's own looks). Done on the bench:
+- **The warm-up line** (a text layer, `wrm`, M font, amber): COMFORT under the temperatures, SPORT under the LIMIT chip at the foot of the gear, M in the left
+  screen under the LIMIT chip. While the engine runs (or stands in D: start / stop) and the oil is under the temperature from which the predicted redline is the
+  ceiling (so the LIMIT chip and the warm-up end together: 83 degC at a 6500 ceiling, `oilReadyAt`), or the gearbox oil, when the car sends it, is under 60 degC:
+  `WARM-UP · 12 MIN LEFT` once the warming rate is known (a straight line through a sample every 10 s of the last 4 minutes; at least 90 s of them and 0.3 degC
+  a minute; at most 20 minutes ahead), else `WARM-UP · OIL TO 83 °C` (or `GEARBOX TO 60 °C`). Then `READY` for 8 s, once, after a warm-up was seen.
+- **The oil bar's warm mark**: a small tick on the oil bar at that temperature (COMFORT and SPORT: the temperature rows; M: the left screen's oil bar).
+- **Turbo cool-down**: an estimate of the turbo's heat from the load (the highest of power = torque x rpm, the sport display's boost and the rpm), rising with 40 s,
+  falling with 60 s at gentle running. In P or N with the engine running: `TURBO COOL-DOWN · 1:58`, the time idling takes to cool it, then `TURBO COOLED` for 8 s.
+  Not at a standstill in D (a traffic light), never while driving. No turbo temperature is read: it is advice from an estimate (the B58 also runs an electric
+  coolant pump after switch-off).
+- New signals, read-only and optional: `FES.statusActualValueTorque2` (the engine torque: raw x 0.5 - 1023.5 Nm, 4095 none) and
+  `analytics.BasicDataSet.basicDataSet` (`valueTemperatureTransmissionOil`, raw - 48 degC, 255 none; it counts only once it has moved from its first value, as some
+  cars hold one number). Names and scalings from cauliflowermossgrape's MIT Warm-Up, written again here; the gearbox unit itself is never asked (that app reads it
+  over diagnostics: not here). The log has `engine torque: raw`, `gearbox oil (BasicDataSet)` and, each minute, a `warm-up ...` part of the health line.
+- Setting `warmup` (on by default): the line and the warm mark. The pure logic is `shared/nsk_warmup.js` (the model steps it; the web demo loads it too).
+- Budgets: 9 effect layers, 39 text layers; `temps` 2156 tokens (19 uniform vectors), `mside` 2984 (the warm mark folded into the bar's track: under 3000).
+- Not verified: all of it on the car; whether this car sends the torque and the gearbox oil (and their scalings); whether 83 degC and the estimate feel right.
 
 ## What changed in 0.7.0
 The owner's list (Dec 3 2026), done on the bench:
