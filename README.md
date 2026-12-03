@@ -7,13 +7,13 @@ cluster-render (the cluster service of the idrive-apps project) and installed by
 
 > **Unofficial.** An independent hobby project, not affiliated with, endorsed by or connected to BMW AG. BMW and the names of its models are trademarks of their owners and are used here only to say which car this is for.
 
-> **Status: 0.6.0, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
+> **Status: 0.7.0, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
 > a software WebGL renderer that draws the app's real shaders. The pictures in `preview/` are not photos of a car. What must be checked on the car, and in what
 > order, is in [docs/PARKED_TEST_PLAN.md](docs/PARKED_TEST_PLAN.md). Read [docs/SAFETY.md](docs/SAFETY.md) before the first Show.
 >
 > **What the car has shown so far:** 0.2.0 blanked the whole cluster about 1.5 s after its first Show. 0.2.1 (a much lighter ribbon shader) ran once, parked, for about 18 s and
 > did not blank it. 0.3.0 fixed what that run showed (windows with bits of BMW's gauges, a dead right ribbon, an unreadable LIMIT line, BMW's media / tyre / trip widget gone);
-> 0.3.0, 0.4.0, 0.5.0 and 0.6.0 have not been run on the car yet. If the cluster goes dark, press Hide, wait, and report.
+> 0.3.0 to 0.7.0 have not been run on the car yet. If the cluster goes dark, press Hide, wait, and report.
 
 ![COMFORT: the APEX web prototype above, this app below](preview/compare_comfort.png)
 
@@ -24,12 +24,11 @@ every scene. What still differs from the prototype is listed in [STATUS.md](STAT
 
 | Mode | Look | Follows the car's drive mode |
 |---|---|---|
-| COMFORT | in the manner of BMW's M cars' cluster: black, thin white scales, the speedometer (0-350, 100 marked) on the left and the rev counter on the right, the speed and the gear big in their bowls, shift lights at the top (no BMW logo) | Comfort, Eco Pro |
-| SPORT | MOTORSPORT's arch across the top with the big gear on the left, in harder colours: a black-red floor, electric blue and violet segments, a red end | Sport |
-| MOTORSPORT | one wide shallow arch across the top with slanted segments, large gear on the left | Sport Expert / Motorsport |
+| COMFORT | in the manner of BMW's M cars' cluster: black, thin white scales, the speedometer (0-280, a numeral every 40) on the left and the rev counter on the right, the speed and the gear big in their bowls, shift lights at the top (no BMW logo) | Comfort, Comfort+, Individual, Eco Pro, Adaptive |
+| SPORT | an arch across the top with the big gear on the left, the boost bar on the right, in hard colours: a black-red floor, electric blue and violet segments, a red end | Sport, Sport+ |
 | M | the M cars' own cluster, measured on an F92 M8 photo (0.6.0): two mirrored boomerang rev counters with a white rim divided at every 1000 rpm, the M8's squared numerals, the gear big in the middle over a hairline and the speed, side screens: coolant and oil bars on the left, the info block on the right (no M logo) | by hand only (0.5.0, it replaced EFFICIENCY) |
-| STEALTH | hairlines and amber numerals only | manual, or automatically at night |
-| INDIVIDUAL | the layout of one of the five above, in an accent colour of your choice (8 to pick from) | Individual |
+
+Every look shows the car's own drive mode (COMFORT, INDIVIDUAL, ECO PRO, SPORT PLUS ...) and `· S` / `· M` when the gearbox is in its sport / manual programme (0.7.0).
 
 - Always on screen: speed (large, in a shelf with a thin speed bar, and a ribbon as a speedometer, 0-350 km/h; in M both ribbons are rev counters), rpm on a ribbon (an rpm number and the rpm
   fill), the gear with the D / M / S selector, coolant and oil temperatures (two rows: number and a thin bar), the mode name.

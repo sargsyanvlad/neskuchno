@@ -40,7 +40,7 @@ const WHITELIST = {
     [CDS]: { statusEngineSpeed2: 'rs', statusEngineTemperature: 'rs' },
     [VEHICLE2]: { statusCarSpeed2: 'rs' },
     [VINFO]: { statusGearboxDrive: 's', DataPowerTrain2: 's' },
-    [FES]: { statusFESVehicleDynamicSwitchHMI: 'rs' },
+    [FES]: { statusFESVehicleDynamicSwitchHMI: 'rs', statusSwitchDriveDynamicSport2: 'rs' },     // 0.7.0: the sport display's boost (SPORT's right bar)
     [VEHICLE]: { statusDayNightChangeOver: 'rs', statusNewCurrentUnitsStatusExt: 'rs' },
     [VCOND]: { VehicleCondition: 's' },
     [TPMS]: { statusTyrePressure: 'rs' },
@@ -56,13 +56,13 @@ const INSTANCES = { [MEDIA]: 'HMI_CID' };
 const POLL_MS = { [VINFO]: 2000, [FES]: 2000, [VEHICLE]: 5000, [VEHICLE2]: 2000, [CDS]: 5000, [TPMS]: 10000, [KOMBI]: 10000 };
 
 // age limits in ms: cyclic signals are short, slow ones long, state-like ones have none (0)
-const LIMITS = { rpm: 2000, speed: 2000, coolant: 60000, oil: 60000, stage: 0, gear: 0, driveMode: 0, dayNight: 0,
+const LIMITS = { rpm: 2000, speed: 2000, coolant: 60000, oil: 60000, stage: 0, gear: 0, driveMode: 0, dayNight: 0, boost: 6000,
     // the info block: the tyres come rarely while parked (10 min, as Redline holds them); the trip computer is polled every 10 s;
     // the units and now playing are state-like (no age limit, the provider must be up)
     tyreFL: 600000, tyreFR: 600000, tyreRL: 600000, tyreRR: 600000, range: 120000, fuel: 120000, cons: 120000, avgSpeed: 120000,
     tripKm: 120000, tripMin: 120000, pUnit: 0, consUnit: 0, speedUnit: 0, title: 0, artist: 0 };
 const HOLD_ZERO = { rpm: true, speed: true };       // a 0 stands (the car notifies on change) while the provider is up
-const PROVIDER = { rpm: CDS, speed: VEHICLE2, coolant: CDS, oil: CDS, stage: VINFO, gear: VINFO, driveMode: FES, dayNight: VEHICLE,
+const PROVIDER = { rpm: CDS, speed: VEHICLE2, coolant: CDS, oil: CDS, stage: VINFO, gear: VINFO, driveMode: FES, boost: FES, dayNight: VEHICLE,
     tyreFL: TPMS, tyreFR: TPMS, tyreRL: TPMS, tyreRR: TPMS, pUnit: VEHICLE, range: KOMBI, fuel: KOMBI, cons: KOMBI, consUnit: KOMBI,
     avgSpeed: KOMBI, speedUnit: KOMBI, tripKm: KOMBI, tripMin: KOMBI, title: MEDIA, artist: MEDIA };
 
@@ -116,6 +116,10 @@ function speedUnitOf(x) {
     const t = String(x === undefined || x === null ? '' : x).toUpperCase();
     return /MPH/.test(t) ? 'mph' : /KM/.test(t) ? 'km/h' : null;
 }
+/** The sport display's boost (FES.statusSwitchDriveDynamicSport2.displayBoostPressure, 0.7.0), in bar: a step is 0.01 bar (or 1 kPa) on a car
+ *  set to bar or kPa, 0.1 psi on one set to psi (cauliflowermossgrape's Redline, MIT, issue #186); 255 means none. Not every car sends it,
+ *  and its scaling is not confirmed on this one. */
+const boostOf = (v, unit) => (isNum(v) && v >= 0 && v < 255 ? (unit === 'psi' ? v * 0.1 / 14.5038 : v * 0.01) : null);
 /** A tyre pressure, raw x 0.1 in the car's unit; 65532 and up mean none. Plausible in any unit: above 0, under 700 (kPa). */
 const tyreOf = (v) => (isNum(v) && v < 65532 && v > 0 && v < 7000 ? v / 10 : null);
 const MEDIA_TYPES = { 1: 'ARTIST', 2: 'ALBUM', 3: 'TITLE' };
@@ -207,11 +211,19 @@ class Signals {
                 this._put('gear', sel.gear);
             },
         };
-        handlers[FES] = { statusFESVehicleDynamicSwitchHMI: (v) => {
-            const m = v && v.actualValueModeDrivingExperience;
-            this._once('drive ' + m, 'drive mode value: ' + JSON.stringify(m));
-            if (m !== undefined && m !== null) this._put('driveMode', m);
-        } };
+        handlers[FES] = {
+            statusFESVehicleDynamicSwitchHMI: (v) => {
+                const m = v && v.actualValueModeDrivingExperience;
+                this._once('drive ' + m, 'drive mode value: ' + JSON.stringify(m));
+                if (m !== undefined && m !== null) this._put('driveMode', m);
+            },
+            statusSwitchDriveDynamicSport2: (v) => {
+                const r = v && v.displayBoostPressure;
+                this._once('boost', 'sport display boost: raw ' + JSON.stringify(r));
+                const b = boostOf(r, this.sig('pUnit').value);
+                if (b !== null) this._put('boost', b);
+            },
+        };
         handlers[VEHICLE] = { statusDayNightChangeOver: (v) => {
             const x = v && typeof v === 'object' ? v.dayNightChangeOver : v;
             const c = typeof x === 'string' ? DAY_NIGHT[x] : x;
@@ -315,7 +327,7 @@ class Signals {
         const gear = g('gear');
         return {
             rpm: g('rpm'), speed: g('speed'), coolant: g('coolant'), oil: g('oil'),
-            stage: stage, gear: gear, program: this.program, driveMode: g('driveMode'), dayNight: g('dayNight'),
+            stage: stage, gear: gear, program: this.program, driveMode: g('driveMode'), dayNight: g('dayNight'), boost: g('boost'),
             // the info block
             tyres: { FL: g('tyreFL'), FR: g('tyreFR'), RL: g('tyreRL'), RR: g('tyreRR') }, pUnit: g('pUnit'),
             range: g('range'), fuel: g('fuel'), cons: g('cons'), consUnit: g('consUnit'), avgSpeed: g('avgSpeed'), speedUnit: g('speedUnit'),
@@ -331,6 +343,6 @@ Signals.WHITELIST = WHITELIST;
 Signals.INSTANCES = INSTANCES;
 Signals.LIMITS = LIMITS;
 Signals.POLL_MS = POLL_MS;
-Signals.decode = { gearOf: gearOf, selectionOf: selectionOf, programOf: programOf, raw: raw, pressureUnitOf: pressureUnitOf, consUnitOf: consUnitOf,
+Signals.decode = { gearOf: gearOf, selectionOf: selectionOf, programOf: programOf, raw: raw, pressureUnitOf: pressureUnitOf, consUnitOf: consUnitOf, boostOf: boostOf,
     speedUnitOf: speedUnitOf, tyreOf: tyreOf, mediaOf: mediaOf, cleanText: cleanText };
 module.exports = Signals;

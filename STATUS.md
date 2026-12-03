@@ -3,15 +3,34 @@
 Updated at every milestone. "Bench" means: against `bench/mock_cluster.js` (a mock of the cluster-render socket), in the mgu kit's stub head unit, or in a
 software WebGL renderer (Chrome / SwiftShader) that draws the app's real GLSL. **What has run on the car:** 0.2.0 once (it blanked the whole cluster about 1.5 s
 after its layers appeared) and 0.2.1 once, parked, for about 18 s (Dec 1 2026, the owner's video and photo: it did **not** blank the cluster). Nothing longer, nothing
-while driving, and **0.3.0 / 0.4.0 / 0.5.0 / 0.6.0 have not run on the car at all**.
+while driving, and **0.3.0 / 0.4.0 / 0.5.0 / 0.6.0 / 0.7.0 have not run on the car at all**.
 
-Version **0.6.0** (see "What changed in 0.6.0"): **M redone as on the M8's photo**: two boomerang rev counters with a divided rim, the M8's squared numerals (a second
+Version **0.7.0** (see "What changed in 0.7.0"): **three looks** (COMFORT, SPORT, M), the car's own drive mode on each, SPORT's boost bar, COMFORT larger, M lower.
+0.6.0: **M redone as on the M8's photo**: two boomerang rev counters with a divided rim, the M8's squared numerals (a second
 text font), side screens. 0.5.0 brought M in EFFICIENCY's place, drawn as the M cars' own cluster. 0.4.0 (below) brought COMFORT in the manner of
 BMW's M cars' cluster (F95 X5 M), SPORT with MOTORSPORT's arch in harder red / blue colours, the check that nothing sits on anything else in any mode or design, and four
 designs in the settings; **Neon** is the default since 0.6.0 (the owner's pick; Bold before).
-Last full run: `node test/run_all.js` all green (model 20, layout 1, engine 42, safety 9, build 4, logbook 4, zones 2, budget 5 = 87 tests), eslint clean, the pixel zone check
-22 scenes and 40 mid-morph scenes, 0 violations. `test/engine.test.js` has a timing flake that 0.4.0 has too (about one run in four fails one or two Show / Hide timing
+Last full run: `node test/run_all.js` all green (model 22, layout 1, engine 42, safety 9, build 4, logbook 4, zones 2, budget 5 = 89 tests), eslint clean, the pixel zone check
+19 scenes and 12 mid-morph scenes, 0 violations. `test/engine.test.js` has a timing flake that 0.4.0 has too (about one run in four fails one or two Show / Hide timing
 asserts against the mock; checked on the 0.4.0 commit): rerun it.
+
+## What changed in 0.7.0
+The owner's list (Dec 3 2026), done on the bench:
+- **Three looks**: COMFORT for the car's Comfort, Comfort+, every Individual, Eco Pro and Adaptive; SPORT for Sport and Sport+; M by hand. MOTORSPORT, STEALTH and
+  INDIVIDUAL (with its accents) are gone, with their settings (`indBase`, `indAccent`, `nightStealth`); a saved choice of one of them shows COMFORT. Mode button:
+  AUTO, COMFORT, SPORT, M.
+- **The car's own drive mode on every look** (a text layer, `drv`): its name as the car calls it (COMFORT, COMFORT PLUS, INDIVIDUAL, ECO PRO, ECO PRO PLUS, SPORT,
+  SPORT PLUS, ADAPTIVE; `DRIVE_NAMES`), and `· S` / `· M` while the gearbox is in D with its sport / manual programme; a dash without the signal. COMFORT: in the tray
+  (the look's own name gave way), SPORT: between the rpm number and the gear, M: over the gear. The names and the programme's fields come from other projects' notes:
+  not confirmed on this car (the log has `drive mode value` and `gearbox status fields`).
+- **SPORT's right bar is the boost** (0..2 bar, blue, violet past 1 bar, red past 1.6), with BOOST and the value beside its foot, in the car's pressure unit. It reads
+  the sport display's `FES.statusSwitchDriveDynamicSport2.displayBoostPressure` (subscribe and the initial read, like the others; 0.01 bar a step, 0.1 psi on a car
+  set to psi, 255 none; facts from cauliflowermossgrape's Redline, MIT). Not every car sends it and the scaling is unconfirmed on this one: without it the bar is empty
+  and the value a dash. Nothing is read over OBD / diagnostics (other apps do that for boost; not here).
+- **COMFORT larger**: the two scales about 8 % wider and 13 % taller (y 105..615, x 126..1794), the speed and the gear numerals 18 % / 16 % larger. The right scale stops
+  short of the right-edge lamps (the numerals' slots are narrower for it).
+- **M about 1 cm lower** (66 px: the panel is 6.6 px a mm): everything of M, its screens and its text layers (`M_DY`).
+- Budgets: 9 effect layers, 38 text layers, 4 assets, 2 fonts. Not verified: all of it on the car, above all whether the car sends the boost.
 
 ## What changed in 0.6.0
 - **M's rev counters as the M8 draws them** (the owner: "make the scales like the M8's: not plain ribbons but boomerangs, with divisions; the M8's font; the screens left

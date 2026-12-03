@@ -65,9 +65,11 @@ anything BMW draws is higher than our layers. That is the parked test.
    reaches y = 652), but a pop-up could be covered. Press Hide.
 2. **The deadman** (rule 13) and **the cleanup of a client's layers when its socket closes** are as documented in cluster-render's PROTOCOL.md; neither
    has been seen on a car.
-3. **The drive-mode wire values** (`FES.statusFESVehicleDynamicSwitchHMI`: 1 sport, 2 motorsport, 3 / 6 / 9 individual, 4 / 5 / 10 comfort, 7 / 8
-   Eco Pro, shown as COMFORT since 0.5.0; the car never chooses M). An unknown value falls back to the user's mode choice. The app's page prints the raw value (`drive mode N`) so the mapping can be
-   corrected from a photo.
+3. **The drive-mode wire values** (`FES.statusFESVehicleDynamicSwitchHMI`: 1 sport, 2 sport plus, 3 / 6 / 9 individual, 4 / 5 / 10 comfort, 7 / 8
+   Eco Pro; since 0.7.0 Sport and Sport+ show SPORT, everything else COMFORT, and the label shows the car's own name for it; the car never chooses M). An unknown
+   value falls back to the user's mode choice and labels a dash. The app's page prints the raw value (`drive mode N`) so the mapping can be corrected from a photo.
+   **The boost** (0.7.0, `FES.statusSwitchDriveDynamicSport2.displayBoostPressure`, read-only like every other field) and its scaling are from other projects'
+   notes; without it SPORT's bar is empty and its value a dash.
 4. **The `VehicleCondition` values** (1, 2, 3, 5, 7, 8, 10, 12) are from other projects' notes. A value we do not know holds the layers (no new Show)
    and is logged once.
 5. **The KOMBI's GPU limits.** The marks are other people's cars (tokens 8748 held / 8724 crashed; texture reads 32 held / 38 restarted). Neskuchno is

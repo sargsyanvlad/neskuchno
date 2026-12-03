@@ -84,12 +84,9 @@ footer { color: var(--muted); font-size: 12.5px; }
 
   <section class="panel" aria-label="Управление демо">
     <div class="sec">
-      <h2>Режим</h2>
+      <h2>Режим езды машины</h2>
       <div class="row" id="modes"></div>
-      <div class="row" id="indRow" hidden>
-        <select id="indBase" aria-label="INDIVIDUAL: раскладка"></select>
-        <select id="indAccent" aria-label="INDIVIDUAL: цвет"></select>
-      </div>
+      <p class="hint">Comfort, Individual и Eco Pro показывают COMFORT, Sport и Sport+ показывают SPORT, M только вручную. Сверху подписан настоящий режим машины, в D с программой коробки S.</p>
     </div>
     <div class="sec">
       <h2>Дизайн</h2>
@@ -128,14 +125,14 @@ footer { color: var(--muted); font-size: 12.5px; }
 
   <section aria-label="Что умеет @@VERSION@@" class="facts">
     <div><h3>M как у M8</h3><p>Два зеркальных «бумеранга» оборотов с рисками через каждую тысячу, квадратные цифры, передача над скоростью. По бокам экраны: слева температуры с полосками, справа блок BC. Только кнопкой Mode.</p></div>
-    <div><h3>COMFORT в стиле M</h3><p>Спидометр 0–280 слева (цифры через 40, есть 120), тахометр справа, крупные скорость и передача, полоса переключения сверху. Без логотипов BMW.</p></div>
-    <div><h3>SPORT: дуга и цвет</h3><p>Обороты дугой через всю панель, крупная передача, столбик скорости. Тёмно-красный фон, синие и фиолетовые сегменты.</p></div>
+    <div><h3>Три режима</h3><p>COMFORT: крупный спидометр 0–280 и тахометр, как у M-машин. SPORT: дуга оборотов и давление турбо справа. M: как у M8. На каждом подписан настоящий режим машины.</p></div>
+    <div><h3>SPORT: дуга и турбо</h3><p>Обороты дугой через всю панель, крупная передача, справа столбик давления турбо со спортивного дисплея машины. Тёмно-красный фон, синие и фиолетовые сегменты.</p></div>
     <div><h3>Блок BC</h3><p>Запас хода и расход, давление шин, музыка или поездка. Штатный виджет BMW приборка сама прячет, поэтому блок рисует их сам.</p></div>
     <div><h3>Окна BMW поверх</h3><p>Пока BMW показывает всплывающее окно, все слои Neskuchno становятся прозрачными и возвращаются через 1,5 с.</p></div>
     <div><h3>Ничего не налезает</h3><p>Тест проверяет каждый режим и каждый дизайн: цифры, подписи и ленты не задевают друг друга и зоны BMW.</p></div>
     <div><h3>Только чтение</h3><p>Приложение ничего не пишет в машину. При любой ошибке слои убираются и остаётся родная приборка.</p></div>
   </section>
-  <footer>Неофициальный любительский проект, не связан с BMW AG. Проверено на стенде: 87 тестов и попиксельная проверка зон.</footer>
+  <footer>Неофициальный любительский проект, не связан с BMW AG. Проверено на стенде: 89 тестов и попиксельная проверка зон.</footer>
 </div>
 
 <script>
@@ -209,16 +206,17 @@ return module.exports; })();
 
   // ---- the car (a simulation of what the signals would say)
   const TRACKS = [['Группа крови', 'Кино'], ['Midnight City', 'M83'], ['Нас не догонят', 't.A.T.u.'], ['Nightcall', 'Kavinsky']];
-  const car = { rpm: 2100, speed: 87, coolant: 91, oil: 98, stage: 'D', gear: 6, program: 'D', driveMode: null, dayNight: 1,
+  const car = { rpm: 2100, speed: 87, coolant: 91, oil: 98, stage: 'D', gear: 6, program: 'D', driveMode: 4, dayNight: 1, boost: 0.4,
     range: 412, fuel: 38, cons: 9.8, consUnit: 'l/100km', tyres: { FL: 2.4, FR: 2.4, RL: 2.5, RR: 2.5 }, pUnit: 'bar', tripKm: 37, tripMin: 44,
     avgSpeed: 51, speedUnit: 'km/h', title: TRACKS[0][0], artist: TRACKS[0][1] };
-  const cfg = { modeSource: 'manual', manualMode: 'COMFORT', design: 'neon', indBase: 'COMFORT', indAccent: 'violet', dayNight: 'day', info: true };
+  const cfg = { modeSource: 'auto', manualMode: 'COMFORT', design: 'neon', dayNight: 'day', info: true };
   const model = new M.NskModel(D.meta, cfg);
   const sim = { drive: false, phase: 'accel', hold: 0, stale: false, popupUntil: -1e9, music: true, track: 0 };
   const RATIO = [0, 118, 74, 52, 40, 32, 26, 21.5, 18];          // rpm per km/h in each gear of an eight-speed box (near enough)
 
   // ---- controls
-  const MODES = M.MODES;                       // the app's own list
+  // the car's drive modes (wire numbers as the car sends them) and M, which only the Mode button chooses
+  const DRIVES = [['4', 'COMFORT'], ['6', 'INDIVIDUAL'], ['7', 'ECO PRO'], ['1', 'SPORT'], ['2', 'SPORT PLUS'], ['M', 'M (вручную)']];
   const DESIGNS = [['neon', 'Neon'], ['bold', 'Bold'], ['classic', 'Classic'], ['apex', 'APEX']];
   function chips(host, list, current, onPick) {
     host.innerHTML = '';
@@ -229,12 +227,11 @@ return module.exports; })();
       host.appendChild(b);
     });
   }
-  chips($('modes'), MODES.map((m) => [m, m]), cfg.manualMode, (m) => { $('indRow').hidden = m !== 'INDIVIDUAL'; model.configure({ manualMode: m }); });
+  chips($('modes'), DRIVES, '4', (v) => {
+    if (v === 'M') model.configure({ modeSource: 'manual', manualMode: 'M' });
+    else { car.driveMode = Number(v); model.configure({ modeSource: 'auto' }); }
+  });
   chips($('designs'), DESIGNS, cfg.design, (d) => model.configure({ design: d }));
-  M.MODES.filter((b) => b !== 'INDIVIDUAL').forEach((b) => { const o = document.createElement('option'); o.value = b; o.textContent = 'Раскладка ' + b; $('indBase').appendChild(o); });
-  Object.keys(M.ACCENTS).forEach((a) => { const o = document.createElement('option'); o.value = a; o.textContent = 'Цвет ' + a; o.selected = a === cfg.indAccent; $('indAccent').appendChild(o); });
-  $('indBase').addEventListener('change', (e) => model.configure({ indBase: e.target.value }));
-  $('indAccent').addEventListener('change', (e) => model.configure({ indAccent: e.target.value }));
   TRACKS.forEach((t, i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = t[0] + ' — ' + t[1]; $('track').appendChild(o); });
   function applyMusic() { car.title = sim.music ? TRACKS[sim.track][0] : null; car.artist = sim.music ? TRACKS[sim.track][1] : null; }
   $('track').addEventListener('change', (e) => { sim.track = Number(e.target.value); applyMusic(); });
@@ -261,7 +258,7 @@ return module.exports; })();
       hint('Машина разгоняется по передачам. В COMFORT смотрите полосу переключения сверху, в SPORT дугу оборотов.');
     }
   });
-  $('park').addEventListener('click', () => { stopDrive(); Object.assign(car, { stage: 'P', gear: 0, speed: 0, rpm: 720 }); showSliders(); showGear(); flash('park');
+  $('park').addEventListener('click', () => { stopDrive(); Object.assign(car, { stage: 'P', gear: 0, speed: 0, rpm: 720, boost: 0 }); showSliders(); showGear(); flash('park');
     hint('Стоянка: P, холостые обороты.'); });
   $('cold').addEventListener('click', () => {
     stopDrive(); Object.assign(car, { stage: 'P', gear: 0, speed: 0, rpm: 760, oil: 34, coolant: 30 }); showSliders(); showGear();
@@ -293,7 +290,8 @@ return module.exports; })();
       if (car.speed <= 20) { sim.phase = 'accel'; car.gear = 1; }
     }
     car.stage = 'D';
-    car.program = model.mode === 'SPORT' || model.mode === 'MOTORSPORT' || model.mode === 'M' ? 'S' : 'D';
+    car.program = model.mode === 'SPORT' || model.mode === 'M' ? 'S' : 'D';
+    car.boost = sim.phase === 'accel' ? Math.max(0, Math.min(1.3, (car.rpm - 1400) / 3000 * 1.3)) : sim.phase === 'cruise' ? 0.25 : 0;
     car.oil = Math.min(108, car.oil + s * 0.8); car.coolant = Math.min(95, car.coolant + s * 0.6);
     car.tripKm += car.speed * s / 3600; car.tripMin += s / 60;
   }

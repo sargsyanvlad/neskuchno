@@ -10,18 +10,58 @@ const V = require('../shared/visible');
 const CAR = { rpm: 2100, speed: 87, coolant: 91, oil: 98, stage: 'D', gear: 6, program: 'D', driveMode: 4, dayNight: 1 };
 const LAYERS = ['bg', 'dial_l', 'dial_r', 'temps', 'read', 'gear'];
 const SHADER = { bg: 'bg', dial_l: 'dial', dial_r: 'dial', temps: 'temps', read: 'read', gear: 'gear' };
-const BASES = ['COMFORT', 'SPORT', 'MOTORSPORT', 'M', 'STEALTH'];
+const BASES = ['COMFORT', 'SPORT', 'M'];          // 0.7.0: three looks
 // the rev counter's and the speedometer's layers: COMFORT (an M car's cluster, 0.4.0) has the speedometer on the left
 const TACH = (m) => (m.to.swap ? 'dial_r' : 'dial_l'), SPEEDO = (m) => (m.to.swap ? 'dial_l' : 'dial_r');
 const mk = (cfg, car) => { const m = new M.NskModel(atlas.meta, cfg || {}); for (let i = 0; i < 80; i++) m.step(33, car || CAR); return m; };
 
-test('drive mode mapping: the car\'s wire numbers and names; unknown values fall back to the manual mode', () => {
-    const want = { 1: 'SPORT', SPORT_DYNAMIC: 'SPORT', 2: 'MOTORSPORT', SPORT_EXPERT: 'MOTORSPORT', 3: 'INDIVIDUAL', 4: 'COMFORT', 5: 'COMFORT', 6: 'INDIVIDUAL', 7: 'COMFORT', ECO_PRO_EFFICIENT: 'COMFORT', 8: 'COMFORT', 9: 'INDIVIDUAL', 10: 'COMFORT' };
+test('drive mode mapping (0.7.0): Sport and Sport+ give SPORT, everything else COMFORT, M only by hand; the car\'s own names for the label', () => {
+    const want = { 1: 'SPORT', SPORT_DYNAMIC: 'SPORT', 2: 'SPORT', SPORT_EXPERT: 'SPORT', 3: 'COMFORT', 4: 'COMFORT', 5: 'COMFORT', 6: 'COMFORT', 7: 'COMFORT', ECO_PRO_EFFICIENT: 'COMFORT', 8: 'COMFORT', 9: 'COMFORT', 10: 'COMFORT' };
     Object.keys(want).forEach((k) => assert.strictEqual(M.modeFromDrive(isNaN(k) ? k : Number(k)), want[k], 'drive mode ' + k));
     [null, undefined, 0, 11, 99, 'NOPE'].forEach((v) => assert.strictEqual(M.modeFromDrive(v), null, String(v)));
-    // 0.5.0: EFFICIENCY is gone (Eco Pro gives COMFORT) and M is only ever chosen by hand
-    assert.ok(M.MODES.indexOf('EFFICIENCY') < 0 && M.MODES.indexOf('M') === 3, M.MODES.join(' '));
+    assert.deepStrictEqual(M.MODES, ['COMFORT', 'SPORT', 'M']);
     for (let v = 0; v <= 12; v++) assert.notStrictEqual(M.modeFromDrive(v), 'M', 'drive mode ' + v);
+    const names = { 1: 'SPORT', 2: 'SPORT PLUS', 3: 'INDIVIDUAL', 4: 'COMFORT', 5: 'COMFORT PLUS', 6: 'INDIVIDUAL', 7: 'ECO PRO', 8: 'ECO PRO PLUS', 9: 'INDIVIDUAL', 10: 'ADAPTIVE', SPORT_EXPERT: 'SPORT PLUS' };
+    Object.keys(names).forEach((k) => assert.strictEqual(M.driveName(isNaN(k) ? k : Number(k)), names[k], 'name of ' + k));
+    [null, undefined, 0, 11].forEach((v) => assert.strictEqual(M.driveName(v), null, String(v)));
+    // a saved choice of a look that is gone (MOTORSPORT, STEALTH, INDIVIDUAL) shows COMFORT
+    ['MOTORSPORT', 'STEALTH', 'INDIVIDUAL'].forEach((old) => assert.strictEqual(mk({ modeSource: 'manual', manualMode: old }).mode, 'COMFORT', old));
+});
+
+test('the drive label (0.7.0): the car\'s drive mode on every look, with S / M in D; a dash without it; the tray\'s own mode name gives way', () => {
+    const label = (mode, car) => mk({ modeSource: 'manual', manualMode: mode }, Object.assign({}, CAR, car)).info().drv;
+    BASES.forEach((mode) => {
+        assert.strictEqual(label(mode, { driveMode: 6, program: 'D' }).text, 'INDIVIDUAL', mode);
+        assert.strictEqual(label(mode, { driveMode: 2, program: 'S' }).text, 'SPORT PLUS  \u00b7  S', mode);
+        assert.strictEqual(label(mode, { driveMode: 7, program: 'M' }).text, 'ECO PRO  \u00b7  M', mode);
+        assert.strictEqual(label(mode, { driveMode: 4, program: 'S', stage: 'P' }).text, 'COMFORT', mode + ': no programme outside D');
+        assert.strictEqual(label(mode, { driveMode: null }).text, '\u2014', mode + ': a dash, never a last value');
+        assert.ok(label(mode, { driveMode: 4 }).color[3] > 0.99);
+    });
+    const m = mk({}, Object.assign({}, CAR, { driveMode: 6 }));
+    assert.strictEqual(m.mode, 'COMFORT', 'the car\'s Individual shows the COMFORT look');
+    assert.deepStrictEqual(m.uniforms('read').u_ml, [0, 0, 0, 0], 'the tray\'s sprite of the look\'s name is not drawn under it');
+    m.textLayers = false; m.step(33, CAR);
+    assert.ok(m.uniforms('read').u_ml[2] > 0, 'without text layers the look\'s name stays');
+});
+
+test('SPORT\'s right bar (0.7.0): the sport display\'s boost (0..2 bar) with its word and value, empty with a dash without it', () => {
+    const sp = (car) => mk({ modeSource: 'manual', manualMode: 'SPORT' }, Object.assign({}, CAR, car));
+    const a = sp({ boost: 1.12, pUnit: 'bar' });
+    assert.ok(Math.abs(a.uniforms('dial_r').u_d0[0] - 1.12 / 2 * 70) < 1e-6, 'filled to 1.12 of 2 bar: ' + a.uniforms('dial_r').u_d0);
+    assert.strictEqual(a.info().bstV.text, '1.1 bar');
+    assert.strictEqual(a.info().bstL.text, 'BOOST');
+    assert.strictEqual(sp({ boost: 1.12, pUnit: 'psi' }).info().bstV.text, '16 psi');
+    assert.strictEqual(sp({ boost: 1.12, pUnit: 'kPa' }).info().bstV.text, '112 kPa');
+    const n = sp({ boost: null, pUnit: 'bar' });
+    assert.strictEqual(n.uniforms('dial_r').u_d0[0], 0, 'empty');
+    assert.strictEqual(n.info().bstV.text, '\u2014 bar');
+    assert.strictEqual(mk({}, CAR).info().bstV.color[3], 0, 'no boost text in COMFORT');
+    const S = require('../shared/nsk_signals').decode;
+    assert.strictEqual(S.boostOf(112, 'bar'), 1.12);
+    assert.ok(Math.abs(S.boostOf(160, 'psi') - 16 / 14.5038) < 1e-9);
+    assert.strictEqual(S.boostOf(255, 'bar'), null);
+    assert.strictEqual(S.boostOf(undefined, 'bar'), null);
 });
 
 test('predictive redline: cold oil limits, warm oil is the ceiling, hot oil lowers it, no oil = the ceiling only', () => {
@@ -64,7 +104,7 @@ test('every mode: layer rectangles stay in the panel and never reach the bottom 
         assert.ok(r.every((v) => isFinite(v) && v === Math.round(v)), what + ' ' + l + ' integer rect ' + r);
         assert.ok(r[0] >= 0 && r[1] >= 0 && r[2] > 0 && r[3] > 0 && r[0] + r[2] <= 1920 && r[1] + r[3] <= 652, what + ' ' + l + ' ' + r);
     });
-    BASES.concat(['INDIVIDUAL']).forEach((mode) => check(mk({ modeSource: 'manual', manualMode: mode }), mode));
+    BASES.forEach((mode) => check(mk({ modeSource: 'manual', manualMode: mode }), mode));
     // mid-morph rectangles, every ordered pair
     BASES.forEach((a) => BASES.forEach((b) => {
         if (a === b) return;
@@ -75,7 +115,7 @@ test('every mode: layer rectangles stay in the panel and never reach the bottom 
 });
 
 test('uniforms: only names the shader declares, right widths, all finite, for every mode', () => {
-    BASES.concat(['INDIVIDUAL']).forEach((mode) => {
+    BASES.forEach((mode) => {
         const m = mk({ modeSource: 'manual', manualMode: mode });
         LAYERS.forEach((l) => {
             const decl = {};
@@ -154,7 +194,8 @@ test('M (0.6.0): the mside layer draws both rev counters (the measured boomerang
     // the edges are the measured ones; the band is a boomerang (narrow ends, wide bend) and the rpm runs evenly along the rim
     const S = M.M_SIDE, hyp = (k, y) => { const d = y - k[4]; return k[0] + k[1] * d + k[2] * (Math.sqrt(d * d + k[3] * k[3]) - k[3]); };
     const w = (y) => hyp(S.inn, y) - hyp(S.out, y);
-    assert.ok(w(S.yT) < 45 && w(250) > 60 && w(S.yB) < 50, 'widths ' + [w(S.yT), w(250), w(S.yB)].map(Math.round));
+    assert.ok(w(S.yT) < 45 && w(S.rim[4]) > 60 && w(S.yB) < 50, 'widths ' + [w(S.yT), w(S.rim[4]), w(S.yB)].map(Math.round));
+    assert.ok(S.yT === 45 + 66 && S.yB === 546 + 66, 'M sits 66 px (1 cm) lower than measured (0.7.0)');
     const len = [];
     for (let k = 0; k < 7; k++) {
         let L = 0, y0 = M.mY(k / 7), x0 = hyp(S.rim, y0);
@@ -216,8 +257,8 @@ test('M (0.6.0): the mside layer draws both rev counters (the measured boomerang
     assert.strictEqual(c.uniforms('read').u_nv[0], 1);
 });
 
-test('the scales are proportional (0.6.0): the thousands / 40 km/h steps are evenly spread along every curved scale (COMFORT, STEALTH)', () => {
-    ['COMFORT', 'STEALTH'].forEach((mode) => {
+test('the scales are proportional (0.6.0): the thousands / 40 km/h steps are evenly spread along every curved scale (COMFORT)', () => {
+    ['COMFORT'].forEach((mode) => {
         const m = mk({ modeSource: 'manual', manualMode: mode });
         m._ribbonsOf(m.to).forEach((r) => {
             const P = r.path, acc = [0];
@@ -241,7 +282,7 @@ test('the M font (0.6.0): the metrics the model sizes its text layers by are the
 
 test('the dial knots (12, in three vectors) are packed two coordinates to a float (0.5 px), all inside the panel, exactly representable in fp32', () => {
     assert.strictEqual(M.NK, 12);
-    BASES.concat(['INDIVIDUAL']).forEach((mode) => {
+    BASES.forEach((mode) => {
         const m = mk({ modeSource: 'manual', manualMode: mode });
         ['dial_l', 'dial_r'].forEach((l) => {
             const u = m.uniforms(l);
@@ -349,7 +390,7 @@ test('info block: range, consumption, tyres in the car\'s unit, the trip; dashes
         tripKm: 37, tripMin: 64, avgSpeed: 51.4, speedUnit: 'km/h', title: null, artist: null });
     let inf = mk({}, base).info();
     const t = (k) => inf[k].text;
-    assert.deepStrictEqual(Object.keys(inf), M.INFO_SLOTS.map((x) => x.key).concat(M.SCALE_KEYS, M.M_KEYS));
+    assert.deepStrictEqual(Object.keys(inf), M.INFO_SLOTS.map((x) => x.key).concat(M.SCALE_KEYS, M.M_KEYS, M.X_KEYS));
     assert.strictEqual(t('val0'), '412 km');
     assert.strictEqual(t('sub0'), 'Ø 9.8 l/100km');
     assert.deepStrictEqual(['tFL', 'tFR', 'tRL', 'tRR'].map(t), ['2.4', '2.4', '—', '2.5']);

@@ -9,19 +9,12 @@ const path = require('path');
 const dir = path.join(__dirname, '..', 'preview');
 
 const SECTIONS = [
-    ['Against the APEX prototype', 'The web prototype (top of each picture) and this app (bottom) in the same state. The prototype also draws things that belong to BMW and that the app must not draw (map, turn arrows, limit sign, range, odometer, bottom bar, telltales); there the app leaves the panel dark. See STATUS.md for what still differs.', [
-        ['compare_comfort', 'COMFORT'], ['compare_sport', 'SPORT'], ['compare_motorsport', 'MOTORSPORT'],
-        ['compare_stealth', 'STEALTH'], ['compare_individual', 'INDIVIDUAL (orange accent, SPORT layout)'],
-        ['compare_all', 'All six in one picture'],
-    ]],
-    ['The six modes', 'Each is the same engine and the same layers; only the numbers differ. COMFORT / SPORT / MOTORSPORT follow the car\'s drive mode (Eco Pro gives COMFORT since 0.5.0); M and STEALTH are chosen by hand (STEALTH also at night); INDIVIDUAL takes a layout and an accent colour from the settings.', [
-        ['comfort_cruise', 'COMFORT in the M cars\' manner: speedometer left, rev counter right, 87 km/h in gear 6', 1],
-        ['sport_drive', 'SPORT: MOTORSPORT\'s arch in blue, violet and red, 142 km/h', 1],
-        ['motorsport_redline', 'MOTORSPORT: one wide arch, shift cue, 6350 rpm near the redline'],
-        ['m_drive', 'M (0.5.0): two mirrored rev counters, the gear over the speed, temperatures on the left, the info block on the right', 1],
+    ['The three looks (0.7.0)', 'Each is the same engine and the same layers; only the numbers differ. COMFORT shows for the car\'s Comfort, every Individual, Eco Pro and Adaptive; SPORT for Sport and Sport+; M is chosen by hand. Every look says the car\'s own drive mode (and S / M when the gearbox is in its sport or manual programme).', [
+        ['comfort_cruise', 'COMFORT in the M cars\' manner: speedometer 0..280 left, rev counter right, 87 km/h in gear 6', 1],
+        ['individual_comfort', 'The car in Individual: the COMFORT look, labelled INDIVIDUAL'],
+        ['sport_drive', 'SPORT in Sport+ with the gearbox in S: the arch, the big gear, the boost bar on the right (1.1 bar)', 1],
+        ['m_drive', 'M: two mirrored boomerang rev counters, the gear over the speed, the side screens', 1],
         ['m_park', 'M parked in P with cold oil: the limit comes down and the chip says why'],
-        ['stealth_night', 'STEALTH at night: hairlines and amber numerals, nothing else', 1],
-        ['individual_violet', 'INDIVIDUAL: SPORT layout with the violet accent'],
     ]],
     ['Intelligence', 'The predicted redline comes from the oil temperature (advisory only: BMW\'s own rev limiter is untouched). The shift cue is a chevron that appears near that limit in a forward gear.', [
         ['redline_cold_oil', 'Cold oil (55 C): the amber strip shows the lowered, predicted limit; the chip says LIMIT and why'],
