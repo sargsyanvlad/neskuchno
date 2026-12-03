@@ -68,12 +68,13 @@ test('subscribes only to the whitelisted fields (read-only), nothing else is cal
         'de.bmw.infotainment.vehicle.CDS': ['statusEngineSpeed2', 'statusEngineTemperature'],
         'de.bmw.infotainment.vehicle.Vehicle2': ['statusCarSpeed2'],
         'de.bmw.infrastructure.VehicleInformation': ['DataPowerTrain2', 'statusGearboxDrive'],
-        'de.bmw.infotainment.drivingexcitement.FES': ['statusFESVehicleDynamicSwitchHMI', 'statusSwitchDriveDynamicSport2'],
+        'de.bmw.infotainment.drivingexcitement.FES': ['statusActualValueTorque2', 'statusFESVehicleDynamicSwitchHMI', 'statusSwitchDriveDynamicSport2'],
         'de.bmw.infotainment.vehicle.Vehicle': ['statusDayNightChangeOver', 'statusNewCurrentUnitsStatusExt'],
         'de.bmw.infrastructure.VehicleCondition': ['VehicleCondition'],
         'de.bmw.infotainment.vehicle.TPMS': ['statusTyrePressure'],
         'de.bmw.infotainment.KombiIF': ['statusBordcomputerAverage', 'statusBordcomputerTravelData', 'statusRangeTankStatus'],
         'de.bmw.infotainment.hmi.hmimediastate.HmiMediaState': ['playerMetadata'],
+        'de.bmw.infrastructure.analytics.BasicDataSet': ['basicDataSet'],              // 0.8.0: the gearbox oil (subscribed, never polled)
     });
     f.sig.calls.forEach((c) => assert.strictEqual(c.inst, c.iface === f.sig.I.MEDIA ? 'HMI_CID' : '1', c.iface + ' instance'));
     // polled (a getter read, never a write): the speed every 2 s, the engine values 5 s, the tyres and the trip computer 10 s
@@ -81,6 +82,7 @@ test('subscribes only to the whitelisted fields (read-only), nothing else is cal
     assert.strictEqual(poll[f.sig.I.V2], 2000);
     assert.strictEqual(poll[f.sig.I.TPMS], 10000);
     assert.strictEqual(poll[f.sig.I.KOMBI], 10000);
+    assert.strictEqual(poll[f.sig.I.BDS], undefined);
     await f.done();
 });
 

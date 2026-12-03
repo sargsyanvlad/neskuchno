@@ -21,7 +21,7 @@ uniform vec4 u_st;   // the rpm fraction (-1: no rpm), the red end's start, the 
 uniform vec4 u_sc;   // the screen: x of its top-outer corner, y there, its top edge's slope (dy / dx), its bottom y
 uniform vec4 u_b0;   // the coolant bar: left x, y, width, fill 0..1 (-1: no data)
 uniform vec4 u_b1;   // the oil bar
-uniform vec4 u_bz;   // the coolant bar's red start, the oil bar's (fractions), the bars' alpha, -
+uniform vec4 u_bz;   // the coolant bar's red start, the oil bar's (fractions), the bars' alpha, the oil bar's warm mark (0.8.0; -1: none)
 uniform vec4 u_c0;   // ink (rgb), -
 uniform vec4 u_c1;   // red (rgb), -
 uniform vec4 u_c2;   // amber (rgb), -
@@ -39,7 +39,8 @@ void bar(inout vec4 acc, vec2 p, float a) {
     vec4 b = one ? u_b0 : u_b1;
     vec2 q = p - b.xy;
     float inb = step(0.0, q.x) * step(q.x, b.z), fx = max(b.w, 0.0) * b.z, on = step(0.0, b.w) * a, sl = q.x + 0.6 * q.y;   // slanted ends lean forwards
-    put(acc, vec3(0.5), cov(abs(q.y) - 1.0) * inb * 0.8 * a);
+    // the track, and on the oil bar its warm mark (0.8.0: a tick at u_bz.w, under the fill; -1 puts it off the screen)
+    put(acc, vec3(0.5), max(cov(abs(q.y) - 1.0) * inb, step(abs(q.x - u_bz.w * b.z), 1.0) * step(abs(q.y + 1.5), 4.5) * (one ? 0.0 : 1.0)) * 0.8 * a);
     put(acc, u_c0.rgb * mix(0.55, 1.0, clamp(q.x / max(fx, 1.0), 0.0, 1.0)), cov(abs(q.y) - 3.0) * cov(sl - fx) * step(0.0, q.x) * on);
     put(acc, u_c0.rgb * 0.8, cov(abs(q.y) - 3.0) * cov(abs(sl - fx - 5.0) - 1.2) * step(fx + 6.0, b.z) * on);
     put(acc, u_c1.rgb, cov(abs(q.y) - 2.5) * step((one ? u_bz.x : u_bz.y) * b.z, sl) * cov(q.x - b.z) * a);

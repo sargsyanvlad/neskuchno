@@ -22,7 +22,10 @@ const WORST = { lbl1: 'TYRES \u00b7 KPA', tFL: '2.4', tFR: '240', tRL: '35', tRR
 
 // M's own text layers (0.6.0): the widest each can show
 const WORST_M = { mGear: M.sq('8'), mSpeed: M.sq('388'), mUnit: 'km/h', mCoolL: 'COOLANT', mCoolV: '215 \u00b0C', mOilL: 'OIL', mOilV: '215 \u00b0C',
-    drv: 'COMFORT PLUS  \u00b7  S', bstL: 'BOOST', bstV: '254 kPa' };      // 0.7.0: the drive label, SPORT's boost
+    drv: 'COMFORT PLUS  \u00b7  S', bstL: 'BOOST', bstV: '254 kPa',      // 0.7.0: the drive label, SPORT's boost
+    wrm: null };                                                          // 0.8.0: the warm-up line: the widest of WRM below
+// the warm-up / turbo cool-down line's strings (0.8.0): the widest is measured
+const WRM = ['WARM-UP  \u00b7  GEARBOX TO 60 \u00b0C', 'WARM-UP  \u00b7  OIL TO 83 \u00b0C', 'WARM-UP  \u00b7  20 MIN LEFT', 'TURBO COOL-DOWN  \u00b7  3:00', 'TURBO COOLED', 'READY'];
 
 const table = (f) => { const t = {}; f.glyphs.split(' ').forEach((g) => { const c = g.split(':'); t[Number(c[0])] = c[1].split(',').map(Number); }); return t; };
 const GL = table(tf), GLM = table(tfm);
@@ -61,6 +64,11 @@ function problems(c) {
     m.slots().forEach((sl) => {
         // the info block for its widest strings; the speedometer's numerals as they are (SPORT only)
         const mk = M.M_KEYS.indexOf(sl.key) >= 0 || M.X_KEYS.indexOf(sl.key) >= 0;
+        if (sl.key === 'wrm') {                     // always there to be shown: its widest string
+            const bs = WRM.map((w) => textBox(sl, w));
+            items.push({ id: 'text wrm', layer: 'text', box: bs.reduce((a, b) => (b[2] - b[0] > a[2] - a[0] ? b : a)) });
+            return;
+        }
         const text = M.SCALE_KEYS.indexOf(sl.key) >= 0 ? inf[sl.key].text : mk ? (inf[sl.key].color[3] > 0 ? WORST_M[sl.key] : '') : worst[sl.key];
         if (text === '') return;
         items.push({ id: 'text ' + sl.key, layer: 'text', box: textBox(sl, text) });

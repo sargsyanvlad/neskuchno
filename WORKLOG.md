@@ -1,4 +1,4 @@
-# WORKLOG (v0.2.0 visual port of the APEX prototype; v0.2.1 lighter shader; v0.3.0 after the first run on the car; v0.4.0 designs, SPORT, no overlaps; v0.5.0 M; v0.6.0 M as on the M8)
+# WORKLOG (v0.2.0 visual port of the APEX prototype; v0.2.1 lighter shader; v0.3.0 after the first run on the car; v0.4.0 designs, SPORT, no overlaps; v0.5.0 M; v0.6.0 M as on the M8; v0.7.0 three looks; v0.8.0 the warm-up line)
 
 Short, updated at each milestone. The owner compared v0.1.0 previews with the web prototype and said they do not correspond; this round ports the look.
 
@@ -121,3 +121,11 @@ Short, updated at each milestone. The owner compared v0.1.0 previews with the we
 - Boost: found in the MIT Redline app (and a GPL project's notes, read for facts): FES.statusSwitchDriveDynamicSport2.displayBoostPressure, whitelisted read-only.
 - COMFORT's superellipses 474/1446 x 360, 348 x 255 (were 500/1420 x 378, 322 x 226); M_DY 66. 89 tests, zone check 19 + 12 mid-morph scenes clean.
 
+## v0.8.0 - the warm-up line: DONE (bench)
+- The owner asked which mgu Store apps are worth writing anew; of the list (warm-up, timed runs, a trip log, ...) picked the warm-up.
+- The store's Warm-Up (cauliflowermossgrape, MIT; clones in six more repositories) read for facts only: the gearbox oil in BasicDataSet (raw - 48, counts once it
+  moves), the torque in FES (raw x 0.5 - 1023.5). It also asks the gearbox unit over diagnostics: not here (read-only signals only).
+- Own logic in `shared/nsk_warmup.js`: warm when the predicted redline reaches the ceiling (`oilReadyAt`, 83 degC at 6500), the estimate from a straight line
+  through 4 minutes of samples, the turbo heat as a first-order estimate of the load, the cool-down countdown only in P / N.
+- One text layer `wrm` under the LIMIT chip (COMFORT: under the temperatures), a warm mark on the oil bars. `~12 MIN` read as `-12` on the preview: `12 MIN LEFT`.
+- 98 tests (warmup 9 new), eslint clean, zone check 23 + 12 mid-morph scenes clean. Not run on the car.

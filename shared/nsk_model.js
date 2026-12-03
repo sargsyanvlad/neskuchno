@@ -10,7 +10,8 @@
  *   m.rect('dial_l')      ->  [x, y, w, h]
  *
  * input = { rpm, speed, coolant, oil (numbers or null), stage ('P'|'R'|'N'|'D'|null), gear (-1..9|null), program
- *           ('D'|'S'|'M'), driveMode (raw wire number / name or null), dayNight (1 day, 2 night, or null) }
+ *           ('D'|'S'|'M'), driveMode (raw wire number / name or null), dayNight (1 day, 2 night, or null), boost, torque, gearbox (0.8.0),
+ *           and the info block's }
  *
  * The look is a port of the APEX web prototype (src/engine/geometry.ts, track.ts, src/theme/tokens.ts): a gauge is a ribbon,
  * a centre line of 71 points (one per 100 rpm; here 16 knots of a spline) with a dark channel, a lit part, three tapered
@@ -27,6 +28,7 @@
  *     also cuts its paint out of the zone windows).
  * Plain Node 8: no optional chaining, no ??, no object spread.
  */
+const { Warmup } = require('./nsk_warmup');       // 0.8.0: the warm-up and turbo cool-down line (pure, like this model)
 
 // 0.7.0 (the owner, Dec 3 2026): three looks only. COMFORT for the car's Comfort, Individual, Eco Pro and Adaptive, SPORT for Sport and Sport+,
 // M by hand; MOTORSPORT, STEALTH and INDIVIDUAL (with its accents) are gone. The car's own drive mode is shown on every look (drive label).
@@ -364,21 +366,23 @@ const M_SLOTS = [
 const M_KEYS = M_SLOTS.map((sl) => sl.key);
 // 0.7.0: on every look the car's own drive mode (as the car names it, with the gearbox's sport / manual programme: 'SPORT PLUS · S'), where the
 // look has room for it; on SPORT the boost bar's word and value beside its foot. The same keys in every look (their places differ).
+// 0.8.0: the warm-up / turbo cool-down line (wrm) under the LIMIT chip (COMFORT: under the temperatures, the chip is under the gear)
 const X_AT = {
-    comfort: { drv: [960, 211] },                 // the tray's mode line (the look's name was drawn there)
-    sport: { drv: [330, 352] },                   // between the rpm number and the big gear
-    m: { drv: [960, 196 + M_DY] },                // over the gear, where the M cars have their badge
+    comfort: { drv: [960, 211], wrm: [960, 448] },              // the tray's mode line (the look's name was drawn there)
+    sport: { drv: [330, 352], wrm: [330, 634] },                // between the rpm number and the big gear; the line at the foot, under the chip
+    m: { drv: [960, 196 + M_DY], wrm: [300, 514 + M_DY] },      // over the gear, where the M cars have their badge; the line in the left screen
 };
 const BOOST = { max: 2.0, x: 1746, label: 566, value: 598 };       // the bar's top in bar; the word and the value end at x, their middles at y
 function xSlots(key) {
-    const d = (X_AT[key] || X_AT.comfort).drv;
+    const at = X_AT[key] || X_AT.comfort, d = at.drv, w = at.wrm;
     return [
         SLM('drv', d[0] - 230, d[1], 460, 15, 'center', 'tx', 'accent'),
         SLM('bstL', BOOST.x - 150, BOOST.label, 150, 14, 'right', 'tx', 'label'),
         SLM('bstV', BOOST.x - 180, BOOST.value, 180, 24, 'right', 'tx', 'ink'),
+        SLM('wrm', w[0] - 200, w[1], 400, 13, 'center', 'tx', 'accent3'),
     ];
 }
-const X_KEYS = ['drv', 'bstL', 'bstV'];
+const X_KEYS = ['drv', 'bstL', 'bstV', 'wrm'];
 /** The info layout of a design, for a look (its key: comfort, sport, m), with the bowl's widget moved for that look. */
 function infoLayout(cfg, key) {
     let IL = INFO_LAYOUTS[LOOK_INFO[key] || designOf(cfg).info] || INFO_LAYOUTS.bottom;
@@ -547,11 +551,19 @@ function predictRedline(oil, ceil) {
     const reason = rounded >= ceil - 25 ? 'none' : (cold <= hot ? 'cold' : 'hot');
     return { rpm: clamp(rounded, 0, ceil), reason: reason };
 }
+/** The oil temperature (whole degC) from which the predicted redline is the ceiling, so the LIMIT chip's 'cold' is gone (0.8.0): where the warm-up
+ *  line's warm-up ends and the oil bar's warm mark sits. 82 at a 6500 ceiling. */
+function oilReadyAt(ceil) {
+    let lo = -60, hi = 120;                  // -60: never cold (a ceiling at or under 4000 rpm)
+    for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (predictRedline(m, ceil).reason === 'cold') lo = m; else hi = m; }
+    return Math.ceil(hi - 1e-6);
+}
 
 // ------------------------------------------------------------------------------------------------ the model
 const DEFAULTS = {
     rpmMax: 7000, ceiling: 6500, shiftBefore: 400, speedMax: 280, brightness: 100, dayNight: 'auto', nightLevel: 0.62,     // 0.6.0: 280 (was 350): a numeral every 40, 120 among them
     modeSource: 'auto', manualMode: 'COMFORT', predictive: true, info: true,
+    warmup: true,                   // 0.8.0: the warm-up / turbo cool-down line and the oil bar's warm mark
     design: 'neon',                 // the owner's pick since 0.6.0 (Bold before, Dec 2 2026); the others stay in the settings
 };
 const MORPH_MS = 1100;
@@ -599,7 +611,7 @@ class NskModel {
         this.morphT = 1;
         this.rpmDisp = 0;
         this.in = { rpm: null, speed: null, coolant: null, oil: null, stage: null, gear: null, program: 'D', driveMode: null, dayNight: null,
-            boost: null, tyres: null, pUnit: null, range: null, fuel: null, cons: null, consUnit: null, avgSpeed: null, speedUnit: null, tripKm: null, tripMin: null,
+            boost: null, torque: null, gearbox: null, tyres: null, pUnit: null, range: null, fuel: null, cons: null, consUnit: null, avgSpeed: null, speedUnit: null, tripKm: null, tripMin: null,
             title: null, artist: null };
         this.dayLevel = 1;
         this.shiftPhase = 0;
@@ -608,8 +620,17 @@ class NskModel {
         this.startup = { on: false, t: 0, sweep: false };
         this.reveal = 0;
         this.view = {};
+        this.warm = new Warmup();
+        this.warmState = { phase: 'none', text: '', tone: 'ink' };
         this._pickMode(true);
     }
+
+    /** The oil temperature the warm-up ends at, for the ceiling set (cached). */
+    oilReady() {
+        if (!this._oilReady || this._oilReady[0] !== this.cfg.ceiling) this._oilReady = [this.cfg.ceiling, oilReadyAt(this.cfg.ceiling)];
+        return this._oilReady[1];
+    }
+    _warmOn() { return this.cfg.warmup !== false; }
 
     configure(config) {
         const before = this.cfg.design;
@@ -685,6 +706,8 @@ class NskModel {
         this.rpmDisp = clamp(this.rpmDisp, 0, this.cfg.rpmMax);
         this.shiftPhase = (this.shiftPhase + dt / 1000 * 6) % 1;
         this.vis = clamp(this.vis + (this.giving ? -1 : 1) * dt / 120, 0, 1);
+        const ws = this.warm.step(dt, this.in, this.oilReady());          // tracked even with the line off, so turning it on shows the truth
+        this.warmState = this._warmOn() ? ws : { phase: 'none', text: '', tone: 'ink' };
         this.view = this._view();
     }
 
@@ -809,7 +832,8 @@ class NskModel {
             u.u_b0 = bar(S.bars[0], this.in.coolant, V.coolOk);
             u.u_b1 = bar(S.bars[1], this.in.oil, V.oilOk);
             const hot = (b, t) => clamp((t - b.lo) / (b.hi - b.lo), 0, 1);
-            u.u_bz = [hot(S.bars[0], COOLANT_HOT), hot(S.bars[1], OIL_HOT), this._mt(L), 0];     // the bars only with their words (text layers)
+            const wm = this._warmOn() ? hot(S.bars[1], this.oilReady()) : -1;                  // 0.8.0: the oil bar's warm mark (-1: none)
+            u.u_bz = [hot(S.bars[0], COOLANT_HOT), hot(S.bars[1], OIL_HOT), this._mt(L), wm];     // the bars only with their words (text layers)
             u.u_c0 = c4(th.ink, 1);
             u.u_c1 = c4(th.accent, 1);
             u.u_c2 = c4(th.accent3, 1);
@@ -961,6 +985,7 @@ class NskModel {
             const fb = V.oilOk ? clamp((this.in.oil - OIL_RANGE[0]) / (OIL_RANGE[1] - OIL_RANGE[0]), 0, 1) : 0;
             u.u_ba = [a.x, a.y + a.h / 2 + 12, ROWS.w, fa];
             u.u_bb = [b.x, b.y + b.h / 2 + 12, ROWS.w, fb];
+            u.u_wm = [clamp((this.oilReady() - OIL_RANGE[0]) / (OIL_RANGE[1] - OIL_RANGE[0]), 0, 1), this._warmOn() ? 0.85 : 0, 0, 0];     // 0.8.0: the oil bar's warm mark
             u.u_c0 = c4(th.zoneA, a.a);
             u.u_c1 = c4(th.zoneB, b.a);
             u.u_c2 = c4(th.ink, 1);
@@ -1088,6 +1113,9 @@ class NskModel {
         const settled = !this.from || this.morphT >= 1;
         const prog = i.stage === 'D' && (i.program === 'S' || i.program === 'M') ? '  \u00b7  ' + i.program : '';
         t.drv = settled ? (driveName(i.driveMode) || DASH) + prog : '';
+        // the warm-up / turbo cool-down line (0.8.0): its text and its colour come from the warm-up's state; nothing during a morph
+        const W = this.warmState;
+        t.wrm = settled ? W.text : '';
         const boostOn = settled && this.to.auxBoost;
         t.bstL = boostOn ? 'BOOST' : '';
         t.bstV = !boostOn ? '' : isNum(i.boost) ? (pu === 'psi' ? Math.round(i.boost * 14.5038) + ' psi' : pu === 'kPa' ? Math.round(i.boost * 100) + ' kPa' : i.boost.toFixed(1) + ' bar')
@@ -1095,7 +1123,7 @@ class NskModel {
         const ma = q(this.reveal * this.vis * this._mt(V.L));
         this.slots().forEach((sl) => {
             const n = SCALE_KEYS.indexOf(sl.key);
-            const c = n >= 0 && !mScale && (n >= SCALE.n || twin) && n % SCALE.n >= red ? tone('accent') : tone(sl.tone);     // COMFORT: the rev counter's numerals at the ceiling and past it
+            const c = n >= 0 && !mScale && (n >= SCALE.n || twin) && n % SCALE.n >= red ? tone('accent') : tone(sl.key === 'wrm' ? W.tone : sl.tone);     // COMFORT: the rev counter's numerals at the ceiling and past it
             if (n >= 0) c[3] = scaleOn ? sa : 0;
             if (M_KEYS.indexOf(sl.key) >= 0) c[3] = ma;                  // whatever the info block's setting: these are readings
             if (X_KEYS.indexOf(sl.key) >= 0) c[3] = t[sl.key] ? sa : 0;
@@ -1171,7 +1199,7 @@ class NskModel {
             const tw = layoutTemp('215', a.h, meta).width, ss = LBL.temp * D.lbl;
             const ly = a.y - a.h / 2 - 17 - 5 * (D.lbl - 1);
             add(x[0] + 'Label', 'temps', lbl(x[2], a.x + meta.sprites[x[2]].w * ss / 2, ly, ss), mt);
-            add(x[0], 'temps', [a.x, a.y - a.h / 2, a.x + Math.max(ROWS.w, tw + 16 + 24), a.y + a.h / 2 + 14], mt);
+            add(x[0], 'temps', [a.x, a.y - a.h / 2, a.x + Math.max(ROWS.w, tw + 16 + 24), a.y + a.h / 2 + (x[0] === 'oil' ? 17 : 14)], mt);     // the oil bar's warm mark reaches 4 px past it
         });
         // M's left screen: its two bars (the mside layer's), with their start marks and slanted ends; only with their words (text layers)
         if (L.ms >= 1) M_SIDE.bars.forEach((b, j) => add(['coolantBar', 'oilBar'][j], 'mside', [b.x - 9, b.y - 9, b.x + b.w + 3, b.y + 4], !mt));
@@ -1259,5 +1287,5 @@ class NskModel {
 module.exports = {
     NskModel, MODES, DEFAULTS, MORPH_MS, STARTUP_MS, LAY, THEMES, STYLE_KEYS, TACH_STYLE, AUX_STYLE, ZONES, NK, INFO, INFO_SLOTS, INFO_LAYOUTS, DESIGNS,
     SCALE, SCALE_KEYS, M_KEYS, X_KEYS, BOOST, M_SIDE, M_F, MFONT, sq, mY,
-    modeFromDrive, driveName, predictRedline, layoutText, layoutTab, layoutTemp, layoutNum, layoutSlots, numStyle, lerpTree, look, GLYPH, blendLook,
+    modeFromDrive, driveName, predictRedline, oilReadyAt, layoutText, layoutTab, layoutTemp, layoutNum, layoutSlots, numStyle, lerpTree, look, GLYPH, blendLook,
 };

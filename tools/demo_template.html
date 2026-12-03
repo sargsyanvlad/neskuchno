@@ -138,7 +138,11 @@ footer { color: var(--muted); font-size: 12.5px; }
 <script>
 'use strict';
 /*@@DATA@@*/
+const WARMUP = (function () { const module = { exports: {} }; const exports = module.exports;
+/*@@WARMUP@@*/
+return module.exports; })();
 const MODEL = (function () { const module = { exports: {} }; const exports = module.exports;
+  const require = (n) => { if (n === './nsk_warmup') return WARMUP; throw new Error('demo: no module ' + n); };
 /*@@MODEL@@*/
 return module.exports; })();
 

@@ -2,7 +2,7 @@
 // Runs every test file in its own process: node test/run_all.js   (exit 1 if any fails)
 const cp = require('child_process');
 const path = require('path');
-const files = ['model', 'layout', 'engine', 'safety', 'build', 'logbook', 'zones', 'budget'].map((n) => path.join(__dirname, n + '.test.js'));
+const files = ['model', 'layout', 'engine', 'safety', 'build', 'logbook', 'warmup', 'zones', 'budget'].map((n) => path.join(__dirname, n + '.test.js'));
 let fail = 0;
 files.forEach((f) => {
     if (!require('fs').existsSync(f)) return;

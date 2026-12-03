@@ -32,9 +32,13 @@ if (!m) throw new Error('LAYERS not found in shared/nsk_engine.js');
 const layers = Function('"use strict"; return ' + m[1])();
 layers.forEach((L) => { if (!shaders[L.shader]) throw new Error('no shader ' + L.shader); });
 
-// the model, as it is on the head unit (it has no require(): a module shim is enough)
+// the model, as it is on the head unit: a module shim is enough. It requires only the warm-up line (0.8.0), which requires nothing; the page
+// gives the model a require() that knows that one module.
 const modelSrc = read('shared/nsk_model.js');
-if (/require\(/.test(modelSrc)) throw new Error('nsk_model.js now requires something: the demo shim cannot load it');
+const warmSrc = read('shared/nsk_warmup.js');
+const reqs = (src) => (src.match(/require\(\s*'[^']*'\s*\)/g) || []).map((r) => r.replace(/require\(\s*'|'\s*\)/g, ''));
+if (reqs(modelSrc).some((r) => r !== './nsk_warmup')) throw new Error('nsk_model.js now requires more than ./nsk_warmup: the demo shim cannot load it');
+if (reqs(warmSrc).length) throw new Error('nsk_warmup.js now requires something: the demo shim cannot load it');
 
 // the line the driver sees from, every 8 px (the hood and the slanted corners)
 const hood = [];
@@ -67,8 +71,10 @@ if (parts.length !== 2) throw new Error('template: one /*@@DATA@@*/ expected');
 html = parts[0] + 'const NSK = ' + json + ';' + parts[1];
 const mp = html.split('/*@@MODEL@@*/');
 if (mp.length !== 2) throw new Error('template: one /*@@MODEL@@*/ expected');
-if (/<\/script/i.test(modelSrc)) throw new Error('nsk_model.js contains </script');
-html = mp[0] + modelSrc + mp[1];
+if (/<\/script/i.test(modelSrc) || /<\/script/i.test(warmSrc)) throw new Error('nsk_model.js or nsk_warmup.js contains </script');
+const wp = mp[0].split('/*@@WARMUP@@*/');
+if (wp.length !== 2) throw new Error('template: one /*@@WARMUP@@*/ expected');
+html = wp[0] + warmSrc + wp[1] + modelSrc + mp[1];
 
 if (!fragment) html = '<!doctype html>\n<html lang="ru">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n</head>\n<body>\n' + html + '\n</body>\n</html>\n';
 html = html.split('@@VERSION@@').join(data.version);

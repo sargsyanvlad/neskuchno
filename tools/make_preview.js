@@ -36,6 +36,14 @@ const SCENES = [
     { name: 'park_idle', cfg: {}, car: { rpm: 780, speed: 0, gear: 0, stage: 'P', coolant: 40, oil: 38 } },
     // the first run on the car (Dec 1 2026): SPORT chosen by hand, N, idle, cold oil (the limit chip lay on the hexagon in 0.2.1)
     { name: 'sport_cold_idle', cfg: { modeSource: 'manual', manualMode: 'SPORT' }, car: { rpm: 1890, speed: 0, gear: 0, stage: 'N', coolant: 62, oil: 69, driveMode: 4 } },
+    // 0.8.0, the warm-up line: a cold start driven gently for 3 minutes (the oil 2 degC a minute: N MIN LEFT), in each look; then a parked
+    // stop after a hard drive (the turbo cool-down in P)
+    { name: 'warmup_comfort', cfg: {}, car: { rpm: 2050, speed: 54, gear: 4, oil: 60, coolant: 74, driveMode: 4 }, history: { ms: 180000, oil: [54, 60], rpm: 2000 } },
+    { name: 'warmup_sport', cfg: { modeSource: 'manual', manualMode: 'SPORT' }, car: { rpm: 2300, speed: 61, gear: 3, oil: 66, coolant: 80, driveMode: 2, boost: 0.2 },
+        history: { ms: 180000, oil: [60, 66], rpm: 2200 } },
+    { name: 'warmup_m', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { rpm: 1900, speed: 48, gear: 3, oil: 63, coolant: 77 }, history: { ms: 180000, oil: [57, 63], rpm: 1900 } },
+    { name: 'cooldown_park', cfg: {}, car: { rpm: 820, speed: 0, gear: 0, stage: 'P', oil: 108, coolant: 97, boost: 0 },
+        history: { ms: 90000, oil: [104, 108], rpm: 5400, torque: 430, speed: 150 } },
 ];
 const STARTUP = [
     { name: 'startup_a', t: 0.16 }, { name: 'startup_b', t: 0.34 }, { name: 'startup_c', t: 0.52 }, { name: 'startup_d', t: 0.68 },
@@ -44,6 +52,15 @@ const STARTUP = [
 function sceneFor(def, setup) {
     const m = new NskModel(atlas.meta, Object.assign({}, def.cfg));
     const car = Object.assign({}, CAR, def.car);
+    const h = def.history;
+    if (h) {
+        // what came before (0.8.0, the warm-up line): h.ms of driving, the oil from h.oil[0] to h.oil[1] in whole degrees, at h.rpm (and h.torque)
+        for (let t = 0; t < h.ms; t += 250) {
+            const f = t / h.ms;
+            m.step(250, Object.assign({}, car, { stage: 'D', gear: car.gear || 4, rpm: h.rpm, speed: h.speed || car.speed || 60, torque: h.torque || null,
+                oil: Math.floor(h.oil[0] + (h.oil[1] - h.oil[0]) * f) }));
+        }
+    }
     m.step(33, car);
     // settle the morph from COMFORT to the chosen mode, and the needle
     for (let i = 0; i < 80; i++) m.step(33, car);
