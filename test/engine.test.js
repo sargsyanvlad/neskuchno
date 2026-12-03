@@ -68,7 +68,7 @@ test('subscribes only to the whitelisted fields (read-only), nothing else is cal
         'de.bmw.infotainment.vehicle.CDS': ['statusEngineSpeed2', 'statusEngineTemperature'],
         'de.bmw.infotainment.vehicle.Vehicle2': ['statusCarSpeed2'],
         'de.bmw.infrastructure.VehicleInformation': ['DataPowerTrain2', 'statusGearboxDrive'],
-        'de.bmw.infotainment.drivingexcitement.FES': ['statusFESVehicleDynamicSwitchHMI'],
+        'de.bmw.infotainment.drivingexcitement.FES': ['statusFESVehicleDynamicSwitchHMI', 'statusSwitchDriveDynamicSport2'],
         'de.bmw.infotainment.vehicle.Vehicle': ['statusDayNightChangeOver', 'statusNewCurrentUnitsStatusExt'],
         'de.bmw.infrastructure.VehicleCondition': ['VehicleCondition'],
         'de.bmw.infotainment.vehicle.TPMS': ['statusTyrePressure'],
@@ -463,15 +463,17 @@ test('no cluster-render socket at all: fail-safe after the timeout, no exception
     f.eng.stop();
 });
 
-test('drive mode: follows the car, falls back to the manual choice, STEALTH at night on request', async () => {
+test('drive mode (0.7.0): follows the car (Sport and Sport+ SPORT, Individual and Eco Pro COMFORT), falls back to the manual choice', async () => {
     const f = await setup();
     await f.show();
     f.sig.drive(1); await f.step(3);
     assert.strictEqual(f.eng.model.mode, 'SPORT');
     f.sig.drive(2); await f.step(3);
-    assert.strictEqual(f.eng.model.mode, 'MOTORSPORT');
+    assert.strictEqual(f.eng.model.mode, 'SPORT', 'Sport+ gives SPORT');
+    f.sig.drive(6); await f.step(3);
+    assert.strictEqual(f.eng.model.mode, 'COMFORT', 'Individual gives COMFORT');
     f.sig.drive(7); await f.step(3);
-    assert.strictEqual(f.eng.model.mode, 'COMFORT', 'Eco Pro gives COMFORT since 0.5.0');
+    assert.strictEqual(f.eng.model.mode, 'COMFORT', 'Eco Pro gives COMFORT');
     f.sig.drive(1); await f.step(3);
     f.settings.set('modeSource', 'manual'); f.settings.set('manualMode', 'M'); await f.step(3);
     assert.strictEqual(f.eng.model.mode, 'M', 'manual wins');
@@ -479,10 +481,6 @@ test('drive mode: follows the car, falls back to the manual choice, STEALTH at n
     await f.step(3);
     assert.strictEqual(f.eng.model.mode, 'SPORT', 'the car again');
     f.sig.drive(4); await f.step(3);
-    assert.strictEqual(f.eng.model.mode, 'COMFORT');
-    f.settings.set('nightStealth', true); f.sig.dayNight('NACHT'); await f.step(3);
-    assert.strictEqual(f.eng.model.mode, 'STEALTH');
-    f.sig.dayNight('TAG'); await f.step(3);
     assert.strictEqual(f.eng.model.mode, 'COMFORT');
     await f.done();
 });
@@ -540,8 +538,8 @@ test('predictive redline follows the oil temperature and is advisory only', asyn
 });
 
 // ---------------------------------------------------------------------------------------------- the info block (0.3.0)
-const { INFO_SLOTS, SCALE_KEYS, M_KEYS } = require('../shared/nsk_model');
-const NTEXT = INFO_SLOTS.length + SCALE_KEYS.length + M_KEYS.length;      // the info block's text layers, the scales' numerals, M's readings (0.6.0)
+const { INFO_SLOTS, SCALE_KEYS, M_KEYS, X_KEYS } = require('../shared/nsk_model');
+const NTEXT = INFO_SLOTS.length + SCALE_KEYS.length + M_KEYS.length + X_KEYS.length;      // the info block's text layers, the scales' numerals, M's readings (0.6.0)
 const unsq = (t) => String(t).replace(/[\ue000-\ue07f]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xe000));     // the M font's squared numerals, read back
 const V = require('../shared/visible');
 const outside = (t, r) => t.x + t.w <= r[0] || t.x >= r[2] || t.y + t.h <= r[1] || t.y >= r[3];

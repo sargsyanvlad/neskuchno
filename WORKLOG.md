@@ -114,3 +114,10 @@ Short, updated at each milestone. The owner compared v0.1.0 previews with the we
 - Then: the speedometer's numerals were not proportional (80..120 far apart, 160..240 crowded). The superellipse's angle is not its length; the curved
   scales' knots are now taken at equal lengths (COMFORT, STEALTH): 142..146 px a step. A model test keeps it. 87 tests.
 
+## v0.7.0 - three looks, the drive label, SPORT's boost, sizes: DONE (bench)
+- The owner: keep Individual as Comfort, Sport as Sport, M as M; the dashboards are small next to BMW's own (COMFORT has room above, below and at the sides; M can
+  come down about 1 cm); SPORT's right bar should be the turbo, not the speed; show the car's real drive mode, and the gearbox's sport programme.
+- MODES COMFORT / SPORT / M; MOTORSPORT, STEALTH, INDIVIDUAL and their settings removed. The drive label (`drv`, M font) on every look; `· S` / `· M` in D.
+- Boost: found in the MIT Redline app (and a GPL project's notes, read for facts): FES.statusSwitchDriveDynamicSport2.displayBoostPressure, whitelisted read-only.
+- COMFORT's superellipses 474/1446 x 360, 348 x 255 (were 500/1420 x 378, 322 x 226); M_DY 66. 89 tests, zone check 19 + 12 mid-morph scenes clean.
+

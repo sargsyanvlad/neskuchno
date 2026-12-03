@@ -1,5 +1,5 @@
 'use strict';
-// Nothing sits on anything else (0.4.0): in every mode, every design and every INDIVIDUAL base, at the end of a mode change, every
+// Nothing sits on anything else (0.4.0): in every mode and every design (0.7.0: three looks), at the end of a mode change, every
 // reading (the speed, its unit, the gear block, the temperature rows, the mode tray, the limit line, the info block's text) is
 // clear of every other reading, of both ribbons (their plates, ticks and numerals), of BMW's zones and of the hood, each measured
 // for the widest thing it can show. The text layers are measured with the font's own advances, as cluster-render lays them out.
@@ -21,7 +21,8 @@ const WORST = { lbl1: 'TYRES \u00b7 KPA', tFL: '2.4', tFR: '240', tRL: '35', tRR
     bowl: { lbl0: 'REMAINING RANGE', val0: '4094', unit0: 'KM', sub0: '255 L   \u00b7   \u00d8 23.5 l/100km' } };
 
 // M's own text layers (0.6.0): the widest each can show
-const WORST_M = { mGear: M.sq('8'), mSpeed: M.sq('388'), mUnit: 'km/h', mCoolL: 'COOLANT', mCoolV: '215 \u00b0C', mOilL: 'OIL', mOilV: '215 \u00b0C' };
+const WORST_M = { mGear: M.sq('8'), mSpeed: M.sq('388'), mUnit: 'km/h', mCoolL: 'COOLANT', mCoolV: '215 \u00b0C', mOilL: 'OIL', mOilV: '215 \u00b0C',
+    drv: 'COMFORT PLUS  \u00b7  S', bstL: 'BOOST', bstV: '254 kPa' };      // 0.7.0: the drive label, SPORT's boost
 
 const table = (f) => { const t = {}; f.glyphs.split(' ').forEach((g) => { const c = g.split(':'); t[Number(c[0])] = c[1].split(',').map(Number); }); return t; };
 const GL = table(tf), GLM = table(tfm);
@@ -45,14 +46,13 @@ function distBox(b, x, y) { const dx = Math.max(b[0] - x, 0, x - b[2]), dy = Mat
 function cases() {
     const out = [];
     Object.keys(M.DESIGNS).forEach((design) => {
-        ['COMFORT', 'SPORT', 'MOTORSPORT', 'M', 'STEALTH'].forEach((mode) => out.push({ design: design, mode: mode, base: mode }));
-        ['COMFORT', 'SPORT', 'MOTORSPORT', 'M', 'STEALTH'].forEach((b) => out.push({ design: design, mode: 'INDIVIDUAL', base: b }));
+        M.MODES.forEach((mode) => out.push({ design: design, mode: mode, base: mode }));
     });
     return out;
 }
 
 function problems(c) {
-    const m = new M.NskModel(atlas.meta, { modeSource: 'manual', manualMode: c.mode, indBase: c.base, design: c.design });
+    const m = new M.NskModel(atlas.meta, { modeSource: 'manual', manualMode: c.mode, design: c.design });
     for (let i = 0; i < 90; i++) m.step(33, CAR);
     const lb = m.layoutBoxes();
     const items = lb.boxes.slice();
@@ -60,13 +60,13 @@ function problems(c) {
     const inf = m.info();
     m.slots().forEach((sl) => {
         // the info block for its widest strings; the speedometer's numerals as they are (SPORT only)
-        const mk = M.M_KEYS.indexOf(sl.key) >= 0;
+        const mk = M.M_KEYS.indexOf(sl.key) >= 0 || M.X_KEYS.indexOf(sl.key) >= 0;
         const text = M.SCALE_KEYS.indexOf(sl.key) >= 0 ? inf[sl.key].text : mk ? (inf[sl.key].color[3] > 0 ? WORST_M[sl.key] : '') : worst[sl.key];
         if (text === '') return;
         items.push({ id: 'text ' + sl.key, layer: 'text', box: textBox(sl, text) });
     });
     const bad = [];
-    const name = c.design + ' ' + c.mode + (c.mode === 'INDIVIDUAL' ? '/' + c.base : '');
+    const name = c.design + ' ' + c.mode;
     for (let i = 0; i < items.length; i++) {
         const a = items[i];
         for (let j = i + 1; j < items.length; j++) {

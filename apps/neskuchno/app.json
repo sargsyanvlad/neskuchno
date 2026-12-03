@@ -1,8 +1,8 @@
 {
   "id": "neskuchno",
   "title": "Neskuchno",
-  "description": "Neskuchno instrument cluster for the iDrive 7 panel (1920x720): six modes, most of them following the drive mode (COMFORT and M in the manner of BMW's M cars' clusters; M as an M8's: two boomerang rev counters, squared numerals and side screens, chosen by hand), tachometer and speedometer ribbons, a predictive redline from oil temperature, a shift cue and shift lights, a start-up sweep and an info block (range, tyre pressures, now playing or the trip). Reads signals only; writes nothing to the car. Starts OFF; the Show button draws it, Hide gives BMW's own cluster back at once; Log shows the app's log on the page.",
-  "version": "0.6.0",
+  "description": "Neskuchno instrument cluster for the iDrive 7 panel (1920x720): three looks: COMFORT for the car's Comfort, Individual, Eco Pro and Adaptive, SPORT for Sport and Sport+, M (an M8's: two boomerang rev counters, squared numerals and side screens) by hand; the car's own drive mode and the gearbox's sport program are shown on each, tachometer and speedometer ribbons, a predictive redline from oil temperature, a shift cue and shift lights, a start-up sweep and an info block (range, tyre pressures, now playing or the trip). Reads signals only; writes nothing to the car. Starts OFF; the Show button draws it, Hide gives BMW's own cluster back at once; Log shows the app's log on the page.",
+  "version": "0.7.0",
   "vendor": "custom",
   "loggingId": "NSK1",
   "autostart": true,
@@ -36,7 +36,8 @@
     },
     "de.bmw.infotainment.drivingexcitement.FES": {
       "statusFESVehicleDynamicSwitchHMI": "rs",
-      "_optional": "the drive mode: the mode then follows the manual choice only"
+      "statusSwitchDriveDynamicSport2": "rs",
+      "_optional": "the drive mode and the sport display's boost: the mode then follows the manual choice only, SPORT's boost bar shows dashes"
     },
     "de.bmw.infotainment.vehicle.Vehicle": {
       "statusDayNightChangeOver": "rs",
@@ -124,20 +125,8 @@
           "Sport"
         ],
         [
-          "MOTORSPORT",
-          "Motorsport"
-        ],
-        [
           "M",
           "M"
-        ],
-        [
-          "STEALTH",
-          "Stealth"
-        ],
-        [
-          "INDIVIDUAL",
-          "Individual"
         ]
       ]
     },
@@ -164,80 +153,6 @@
           "APEX (closest to the prototype)"
         ]
       ]
-    },
-    {
-      "key": "indBase",
-      "label": "Individual: layout of",
-      "type": "choice",
-      "default": "COMFORT",
-      "options": [
-        [
-          "COMFORT",
-          "Comfort"
-        ],
-        [
-          "SPORT",
-          "Sport"
-        ],
-        [
-          "MOTORSPORT",
-          "Motorsport"
-        ],
-        [
-          "M",
-          "M"
-        ],
-        [
-          "STEALTH",
-          "Stealth"
-        ]
-      ]
-    },
-    {
-      "key": "indAccent",
-      "label": "Individual: accent colour",
-      "type": "choice",
-      "default": "violet",
-      "options": [
-        [
-          "violet",
-          "Violet"
-        ],
-        [
-          "blue",
-          "Blue"
-        ],
-        [
-          "red",
-          "Red"
-        ],
-        [
-          "orange",
-          "Orange"
-        ],
-        [
-          "amber",
-          "Amber"
-        ],
-        [
-          "green",
-          "Green"
-        ],
-        [
-          "teal",
-          "Teal"
-        ],
-        [
-          "white",
-          "White"
-        ]
-      ]
-    },
-    {
-      "key": "nightStealth",
-      "label": "Stealth at night (follows the car)",
-      "type": "bool",
-      "default": false
     },
     {
       "key": "dayNight",

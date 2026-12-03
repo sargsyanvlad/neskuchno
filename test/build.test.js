@@ -73,7 +73,7 @@ test('the built app runs in the stub head unit: starts OFF and draws nothing; Sh
     // the effect layers with the info block's plates, the text layers (the mock's hello has text 1: the info block, the scales' numerals, M's readings) and their two fonts
     const SM = require(path.join(stage, 'source/javascript/nsk_model.js'));
     const NE = require(path.join(stage, 'source/javascript/nsk_engine.js'));
-    const want = NE.LAYERS.length + SM.INFO_SLOTS.length + SM.SCALE_KEYS.length + SM.M_KEYS.length;
+    const want = NE.LAYERS.length + SM.INFO_SLOTS.length + SM.SCALE_KEYS.length + SM.M_KEYS.length + SM.X_KEYS.length;
     await H.waitFor(() => mock.liveLayers().length === want, 2000, want + ' layers at the service');
     assert.strictEqual(mock.fonts.size, 2, 'the info block\'s font and the M font');
     // Log (0.6.0): a snapshot line first, then the log a page per press, back to the status after the last page; nothing reaches cluster-render
@@ -84,14 +84,14 @@ test('the built app runs in the stub head unit: starts OFF and draws nothing; Sh
     assert.ok(mock.ops.slice(ops0).every((o) => o.op !== 'layer' && o.op !== 'drop'), 'reading the log draws nothing on the cluster');
     hu.ui.comp('BTN_HIDE').emit('action', {});
     await H.waitFor(() => eng.state === 'off' && mock.liveLayers().length === 0 && mock.conns.length === 0, 2000, 'Hide');
-    // the mode button cycles auto -> COMFORT -> ... -> INDIVIDUAL -> auto
+    // the mode button cycles auto -> COMFORT -> SPORT -> M -> auto (0.7.0: three looks)
     const seen = [];
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 4; i++) {
         hu.ui.comp('BTN_MODE').emit('action', {});
         await H.sleep(30);
         seen.push(hu.settings.get('modeSource') === 'manual' ? hu.settings.get('manualMode') : 'AUTO');
     }
-    assert.deepStrictEqual(seen, ['COMFORT', 'SPORT', 'MOTORSPORT', 'M', 'STEALTH', 'INDIVIDUAL', 'AUTO']);
+    assert.deepStrictEqual(seen, ['COMFORT', 'SPORT', 'M', 'AUTO']);
     assert.ok(!log.has(/^E /), 'no error logged: ' + log.lines.filter((l) => /^E /.test(l)).join(' | '));
     eng.stop();
     await mock.stop();
