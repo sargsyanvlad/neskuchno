@@ -3,18 +3,142 @@
 Updated at every milestone. "Bench" means: against `bench/mock_cluster.js` (a mock of the cluster-render socket), in the mgu kit's stub head unit, or in a
 software WebGL renderer (Chrome / SwiftShader) that draws the app's real GLSL. **What has run on the car:** 0.2.0 once (it blanked the whole cluster about 1.5 s
 after its layers appeared) and 0.2.1 once, parked, for about 18 s (Dec 1 2026, the owner's video and photo: it did **not** blank the cluster). Nothing longer, nothing
-while driving, and **0.3.0 / 0.4.0 / 0.5.0 / 0.6.0 / 0.7.0 / 0.8.0 have not run on the car at all**.
+while driving, and **0.3.0 / 0.4.0 / 0.5.0 / 0.6.0 / 0.7.0 / 0.8.0 / 0.9.0 have not run on the car at all**.
 
-Version **0.8.0** (see "What changed in 0.8.0"): **the warm-up line** (how long until the oil, and the gearbox oil when the car sends it, is warm; a warm mark on
+Since 0.9.0 (Dec 5 2026, on the bench only, see "After 0.9.0"): **M redrawn after the owner's ID7 Sport picture** (boomerang rev counters to 8,
+corner arcs for the coolant and the oil, the car from above with the tyres' pressures and temperatures, the averages' bars) and **the car's Comfort shows
+ID8 SPORT** (the owner's answer; M without text layers).
+Version **0.9.0** (see "What changed in 0.9.0"): **four more looks**, by hand only: ID8, ID8 SPORT, WHITE RING, FIVE DIAL; **the cruise control's set
+speed and the speed limit sign** on every look; Neskuchno **gives way to BMW's assisted driving view** (cruise control, lane keeping); **COMFORT taken out**
+(the owner, Dec 5 2026): M then showed for the car's Comfort, Individual, Eco Pro and Adaptive (ID8 SPORT since, see "After 0.9.0"), and is the default and the fallback.
+0.8.0: **the warm-up line** (how long until the oil, and the gearbox oil when the car sends it, is warm; a warm mark on
 the oil bar) and **a turbo cool-down countdown in P** after hard driving.
 0.7.0: **three looks** (COMFORT, SPORT, M), the car's own drive mode on each, SPORT's boost bar, COMFORT larger, M lower.
 0.6.0: **M redone as on the M8's photo**: two boomerang rev counters with a divided rim, the M8's squared numerals (a second
 text font), side screens. 0.5.0 brought M in EFFICIENCY's place, drawn as the M cars' own cluster. 0.4.0 (below) brought COMFORT in the manner of
 BMW's M cars' cluster (F95 X5 M), SPORT with MOTORSPORT's arch in harder red / blue colours, the check that nothing sits on anything else in any mode or design, and four
 designs in the settings; **Neon** is the default since 0.6.0 (the owner's pick; Bold before).
-Last full run: `node test/run_all.js` all green (model 22, layout 1, engine 42, safety 9, build 4, logbook 4, warmup 9, zones 2, budget 5 = 98 tests), eslint clean, the pixel zone
-check 23 scenes and 12 mid-morph scenes, 0 violations. `test/engine.test.js` has a timing flake that 0.4.0 has too (about one run in four fails one or two Show / Hide timing
+Last full run (Dec 5 2026): `node test/run_all.js` all green (model 25, layout 1, engine 44, safety 9, build 4, logbook 4, warmup 9, zones 2, budget 5 = 103 tests; after M's redraw), the pixel zone
+check 36 scenes and 60 mid-morph scenes (every ordered pair of the six looks at 35 % and 65 %), 0 violations (COMFORT taken out and M redrawn the same day). `test/engine.test.js` has a timing flake that 0.4.0 has too (about one run in four fails one or two Show / Hide timing
 asserts against the mock; checked on the 0.4.0 commit): rerun it.
+
+## After 0.9.0 (Dec 5 2026, on the bench only)
+- **The car's Comfort shows ID8 SPORT** (the owner's answer: "Да, ID8M в Comfort"): AUTO gives SPORT for Sport and Sport+ and ID8 SPORT (`ID8M`) for
+  Comfort, Comfort+, every Individual, Eco Pro and Adaptive; on a service without text layers ID8 SPORT falls back to M. M stays the default `manualMode` and
+  the fallback while the drive mode is unknown.
+- **M redrawn after the owner's ID7 Sport picture** (a screenshot of a paid product's tile; measured on the picture, drawn in Neskuchno's own shaders, no
+  code or asset of it copied; its BMW roundel, telltale icons and road picture are left out or replaced by words):
+  - the rev counters (`mside`, rewritten): two mirrored boomerangs, each a band of dark brushed fibre between a white rim and a bright inner line, both
+    edges fitted to the picture (hyperbola branches), the scale 0 to 8 (the next even thousand over `rpmMax`), the squared numerals 0 2 4 6 8 inside; long
+    ticks at the even thousands, shorter at the odd ones, twelve small ones between; the band lit from 0 up to the rpm with a red bar at it and a red glow
+    over it; the red end from the ceiling as a stripe in the band with a red glow beside the rim, amber under it from the predicted limit; a dark end under 0;
+  - in the middle: the gear letter big (D with the gear's number left of it, `6D`; P, R, N alone), a rail under it with white end pieces and a grey
+    triangle either side (the `shift` layer, never lit), the speed under it with km/h, the car's drive mode under the cowl, "1/min x 1000" at the right
+    rev counter's foot;
+  - the corner arcs (a new layer `mgauge`, 2962 tokens, no loop, no texture read, built only with text layers): the coolant bottom left, the oil bottom
+    right, each a white rim on a superellipse fitted to the picture, a dark track with ticks, a blue mark at the cold end, red from the hot mark, an inner
+    line lit up to the value with a glow, a red needle; the value over °C inside, COOLANT / OIL over the arc's top (words, not the picture's icons); the
+    oil's warm mark (0.8.0) on the oil arc;
+  - the left wing: the car seen from above (grey body, glass, neutral wheels, never coloured as a warning) with the four tyre pressures and, under them,
+    **the tyre temperatures** (new signal, below); the pressure and temperature units beside the car; the speed limit sign, the cruise control and the
+    lane mark under it;
+  - the right wing: the average consumption over a bar (0 / 10 / 20 l/100 km; 0 / 30 / 60 mpg) and the average speed over a bar (0 / 50 / 100), white fills;
+  - the background: dark wings with a lit top edge and a road in perspective under the speed (`bg`, only in M).
+  - Gone from M with it: the side screens of 0.6.0, the range and now playing (M has no room for them; every other look keeps them), the two temperature bars.
+  - Its text keys: the info block's 12 keys carry the wings' words and values; `wr0`..`wr3` the tyre temperatures, `wr4` / `wr5` COOLANT / OIL; the
+    scale keys the rev counters' numerals and the bars' scales; `bstV` the gear's number, `bstL` the rev counters' unit.
+- **Tyre temperatures** (TPMS `statusTyreTemperature`, optional, whitelisted and in app.json): raw - 40 in the car's temperature unit (as two other apps for
+  this unit read it; not confirmed on this car), 65532 and up mean none; the unit from `statusNewCurrentUnitsStatusExt.unitOfMeasurementTemperature`
+  (°C / °F); the first raw message is logged once. Shown only in M.
+- **A tyre the car reports as none is a dash at once**: before, a tyre pressure kept its last value until its 10-minute age limit (the handler stored only
+  valid values); now an explicit none is stored, for the pressures and the temperatures (the "never a last value" rule).
+- Traffic: a look's own layer (and `shift`, `temps` when only one end shows them) keeps its own look's colours while it fades in a mode change (the blend
+  cost a message per colour per tick and was not seen); the arcs have no start-up sweep. The measured mode change (Comfort to Sport, now ID8 SPORT to SPORT)
+  is 99.6 KB/s, the start-up 292 messages/s, under the budget test's marks.
+- 15 effect layers and 48 text layers, 63 of the 64 a client may have (8 without text layers). Every shader under 3000 tokens (`mgauge` 2962, `mside` 2737).
+- What differs from the picture: no BMW roundel, no telltale icons, no road picture (a drawn road instead); words instead of the coolant and oil icons;
+  Neskuchno's fonts: the M8's squared numerals stay (the picture's are rounder; the owner, asked, kept the squared ones, Dec 5 2026); the scale ends at 8
+  for the default 7000 rpm (the picture's car too). Nothing of it has run on the car.
+
+## What changed in 0.9.0
+The owner asked for the designs of Iterio's Clusters (a paid, closed product for these cars: White Ring, Five Dial, ID8 Road, ID8 M, ID7 M Sport). Its source
+and its pictures are not public, so nothing of it is copied or traced: the four looks below are drawn in Neskuchno's own way after BMW's own clusters,
+with the same names for the same ideas. ID7 M Sport is the M look Neskuchno already has. Done on the bench:
+- **ID8** (the curved-display cluster): two chevrons at the sides (the left one the speed 0-280, the right one the rpm, its mirror image), each a glass wedge with
+  a silver edge lit along it up to the value, ticks inside, the numerals outside; a faint triangle mesh behind the big speed in the middle; the gear in the right
+  wedge with the LIMIT chip under it, the temperatures (word, value, bar) in the left one; the info block under the speed.
+- **ID8 SPORT** (the look `ID8M`; redrawn after the owner's example pictures of Dec 5 2026, in Neskuchno's own drawing, nothing traced): a wide arrow
+  pointing right; left of a slanted divide, parallelogram tiles in deep blues, lighter round the car seen from above, the four tyre pressures round the car;
+  a red stripe on the divide; right of it a dark plate with the gear (`D6`) over the speed; right of the arrow a tall slanted rev bar lit red from the bottom,
+  its top from the ceiling in a brighter red, amber dashes from a lower predicted limit, white at the shift point, the squared numerals beside it; the coolant
+  and oil bars and range / now playing on the right. Its own layer `isport` (`shaders/isport.glsl`, 2899 tokens, 17 uniform vectors, no loop, no texture read).
+  The earlier ID8 M (neon chevrons round a hexagonal plate) is gone; `hexa` now draws ID8 only (2088 tokens).
+- **WHITE RING** (redrawn again Dec 5 2026 after the owner's detailed picture of it, as close to it as Neskuchno's own drawing goes, nothing traced):
+  five round dials in a row, black faces with thin bright bezels:
+  - fuel: its share of the tank in big digits (the car sends litres; 83 l is the G05 xDrive40i's tank), a fuel pump, an arc from E up to F with its ticks,
+    red near E, a red pointer;
+  - the speedometer, 0-260 km/h: a tick every 2 km/h, the numerals every 20, the speed in digits with km/h, a red mark at the speed and a green one outside
+    it at the cruise control's set speed; the set speed in green over the speed, the speed limit sign beside it, the cruise and lane marks under it in the
+    picture's lime green;
+  - the rev counter in the middle, 0-8: dark numerals on a wide white band, a thin circle round it with a tick every 1000 rpm (a short one every 500), the
+    band's outer edge amber before the ceiling and red from it (amber from a lower predicted limit too), the red needle, D and the gear over an
+    "x1000 r/min" plate, the car's drive mode under it, the LIMIT chip and the warm-up line in the speedometer's foot;
+  - boost, -2..2 bar: the value big over PRESS BAR, dashes outside the arc lit up to the value, red past 1 bar, a red pointer, - and +, a turbo, five dots;
+  - temperatures: the coolant's arc over the top (red near H), the oil's round the bottom (blue until warm, red hot), a red pointer on each, a thermometer
+    in waves, both values.
+  A new small layer `wring` (`shaders/wring.glsl`: 2970 tokens, 15 uniform vectors, no loop, no texture read; a 1 px rectangle and alpha 0 in the other
+  looks) draws the scales and icons over `rings`' faces; its numerals are 7 more text layers (`wr0`..`wr6`, with the scales' 16), and the info block's 12
+  keys carry its words (E, F, -1.0, 0, 1.0, PRESS BAR, H, C, the plate's label, the fuel share), shown whatever the info setting. WHITE RING has no range,
+  now playing or tyres. What differs from the picture: Neskuchno's fonts (Saira and Jost at their baked weights, lighter than the picture's bold ones); a
+  fuel pump instead of the picture's battery (a petrol car); C at the coolant's cold end (at the bottom the oil's pointer would cross it); the red end from
+  the car's ceiling (6500 rpm by default), not 7.5; the drive mode under the plate.
+- **FIVE DIAL**: five round dials in a row: temperatures, the speedometer and the rev counter (dark faces, polished bezels, red needles with a glow and a cap),
+  range with now playing / trip, the tyres. The gear, the drive mode, the LIMIT chip and the warm-up line sit in the rev counter's foot, where its needle never goes.
+- New effect layers, small and without a loop or a texture read: `hexa` (`shaders/hexa.glsl`, ID8, 2088 tokens), `rings` (`shaders/rings.glsl`, both round
+  looks, 2602 tokens, 19 uniform vectors), `wring` (WHITE RING's scales, above), `isport` (ID8 SPORT) and `assist` (below). Every other look gives them a 1 px rectangle and alpha 0, and nothing that
+  changes is sent to a hidden one. The ribbons fade out into these looks (and give a 1 px rectangle in a morph between two of them); the numerals, the gear, the
+  speed and every word are text layers. 14 effect layers and 48 text layers, 62 layers in all (8 without text layers).
+- They need text layers (cluster-render 0.8.11+): on a service without them the engine does not build `hexa`, `rings`, `wring`, `isport` and `assist` (8 layers, as
+  before) and these looks show M (COMFORT until it was taken out, below).
+- The Mode button now cycles AUTO, SPORT, M, ID8, ID8M (ID8 SPORT), RING (WHITE RING), FIVE (FIVE DIAL); the setting `manualMode` has the four new ones. AUTO:
+  Sport / Sport+ give SPORT, everything else M (COMFORT until Dec 5 2026).
+- **COMFORT taken out** (the owner, Dec 5 2026: "убери тему comfort", remove the comfort theme). M, the M cars' own cluster after the M8's photo (COMFORT
+  was an M car's cluster too, the F95 X5 M's), takes its place: the car's Comfort, Comfort+, every Individual, Eco Pro and Adaptive, the default `manualMode`,
+  a saved choice of COMFORT (as of MOTORSPORT, STEALTH, INDIVIDUAL before), and the four 0.9.0 looks on a service without text layers. Gone with it: its
+  geometry (the two C-shaped scales), palette, layout and tables, the 12 shift lights at the top (the `shift` layer is M's hairline now), the tray with the
+  look's name under the cowl, the swapped speedometer. The car's own drive mode is still named on every look (it says COMFORT when the car is in Comfort).
+  Because M now shows most of the time, two things changed with it: M's rev-counter numerals are one-digit text layers (44 px wide, was 72: the empty top one
+  reached into the cowl's rectangle), and the ribbons settled under M's or a 0.9.0 look's own layer, and a hidden `mside`, send nothing that changes (a 1 px
+  rectangle and a zero `u_t`, as `hexa` / `rings` / `wring` / `isport` already did): driving now sends about 118 messages a second (was about 179 in M), the
+  worst case 415 (was 500 in M, over the 450 `test/budget.test.js` allows). Previews: the COMFORT scenes are gone, `individual_m`, `night_m` and
+  `morph_m_sport` (the car from Comfort to Sport) replace theirs; the scenes that follow the car's Comfort (`redline_cold_oil`, `stale_signals`,
+  `park_idle`, `cooldown_park`, `startup`) now show M. Not verified on the car, like the rest of 0.9.0. Still open: a change between M and SPORT
+  cross-fades M's text-layer readings with SPORT's shader readings for its 1.1 s (the numbers show twice, faintly, mid-way), as it did between M and
+  COMFORT; with M in AUTO it is now the change the car makes most.
+- Fixed on the way: a layer left hidden kept its last uniforms (the next morph that gave it its whole rectangle showed its old picture for a moment); hidden,
+  `hexa` and `rings` now get alpha 0 (`test/model.test.js` checks it).
+- **Cruise control and the speed limit** (the owner, Dec 5 2026: "cruise control is not shown, lane keeping is not shown"). BMW draws the set speed in its
+  speedometer and the assisted driving view (lanes, the steering wheel, the distance) in the middle of the cluster; Neskuchno's panel lies over both. Two fixes:
+  - Neskuchno's own marks, on every look: a cruise control symbol with the set speed (green while it holds it, grey in standby or while the driver's foot
+    overrides it; the speed limiter's with a stop bar at the needle, white), a round speed limit sign with the limit the car shows, and the lane keeping
+    (a steering wheel between two lane lines, each green or grey, solid or dashed, as the car's own). A small layer `assist` (`shaders/assist.glsl`: the
+    sign's red ring, the symbol, the lane mark; no loop, no texture read) and two text layers (`ccV`, `slV`). Read only, optional:
+    `DisplayDataServer.functionalLibraryData` (`ldmSym`: cruise control, limiter or driving assistant; `ldmSymColor`; `cruiseCtrlSpeedHUD`, plain km/h on
+    a G20, 65535 none; `xSpeedLimitAssist`: `vSLISpeedValue` while `vSLISymbol` is the speed limit; `trafficJamAssist`: `steeringWheel`,
+    `laneMarkingLeft` / `Right`, `staESA`) first (its set speed was logged on a G20), `DisplayDataServer2.functionalLibraryData` (`ldmSetSpeed`) where only
+    it reports one. A value outside the plausible range is "none", and none, stale or missing shows nothing (no sign, no lane mark) or a dash (no set
+    speed), never a last value. While the car warns (a yellow or red steering wheel, the evasive steering warning, a critical cruise control) Neskuchno
+    shows none of its own marks for it: the warning is BMW's, and Neskuchno draws no warning. The raw values are logged
+    (`assist DisplayDataServer: ...`, each change at most every 5 s, 60 lines in all) so the decoding can be checked against the car.
+  - **Give way to BMW's assisted driving view** (setting `assistView`, on by default): the engine reads the KOMBI's slot table (the same `status` request as the
+    pop-up give-way) and while slot 0x111 (BMW's assisted driving view, content 0x01000360) is shown, every layer turns see-through, so BMW's lanes, steering
+    wheel and distance bars show. Every change of that slot's row is logged (`BMW assisted driving view (slot 0x111): ...`, 40 lines at most) for calibration.
+  - The field names and enums come from the head unit's interface catalogue (other people's generated type files and catalogue notes, read for
+    facts) and other cars' logs (a G20); nothing of it was seen on a G05. The raw values are in the log for checking.
+- Not verified: all of it on the car; the new effect layers on the KOMBI (each under 3000 tokens, as the others); whether the car sends the display data
+  above and whether the decoding is right (the field names come from the head unit's interface catalogue, not from this car); whether slot 0x111 is what the
+  KOMBI shows for the assisted driving view on this car and whether BMW's setting switches to it at all (it can be turned off in the car's display settings);
+  whether the look of each is what the owner expects.
 
 ## What changed in 0.8.0
 The owner picked the warm-up from a study of the apps in the mgu Store worth writing anew (Dec 3 2026: the store's Warm-Up apps draw on the centre screen;
@@ -277,10 +401,10 @@ Differences in the drawn instruments:
 ## What was verified on the bench
 - 77 automated tests (above): lifecycle, every fail-safe path, hello variants, signals whitelist and read-only scan, validity and age, drive-mode mapping, redline
   formula, shift cue rules, standstill-only sweep, the kit's real `build.py` (against a stub SDK in a temporary copy) and the built app in the stub head unit.
-- Zones: every layer of every scene (21) and every sampled mid-morph frame (40) is rendered alone; no pixel of alpha >= 48 in BMW's bottom strip or belt lamp; the reading layers have no pixel at all in any zone;
+- Zones: every layer of every scene (40) and every sampled mid-morph frame (84, 0.9.0) is rendered alone; no pixel of alpha >= 48 in BMW's bottom strip or belt lamp; the reading layers have no pixel at all in any zone;
   no layer is cut by its own rectangle. Only two points of each morph are sampled (35 % and 65 %): the frames in between are not all rendered.
-- Budgets (`docs/BUDGET.md`, 0.6.0): 9 effect layers and 35 text layers, 4 assets and 2 fonts, 3.12 MiB pixel memory, every shader under 3000 inlined tokens (margin 7900), 8 texture reads (margin 20), 20 declared uniform vectors (margin 20);
-  steady cruise sends nothing, driving about 133 small messages (8.5 KB) a second (the speedometer ribbon moves now), the worst case 307 (19.3 KB), a 1.1 s mode change about 932 (67 KB).
+- Budgets (`docs/BUDGET.md`, Dec 5 2026): 15 effect layers and 48 text layers (63 of the 64 a client may have; `mgauge`, M's, since Dec 5 2026), 4 assets and 2 fonts, 3.12 MiB pixel memory, every shader under 3000 inlined tokens (margin 7900), 8 texture reads (margin 20), 20 declared uniform vectors (margin 20);
+  steady cruise sends nothing, driving about 117 small messages (7.3 KB) a second, the worst case 389 (23.0 KB), a 1.1 s mode change about 1374 (99.6 KB) (the car's Comfort to Sport, ID8 SPORT to SPORT since Dec 5 2026; 0.8.0 measured COMFORT: 163, 410, 1310), the start-up 292.
 - The shaders were compiled and run only by Chrome's ANGLE / SwiftShader; `glslangValidator` is not installed here.
 
 ## What is NOT verified (needs the car, `docs/PARKED_TEST_PLAN.md`)
@@ -301,6 +425,9 @@ Differences in the drawn instruments:
 10. Whether the speed numeral and the speedometer ribbon move while driving. The owner reported that while driving one ribbon stayed dead whatever the speed (0.2.1's right ribbon
     carried no reading); whether the speed numeral moved then is not known. 0.3.0 lights that ribbon with the speed and also polls the speed.
 8. The real `oap-sdk` build by mgu Store (not possible here; no package is shipped, only source).
+11. 0.9.0's driving assistants: whether this car fills `DisplayDataServer` / `DisplayDataServer2` at all (on a G20 the set speed came as plain km/h; nothing from a
+    G05), whether the decoding of the cruise control, the limiter, the speed limit sign and the lane keeping is right (the raw values are logged), whether the
+    KOMBI shows BMW's assisted driving view in slot 0x111 on this car and whether the give-way to it works, and whether the marks' places suit the owner.
 
 ## Decisions where the brief was open (safer reading)
 - Copyright holder in LICENSE is "Neskuchno authors" (no personal name in any file).

@@ -126,16 +126,16 @@ test('the model: the line as a text layer in every look (amber while warming, in
         assert.ok(Math.abs(i.wrm.color[0] - Math.round(parseInt(th.slice(0, 2), 16) / 255 * 20) / 20) < 0.051, mode + ': amber');
         assert.ok(m.slots().some((sl) => sl.key === 'wrm'), mode + ': a slot');
     });
-    let m = run2({ manualMode: 'COMFORT' }, cold);
+    let m = run2({ manualMode: 'SPORT' }, cold);       // the temperature rows of the temps layer (COMFORT's until Dec 5 2026)
     assert.deepStrictEqual(m.uniforms('temps').u_wm.map((v) => Math.round(v * 1000) / 1000), [Math.round((83 - 40) / 110 * 1000) / 1000, 0.85, 0, 0]);
     m = run2({ manualMode: 'M' }, cold);
-    assert.strictEqual(m.uniforms('mside').u_bz[3], (83 - 50) / 100);
-    m = run2({ manualMode: 'COMFORT', warmup: false }, cold);
+    assert.strictEqual(m.uniforms('mgauge').u_gc[3], (83 - 50) / 100, 'M: the oil arc\'s warm mark');
+    m = run2({ manualMode: 'SPORT', warmup: false }, cold);
     assert.strictEqual(m.info().wrm.text, '');
     assert.strictEqual(m.info().wrm.color[3], 0);
     assert.strictEqual(m.uniforms('temps').u_wm[1], 0, 'no warm mark');
     m = run2({ manualMode: 'M', warmup: false }, cold);
-    assert.strictEqual(m.uniforms('mside').u_bz[3], -1, 'no warm mark in M');
+    assert.strictEqual(m.uniforms('mgauge').u_gc[3], -1, 'no warm mark in M');
     m = run2({ manualMode: 'SPORT' }, Object.assign({}, cold, { oil: null }));
     assert.strictEqual(m.info().wrm.text, '', 'no oil: no line (never a last value)');
 });

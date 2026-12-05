@@ -1,6 +1,6 @@
 'use strict';
 /**
- * nsk_warmup.js - the warm-up and turbo cool-down line (0.8.0): one short line under the LIMIT chip of every look (COMFORT: under the
+ * nsk_warmup.js - the warm-up and turbo cool-down line (0.8.0): one short line under the LIMIT chip of every look (in COMFORT, until Dec 5 2026, under the
  * temperatures), and a mark on the oil bar where the oil counts as warm (the model draws both). Pure: the model steps it with dt and the
  * car's valid signals (null = not valid); no clock, timer or I/O of its own, so the previews and the tests get what the car would.
  *

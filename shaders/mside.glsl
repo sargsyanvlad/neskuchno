@@ -1,103 +1,84 @@
-// Neskuchno M sides (0.6.0): the M look's two rev counters as an M car's cluster draws them (F92 M8, measured on a photo of one), and
-// the two side screens behind them. One layer for both sides: the right half is the mirror image of the left (x -> 1920 - x).
-//   rev counter: a "boomerang", a glass band narrow at its ends and wide at its bend, between two hyperbola-branch edges
-//     (x = a + b d + c (sqrt(d^2 + r^2) - r), d = y - e); outside it a white rim, divided at every 1000 rpm by a horizontal tick
-//     with a pointed end (longer at the even thousands and the ends); up to the rpm a grey fill as on the M8, but shaded like brushed
-//     titanium (light at the band's outer side, a dark core, a sheen at the inner edge, darker towards 0, a vignette along the edges,
-//     the bar's shadow under it); at the rpm a red bar with a hot top edge, and a red dotted glow fading above it; the red end from the
-//     ceiling, amber dashes from a lower predicted limit (cold oil) up to it.
-//     The rpm runs evenly along the rim's length (the model fits f(y) on the rim's own terms: u_kf). The numerals are text layers.
-//   side screens: a dark plate with a rounded top-outer corner, its top edge rising towards the middle, the inner side following the
-//     rim; on the left one the coolant and oil bars (white fill with a slanted end, grey track, red end), whose words and numbers
-//     are text layers. The right one carries the info block (text layers).
+// Neskuchno M rev counters (0.6.0; redrawn Dec 5 2026 after the owner's ID7 Sport picture): the M look's two rev counters, the right one the
+// mirror image of the left (x -> 1920 - x). Each a "boomerang": a band of brushed fibre between two hyperbola-branch edges
+// (x = a + b d + c (sqrt(d^2 + r^2) - r), d = y - e), narrow at its ends and wide at its bend, in a white rim, in a dark housing.
+//   ticks: horizontal, from the rim into the band: long at the even thousands, shorter at the odd ones and 0, twelve small ones between
+//   the rpm: the band lit from 0 up to it (brightest just under it), a red bar across the band at it, a red glow fading above it
+//   the red end: a red stripe in the band from the ceiling up to the scale's top, a bar across it there; amber under it from the predicted
+//   limit (cold oil), at least 500 rpm under the ceiling (the model's u_st.z); the rim splits in two lines beside it and beside the lit part
+// The rpm runs evenly along the rim's length (the model fits f(y) on the rim's own terms: u_kf). The numerals are text layers.
 // Small and without a loop or a texture read, as cluster-render's author advises; every other look gives it a 1 px rectangle.
-uniform vec4 u_kr;   // the rim's curve: a, b, c, r
-uniform vec4 u_kb;   // the band's outer edge
-uniform vec4 u_ki;   // the band's inner edge
-uniform vec4 u_ke;   // e of the rim, the outer edge and the inner edge; the bottom end's y (0 rpm)
+uniform vec4 u_kr;   // the rim's middle line: a, b, c, r (the rim is 6.1 px wide; the band starts at its inner side)
+uniform vec4 u_ki;   // the band's inner edge (its bright line)
+uniform vec4 u_ke;   // e of the rim and of the inner edge; the rim's length from 0 to the top (px); the inner edge's largest x (it stands upright at the top)
 uniform vec4 u_kf;   // the rpm fraction f = k0 + k1 y + k2 q + k3 d / q, the rim's d = y - e and q = sqrt(d^2 + r^2) (fitted to its length)
-uniform vec4 u_ky;   // the top end's y, the number of 1000 rpm steps, the rev counters' alpha, the screens' alpha
-uniform vec4 u_st;   // the rpm fraction (-1: no rpm), the red end's start, the predicted limit, the shift flash 0..1
-uniform vec4 u_sc;   // the screen: x of its top-outer corner, y there, its top edge's slope (dy / dx), its bottom y
-uniform vec4 u_b0;   // the coolant bar: left x, y, width, fill 0..1 (-1: no data)
-uniform vec4 u_b1;   // the oil bar
-uniform vec4 u_bz;   // the coolant bar's red start, the oil bar's (fractions), the bars' alpha, the oil bar's warm mark (0.8.0; -1: none)
+uniform vec4 u_ky;   // the number of 1000 rpm steps, the rev counters' alpha, the top cap's y (at x 647), the cut's y under 0 rpm
+uniform vec4 u_st;   // the rpm fraction (-1: no rpm), the red end's start, the amber's start, the shift flash 0..1
 uniform vec4 u_c0;   // ink (rgb), -
 uniform vec4 u_c1;   // red (rgb), -
 uniform vec4 u_c2;   // amber (rgb), -
-uniform vec4 u_c3;   // glass (rgb), -
-uniform vec4 u_c4;   // screen (rgb), -
+uniform vec4 u_c3;   // the fibre's crest (rgb), -
 
-// an edge at y: its x, and the cosine of its slant (px across the edge per px along x)
-vec2 edge(vec4 k, float d) {
-    float q = sqrt(d * d + k.w * k.w), s = k.y + k.z * d / q;
-    return vec2(k.x + k.y * d + k.z * (q - k.w), inversesqrt(1.0 + s * s));
-}
-// the left screen's bar nearest to p (one of the two, so the code is inlined once): track, fill with a slanted end, red end, a red start mark
-void bar(inout vec4 acc, vec2 p, float a) {
-    bool one = abs(p.y - u_b0.y) < abs(p.y - u_b1.y);
-    vec4 b = one ? u_b0 : u_b1;
-    vec2 q = p - b.xy;
-    float inb = step(0.0, q.x) * step(q.x, b.z), fx = max(b.w, 0.0) * b.z, on = step(0.0, b.w) * a, sl = q.x + 0.6 * q.y;   // slanted ends lean forwards
-    // the track, and on the oil bar its warm mark (0.8.0: a tick at u_bz.w, under the fill; -1 puts it off the screen)
-    put(acc, vec3(0.5), max(cov(abs(q.y) - 1.0) * inb, step(abs(q.x - u_bz.w * b.z), 1.0) * step(abs(q.y + 1.5), 4.5) * (one ? 0.0 : 1.0)) * 0.8 * a);
-    put(acc, u_c0.rgb * mix(0.55, 1.0, clamp(q.x / max(fx, 1.0), 0.0, 1.0)), cov(abs(q.y) - 3.0) * cov(sl - fx) * step(0.0, q.x) * on);
-    put(acc, u_c0.rgb * 0.8, cov(abs(q.y) - 3.0) * cov(abs(sl - fx - 5.0) - 1.2) * step(fx + 6.0, b.z) * on);
-    put(acc, u_c1.rgb, cov(abs(q.y) - 2.5) * step((one ? u_bz.x : u_bz.y) * b.z, sl) * cov(q.x - b.z) * a);
-    q += 4.0;
-    put(acc, u_c1.rgb, cov(max(abs(q.x - q.y) * 0.707 - 1.3, abs(q.x + q.y) * 0.707 - 5.0)) * a);
+// an edge at y: its x, the cosine of its slant, the sine (signed as dx / dy)
+vec3 edge(vec4 k, float d) {
+    float q = sqrt(d * d + k.w * k.w), s = k.y + k.z * d / q, c = inversesqrt(1.0 + s * s);
+    return vec3(k.x + k.y * d + k.z * (q - k.w), c, s * c);
 }
 
 void main() {
     vec2 p = u_box.xy + v_uv * u_box.zw;
-    float right = step(960.0, p.x);
-    float x = mix(p.x, 1920.0 - p.x, right), y = p.y;
-    vec2 R = edge(u_kr, y - u_ke.x), B = edge(u_kb, y - u_ke.y), I = edge(u_ki, y - u_ke.z);
-    if (x > I.x + 3.0) { gl_FragColor = vec4(0.0); return; }                       // the middle: nothing of this layer
+    float x = mix(p.x, 1920.0 - p.x, step(960.0, p.x)), y = p.y;
+    vec3 R = edge(u_kr, y - u_ke.x), I = edge(u_ki, y - u_ke.y);
+    I.x = min(I.x, u_ke.w);
+    float xo = R.x - 3.05, xb = R.x + 3.05;                                          // the rim's outer edge; the band's
+    float hw = 14.0 + 13.0 * sstep(300.0, 130.0, y);                                 // the housing outside the rim, wider at the top
+    if (x > I.x + 8.0 || x < xo - hw - 14.0) { gl_FragColor = vec4(0.0); return; }   // the middle and the wings: nothing of this layer
     vec4 acc = vec4(0.0);
-    // the side screen
-    float dT = (u_sc.y + u_sc.z * (x - u_sc.x) - y) * inversesqrt(1.0 + u_sc.z * u_sc.z);
-    float dO = (u_sc.x + 0.06 * (y - u_sc.y) - x) * 0.998;
-    vec2 c = vec2(dT, dO) + 30.0;
-    float dS = length(max(c, 0.0)) + min(max(c.x, c.y), 0.0) - 30.0;
-    c = vec2(dS, y - u_sc.w) + 18.0;
-    dS = max(length(max(c, 0.0)) + min(max(c.x, c.y), 0.0) - 18.0, (x - R.x + 12.0) * R.y);
-    put(acc, u_c4.rgb * mix(1.15, 0.8, clamp((y - u_sc.y) / 420.0, 0.0, 1.0)), u_ky.w * cov(dS) * 0.95);
-    put(acc, vec3(1.0), cov(abs(dS + 1.0) - 0.6) * u_ky.w * 0.1 * clamp((u_sc.w - 60.0 - y) / 200.0, 0.0, 1.0));
-    bar(acc, vec2(x, y), u_bz.z * (1.0 - right));
-    // the rev counter
-    float yT = u_ky.x, yB = u_ke.w, n = u_ky.y, ga = u_ky.z;
+    float top = u_ky.z - 0.11 * (x - 647.0), cut = u_ky.w, n = u_ky.x;
     float dr = y - u_ke.x, qr = sqrt(dr * dr + u_kr.w * u_kr.w), t = dr / qr;
     float f = u_kf.x + u_kf.y * y + u_kf.z * qr + u_kf.w * t;
     float fy = -(u_kf.y + u_kf.z * t + u_kf.w * u_kr.w * u_kr.w / (qr * qr * qr));  // f per px upwards
-    float dE = max(y - yB, yT - y);
-    vec4 g = vec4(0.0);
-    float dB = max(max((B.x - x) * B.y, (x - I.x) * I.y), dE);
-    float s = clamp((x - B.x) / max(I.x - B.x, 1.0), 0.0, 1.0);                   // across the band: 0 outer, 1 inner
-    put(g, u_c3.rgb * (0.13 + 0.34 * exp(-s * 9.0) + 0.26 * s * s * s * s), cov(dB) * 0.9);
-    put(g, u_c3.rgb, cov(abs((x - B.x) * B.y) - 0.6) * cov(dE) * 0.6);               // the band's outer hairline
-    put(g, mix(u_c3.rgb, vec3(1.0), 0.8), cov(abs((I.x - x) * I.y - 1.1) - 1.0) * cov(dE) * 0.95);  // its bright inner edge
     float fn = u_st.x, dn = (f - fn) / fy;                                           // px above the rpm
-    vec2 dg = fract(p * 0.25) - 0.5;
-    float dots = 0.78 + 0.22 * cov((length(dg) - 0.28) * 4.0);
-    float on = step(0.0, fn) * cov(dB);
-    vec3 red = mix(u_c1.rgb, vec3(1.0), u_st.w * 0.7);
-    float s3 = s * s * s;
-    float sh = (s - 0.3) / 0.11;                                                     // a polished streak along the band
-    vec3 ti = u_c3.rgb * (0.4 + 0.5 * exp(-s * 6.0) + 0.5 * s3 * s3 + 0.32 * exp(-sh * sh)) * mix(0.5, 1.08, exp(dn / 150.0)) * mix(0.62, 1.0, sstep(0.0, 0.16, min(s, 1.0 - s)));
-    put(g, ti * dots, on * cov(dn) * 0.95);                                          // the titanium fill up to the rpm
-    put(g, vec3(0.0), on * cov(dn) * exp(dn / 7.0) * 0.6);                           // the bar's shadow on it
-    put(g, mix(red * 0.72, mix(red, vec3(1.0), 0.4), sstep(1.0, 9.0, dn)), on * cov(-dn) * cov(dn - 9.0));   // the red bar, its top edge hot
-    put(g, red * dots, on * step(9.0, dn) * exp((9.0 - dn) / 50.0) * 0.9);          // and its glow above
-    float lane = cov(dB) * step(s, 0.3);
-    put(g, u_c1.rgb, lane * step(u_st.y, f) * 0.95);                                 // the red end
-    put(g, u_c2.rgb, lane * step(u_st.z, f) * step(f, u_st.y) * step(fract((f - u_st.z) * 28.0), 0.45));   // amber dashes below it (cold oil)
-    // the rim and its ticks
-    float k = floor(f * n + 0.5), dk = (f - k / n) / fy;
-    float L = (k < 0.5 || k > n - 0.5) ? 28.0 : (mod(k, 2.0) < 0.5 ? 34.0 : 19.0);
-    float dR = max(max(abs(x - R.x) * R.y - 1.9, dE - 1.0), 2.0 - abs(dk + 4.6));   // cut just under every tick: the rim's divisions
-    float dK = max(abs(dk) - 2.0 * clamp((R.x + L - x) / 11.0, 0.0, 1.0), max(R.x - 1.9 - x, x - R.x - L));
-    put(g, u_c0.rgb, max(cov(dR), cov(dK) * step(-0.5, k) * step(k, n + 0.5)));
-    put(acc, g.rgb, g.a * ga);
-    finish(acc, u_t.y);
+    float lit = step(0.0, fn) * step(dn, 0.0), redz = step(u_st.y, f);
+    vec3 red = mix(u_c1.rgb, vec3(1.0), u_st.w * 0.6);
+    // the housing: dark glass outside the rim and a little past the band's ends, a faint line on its outside, red beside the red end
+    float dH = max(max((xo - hw - x) * R.y, x - I.x - 1.0), max(top - 8.0 - y, y - cut - 24.0));
+    put(acc, vec3(0.094, 0.098, 0.114), cov(dH) * 0.96);
+    put(acc, vec3(0.15, 0.16, 0.18), cov(abs(dH + 0.8) - 0.6) * step(x, xo));
+    put(acc, red * 0.5, redz * exp(-max(xo - x, 0.0) / 6.0) * cov(dH) * step(x, xo + 10.0) * 0.45);
+    // the band: brushed fibre, its strands across it (4.3 px apart, a little wavy), brighter towards the bottom and the inner side; lit up to the rpm
+    float dE = max(y - cut, top - y);
+    float dB = max(max((xb - x) * R.y, (x - I.x) * I.y), dE);
+    float s = clamp((x - xb) / max(I.x - xb, 1.0), 0.0, 1.0);
+    float fib = 0.5 + 0.5 * sin(6.2832 * (f * u_ke.z - (x - R.x) * R.z) / 4.3 + 0.6 * sin((x - xb) * 0.35));
+    vec3 c = u_c3.rgb * mix(0.31, 1.0, fib) * mix(0.62, 0.95, sstep(150.0, 600.0, y)) * (1.0 + 0.15 * s);
+    c = mix(c, vec3(0.85, 0.9, 1.0) * (0.15 + 0.3 * exp(dn / 55.0)) * mix(0.62, 1.3, fib) * (1.0 + 0.1 * s), lit);
+    put(acc, c, cov(dB));
+    put(acc, vec3(0.24, 0.25, 0.28), exp(-max(I.x - x, 0.0) * I.y / 3.0) * cov(dB) * 0.8);          // the inner edge's glow
+    put(acc, mix(vec3(0.86), vec3(0.2), s), cov(abs(y - top) - 1.0) * cov(max((xo - x) * R.y, (x - I.x) * I.y)));   // the top cap
+    float end = cov(max(max((xb - x) * R.y, (x - I.x) * I.y), max(cut - y, y - cut - 9.5)));
+    put(acc, vec3(0.08, 0.05, 0.047), end);                                          // the dark end under 0 rpm, a red mark at its bottom
+    put(acc, u_c1.rgb, end * cov(abs(y - cut - 8.2) - 1.05) * step(xb + 7.0, x));
+    // the rpm: a red bar across the band, its top edge lighter; a red glow fading above it
+    float band = cov(max(max((xb + 3.2 - x) * R.y, (x - I.x - 1.8) * I.y), dE)) * step(0.0, fn);
+    put(acc, mix(red, vec3(0.92, 0.17, 0.19), step(1.8, dn)), band * cov(abs(dn) - 2.8));
+    put(acc, red, band * step(2.8, dn) * 0.9 * exp((2.8 - dn) / 18.5));
+    // the red end and the amber under it: a stripe 10 to 19 px in from the rim's outer edge, a 3 px gap between them; the red's bar at the top
+    float lane = cov(abs(x - xo - 14.45) - 4.45) * cov(dE);
+    put(acc, red, lane * redz);
+    put(acc, u_c2.rgb, lane * step(u_st.z, f) * step((f - u_st.y) / fy, -3.3));
+    put(acc, red, cov(abs((f - 1.0) / fy + 1.6) - 1.65) * cov(abs(x - xo - 14.45) - 10.55));
+    // the ticks (the band's, under the red end's start): long at the even thousands, shorter at the odd ones and 0; twelve small ones between
+    float k = floor(f * n + 0.5), dk = (f - k / n) / fy, W = I.x - xo;
+    float tl = mix(0.36, 0.51, (1.0 - mod(k, 2.0)) * step(0.5, k)) * W;
+    float m = floor(f * n * 13.0 + 0.5), dm = (f - m / (n * 13.0)) / fy;
+    float below = step(f, u_st.z - 0.006) * cov(dE);
+    put(acc, vec3(0.93), cov(abs(dk) - 1.65) * step(xo + 9.7, x) * step(x, xo + tl) * below);
+    put(acc, vec3(mix(0.85, 0.94, lit)), cov(abs(dm) - 1.1) * step(0.5, mod(m, 13.0)) * step(xo + 16.1 - lit, x) * step(x, xo + 24.5 - 3.4 * lit) * below);
+    // the rim, white; beside the lit part and the red end two lines: the outer one white, a groove, the inner one grey (pink at the red end)
+    float split = max(lit * step(0.0, fn), redz), inner = step(xo + 3.3, x) * split;
+    float dR = max(abs(x - R.x) * R.y - 3.05, max(top - y, y - cut - 11.0));
+    put(acc, mix(u_c0.rgb, mix(vec3(0.5), vec3(0.89, 0.8, 0.8), redz), inner), cov(dR));
+    put(acc, vec3(0.12), cov(abs(x - xo - 2.75) - 0.55) * split * cov(dR));
+    put(acc, vec3(0.93, 0.95, 0.94), cov(abs(x - I.x) * I.y - 1.5) * cov(max(top - y, y - cut - 9.5)));    // the inner edge's line
+    finish(acc * u_ky.y, u_t.y);
 }

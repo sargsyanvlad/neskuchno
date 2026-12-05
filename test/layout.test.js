@@ -13,20 +13,35 @@ const V = require('../shared/visible');
 
 const GAP = 3;                                   // px between two things, at least
 // pairs drawn on purpose one on the other: the unit on the speed shelf; NO DATA replaces the unit
-const ALLOWED = [['shelf', 'kmh'], ['shelf', 'nodata'], ['kmh', 'nodata'], ['nodata', 'text mUnit']];      // M: NO DATA replaces its unit too
+const ALLOWED = [['shelf', 'kmh'], ['shelf', 'nodata'], ['kmh', 'nodata'], ['nodata', 'text mUnit'],      // M: NO DATA replaces its unit too
+    ['assistSign', 'text slV'],                                                                               // 0.9.0: the sign's number on the sign
+    ['rpmPlate', 'text lbl0'],                                                                                // WHITE RING: x1000 r/min in its plate
+    ['nodata', 'text mSpeed']];                // M (Dec 5 2026): NO DATA, in its unit's place, shows only with the speed's two dashes, never a number
 const CAR = { rpm: 3000, speed: 95, coolant: 60, oil: 60, stage: 'D', gear: 4, program: 'S', driveMode: null, dayNight: 1 };
 // the widest strings the info block can show
 const WORST = { lbl1: 'TYRES \u00b7 KPA', tFL: '2.4', tFR: '240', tRL: '35', tRR: '2.5', lbl2: 'NOW PLAYING', ln2a: null, ln2b: null,
     bottom: { lbl0: 'RANGE', val0: '4094 km', unit0: '255 l', sub0: '\u00d8 23.5 l/100km' },
-    bowl: { lbl0: 'REMAINING RANGE', val0: '4094', unit0: 'KM', sub0: '255 L   \u00b7   \u00d8 23.5 l/100km' } };
+    bowl: { lbl0: 'REMAINING RANGE', val0: '4094', unit0: 'KM', sub0: '255 L   \u00b7   \u00d8 23.5 l/100km' },
+    // M (Dec 5 2026): the averages over their bars in the right wing, the tyres round the car in the left one (their units beside them)
+    side: { lbl0: '\u00d8 l/100 km', val0: '88.8', unit0: 'kPa', sub0: '\u00b0F', lbl1: 'TYRES', tFL: '240', tFR: '240', tRL: '240', tRR: '240',
+        lbl2: '\u00d8 km/h', ln2a: '288', ln2b: '' } };
 
 // M's own text layers (0.6.0): the widest each can show
 const WORST_M = { mGear: M.sq('8'), mSpeed: M.sq('388'), mUnit: 'km/h', mCoolL: 'COOLANT', mCoolV: '215 \u00b0C', mOilL: 'OIL', mOilV: '215 \u00b0C',
     drv: 'COMFORT PLUS  \u00b7  S', bstL: 'BOOST', bstV: '254 kPa',      // 0.7.0: the drive label, SPORT's boost
     wrm: null };                                                          // 0.8.0: the warm-up line: the widest of WRM below
+// WHITE RING (Dec 5 2026): the temperatures without a space, the boost in bar without its unit
+const WORST_RING = { mCoolV: '215\u00b0C', mOilV: '215\u00b0C', bstV: '-0.8' };
+// M (Dec 5 2026): the temperatures' number over its unit, the rev counters' unit, the gear's number left of D; the tyres' temperatures
+const WORST_MS = { mCoolV: '215', mCoolL: '\u00b0F', mOilV: '215', mOilL: '\u00b0F', bstL: '1/min x 1000', bstV: M.sq('8'), mGear: M.sq('D'),
+    wr0: '288', wr1: '288', wr2: '288', wr3: '288' };
+const INFO_KEYS = M.INFO_SLOTS.map((sl) => sl.key);
+// the assistants (0.9.0): the widest set speed and sign
+const WORST_A = { ccV: '210', slV: '130' };
 // the warm-up / turbo cool-down line's strings (0.8.0): the widest is measured
 const WRM = ['WARM-UP  \u00b7  GEARBOX TO 60 \u00b0C', 'WARM-UP  \u00b7  OIL TO 83 \u00b0C', 'WARM-UP  \u00b7  20 MIN LEFT', 'TURBO COOL-DOWN  \u00b7  3:00', 'TURBO COOLED', 'READY'];
 
+const unsq = (t) => (t === null ? t : String(t).replace(/[\ue000-\ue07f]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xe000)));     // the squared numerals, read back
 const table = (f) => { const t = {}; f.glyphs.split(' ').forEach((g) => { const c = g.split(':'); t[Number(c[0])] = c[1].split(',').map(Number); }); return t; };
 const GL = table(tf), GLM = table(tfm);
 /** The ink box of a text layer's string, laid out as the service does (the font scaled to the rect's height, aligned in it, cut at its edges). */
@@ -59,17 +74,34 @@ function problems(c) {
     for (let i = 0; i < 90; i++) m.step(33, CAR);
     const lb = m.layoutBoxes();
     const items = lb.boxes.slice();
-    const worst = Object.assign({}, WORST, WORST[m.slots().some((sl) => sl.key === 'lbl0' && sl.align === 'center') ? 'bowl' : 'bottom']);
+    const mm = m.to.key === 'm';
+    const worst = Object.assign({}, WORST, WORST[mm ? 'side' : m.slots().some((sl) => sl.key === 'lbl0' && sl.align === 'center') ? 'bowl' : 'bottom']);
     const inf = m.info();
     m.slots().forEach((sl) => {
         // the info block for its widest strings; the speedometer's numerals as they are (SPORT only)
         const mk = M.M_KEYS.indexOf(sl.key) >= 0 || M.X_KEYS.indexOf(sl.key) >= 0;
+        if (M.A_KEYS.indexOf(sl.key) >= 0) {       // may show at any time: their widest
+            items.push({ id: 'text ' + sl.key, layer: 'text', box: textBox(sl, WORST_A[sl.key]) });
+            return;
+        }
         if (sl.key === 'wrm') {                     // always there to be shown: its widest string
             const bs = WRM.map((w) => textBox(sl, w));
             items.push({ id: 'text wrm', layer: 'text', box: bs.reduce((a, b) => (b[2] - b[0] > a[2] - a[0] ? b : a)) });
             return;
         }
-        const text = M.SCALE_KEYS.indexOf(sl.key) >= 0 ? inf[sl.key].text : mk ? (inf[sl.key].color[3] > 0 ? WORST_M[sl.key] : '') : worst[sl.key];
+        const ring = m.to.key === 'ring';
+        if (ring && INFO_KEYS.indexOf(sl.key) >= 0) {        // WHITE RING's words: as they are, fuel's share at its widest
+            const t = sl.key === 'val0' ? '100%' : inf[sl.key].text;
+            if (t) items.push({ id: 'text ' + sl.key, layer: 'text', box: textBox(sl, t) });
+            return;
+        }
+        if (mm && M.WR_KEYS.indexOf(sl.key) >= 0 && WORST_MS[sl.key]) {      // M's tyre temperatures: their widest
+            items.push({ id: 'text ' + sl.key, layer: 'text', box: textBox(sl, WORST_MS[sl.key]) });
+            return;
+        }
+        const wg = sl.key === 'mGear' && (m.to.key === 'id8m' || ring) ? M.sq('D8') : ring && WORST_RING[sl.key] ? WORST_RING[sl.key] : mm && WORST_MS[sl.key] ? WORST_MS[sl.key] : WORST_M[sl.key];      // 0.9.0: ID8 SPORT and WHITE RING show D and the gear
+        const wm = m.to.nums === 'tx' ? unsq(wg) : wg;      // 0.9.0: ID8, WHITE RING, FIVE DIAL show the plain numerals
+        const text = M.SCALE_KEYS.indexOf(sl.key) >= 0 || M.WR_KEYS.indexOf(sl.key) >= 0 ? inf[sl.key].text : mk ? (inf[sl.key].color[3] > 0 ? wm : '') : worst[sl.key];
         if (text === '') return;
         items.push({ id: 'text ' + sl.key, layer: 'text', box: textBox(sl, text) });
     });

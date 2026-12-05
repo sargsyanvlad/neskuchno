@@ -60,6 +60,7 @@ function makeSignals() {
         FES: 'de.bmw.infotainment.drivingexcitement.FES', V: 'de.bmw.infotainment.vehicle.Vehicle', VCOND: 'de.bmw.infrastructure.VehicleCondition',
         TPMS: 'de.bmw.infotainment.vehicle.TPMS', KOMBI: 'de.bmw.infotainment.KombiIF', MEDIA: 'de.bmw.infotainment.hmi.hmimediastate.HmiMediaState',
         BDS: 'de.bmw.infrastructure.analytics.BasicDataSet',
+        DDS: 'de.bmw.infotainment.displaydataserver.DisplayDataServer', DDS2: 'de.bmw.infotainment.displaydata.DisplayDataServer2',      // 0.9.0
     };
     s.I = I;
     s.rpm = (v) => s.feed(I.CDS, 'statusEngineSpeed2', { actualValueRPMEngineCrankshaft: Math.round(v * 4) });
@@ -70,13 +71,19 @@ function makeSignals() {
     s.dayNight = (v) => s.feed(I.V, 'statusDayNightChangeOver', v);
     s.condition = (v) => s.feed(I.VCOND, 'VehicleCondition', { statusConditionVehicle: v });
     // the info block (0.3.0), raw as the car sends them
-    s.units = (p) => s.feed(I.V, 'statusNewCurrentUnitsStatusExt', { unitOfMeasurementAirPressure: p });
+    s.units = (p, t) => s.feed(I.V, 'statusNewCurrentUnitsStatusExt', t === undefined ? { unitOfMeasurementAirPressure: p } : { unitOfMeasurementAirPressure: p, unitOfMeasurementTemperature: t });
     s.tyres = (fl, fr, rl, rr) => s.feed(I.TPMS, 'statusTyrePressure', { actualValuePressureTyreFLH: Math.round(fl * 10), actualValuePressureTyreFRH: Math.round(fr * 10),
         actualValuePressureTyreRLH: Math.round(rl * 10), actualValuePressureTyreRRH: Math.round(rr * 10) });
+    s.tyreTemps = (fl, fr, rl, rr) => s.feed(I.TPMS, 'statusTyreTemperature', { actualValueTemperatureTyreFLH: fl + 40, actualValueTemperatureTyreFRH: fr + 40,
+        actualValueTemperatureTyreRLH: rl + 40, actualValueTemperatureTyreRRH: rr + 40 });          // Dec 5 2026: raw = degC + 40
     s.range = (km, litres) => s.feed(I.KOMBI, 'statusRangeTankStatus', { range: km, fluidLevelFuelTank: litres, mileageKilometre: 41234 });
     s.average = (cons, speed) => s.feed(I.KOMBI, 'statusBordcomputerAverage', { consumptionAverage1BC1: Math.round(cons * 10), speedAverage1BC1: Math.round(speed * 10),
         statusUnitOfMeasurementConsumptionBC: 1, statusUnitOfMeasurementSpeedBC: 1 });
     s.travel = (h, m, km) => s.feed(I.KOMBI, 'statusBordcomputerTravelData', { rideDurationHours: h, rideDurationMinutes: m, wayPassed: km });
+    // 0.9.0, the assistants: the older display data (ldmSymColor, cruiseCtrlSpeedHUD, the speed limit assist) and DisplayDataServer2's set speed
+    s.cruise = (colour, speed, limit, extra) => s.feed(I.DDS, 'functionalLibraryData', Object.assign({ ldmSymColor: colour, cruiseCtrlSpeedHUD: speed, statusLimiter: 0,
+        xSpeedLimitAssist: { vSLISpeedValue: limit === undefined ? 0 : limit, countryCode: 'ECE' } }, extra || {}));
+    s.cruise2 = (colour, speed) => s.feed(I.DDS2, 'functionalLibraryData', { ldmSetSpeed: { ldmSetSpeedColour: colour, ldmSetSpeedValue: speed } });
     s.torque = (nm) => s.feed(I.FES, 'statusActualValueTorque2', { actualValueTorqueCrankshaft: Math.round((nm + 1023.5) * 2) });     // 0.8.0
     s.gearboxOil = (c) => s.feed(I.BDS, 'basicDataSet', { valueTemperatureTransmissionOil: c + 48 });
     s.media = (title, artist) => s.feed(I.MEDIA, 'playerMetadata', { sink: 0, firstLineText: artist, firstLineType: 1, secondLineText: title, secondLineType: 3 });

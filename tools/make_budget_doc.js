@@ -39,7 +39,7 @@ async function build() {
     P();
     P('| Resource | Neskuchno | Limit it is measured against |');
     P('|---|---|---|');
-    P('| Layers (one connection) | **' + (L.length + nText) + '**: ' + L.length + ' effect layers and ' + nText + ' text layers (the info block, the scales\' numerals, M\'s readings; without text layers: ' + L.filter((l) => !l.info).length + ') | brief: at most 64, aim 24. cluster-render 0.8+: 64 per client / 96 in all. An older cluster-render allowed 8 per client (confirmed on a car, Nov 5 2026, per the tach-styles bench notes); text layers need 0.8.11, and 0.8.18 is wanted anyway |');
+    P('| Layers (one connection) | **' + (L.length + nText) + '**: ' + L.length + ' effect layers and ' + nText + ' text layers (the info block, the scales\' numerals, the readings of M and of the 0.9.0 looks; without text layers (no info plates, no hexa, no rings): ' + L.filter((l) => !l.info && !l.text).length + ') | brief: at most 64, aim 24. cluster-render 0.8+: 64 per client / 96 in all. An older cluster-render allowed 8 per client (confirmed on a car, Nov 5 2026, per the tach-styles bench notes); text layers need 0.8.11, and 0.8.18 is wanted anyway |');
     P('| Assets | **4** (glyph atlas, grain tile, the two text fonts\' atlases) and 2 fonts | brief: at most 15. cluster-render: 16 per client / 32 in all, 8 fonts per client |');
     P('| Pixel memory | **' + (pix / 1048576).toFixed(2) + ' MiB** (' + KIB(aBytes) + ' + ' + KIB(gBytes) + ' + ' + KIB(fBytes) + ' + ' + KIB(mBytes) + ', each asset counted twice) | 16 MiB for every image of every client together |');
     P('| Largest shader source | ' + Math.max.apply(null, b.rows.map((r) => r.bytes)) + ' bytes | 65 536 bytes per shader (cluster-render) |');
@@ -93,7 +93,7 @@ async function build() {
     row('A mode change (about 1.1 s, geometry moves)', traffic.modeChange);
     row('The first 3 s after Show (start-up animation)', traffic.startup);
     P();
-    P('The deadman re-arms its animations every 2.5 s (' + (L.length + nText) + ' small messages with the info block, ' + L.filter((l) => !l.info).length + ' without).');
+    P('The deadman re-arms its animations every 2.5 s (' + (L.length + nText) + ' small messages with the info block, ' + L.filter((l) => !l.info && !l.text).length + ' without).');
     P();
     P('## Memory and CPU of the app (not measured)');
     P();
