@@ -3,7 +3,7 @@
 module.exports = {
 "layers": {
 "bg": {
-"fs": "precision highp float;\nvarying vec2 v_uv;\nuniform vec4 u_box;\nuniform vec4 u_t;\nuniform float u_a;\nconst float PI = 3.14159265;\nconst float TAU = 6.28318531;\nfloat cov(float d) { return clamp(0.5 - d, 0.0, 1.0); }\nfloat sstep(float a, float b, float x) { return clamp((x - a) / (b - a), 0.0, 1.0); }\nfloat sdBox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }\nvoid put(inout vec4 a, vec3 c, float k) { k = clamp(k, 0.0, 1.0); a = vec4(mix(a.rgb, c, k), a.a + k - a.a * k); }\nvoid finish(vec4 a, float shown) { gl_FragColor = vec4(a.rgb / max(a.a, 0.0001) * u_t.z, a.a * u_a * shown * u_t.w); }\nuniform sampler2D u_grain;\nuniform vec4 u_c0;\nuniform vec4 u_c1;\nuniform vec4 u_c2;\nuniform vec4 u_c3;\nuniform vec4 u_w;\nvoid main() {\n    vec2 p = u_box.xy + v_uv * u_box.zw;\n    vec4 acc = vec4(0.0);\n    vec2 d = p - vec2(960.0, 330.0);\n    vec3 c = mix(u_c0.rgb, u_c1.rgb, clamp(length(d) / 1150.0, 0.0, 1.0));\n    c = mix(c, u_c2.rgb, u_c2.a * clamp(1.0 - length(d / vec2(520.0, 330.0)), 0.0, 1.0));\n    c *= 1.0 - u_c1.a * clamp((length(p - vec2(960.0, 360.0)) / 1100.0 - 0.55) / 0.45, 0.0, 1.0);\n    float g = texture2D(u_grain, fract(p / 256.0)).r - 0.5;\n    c += (c + 0.02) * g * u_w.z * 0.9;\n    float ry = clamp(1.0 - abs(p.y - 360.0) / 210.0, 0.0, 1.0);\n    c += u_c3.rgb * u_c3.a * ry * (cov(abs(p.x - 5.5) - 1.5) + cov(abs(p.x - 1914.5) - 1.5));\n    float sc = (p.x - u_w.x) / 46.0;\n    c += u_c2.rgb * u_w.y * exp(-sc * sc) * 1.6;\n    put(acc, c, 1.0);\n    finish(acc, sstep(0.0, 0.3, u_t.y));\n}\n",
+"fs": "precision highp float;\nvarying vec2 v_uv;\nuniform vec4 u_box;\nuniform vec4 u_t;\nuniform float u_a;\nconst float PI = 3.14159265;\nconst float TAU = 6.28318531;\nfloat cov(float d) { return clamp(0.5 - d, 0.0, 1.0); }\nfloat sstep(float a, float b, float x) { return clamp((x - a) / (b - a), 0.0, 1.0); }\nfloat sdBox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }\nvoid put(inout vec4 a, vec3 c, float k) { k = clamp(k, 0.0, 1.0); a = vec4(mix(a.rgb, c, k), a.a + k - a.a * k); }\nvoid finish(vec4 a, float shown) { gl_FragColor = vec4(a.rgb / max(a.a, 0.0001) * u_t.z, a.a * u_a * shown * u_t.w); }\nuniform sampler2D u_grain;\nuniform vec4 u_c0;\nuniform vec4 u_c1;\nuniform vec4 u_c2;\nuniform vec4 u_c3;\nuniform vec4 u_w;\nuniform vec4 u_mw;\nfloat ray(float m, float dy, float k, float y0, float y1, float w) {\n    return cov(abs(m - k) * dy - w) * sstep(y0 - 6.0, y0 + 12.0, dy + 448.4) * sstep(y1 + 3.0, y1 - 9.0, dy + 448.4);\n}\nvoid main() {\n    vec2 p = u_box.xy + v_uv * u_box.zw;\n    vec4 acc = vec4(0.0);\n    vec2 d = p - vec2(960.0, 330.0);\n    vec3 c = mix(u_c0.rgb, u_c1.rgb, clamp(length(d) / 1150.0, 0.0, 1.0));\n    c = mix(c, u_c2.rgb, u_c2.a * clamp(1.0 - length(d / vec2(520.0, 330.0)), 0.0, 1.0));\n    c *= 1.0 - u_c1.a * clamp((length(p - vec2(960.0, 360.0)) / 1100.0 - 0.55) / 0.45, 0.0, 1.0);\n    float g = texture2D(u_grain, fract(p / 256.0)).r - 0.5;\n    c += (c + 0.02) * g * u_w.z * 0.9;\n    float ry = clamp(1.0 - abs(p.y - 360.0) / 210.0, 0.0, 1.0);\n    c += u_c3.rgb * u_c3.a * ry * (cov(abs(p.x - 5.5) - 1.5) + cov(abs(p.x - 1914.5) - 1.5));\n    float sc = (p.x - u_w.x) / 46.0;\n    c += u_c2.rgb * u_w.y * exp(-sc * sc) * 1.6;\n    if (u_mw.x + u_mw.y > 0.0) {\n        float x = min(p.x, 1920.0 - p.x), e = max(518.0 - x, 0.0), dt = p.y - 126.3 - e * (0.06326 + e * (-0.00044186 + e * 0.000003));\n        float yd = p.y - 325.3, xi = 431.7 - 0.166 * yd + 0.67 * (sqrt(yd * yd + 4078.0) - 63.86);\n        float k = cov(-dt) * sstep(105.0, 140.0, x) * sstep(605.0, 585.0, p.y) * sstep(xi, xi - 30.0, x) * u_mw.x;\n        c = mix(c, vec3(0.059, 0.082, 0.114) * mix(0.35, 1.0, exp(-dt / 120.0)) * mix(0.5, 1.0, sstep(150.0, 350.0, x)), k * 0.95);\n        c += vec3(0.24, 0.28, 0.345) * mix(0.6, 1.0, sstep(200.0, 320.0, x)) * cov(abs(dt - 1.1) - 1.1) * k;\n        float dy = max(p.y - 448.4, 1.0), m = (960.0 - x) / dy, r = u_mw.y;\n        c = mix(c, vec3(0.118, 0.165, 0.212), sstep(530.0, 590.0, p.y) * step(1.22, m) * step(m, 1.95) * 0.8 * r);\n        c += (vec3(0.247, 0.322, 0.369) * ray(m, dy, 1.95, 531.0, 581.0, 1.0) + vec3(0.141, 0.18, 0.22) * ray(m, dy, 1.83, 547.0, 586.0, 0.8)\n            + vec3(0.325, 0.404, 0.471) * ray(m, dy, 1.52, 543.0, 608.0, 1.0) + vec3(0.569, 0.663, 0.725) * ray(m, dy, 1.22, 545.0, 633.0, 1.2)\n            + vec3(0.81, 1.0, 1.0) * ray(m, dy, 1.08, 543.0, 578.0, 0.9) + vec3(1.0) * ray(m, dy, 1.16, 604.0, 645.0, 1.2)) * r;\n    }\n    put(acc, c, 1.0);\n    finish(acc, sstep(0.0, 0.3, u_t.y));\n}\n",
 "uniforms": [
 {
 "name": "u_box",
@@ -39,6 +39,10 @@ module.exports = {
 },
 {
 "name": "u_w",
+"type": "vec4"
+},
+{
+"name": "u_mw",
 "type": "vec4"
 }
 ]
@@ -121,7 +125,7 @@ module.exports = {
 ]
 },
 "mside": {
-"fs": "precision highp float;\nvarying vec2 v_uv;\nuniform vec4 u_box;\nuniform vec4 u_t;\nuniform float u_a;\nconst float PI = 3.14159265;\nconst float TAU = 6.28318531;\nfloat cov(float d) { return clamp(0.5 - d, 0.0, 1.0); }\nfloat sstep(float a, float b, float x) { return clamp((x - a) / (b - a), 0.0, 1.0); }\nfloat sdBox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }\nvoid put(inout vec4 a, vec3 c, float k) { k = clamp(k, 0.0, 1.0); a = vec4(mix(a.rgb, c, k), a.a + k - a.a * k); }\nvoid finish(vec4 a, float shown) { gl_FragColor = vec4(a.rgb / max(a.a, 0.0001) * u_t.z, a.a * u_a * shown * u_t.w); }\nuniform vec4 u_kr;\nuniform vec4 u_kb;\nuniform vec4 u_ki;\nuniform vec4 u_ke;\nuniform vec4 u_kf;\nuniform vec4 u_ky;\nuniform vec4 u_st;\nuniform vec4 u_sc;\nuniform vec4 u_b0;\nuniform vec4 u_b1;\nuniform vec4 u_bz;\nuniform vec4 u_c0;\nuniform vec4 u_c1;\nuniform vec4 u_c2;\nuniform vec4 u_c3;\nuniform vec4 u_c4;\nvec2 edge(vec4 k, float d) {\n    float q = sqrt(d * d + k.w * k.w), s = k.y + k.z * d / q;\n    return vec2(k.x + k.y * d + k.z * (q - k.w), inversesqrt(1.0 + s * s));\n}\nvoid bar(inout vec4 acc, vec2 p, float a) {\n    bool one = abs(p.y - u_b0.y) < abs(p.y - u_b1.y);\n    vec4 b = one ? u_b0 : u_b1;\n    vec2 q = p - b.xy;\n    float inb = step(0.0, q.x) * step(q.x, b.z), fx = max(b.w, 0.0) * b.z, on = step(0.0, b.w) * a, sl = q.x + 0.6 * q.y;\n    put(acc, vec3(0.5), max(cov(abs(q.y) - 1.0) * inb, step(abs(q.x - u_bz.w * b.z), 1.0) * step(abs(q.y + 1.5), 4.5) * (one ? 0.0 : 1.0)) * 0.8 * a);\n    put(acc, u_c0.rgb * mix(0.55, 1.0, clamp(q.x / max(fx, 1.0), 0.0, 1.0)), cov(abs(q.y) - 3.0) * cov(sl - fx) * step(0.0, q.x) * on);\n    put(acc, u_c0.rgb * 0.8, cov(abs(q.y) - 3.0) * cov(abs(sl - fx - 5.0) - 1.2) * step(fx + 6.0, b.z) * on);\n    put(acc, u_c1.rgb, cov(abs(q.y) - 2.5) * step((one ? u_bz.x : u_bz.y) * b.z, sl) * cov(q.x - b.z) * a);\n    q += 4.0;\n    put(acc, u_c1.rgb, cov(max(abs(q.x - q.y) * 0.707 - 1.3, abs(q.x + q.y) * 0.707 - 5.0)) * a);\n}\nvoid main() {\n    vec2 p = u_box.xy + v_uv * u_box.zw;\n    float right = step(960.0, p.x);\n    float x = mix(p.x, 1920.0 - p.x, right), y = p.y;\n    vec2 R = edge(u_kr, y - u_ke.x), B = edge(u_kb, y - u_ke.y), I = edge(u_ki, y - u_ke.z);\n    if (x > I.x + 3.0) { gl_FragColor = vec4(0.0); return; }\n    vec4 acc = vec4(0.0);\n    float dT = (u_sc.y + u_sc.z * (x - u_sc.x) - y) * inversesqrt(1.0 + u_sc.z * u_sc.z);\n    float dO = (u_sc.x + 0.06 * (y - u_sc.y) - x) * 0.998;\n    vec2 c = vec2(dT, dO) + 30.0;\n    float dS = length(max(c, 0.0)) + min(max(c.x, c.y), 0.0) - 30.0;\n    c = vec2(dS, y - u_sc.w) + 18.0;\n    dS = max(length(max(c, 0.0)) + min(max(c.x, c.y), 0.0) - 18.0, (x - R.x + 12.0) * R.y);\n    put(acc, u_c4.rgb * mix(1.15, 0.8, clamp((y - u_sc.y) / 420.0, 0.0, 1.0)), u_ky.w * cov(dS) * 0.95);\n    put(acc, vec3(1.0), cov(abs(dS + 1.0) - 0.6) * u_ky.w * 0.1 * clamp((u_sc.w - 60.0 - y) / 200.0, 0.0, 1.0));\n    bar(acc, vec2(x, y), u_bz.z * (1.0 - right));\n    float yT = u_ky.x, yB = u_ke.w, n = u_ky.y, ga = u_ky.z;\n    float dr = y - u_ke.x, qr = sqrt(dr * dr + u_kr.w * u_kr.w), t = dr / qr;\n    float f = u_kf.x + u_kf.y * y + u_kf.z * qr + u_kf.w * t;\n    float fy = -(u_kf.y + u_kf.z * t + u_kf.w * u_kr.w * u_kr.w / (qr * qr * qr));\n    float dE = max(y - yB, yT - y);\n    vec4 g = vec4(0.0);\n    float dB = max(max((B.x - x) * B.y, (x - I.x) * I.y), dE);\n    float s = clamp((x - B.x) / max(I.x - B.x, 1.0), 0.0, 1.0);\n    put(g, u_c3.rgb * (0.13 + 0.34 * exp(-s * 9.0) + 0.26 * s * s * s * s), cov(dB) * 0.9);\n    put(g, u_c3.rgb, cov(abs((x - B.x) * B.y) - 0.6) * cov(dE) * 0.6);\n    put(g, mix(u_c3.rgb, vec3(1.0), 0.8), cov(abs((I.x - x) * I.y - 1.1) - 1.0) * cov(dE) * 0.95);\n    float fn = u_st.x, dn = (f - fn) / fy;\n    vec2 dg = fract(p * 0.25) - 0.5;\n    float dots = 0.78 + 0.22 * cov((length(dg) - 0.28) * 4.0);\n    float on = step(0.0, fn) * cov(dB);\n    vec3 red = mix(u_c1.rgb, vec3(1.0), u_st.w * 0.7);\n    float s3 = s * s * s;\n    float sh = (s - 0.3) / 0.11;\n    vec3 ti = u_c3.rgb * (0.4 + 0.5 * exp(-s * 6.0) + 0.5 * s3 * s3 + 0.32 * exp(-sh * sh)) * mix(0.5, 1.08, exp(dn / 150.0)) * mix(0.62, 1.0, sstep(0.0, 0.16, min(s, 1.0 - s)));\n    put(g, ti * dots, on * cov(dn) * 0.95);\n    put(g, vec3(0.0), on * cov(dn) * exp(dn / 7.0) * 0.6);\n    put(g, mix(red * 0.72, mix(red, vec3(1.0), 0.4), sstep(1.0, 9.0, dn)), on * cov(-dn) * cov(dn - 9.0));\n    put(g, red * dots, on * step(9.0, dn) * exp((9.0 - dn) / 50.0) * 0.9);\n    float lane = cov(dB) * step(s, 0.3);\n    put(g, u_c1.rgb, lane * step(u_st.y, f) * 0.95);\n    put(g, u_c2.rgb, lane * step(u_st.z, f) * step(f, u_st.y) * step(fract((f - u_st.z) * 28.0), 0.45));\n    float k = floor(f * n + 0.5), dk = (f - k / n) / fy;\n    float L = (k < 0.5 || k > n - 0.5) ? 28.0 : (mod(k, 2.0) < 0.5 ? 34.0 : 19.0);\n    float dR = max(max(abs(x - R.x) * R.y - 1.9, dE - 1.0), 2.0 - abs(dk + 4.6));\n    float dK = max(abs(dk) - 2.0 * clamp((R.x + L - x) / 11.0, 0.0, 1.0), max(R.x - 1.9 - x, x - R.x - L));\n    put(g, u_c0.rgb, max(cov(dR), cov(dK) * step(-0.5, k) * step(k, n + 0.5)));\n    put(acc, g.rgb, g.a * ga);\n    finish(acc, u_t.y);\n}\n",
+"fs": "precision highp float;\nvarying vec2 v_uv;\nuniform vec4 u_box;\nuniform vec4 u_t;\nuniform float u_a;\nconst float PI = 3.14159265;\nconst float TAU = 6.28318531;\nfloat cov(float d) { return clamp(0.5 - d, 0.0, 1.0); }\nfloat sstep(float a, float b, float x) { return clamp((x - a) / (b - a), 0.0, 1.0); }\nfloat sdBox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }\nvoid put(inout vec4 a, vec3 c, float k) { k = clamp(k, 0.0, 1.0); a = vec4(mix(a.rgb, c, k), a.a + k - a.a * k); }\nvoid finish(vec4 a, float shown) { gl_FragColor = vec4(a.rgb / max(a.a, 0.0001) * u_t.z, a.a * u_a * shown * u_t.w); }\nuniform vec4 u_kr;\nuniform vec4 u_ki;\nuniform vec4 u_ke;\nuniform vec4 u_kf;\nuniform vec4 u_ky;\nuniform vec4 u_st;\nuniform vec4 u_c0;\nuniform vec4 u_c1;\nuniform vec4 u_c2;\nuniform vec4 u_c3;\nvec3 edge(vec4 k, float d) {\n    float q = sqrt(d * d + k.w * k.w), s = k.y + k.z * d / q, c = inversesqrt(1.0 + s * s);\n    return vec3(k.x + k.y * d + k.z * (q - k.w), c, s * c);\n}\nvoid main() {\n    vec2 p = u_box.xy + v_uv * u_box.zw;\n    float x = mix(p.x, 1920.0 - p.x, step(960.0, p.x)), y = p.y;\n    vec3 R = edge(u_kr, y - u_ke.x), I = edge(u_ki, y - u_ke.y);\n    I.x = min(I.x, u_ke.w);\n    float xo = R.x - 3.05, xb = R.x + 3.05;\n    float hw = 14.0 + 13.0 * sstep(300.0, 130.0, y);\n    if (x > I.x + 8.0 || x < xo - hw - 14.0) { gl_FragColor = vec4(0.0); return; }\n    vec4 acc = vec4(0.0);\n    float top = u_ky.z - 0.11 * (x - 647.0), cut = u_ky.w, n = u_ky.x;\n    float dr = y - u_ke.x, qr = sqrt(dr * dr + u_kr.w * u_kr.w), t = dr / qr;\n    float f = u_kf.x + u_kf.y * y + u_kf.z * qr + u_kf.w * t;\n    float fy = -(u_kf.y + u_kf.z * t + u_kf.w * u_kr.w * u_kr.w / (qr * qr * qr));\n    float fn = u_st.x, dn = (f - fn) / fy;\n    float lit = step(0.0, fn) * step(dn, 0.0), redz = step(u_st.y, f);\n    vec3 red = mix(u_c1.rgb, vec3(1.0), u_st.w * 0.6);\n    float dH = max(max((xo - hw - x) * R.y, x - I.x - 1.0), max(top - 8.0 - y, y - cut - 24.0));\n    put(acc, vec3(0.094, 0.098, 0.114), cov(dH) * 0.96);\n    put(acc, vec3(0.15, 0.16, 0.18), cov(abs(dH + 0.8) - 0.6) * step(x, xo));\n    put(acc, red * 0.5, redz * exp(-max(xo - x, 0.0) / 6.0) * cov(dH) * step(x, xo + 10.0) * 0.45);\n    float dE = max(y - cut, top - y);\n    float dB = max(max((xb - x) * R.y, (x - I.x) * I.y), dE);\n    float s = clamp((x - xb) / max(I.x - xb, 1.0), 0.0, 1.0);\n    float fib = 0.5 + 0.5 * sin(6.2832 * (f * u_ke.z - (x - R.x) * R.z) / 4.3 + 0.6 * sin((x - xb) * 0.35));\n    vec3 c = u_c3.rgb * mix(0.31, 1.0, fib) * mix(0.62, 0.95, sstep(150.0, 600.0, y)) * (1.0 + 0.15 * s);\n    c = mix(c, vec3(0.85, 0.9, 1.0) * (0.15 + 0.3 * exp(dn / 55.0)) * mix(0.62, 1.3, fib) * (1.0 + 0.1 * s), lit);\n    put(acc, c, cov(dB));\n    put(acc, vec3(0.24, 0.25, 0.28), exp(-max(I.x - x, 0.0) * I.y / 3.0) * cov(dB) * 0.8);\n    put(acc, mix(vec3(0.86), vec3(0.2), s), cov(abs(y - top) - 1.0) * cov(max((xo - x) * R.y, (x - I.x) * I.y)));\n    float end = cov(max(max((xb - x) * R.y, (x - I.x) * I.y), max(cut - y, y - cut - 9.5)));\n    put(acc, vec3(0.08, 0.05, 0.047), end);\n    put(acc, u_c1.rgb, end * cov(abs(y - cut - 8.2) - 1.05) * step(xb + 7.0, x));\n    float band = cov(max(max((xb + 3.2 - x) * R.y, (x - I.x - 1.8) * I.y), dE)) * step(0.0, fn);\n    put(acc, mix(red, vec3(0.92, 0.17, 0.19), step(1.8, dn)), band * cov(abs(dn) - 2.8));\n    put(acc, red, band * step(2.8, dn) * 0.9 * exp((2.8 - dn) / 18.5));\n    float lane = cov(abs(x - xo - 14.45) - 4.45) * cov(dE);\n    put(acc, red, lane * redz);\n    put(acc, u_c2.rgb, lane * step(u_st.z, f) * step((f - u_st.y) / fy, -3.3));\n    put(acc, red, cov(abs((f - 1.0) / fy + 1.6) - 1.65) * cov(abs(x - xo - 14.45) - 10.55));\n    float k = floor(f * n + 0.5), dk = (f - k / n) / fy, W = I.x - xo;\n    float tl = mix(0.36, 0.51, (1.0 - mod(k, 2.0)) * step(0.5, k)) * W;\n    float m = floor(f * n * 13.0 + 0.5), dm = (f - m / (n * 13.0)) / fy;\n    float below = step(f, u_st.z - 0.006) * cov(dE);\n    put(acc, vec3(0.93), cov(abs(dk) - 1.65) * step(xo + 9.7, x) * step(x, xo + tl) * below);\n    put(acc, vec3(mix(0.85, 0.94, lit)), cov(abs(dm) - 1.1) * step(0.5, mod(m, 13.0)) * step(xo + 16.1 - lit, x) * step(x, xo + 24.5 - 3.4 * lit) * below);\n    float split = max(lit * step(0.0, fn), redz), inner = step(xo + 3.3, x) * split;\n    float dR = max(abs(x - R.x) * R.y - 3.05, max(top - y, y - cut - 11.0));\n    put(acc, mix(u_c0.rgb, mix(vec3(0.5), vec3(0.89, 0.8, 0.8), redz), inner), cov(dR));\n    put(acc, vec3(0.12), cov(abs(x - xo - 2.75) - 0.55) * split * cov(dR));\n    put(acc, vec3(0.93, 0.95, 0.94), cov(abs(x - I.x) * I.y - 1.5) * cov(max(top - y, y - cut - 9.5)));\n    finish(acc * u_ky.y, u_t.y);\n}\n",
 "uniforms": [
 {
 "name": "u_box",
@@ -137,10 +141,6 @@ module.exports = {
 },
 {
 "name": "u_kr",
-"type": "vec4"
-},
-{
-"name": "u_kb",
 "type": "vec4"
 },
 {
@@ -164,7 +164,109 @@ module.exports = {
 "type": "vec4"
 },
 {
-"name": "u_sc",
+"name": "u_c0",
+"type": "vec4"
+},
+{
+"name": "u_c1",
+"type": "vec4"
+},
+{
+"name": "u_c2",
+"type": "vec4"
+},
+{
+"name": "u_c3",
+"type": "vec4"
+}
+]
+},
+"mgauge": {
+"fs": "precision highp float;\nvarying vec2 v_uv;\nuniform vec4 u_box;\nuniform vec4 u_t;\nuniform float u_a;\nconst float PI = 3.14159265;\nconst float TAU = 6.28318531;\nfloat cov(float d) { return clamp(0.5 - d, 0.0, 1.0); }\nfloat sstep(float a, float b, float x) { return clamp((x - a) / (b - a), 0.0, 1.0); }\nfloat sdBox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }\nvoid put(inout vec4 a, vec3 c, float k) { k = clamp(k, 0.0, 1.0); a = vec4(mix(a.rgb, c, k), a.a + k - a.a * k); }\nvoid finish(vec4 a, float shown) { gl_FragColor = vec4(a.rgb / max(a.a, 0.0001) * u_t.z, a.a * u_a * shown * u_t.w); }\nuniform vec4 u_ga;\nuniform vec4 u_gb;\nuniform vec4 u_gv;\nuniform vec4 u_gc;\nuniform vec4 u_r0;\nuniform vec4 u_r1;\nuniform vec4 u_c0;\nuniform vec4 u_c1;\nuniform vec4 u_c2;\nuniform vec4 u_c3;\nconst float P0 = 0.5236, PS = 2.2689;\nvoid main() {\n    vec2 p = u_box.xy + v_uv * u_box.zw;\n    float right = step(960.0, p.x);\n    vec2 h = vec2(mix(p.x, 1920.0 - p.x, right), p.y);\n    if (h.x > 460.0) { gl_FragColor = vec4(0.0); return; }\n    vec4 acc = vec4(0.0);\n    vec2 q = h - u_ga.xy;\n    vec2 r = vec2(q.x * u_gb.y + q.y * u_gb.z, q.y * u_gb.y - q.x * u_gb.z) / u_ga.zw;\n    vec2 a = abs(r) + 0.0001, pw = pow(a, vec2(u_gb.x));\n    float S = pw.x + pw.y, Rr = pow(S, 1.0 / u_gb.x);\n    float d = (Rr - 1.0) / length(Rr / S * pw / a / u_ga.zw);\n    float L = length(q) * PS, v = (atan(r.y, r.x) - P0) / PS;\n    float val = mix(u_gv.x, u_gv.y, right), on = step(0.0, val), below = on * step(v, val);\n    float inA = step(-0.02, v) * step(v, 1.02), tr = cov(abs(d + 11.15) - 3.35) * inA;\n    put(acc, vec3(0.22, 0.22, 0.24), cov(abs(d - 10.5) - 0.75) * inA);\n    put(acc, u_c0.rgb, cov(abs(d + 1.95) - 1.95) * sstep(-0.05, 0.0, v) * step(v, 1.02));\n    put(acc, vec3(0.063, 0.071, 0.078), tr * 0.9);\n    put(acc, vec3(0.32), cov(abs(v - floor(v * 16.0 + 0.5) / 16.0) * L - 0.8) * cov(abs(d + 11.15) - 2.0) * inA);\n    put(acc, u_c0.rgb, cov(abs(v - floor(v * 4.0 + 0.5) / 4.0) * L - 1.1) * tr);\n    put(acc, u_c1.rgb * mix(0.7, 1.0, sstep(-14.5, -3.9, d)), cov(abs(d + 9.2) - 5.3) * step(mix(u_gv.z, u_gv.w, right), v) * inA);\n    put(acc, u_c2.rgb, cov(abs(d + 4.8) - 2.75) * step(-0.21, v) * step(v, -0.02));\n    put(acc, u_c0.rgb, cov(abs(v - u_gc.w) * L - 1.2) * cov(abs(d + 11.15) - 5.0) * right * step(0.0, u_gc.w));\n    put(acc, mix(vec3(0.24), vec3(0.91, 0.92, 0.94), below), cov(abs(d + 17.8) - 1.1) * inA);\n    put(acc, vec3(0.95), exp((d + 18.9) / 11.0) * step(d, -18.9) * inA * mix(0.06, 0.5, below));\n    put(acc, u_c1.rgb, cov(abs(v - val) * L - 3.3) * cov(max(-45.0 - d, d + 1.0)) * on);\n    vec2 c = h - u_gc.xy;\n    float ca = (1.0 - right) * u_gc.z, body = sdBox(c, vec2(32.0, 86.0), 20.0);\n    put(acc, vec3(0.0), exp(-max(body, 0.0) / 8.0) * 0.5 * sstep(16.0, 6.0, body) * ca);\n    put(acc, vec3(0.6, 0.62, 0.66), cov(sdBox(vec2(abs(c.x) - 37.25, abs(c.y - 1.55) - 43.45), vec2(6.5, 14.5), 3.0)) * ca);\n    float side = abs(c.x) - 27.0;\n    put(acc, u_c3.rgb * mix(1.25, 0.8, (c.y + 86.0) / 172.0) + 0.25 * exp(-side * side / 8.0), cov(body) * ca);\n    put(acc, vec3(0.05, 0.06, 0.07), cov(sdBox(c - vec2(0.0, -20.0), vec2(26.0 - 0.25 * (c.y + 20.0), 11.0), 5.0)) * ca);\n    put(acc, vec3(0.05, 0.06, 0.07), cov(sdBox(c - vec2(0.0, 14.0), vec2(16.0, 17.0), 4.0)) * ca * 0.7);\n    put(acc, vec3(0.05, 0.06, 0.07), cov(sdBox(c - vec2(0.0, 60.0), vec2(23.0, 8.0), 4.0)) * ca);\n    put(acc, vec3(0.45, 0.47, 0.5), cov(abs(abs(c.y) - 45.4) - 1.6) * cov(abs(abs(c.x) - 100.25) - 24.75) * ca);\n    float two = step(abs(p.y - u_r1.y), abs(p.y - u_r0.y));\n    vec4 b = mix(u_r0, u_r1, two);\n    vec2 e = p - b.xy;\n    float ba = right * u_gc.z, fx = max(b.w, 0.0) * b.z, inb = step(-1.0, e.x) * step(e.x, b.z + 1.0);\n    put(acc, vec3(0.5, 0.51, 0.55), cov(abs(e.y + 1.0) - 1.05) * step(fx + 2.0, e.x) * step(e.x, b.z) * ba * mix(1.0, 0.6, two));\n    put(acc, mix(vec3(0.52, 0.53, 0.57), vec3(1.0), step(e.y, -2.8)), cov(abs(e.y) - 4.0) * cov(e.x - fx) * step(0.0, e.x) * step(0.0, b.w) * ba);\n    put(acc, vec3(0.6), cov(abs(e.x - b.z + 1.65) - 1.65) * cov(abs(e.y - 2.7) - 1.5) * (1.0 - two) * ba);\n    put(acc, vec3(0.78), max(cov(abs(e.y - 6.6) - 1.05), cov(abs(e.x - floor(e.x / b.z * 4.0 + 0.5) * b.z / 4.0) - 1.0) * cov(abs(e.y - 7.1) - 3.5)) * inb * two * ba);\n    finish(acc * u_gb.w, u_t.y);\n}\n",
+"uniforms": [
+{
+"name": "u_box",
+"type": "vec4"
+},
+{
+"name": "u_t",
+"type": "vec4"
+},
+{
+"name": "u_a",
+"type": "float"
+},
+{
+"name": "u_ga",
+"type": "vec4"
+},
+{
+"name": "u_gb",
+"type": "vec4"
+},
+{
+"name": "u_gv",
+"type": "vec4"
+},
+{
+"name": "u_gc",
+"type": "vec4"
+},
+{
+"name": "u_r0",
+"type": "vec4"
+},
+{
+"name": "u_r1",
+"type": "vec4"
+},
+{
+"name": "u_c0",
+"type": "vec4"
+},
+{
+"name": "u_c1",
+"type": "vec4"
+},
+{
+"name": "u_c2",
+"type": "vec4"
+},
+{
+"name": "u_c3",
+"type": "vec4"
+}
+]
+},
+"hexa": {
+"fs": "precision highp float;\nvarying vec2 v_uv;\nuniform vec4 u_box;\nuniform vec4 u_t;\nuniform float u_a;\nconst float PI = 3.14159265;\nconst float TAU = 6.28318531;\nfloat cov(float d) { return clamp(0.5 - d, 0.0, 1.0); }\nfloat sstep(float a, float b, float x) { return clamp((x - a) / (b - a), 0.0, 1.0); }\nfloat sdBox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }\nvoid put(inout vec4 a, vec3 c, float k) { k = clamp(k, 0.0, 1.0); a = vec4(mix(a.rgb, c, k), a.a + k - a.a * k); }\nvoid finish(vec4 a, float shown) { gl_FragColor = vec4(a.rgb / max(a.a, 0.0001) * u_t.z, a.a * u_a * shown * u_t.w); }\nuniform vec4 u_hg;\nuniform vec4 u_hb;\nuniform vec4 u_hv;\nuniform vec4 u_fl;\nuniform vec4 u_b0;\nuniform vec4 u_b1;\nuniform vec4 u_bz;\nuniform vec4 u_c0;\nuniform vec4 u_c1;\nuniform vec4 u_c2;\nuniform vec4 u_c3;\nuniform vec4 u_c4;\nuniform vec4 u_c5;\nvoid bar(inout vec4 acc, vec2 q, vec4 b, float red, float wm, float a) {\n    q -= b.xy;\n    float inb = step(0.0, q.x) * step(q.x, b.z);\n    put(acc, vec3(0.45), cov(abs(q.y) - 1.0) * inb * a);\n    put(acc, u_c1.rgb, cov(abs(q.y) - 2.0) * step(red * b.z, q.x) * inb * a);\n    put(acc, u_c0.rgb, cov(abs(q.y) - 3.0) * cov(q.x - max(b.w, 0.0) * b.z) * step(0.0, q.x) * step(0.0, b.w) * a);\n    put(acc, u_c2.rgb, step(abs(q.x - wm * b.z), 1.0) * step(abs(q.y), 6.0) * step(0.0, wm) * a);\n}\nvoid main() {\n    vec2 p = u_box.xy + v_uv * u_box.zw;\n    float right = step(960.0, p.x);\n    vec2 q = vec2(mix(p.x, 1920.0 - p.x, right), p.y);\n    vec2 T = u_hg.xy, V = u_hg.zw, B = u_hb.xy, a = q - V;\n    bool up = q.y < V.y;\n    vec2 e = up ? T - V : B - V;\n    float L = length(e);\n    e /= L;\n    float s = dot(a, e), dl = (up ? -1.0 : 1.0) * (a.x * e.y - a.y * e.x);\n    float fv = u_hb.w, f = up ? fv + (1.0 - fv) * s / L : fv * (1.0 - s / L);\n    float span = step(-1.0, s) * step(s, L + 1.0);\n    float fill = right > 0.5 ? u_fl.y : u_fl.x, lit = step(0.0, fill) * step(f, fill);\n    float ds = (fill - f) * (up ? L / (1.0 - fv) : L / fv);\n    vec3 col = right > 0.5 ? u_c5.rgb : u_c3.rgb;\n    float redz = right * step(u_fl.z, f), limz = right * step(u_fl.w, f) * step(f, u_fl.z);\n    vec3 hot = mix(col, u_c1.rgb, redz);\n    hot = mix(hot, vec3(1.0), u_c1.a * right * 0.6);\n    vec4 acc = vec4(0.0);\n    float n = 14.0, t = f * n, dk = (t - floor(t + 0.5)) / n * (up ? L / (1.0 - fv) : L / fv);\n    float maj = 1.0 - mod(floor(t + 0.5), 2.0);\n    float tk = cov(abs(dk) - 1.0) * step(9.0, dl) * step(dl, 15.0 + 6.0 * maj) * span;\n    float dW = max(max(-dl, max(T.y - q.y, q.y - B.y)), q.x - u_hb.z);\n    float gl = cov(dW) * sstep(u_hb.z, u_hb.z - 140.0, q.x);\n    put(acc, u_c4.rgb * (0.55 + 0.7 * exp(-dl / 70.0)) + col * lit * 0.35 * exp(-dl / 45.0) * exp(-max(ds, 0.0) / 260.0), gl * 0.9);\n    put(acc, mix(u_c0.rgb * 0.75, hot, lit), cov(abs(dl - 1.0) - mix(0.9, 4.0, lit)) * span);\n    put(acc, u_c1.rgb, cov(abs(dl - 3.0) - 2.0) * redz * span * (1.0 - lit) * 0.7);\n    put(acc, u_c2.rgb, cov(abs(dl - 3.0) - 2.0) * limz * step(fract(f * 40.0), 0.5) * span);\n    put(acc, u_c0.rgb * 0.7, tk);\n    vec2 m = vec2((p.x - 960.0) * 0.8660 + p.y * 0.5, p.y) / 34.0;\n    float mesh = max(cov((0.5 - abs(fract(m.y) - 0.5)) * 34.0 - 0.5), max(cov((0.5 - abs(fract(m.x) - 0.5)) * 34.0 - 0.5), cov((0.5 - abs(fract(m.x - m.y) - 0.5)) * 34.0 - 0.5)));\n    put(acc, u_c3.rgb, mesh * u_hv.w * exp(-length((p - vec2(960.0, 300.0)) * vec2(0.8, 1.6)) / 150.0));\n    bar(acc, p, u_b0, u_bz.x, -1.0, u_bz.z);\n    bar(acc, p, u_b1, u_bz.y, u_bz.w, u_bz.z);\n    acc *= u_hv.y;\n    finish(acc, u_t.y);\n}\n",
+"uniforms": [
+{
+"name": "u_box",
+"type": "vec4"
+},
+{
+"name": "u_t",
+"type": "vec4"
+},
+{
+"name": "u_a",
+"type": "float"
+},
+{
+"name": "u_hg",
+"type": "vec4"
+},
+{
+"name": "u_hb",
+"type": "vec4"
+},
+{
+"name": "u_hv",
+"type": "vec4"
+},
+{
+"name": "u_fl",
 "type": "vec4"
 },
 {
@@ -197,6 +299,229 @@ module.exports = {
 },
 {
 "name": "u_c4",
+"type": "vec4"
+},
+{
+"name": "u_c5",
+"type": "vec4"
+}
+]
+},
+"rings": {
+"fs": "precision highp float;\nvarying vec2 v_uv;\nuniform vec4 u_box;\nuniform vec4 u_t;\nuniform float u_a;\nconst float PI = 3.14159265;\nconst float TAU = 6.28318531;\nfloat cov(float d) { return clamp(0.5 - d, 0.0, 1.0); }\nfloat sstep(float a, float b, float x) { return clamp((x - a) / (b - a), 0.0, 1.0); }\nfloat sdBox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }\nvoid put(inout vec4 a, vec3 c, float k) { k = clamp(k, 0.0, 1.0); a = vec4(mix(a.rgb, c, k), a.a + k - a.a * k); }\nvoid finish(vec4 a, float shown) { gl_FragColor = vec4(a.rgb / max(a.a, 0.0001) * u_t.z, a.a * u_a * shown * u_t.w); }\nuniform vec4 u_d0;\nuniform vec4 u_d1;\nuniform vec4 u_d2;\nuniform vec4 u_d3;\nuniform vec4 u_d4;\nuniform vec4 u_kt;\nuniform vec4 u_rv;\nuniform vec4 u_st;\nuniform vec4 u_b0;\nuniform vec4 u_b1;\nuniform vec4 u_bz;\nuniform vec4 u_c0;\nuniform vec4 u_c1;\nuniform vec4 u_c2;\nuniform vec4 u_c3;\nuniform vec4 u_c4;\nvoid bar(inout vec4 acc, vec2 q, vec4 b, float red, float wm, float a) {\n    q -= b.xy;\n    float inb = step(0.0, q.x) * step(q.x, b.z);\n    put(acc, vec3(0.45), cov(abs(q.y) - 1.0) * inb * a);\n    put(acc, u_c1.rgb, cov(abs(q.y) - 2.0) * step(red * b.z, q.x) * inb * a);\n    put(acc, u_c0.rgb, cov(abs(q.y) - 3.0) * cov(q.x - max(b.w, 0.0) * b.z) * step(0.0, q.x) * step(0.0, b.w) * a);\n    put(acc, u_c2.rgb, step(abs(q.x - wm * b.z), 1.0) * step(abs(q.y), 6.0) * step(0.0, wm) * a);\n}\nfloat edgeOf(vec2 p, vec4 d, float k) { return length(p - d.xy) - d.z + step(k, 0.5) * 1e5; }\nvoid main() {\n    vec2 p = u_box.xy + v_uv * u_box.zw;\n    vec4 D = u_d0;\n    float K = u_kt.x, e = edgeOf(p, u_d0, u_kt.x), x;\n    x = edgeOf(p, u_d4, u_rv.x); if (x < e) { e = x; D = u_d4; K = u_rv.x; }\n    x = edgeOf(p, u_d1, u_kt.y); if (x < max(e, 6.0)) { e = x; D = u_d1; K = u_kt.y; }\n    x = edgeOf(p, u_d3, u_kt.w); if (x < max(e, 6.0)) { e = x; D = u_d3; K = u_kt.w; }\n    x = edgeOf(p, u_d2, u_kt.z); if (x < max(e, 6.0)) { e = x; D = u_d2; K = u_kt.z; }\n    float rev = step(abs(D.x - u_d2.x) + abs(D.y - u_d2.y), 0.5) * step(0.5, u_kt.z);\n    vec2 rel = p - D.xy;\n    float r = length(rel), R = D.z, S = u_rv.z;\n    float ang = atan(rel.x, -rel.y), fa = (ang + S) / (2.0 * S);\n    float on = step(0.0, fa) * step(fa, 1.0), val = D.w;\n    float k1 = step(abs(K - 1.0), 0.5), k2 = step(abs(K - 2.0), 0.5), face = step(0.5, K);\n    float redz = rev * step(u_st.x, fa), limz = rev * step(u_st.y, fa) * step(fa, u_st.x);\n    float thin = step(u_st.w, 2.0);\n    vec4 acc = vec4(0.0);\n    put(acc, vec3(0.0), cov(r - R - 5.0) * face * 0.9);\n    put(acc, u_c4.rgb * mix(1.35, 0.55, r / R), cov(r - R) * face * 0.96);\n    put(acc, u_c0.rgb * mix(0.3, 0.95, 0.5 + 0.5 * cos(ang * 2.0 + 0.8)), cov(abs(r - R) - u_st.w) * face);\n    put(acc, u_c0.rgb * 0.16 * thin, cov(abs(r - R * mix(1.0, 0.955, thin) + 5.0 * (1.0 - thin)) - 1.0) * face * mix(0.6, 1.0, thin));\n    float n = u_st.z * 2.0, t = fa * n, dk = (t - floor(t + 0.5)) / n * 2.0 * S * r;\n    float maj = 1.0 - mod(floor(t + 0.5), 2.0), dr = r - R;\n    float tk = cov(abs(dk) - mix(0.9, 1.3, maj)) * on;\n    put(acc, u_c3.rgb, cov(abs(r - R * 0.637) - R * 0.125) * k1);\n    put(acc, u_c0.rgb * mix(0.7, 1.0, maj), tk * k2 * step(-16.0 - 10.0 * maj, dr) * step(dr, -6.0));\n    put(acc, u_c1.rgb, cov(abs(dr + 6.5) - 2.2) * redz * on * k2);\n    put(acc, u_c2.rgb, cov(abs(dr + 6.5) - 2.0) * limz * step(fract(fa * 60.0), 0.5) * on * k2);\n    float av = (val * 2.0 - 1.0) * S;\n    vec2 dir = vec2(sin(av), -cos(av));\n    float al = dot(rel, dir), ac = abs(dot(rel, vec2(dir.y, -dir.x))), hub = mix(15.0, R * 0.075, k1);\n    float dn = max(ac - mix(4.5, 1.2, al / R), max(-mix(24.0, R * 0.1, k1) - al, al - mix(R - 20.0, R * 0.85, k1)));\n    float nd = (k1 + k2) * step(0.0, val);\n    put(acc, mix(u_c1.rgb, vec3(1.0), rev * u_rv.w * 0.7), (cov(dn) + 0.35 * exp(-max(dn, 0.0) / 5.0)) * nd);\n    put(acc, mix(vec3(0.32), vec3(0.06), r / hub), cov(r - hub) * nd);\n    put(acc, u_c0.rgb * 0.6, cov(abs(r - hub) - 1.0) * nd);\n    bar(acc, p, u_b0, u_bz.x, -1.0, u_bz.z);\n    bar(acc, p, u_b1, u_bz.y, u_bz.w, u_bz.z);\n    acc *= u_rv.y;\n    finish(acc, u_t.y);\n}\n",
+"uniforms": [
+{
+"name": "u_box",
+"type": "vec4"
+},
+{
+"name": "u_t",
+"type": "vec4"
+},
+{
+"name": "u_a",
+"type": "float"
+},
+{
+"name": "u_d0",
+"type": "vec4"
+},
+{
+"name": "u_d1",
+"type": "vec4"
+},
+{
+"name": "u_d2",
+"type": "vec4"
+},
+{
+"name": "u_d3",
+"type": "vec4"
+},
+{
+"name": "u_d4",
+"type": "vec4"
+},
+{
+"name": "u_kt",
+"type": "vec4"
+},
+{
+"name": "u_rv",
+"type": "vec4"
+},
+{
+"name": "u_st",
+"type": "vec4"
+},
+{
+"name": "u_b0",
+"type": "vec4"
+},
+{
+"name": "u_b1",
+"type": "vec4"
+},
+{
+"name": "u_bz",
+"type": "vec4"
+},
+{
+"name": "u_c0",
+"type": "vec4"
+},
+{
+"name": "u_c1",
+"type": "vec4"
+},
+{
+"name": "u_c2",
+"type": "vec4"
+},
+{
+"name": "u_c3",
+"type": "vec4"
+},
+{
+"name": "u_c4",
+"type": "vec4"
+}
+]
+},
+"wring": {
+"fs": "precision highp float;\nvarying vec2 v_uv;\nuniform vec4 u_box;\nuniform vec4 u_t;\nuniform float u_a;\nconst float PI = 3.14159265;\nconst float TAU = 6.28318531;\nfloat cov(float d) { return clamp(0.5 - d, 0.0, 1.0); }\nfloat sstep(float a, float b, float x) { return clamp((x - a) / (b - a), 0.0, 1.0); }\nfloat sdBox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }\nvoid put(inout vec4 a, vec3 c, float k) { k = clamp(k, 0.0, 1.0); a = vec4(mix(a.rgb, c, k), a.a + k - a.a * k); }\nvoid finish(vec4 a, float shown) { gl_FragColor = vec4(a.rgb / max(a.a, 0.0001) * u_t.z, a.a * u_a * shown * u_t.w); }\nuniform vec4 u_wa;\nuniform vec4 u_wb;\nuniform vec4 u_wc;\nuniform vec4 u_wd;\nuniform vec4 u_we;\nuniform vec4 u_wf;\nuniform vec4 u_wg;\nuniform vec4 u_c0;\nuniform vec4 u_c1;\nuniform vec4 u_c2;\nuniform vec4 u_c3;\nuniform vec4 u_c4;\nfloat r, R, f, sp;\nfloat bd(float m, float h) { return clamp(0.5 + h * R - abs(r - m * R), 0.0, 1.0); }\nfloat tk(float n, float w) { return clamp(0.5 + w - abs(fract(f * n + 0.5) - 0.5) / n * sp * r, 0.0, 1.0); }\nfloat mk(float v, float w) { return clamp(0.5 + w - abs(f - v) * sp * r, 0.0, 1.0) * step(0.0, v); }\nfloat bx(vec2 p, vec2 b) { p = abs(p) - b; return max(p.x, p.y); }\nfloat cp(vec2 p, float a, float h) { return length(vec2(max(abs(p.x) - a, 0.0), p.y)) - h; }\nvoid main() {\n    vec2 p = u_box.xy + v_uv * u_box.zw;\n    vec4 D = u_wa;\n    float id = 0.0, e = length(p - u_wa.xy) - u_wa.z, x;\n    x = length(p - u_we.xy) - u_we.z; if (x < e) { e = x; D = u_we; id = 4.0; }\n    x = length(p - u_wb.xy) - u_wb.z; if (x < max(e, 6.0)) { e = x; D = u_wb; id = 1.0; }\n    x = length(p - u_wd.xy) - u_wd.z; if (x < max(e, 6.0)) { e = x; D = u_wd; id = 3.0; }\n    if (length(p - u_wc.xy) - u_wc.z < max(e, 6.0)) { D = u_wc; id = 2.0; }\n    vec2 q = p - D.xy, u = q / D.z;\n    R = D.z; r = length(q);\n    float a = atan(q.x, -q.y), w = 0.0, rd = 0.0, o = 0.0, z;\n    vec3 C = u_c3.rgb;\n    sp = 4.6426; f = a / sp + 0.5;\n    float on = step(-0.003, f) * step(f, 1.003);\n    if (id == 1.0) {\n        float mj = step(mod(floor(f * 130.0 + 0.5) + 0.5, 10.0), 1.0);\n        w = tk(130.0, mix(1.1, 1.8, mj)) * bd(mix(0.805, 0.7825, mj), mix(0.015, 0.0375, mj)) * on;\n        rd = mk(D.w, 4.2) * bd(0.805, 0.06);\n        o = mk(u_wc.w, 4.2) * bd(0.91, 0.05);\n    } else if (id == 2.0) {\n        sp = 4.7124; f = a / sp + 0.5; on = step(0.0, f) * step(f, 1.0);\n        w = bd(0.803, 0.003) + max(tk(u_wg.z, 1.6) * bd(0.84, 0.04), tk(u_wg.z * 2.0, 1.0) * bd(0.82, 0.02)) * on;\n        z = bd(0.726, 0.036) * step(u_wg.x, f) * on;\n        o = z * step(f, u_wg.y); C = u_c2.rgb;\n        rd = z * step(u_wg.y, f);\n        w += cov(abs(cp(u - vec2(0.0, 0.31), 0.231, 0.049) * R) - 0.75);\n    } else if (id == 0.0) {\n        sp = 2.1293; f = (2.6005 - a) / sp; on = step(-0.004, f) * step(f, 1.004);\n        w = (bd(0.781, 0.006) + max(tk(4.0, 1.1) * bd(0.7825, 0.0475), tk(16.0, 0.6) * bd(0.765, 0.015))) * on;\n        rd = bd(0.7685, 0.0185) * step(f, 0.1) * on + mk(D.w, 2.4) * bd(0.78, 0.06);\n        vec2 v = u - vec2(-0.08, -0.39);\n        w += cov(abs(bx(v, vec2(0.045, 0.07)) * R) - 0.9) + cov(bx(v + vec2(0.0, 0.028), vec2(0.026, 0.017)) * R)\n            + cov(abs(cp((v - vec2(0.072, -0.005)).yx, 0.038, 0.012) * R) - 0.8) * step(0.045, v.x);\n    } else if (id == 4.0) {\n        float top = step(q.y, 0.0);\n        sp = 2.4435; f = mix((1.2217 - atan(-q.x, q.y)) / sp, a / sp + 0.5, top); on = step(-0.004, f) * step(f, 1.004);\n        w = (bd(0.7935, 0.0065) + tk(5.0, 1.1) * bd(0.78, 0.04)) * on;\n        z = bd(0.7935, 0.0185) * on;\n        rd = z * step(mix(u_wf.w, u_wf.z, top), f) + mk(mix(u_wf.y, u_wf.x, top), 2.2) * bd(0.775, 0.085);\n        o = z * step(f, u_wg.w) * (1.0 - top); C = u_c4.rgb;\n        vec2 v = u + vec2(0.455, 0.03);\n        float wy = v.y - 0.012 * sin(v.x * 70.0);\n        w += cov(min(cp((v + vec2(0.0, 0.07)).yx, 0.056, 0.015), length(v) - 0.038) * R)\n            + cov(bx(vec2(v.x - 0.034, mod(v.y + 0.125, 0.034) - 0.017), vec2(0.013, 0.004)) * R + (step(-0.03, v.y) + step(v.y, -0.125)) * 9.0)\n            + cov((min(abs(wy - 0.08), abs(wy - 0.12)) - 0.006) * R) * step(abs(v.x), 0.13);\n    } else {\n        w = (bd(0.801, 0.006) + tk(4.0, 1.5) * bd(0.8025, 0.0425) + tk(100.0, 0.8) * bd(0.83, 0.018) * step(f, D.w)) * on;\n        rd = bd(0.825, 0.01) * step(0.75, f) * on + mk(D.w, 2.6) * bd(0.82, 0.06);\n        vec2 m = vec2(abs(u.x) - 0.475, u.y - 0.46), v = u - vec2(-0.13, -0.28), dq = u - vec2(0.0, 0.83);\n        float k = clamp(floor(dq.x / 0.107 + 2.5), 0.0, 4.0), dd = length(dq - vec2((k - 2.0) * 0.107, 0.0)) * R, s = step(0.5, k);\n        w += cov(bx(m, vec2(0.03, 0.005)) * R) + cov(bx(m, vec2(0.005, 0.03)) * R) * step(0.0, q.x)\n            + cov(abs(length(v) - 0.042) * R - 0.9) + cov(abs(length(v) - 0.016) * R - 0.8) + cov(bx(v - vec2(0.026, -0.036), vec2(0.022, 0.009)) * R)\n            + cov(bx(u - vec2(0.0, 0.21), vec2(0.075, 0.0035)) * R) * 0.6\n            + mix(cov(dd - R * 0.026), cov(abs(dd - R * 0.023) - 0.7) * 0.6, s);\n    }\n    vec4 acc = vec4(0.0);\n    put(acc, u_c0.rgb, w);\n    put(acc, C, o);\n    put(acc, u_c1.rgb, rd);\n    acc *= u_we.w;\n    finish(acc, u_t.y);\n}\n",
+"uniforms": [
+{
+"name": "u_box",
+"type": "vec4"
+},
+{
+"name": "u_t",
+"type": "vec4"
+},
+{
+"name": "u_a",
+"type": "float"
+},
+{
+"name": "u_wa",
+"type": "vec4"
+},
+{
+"name": "u_wb",
+"type": "vec4"
+},
+{
+"name": "u_wc",
+"type": "vec4"
+},
+{
+"name": "u_wd",
+"type": "vec4"
+},
+{
+"name": "u_we",
+"type": "vec4"
+},
+{
+"name": "u_wf",
+"type": "vec4"
+},
+{
+"name": "u_wg",
+"type": "vec4"
+},
+{
+"name": "u_c0",
+"type": "vec4"
+},
+{
+"name": "u_c1",
+"type": "vec4"
+},
+{
+"name": "u_c2",
+"type": "vec4"
+},
+{
+"name": "u_c3",
+"type": "vec4"
+},
+{
+"name": "u_c4",
+"type": "vec4"
+}
+]
+},
+"isport": {
+"fs": "precision highp float;\nvarying vec2 v_uv;\nuniform vec4 u_box;\nuniform vec4 u_t;\nuniform float u_a;\nconst float PI = 3.14159265;\nconst float TAU = 6.28318531;\nfloat cov(float d) { return clamp(0.5 - d, 0.0, 1.0); }\nfloat sstep(float a, float b, float x) { return clamp((x - a) / (b - a), 0.0, 1.0); }\nfloat sdBox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }\nvoid put(inout vec4 a, vec3 c, float k) { k = clamp(k, 0.0, 1.0); a = vec4(mix(a.rgb, c, k), a.a + k - a.a * k); }\nvoid finish(vec4 a, float shown) { gl_FragColor = vec4(a.rgb / max(a.a, 0.0001) * u_t.z, a.a * u_a * shown * u_t.w); }\nuniform vec4 u_ia;\nuniform vec4 u_ib;\nuniform vec4 u_ic;\nuniform vec4 u_ir;\nuniform vec4 u_iw;\nuniform vec4 u_b0;\nuniform vec4 u_b1;\nuniform vec4 u_bz;\nuniform vec4 u_c0;\nuniform vec4 u_c1;\nuniform vec4 u_c2;\nuniform vec4 u_c3;\nuniform vec4 u_c4;\nuniform vec4 u_c5;\nvoid bar(inout vec4 acc, vec2 q, vec4 b, float red, float wm, float a) {\n    q -= b.xy;\n    float inb = step(0.0, q.x) * step(q.x, b.z);\n    put(acc, vec3(0.45), cov(abs(q.y) - 1.0) * inb * a);\n    put(acc, u_c1.rgb, cov(abs(q.y) - 2.0) * step(red * b.z, q.x) * inb * a);\n    put(acc, u_c0.rgb, cov(abs(q.y) - 3.0) * cov(q.x - max(b.w, 0.0) * b.z) * step(0.0, q.x) * step(0.0, b.w) * a);\n    put(acc, u_c2.rgb, step(abs(q.x - wm * b.z), 1.0) * step(abs(q.y), 6.0) * step(0.0, wm) * a);\n}\nvoid main() {\n    vec2 p = u_box.xy + v_uv * u_box.zw;\n    vec4 acc = vec4(0.0);\n    float my = 0.5 * (u_ib.z + u_ib.w), hh = 0.5 * (u_ib.w - u_ib.z), ay = abs(p.y - my);\n    float k = (u_ic.x - u_ib.y) / hh;\n    float dA = max(max(u_ib.x - p.x, ay - hh), (p.x + ay * k - u_ic.x) / sqrt(1.0 + k * k)), inA = cov(dA);\n    float sl = (u_ir.z - u_ir.x) / (u_ir.y - u_ir.w);\n    float sx = p.x + (p.y - my) * sl, dv = (sx - u_iw.w) / sqrt(1.0 + sl * sl);\n    vec2 t = vec2(sx / u_ic.y, p.y / (u_ic.y * 0.62));\n    t.x += 0.5 * mod(floor(t.y), 2.0);\n    vec2 f = fract(t);\n    float h = fract(sin(dot(floor(t), vec2(12.9898, 78.233))) * 43758.5453);\n    float gap = min(min(f.x, 1.0 - f.x) * u_ic.y, min(f.y, 1.0 - f.y) * u_ic.y * 0.62);\n    vec2 q = p - u_ic.zw;\n    float lt = exp(-length(q * vec2(0.7, 1.0)) / 230.0);\n    vec3 tile = mix(u_c4.rgb * 1.7, u_c3.rgb, clamp(h * 0.6 + lt * 0.9 - 0.2, 0.0, 1.0));\n    put(acc, tile, inA * cov(dv + 14.0) * mix(0.25, 0.85, cov(1.5 - gap)));\n    put(acc, u_c4.rgb * mix(1.4, 0.6, sstep(u_ib.z, u_ib.w, p.y)), inA * cov(5.5 - dv) * 0.95);\n    put(acc, u_c1.rgb * 0.9, inA * cov(abs(dv + 5.0) - 4.0));\n    put(acc, u_c3.rgb * 1.2, cov(abs(dA + 1.0) - 0.8) * 0.5);\n    float body = sdBox(q, vec2(38.0, 86.0), 24.0);\n    put(acc, vec3(0.0), exp(-max(body, 0.0) / 10.0) * 0.5);\n    put(acc, vec3(0.02), cov(sdBox(vec2(abs(q.x) - 41.0, abs(q.y) - 50.0), vec2(6.0, 15.0), 3.0)));\n    put(acc, u_c5.rgb * mix(1.25, 0.75, (q.y + 86.0) / 172.0), cov(body));\n    put(acc, u_c4.rgb * 0.6, cov(sdBox(q - vec2(0.0, -6.0), vec2(28.0, 38.0), 12.0)) * 0.85);\n    vec2 B = u_ir.xy;\n    float H = B.y - u_ir.w, s = (B.y - p.y) / H, dx = p.x - mix(B.x, u_ir.z, s), w = u_iw.x * 0.5;\n    float dR = max(abs(dx) - w, max(-s, s - 1.0) * H);\n    float rpm = u_ia.y, lit = step(0.0, rpm) * step(s, rpm), redz = step(u_ia.z, s);\n    vec3 hot = mix(mix(u_c1.rgb * 0.85, u_c1.rgb * 1.25, redz), vec3(1.0), u_iw.y * 0.7);\n    put(acc, mix(u_c1.rgb * 0.16, u_c1.rgb * 0.32, redz), cov(dR) * 0.95);\n    put(acc, hot * mix(0.75, 1.05, sstep(rpm - 0.25, rpm, s)), cov(dR) * lit);\n    put(acc, mix(hot, vec3(1.0), 0.5), cov(abs(s - rpm) * H - 1.5) * cov(dR) * step(0.0, rpm));\n    put(acc, u_c1.rgb, cov(abs(dR) - 1.0) * 0.8);\n    put(acc, u_c2.rgb, cov(abs(dx + w + 5.0) - 2.0) * step(u_ia.w, s) * step(s, u_ia.z) * step(fract(s * 40.0), 0.5));\n    float n = u_iw.z * 2.0, ts = s * n, dk = (ts - floor(ts + 0.5)) / n * H, maj = 1.0 - mod(floor(ts + 0.5), 2.0);\n    put(acc, u_c0.rgb * mix(0.6, 1.0, maj), cov(abs(dk) - mix(0.8, 1.2, maj)) * step(w + 3.0, dx) * step(dx, w + 9.0 + 7.0 * maj) * step(-0.01, s) * step(s, 1.01));\n    bar(acc, p, u_b0, u_bz.x, -1.0, u_bz.z);\n    bar(acc, p, u_b1, u_bz.y, u_bz.w, u_bz.z);\n    acc *= u_ia.x;\n    finish(acc, u_t.y);\n}\n",
+"uniforms": [
+{
+"name": "u_box",
+"type": "vec4"
+},
+{
+"name": "u_t",
+"type": "vec4"
+},
+{
+"name": "u_a",
+"type": "float"
+},
+{
+"name": "u_ia",
+"type": "vec4"
+},
+{
+"name": "u_ib",
+"type": "vec4"
+},
+{
+"name": "u_ic",
+"type": "vec4"
+},
+{
+"name": "u_ir",
+"type": "vec4"
+},
+{
+"name": "u_iw",
+"type": "vec4"
+},
+{
+"name": "u_b0",
+"type": "vec4"
+},
+{
+"name": "u_b1",
+"type": "vec4"
+},
+{
+"name": "u_bz",
+"type": "vec4"
+},
+{
+"name": "u_c0",
+"type": "vec4"
+},
+{
+"name": "u_c1",
+"type": "vec4"
+},
+{
+"name": "u_c2",
+"type": "vec4"
+},
+{
+"name": "u_c3",
+"type": "vec4"
+},
+{
+"name": "u_c4",
+"type": "vec4"
+},
+{
+"name": "u_c5",
 "type": "vec4"
 }
 ]
@@ -498,7 +823,7 @@ module.exports = {
 ]
 },
 "shift": {
-"fs": "precision highp float;\nvarying vec2 v_uv;\nuniform vec4 u_box;\nuniform vec4 u_t;\nuniform float u_a;\nconst float PI = 3.14159265;\nconst float TAU = 6.28318531;\nfloat cov(float d) { return clamp(0.5 - d, 0.0, 1.0); }\nfloat sstep(float a, float b, float x) { return clamp((x - a) / (b - a), 0.0, 1.0); }\nfloat sdBox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }\nvoid put(inout vec4 a, vec3 c, float k) { k = clamp(k, 0.0, 1.0); a = vec4(mix(a.rgb, c, k), a.a + k - a.a * k); }\nvoid finish(vec4 a, float shown) { gl_FragColor = vec4(a.rgb / max(a.a, 0.0001) * u_t.z, a.a * u_a * shown * u_t.w); }\nuniform vec4 u_sb;\nuniform vec4 u_sl;\nuniform vec4 u_c0;\nuniform vec4 u_c1;\nuniform vec4 u_c2;\nvoid main() {\n    vec2 p = u_box.xy + v_uv * u_box.zw;\n    vec4 acc = vec4(0.0);\n    vec2 q = p - u_sb.xy;\n    float n = u_sl.w, cw = u_sb.z / n;\n    float i = clamp(floor((q.x + 0.5 * u_sb.z) / cw), 0.0, n - 1.0);\n    float d = sdBox(q - vec2((i + 0.5) * cw - 0.5 * u_sb.z, 0.0), vec2(0.5 * cw - 2.5, 0.5 * u_sb.w), 1.5);\n    float ed = 0.5 * u_sb.z - abs(q.x);\n    if (n < 1.5) d = ed < 44.0 ? max(abs(q.y) - 2.6, max(-ed, ed + abs(q.y) * 0.8 - 40.0)) : max(d, 47.0 - ed);\n    float e = min(i, n - 1.0 - i);\n    float on = max(step(e + 0.5, u_sl.x * n * 0.5), u_sl.y);\n    vec3 col = mix(mix(u_c0.rgb, u_c1.rgb, step(n * 0.3, e)), u_c1.rgb, u_sl.y);\n    put(acc, u_c2.rgb, cov(d) * 0.6);\n    put(acc, col, cov(d) * on);\n    put(acc, col, exp(-max(d, 0.0) / 6.0) * on * 0.45 * (1.0 - cov(d)));\n    finish(acc * u_sl.z, u_t.y);\n}\n",
+"fs": "precision highp float;\nvarying vec2 v_uv;\nuniform vec4 u_box;\nuniform vec4 u_t;\nuniform float u_a;\nconst float PI = 3.14159265;\nconst float TAU = 6.28318531;\nfloat cov(float d) { return clamp(0.5 - d, 0.0, 1.0); }\nfloat sstep(float a, float b, float x) { return clamp((x - a) / (b - a), 0.0, 1.0); }\nfloat sdBox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }\nvoid put(inout vec4 a, vec3 c, float k) { k = clamp(k, 0.0, 1.0); a = vec4(mix(a.rgb, c, k), a.a + k - a.a * k); }\nvoid finish(vec4 a, float shown) { gl_FragColor = vec4(a.rgb / max(a.a, 0.0001) * u_t.z, a.a * u_a * shown * u_t.w); }\nuniform vec4 u_sb;\nuniform vec4 u_sl;\nuniform vec4 u_c0;\nuniform vec4 u_c1;\nuniform vec4 u_c2;\nvoid main() {\n    vec2 p = u_box.xy + v_uv * u_box.zw;\n    vec4 acc = vec4(0.0);\n    vec2 q = p - u_sb.xy;\n    float n = u_sl.w, cw = u_sb.z / n;\n    float i = clamp(floor((q.x + 0.5 * u_sb.z) / cw), 0.0, n - 1.0);\n    float d = sdBox(q - vec2((i + 0.5) * cw - 0.5 * u_sb.z, 0.0), vec2(0.5 * cw - 2.5, 0.5 * u_sb.w), 1.5);\n    if (n < 1.5) {\n        float h = 0.5 * u_sb.z, ax = abs(q.x);\n        vec2 t = vec2(ax - h + 39.6, q.y + 64.2);\n        put(acc, vec3(0.65, 0.67, 0.7), cov(max(-t.x, (abs(t.y) * 13.4 + t.x * 10.9 - 146.0) / 17.27)));\n        put(acc, vec3(0.36, 0.37, 0.4), cov(abs(q.y + 1.4) - 1.05) * cov(ax - h + 65.5));\n        put(acc, vec3(0.165, 0.18, 0.2), cov(abs(q.y - 0.65) - 1.05) * cov(ax - h));\n        put(acc, vec3(mix(0.27, 0.52, exp(-q.x * q.x / 30000.0))), cov(abs(q.y - 2.8) - 1.1) * cov(ax - h));\n        put(acc, u_c2.rgb, cov(sdBox(vec2(ax - h + 31.1, q.y + 2.55), vec2(31.1, 2.05), 0.6)));\n        finish(acc * u_sl.z, u_t.y);\n        return;\n    }\n    float e = min(i, n - 1.0 - i);\n    float on = max(step(e + 0.5, u_sl.x * n * 0.5), u_sl.y);\n    vec3 col = mix(mix(u_c0.rgb, u_c1.rgb, step(n * 0.3, e)), u_c1.rgb, u_sl.y);\n    put(acc, u_c2.rgb, cov(d) * 0.6);\n    put(acc, col, cov(d) * on);\n    put(acc, col, exp(-max(d, 0.0) / 6.0) * on * 0.45 * (1.0 - cov(d)));\n    finish(acc * u_sl.z, u_t.y);\n}\n",
 "uniforms": [
 {
 "name": "u_box",
@@ -530,6 +855,51 @@ module.exports = {
 },
 {
 "name": "u_c2",
+"type": "vec4"
+}
+]
+},
+"assist": {
+"fs": "precision highp float;\nvarying vec2 v_uv;\nuniform vec4 u_box;\nuniform vec4 u_t;\nuniform float u_a;\nconst float PI = 3.14159265;\nconst float TAU = 6.28318531;\nfloat cov(float d) { return clamp(0.5 - d, 0.0, 1.0); }\nfloat sstep(float a, float b, float x) { return clamp((x - a) / (b - a), 0.0, 1.0); }\nfloat sdBox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }\nvoid put(inout vec4 a, vec3 c, float k) { k = clamp(k, 0.0, 1.0); a = vec4(mix(a.rgb, c, k), a.a + k - a.a * k); }\nvoid finish(vec4 a, float shown) { gl_FragColor = vec4(a.rgb / max(a.a, 0.0001) * u_t.z, a.a * u_a * shown * u_t.w); }\nuniform vec4 u_sa;\nuniform vec4 u_ca;\nuniform vec4 u_cc;\nuniform vec4 u_la;\nuniform vec4 u_lc;\nuniform vec4 u_rc;\nuniform vec4 u_wc;\nvoid main() {\n    vec2 p = u_box.xy + v_uv * u_box.zw;\n    vec4 acc = vec4(0.0);\n    float d = length(p - u_sa.xy) - u_sa.z;\n    put(acc, vec3(0.0), exp(-max(d, 0.0) / 5.0) * 0.55 * u_sa.w);\n    put(acc, vec3(0.85, 0.08, 0.07), cov(d) * u_sa.w);\n    put(acc, vec3(0.96), cov(d + u_sa.z * 0.19) * u_sa.w);\n    vec2 q = p - u_ca.xy;\n    float R = u_ca.z, r = length(q), a = atan(q.x, -q.y);\n    float arc = cov(abs(r - R) - 1.1) * step(abs(a), 2.27);\n    vec2 nd = vec2(0.643, -0.766), tq = q - nd * R * 0.8;\n    float nl = cov(length(q - nd * clamp(dot(q, nd), 0.0, R * 0.78)) - 1.2) + cov(r - R * 0.16);\n    float lb = cov(abs(dot(tq, nd)) - 1.3) * cov(abs(dot(tq, vec2(-nd.y, nd.x))) - R * 0.34) * u_cc.w;\n    put(acc, u_cc.rgb, clamp(arc + nl + lb, 0.0, 1.0) * u_ca.w);\n    vec2 l = p - u_la.xy;\n    float S = u_la.z;\n    vec2 m = vec2(abs(l.x), l.y), a0 = vec2(S * 0.95, S), ab = vec2(-S * 0.55, -2.0 * S);\n    float h = clamp(dot(m - a0, ab) / dot(ab, ab), 0.0, 1.0);\n    vec4 lc = l.x < 0.0 ? u_lc : u_rc;\n    float ln = cov(length(m - a0 - ab * h) - 1.5) * step(0.0, lc.w) * mix(1.0, step(fract(h * 3.0 + 0.2), 0.6), lc.w);\n    put(acc, lc.rgb, ln * u_la.w);\n    vec2 w = l - vec2(0.0, S * 0.15);\n    float W = S * 0.42, wr = length(w);\n    float wh = cov(abs(wr - W) - 1.3) + (cov(abs(w.y) - 1.2) + cov(abs(w.x) - 1.2) * step(0.0, w.y)) * step(wr, W);\n    put(acc, u_wc.rgb, clamp(wh, 0.0, 1.0) * u_wc.w * u_la.w);\n    finish(acc, u_t.y);\n}\n",
+"uniforms": [
+{
+"name": "u_box",
+"type": "vec4"
+},
+{
+"name": "u_t",
+"type": "vec4"
+},
+{
+"name": "u_a",
+"type": "float"
+},
+{
+"name": "u_sa",
+"type": "vec4"
+},
+{
+"name": "u_ca",
+"type": "vec4"
+},
+{
+"name": "u_cc",
+"type": "vec4"
+},
+{
+"name": "u_la",
+"type": "vec4"
+},
+{
+"name": "u_lc",
+"type": "vec4"
+},
+{
+"name": "u_rc",
+"type": "vec4"
+},
+{
+"name": "u_wc",
 "type": "vec4"
 }
 ]

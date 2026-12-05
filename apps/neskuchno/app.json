@@ -1,8 +1,8 @@
 {
   "id": "neskuchno",
   "title": "Neskuchno",
-  "description": "Neskuchno instrument cluster for the iDrive 7 panel (1920x720): three looks: COMFORT for the car's Comfort, Individual, Eco Pro and Adaptive, SPORT for Sport and Sport+, M (an M8's: two boomerang rev counters, squared numerals and side screens) by hand; the car's own drive mode and the gearbox's sport program are shown on each, tachometer and speedometer ribbons, a predictive redline from oil temperature, a warm-up line (ready in about so many minutes, from the oil and, when the car sends it, the gearbox oil) and a turbo cool-down countdown in P, a shift cue and shift lights, a start-up sweep and an info block (range, tyre pressures, now playing or the trip). Reads signals only; writes nothing to the car. Starts OFF; the Show button draws it, Hide gives BMW's own cluster back at once; Log shows the app's log on the page.",
-  "version": "0.8.0",
+  "description": "Neskuchno instrument cluster for the iDrive 7 panel (1920x720): SPORT for the car's Sport and Sport+, M (an M8's: two boomerang rev counters, squared numerals and side screens) for Comfort, Individual, Eco Pro and Adaptive, and four more by hand: ID8 (curved-display chevrons), ID8 Sport (a tiled arrow with the car and a slanted rev bar), White Ring, Five Dial; the car's own drive mode and the gearbox's sport program are shown on each, tachometer and speedometer ribbons, a predictive redline from oil temperature, a warm-up line (ready in about so many minutes, from the oil and, when the car sends it, the gearbox oil) and a turbo cool-down countdown in P, a shift cue, a start-up sweep, an info block (range, tyre pressures, now playing or the trip) and the cruise control's set speed, the speed limit sign and the lane keeping as the car reports them; it gives way to BMW's pop-ups and to BMW's assisted driving view. Reads signals only; writes nothing to the car. Starts OFF; the Show button draws it, Hide gives BMW's own cluster back at once; Log shows the app's log on the page.",
+  "version": "0.9.0",
   "vendor": "custom",
   "loggingId": "NSK1",
   "autostart": true,
@@ -44,7 +44,7 @@
     "de.bmw.infotainment.vehicle.Vehicle": {
       "statusDayNightChangeOver": "rs",
       "statusNewCurrentUnitsStatusExt": "rs",
-      "_optional": "the car's day / night and its pressure unit: the Day / night setting then decides, tyre pressures show without a unit"
+      "_optional": "the car's day / night and its pressure and temperature units: the Day / night setting then decides, tyre pressures show without a unit, tyre temperatures in degC"
     },
     "de.bmw.infrastructure.VehicleCondition": {
       "VehicleCondition": "s",
@@ -52,7 +52,8 @@
     },
     "de.bmw.infotainment.vehicle.TPMS": {
       "statusTyrePressure": "rs",
-      "_optional": "tyre pressures in the info block (dashes without them)"
+      "statusTyreTemperature": "rs",
+      "_optional": "tyre pressures in the info block and tyre temperatures in M (dashes without them)"
     },
     "de.bmw.infotainment.KombiIF": {
       "statusRangeTankStatus": "rs",
@@ -68,6 +69,14 @@
     "de.bmw.infrastructure.analytics.BasicDataSet": {
       "basicDataSet": "s",
       "_optional": "the gearbox oil temperature for the warm-up line (it then goes by the engine oil only)"
+    },
+    "de.bmw.infotainment.displaydataserver.DisplayDataServer": {
+      "functionalLibraryData": "rs",
+      "_optional": "the cruise control's set speed and state, the speed limit sign and the lane keeping (none shown without it)"
+    },
+    "de.bmw.infotainment.displaydata.DisplayDataServer2": {
+      "functionalLibraryData": "rs",
+      "_optional": "the cruise control's set speed on cars that fill it (the older display data instead)"
     }
   },
   "screens": [
@@ -120,12 +129,8 @@
       "key": "manualMode",
       "label": "My mode",
       "type": "choice",
-      "default": "COMFORT",
+      "default": "M",
       "options": [
-        [
-          "COMFORT",
-          "Comfort"
-        ],
         [
           "SPORT",
           "Sport"
@@ -133,6 +138,22 @@
         [
           "M",
           "M"
+        ],
+        [
+          "ID8",
+          "ID8 (curved display)"
+        ],
+        [
+          "ID8M",
+          "ID8 Sport"
+        ],
+        [
+          "RING",
+          "White Ring"
+        ],
+        [
+          "FIVE",
+          "Five Dial"
         ]
       ]
     },
@@ -242,6 +263,12 @@
     {
       "key": "giveWay",
       "label": "Give way to BMW's pop-ups (the layers turn see-through while one shows)",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "assistView",
+      "label": "Give way to BMW's assisted driving view (cruise control, lane keeping: the layers turn see-through while BMW shows it)",
       "type": "bool",
       "default": true
     },

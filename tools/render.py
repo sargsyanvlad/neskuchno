@@ -193,8 +193,12 @@ def small(img):
 
 
 def save_png(img, path, colors=160):
-    """A palette PNG (the previews stay small: the panel is dark and smooth, 160 colours are enough)."""
-    img.convert('RGB').quantize(colors=colors, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(path, 'PNG', optimize=True)
+    """A palette PNG (the previews stay small: the panel is dark and smooth, 160 colours are enough). Median cut merges a small bright
+    mark (the cruise control's green, 0.9.0) into its dark surroundings; when the palette is that far off somewhere, full colour."""
+    rgb = img.convert('RGB')
+    q = rgb.quantize(colors=colors, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    err = np.abs(np.asarray(rgb, dtype=np.int16) - np.asarray(q.convert('RGB'), dtype=np.int16)).max()
+    (rgb if err > 48 else q).save(path, 'PNG', optimize=True)
 
 
 def main():

@@ -9,34 +9,50 @@ const path = require('path');
 const dir = path.join(__dirname, '..', 'preview');
 
 const SECTIONS = [
-    ['The three looks (0.7.0)', 'Each is the same engine and the same layers; only the numbers differ. COMFORT shows for the car\'s Comfort, every Individual, Eco Pro and Adaptive; SPORT for Sport and Sport+; M is chosen by hand. Every look says the car\'s own drive mode (and S / M when the gearbox is in its sport or manual programme).', [
-        ['comfort_cruise', 'COMFORT in the M cars\' manner: speedometer 0..280 left, rev counter right, 87 km/h in gear 6', 1],
-        ['individual_comfort', 'The car in Individual: the COMFORT look, labelled INDIVIDUAL'],
+    ['SPORT, ID8 SPORT and M', 'SPORT shows for the car\'s Sport and Sport+; ID8 SPORT for Comfort, every Individual, Eco Pro and Adaptive (the owner\'s pick, Dec 5 2026, when COMFORT was taken out; M on a service without text layers); M by hand. Every look says the car\'s own drive mode (and S / M when the gearbox is in its sport or manual programme).', [
+        ['individual_id8m', 'The car in Individual: ID8 SPORT, labelled INDIVIDUAL'],
         ['sport_drive', 'SPORT in Sport+ with the gearbox in S: the arch, the big gear, the boost bar on the right (1.1 bar)', 1],
         ['m_drive', 'M: two mirrored boomerang rev counters, the gear over the speed, the side screens', 1],
         ['m_park', 'M parked in P with cold oil: the limit comes down and the chip says why'],
+    ]],
+    ['Four more looks (0.9.0)', 'Chosen by hand (the Mode button, or the setting). Drawn in Neskuchno\'s own way after BMW\'s own clusters and the owner\'s example pictures: the curved-display ID8, ID8 Sport (a tiled arrow with the car seen from above and a slanted rev bar), White Ring (a big white-band rev counter in a row of dials) and a five-dial row. Each has one small layer of its own (no texture read, no loop); the numerals, the gear, the speed and every word are text layers, so on a service without text layers these looks fall back to COMFORT.', [
+        ['id8_drive', 'ID8: two glass chevrons, the speed lit along the left edge, the rpm along the right, the gear on the right', 1],
+        ['id8_cold', 'ID8 with cold oil: amber dashes from the predicted limit'],
+        ['id8m_drive', 'ID8 SPORT: a tiled blue arrow with the car and its tyres, a red stripe, the gear over the speed on the dark point, the slanted rev bar', 1],
+        ['id8m_shift', 'ID8 SPORT near the shift point (6200 rpm, gear 3); past it the rev bar flashes white'],
+        ['ring_drive', 'WHITE RING: the big white-band rev counter with the gear and the speed in it, a speedometer dial left, range, info and temperatures in round screens', 1],
+        ['ring_night', 'WHITE RING at night, now playing'],
+        ['five_drive', 'FIVE DIAL: temperatures, speed, rpm (gear in it), range and now playing, tyres', 1],
+        ['five_park', 'FIVE DIAL parked in P with cold oil'],
+    ]],
+    ['Cruise control and speed limit (0.9.0)', 'The set speed of the cruise control (green when it holds it, grey in standby; the speed limiter white), the speed limit sign the car shows and the lane keeping (a steering wheel between two lane lines, green or grey, solid or dashed, as the car\'s own), on every look, from the car\'s display data (read only; whether this car sends them is not verified). While the car warns (a yellow or red wheel, a critical cruise control) Neskuchno draws nothing of its own: the warning is BMW\'s. While BMW shows its assisted driving view the layers turn see-through (setting assistView), as they do for BMW\'s pop-ups.', [
+        ['assist_sport', 'SPORT: cruise control in standby (grey), lane keeping grey with a dashed line'],
+        ['assist_m', 'M: lane keeping (green), the sign and the set speed under the speed'],
+        ['assist_id8', 'ID8: the speed limiter (white, a stop bar at the needle)'],
+        ['assist_id8m', 'ID8 SPORT: at the arrow\'s foot'],
+        ['assist_ring', 'WHITE RING'],
+        ['assist_five', 'FIVE DIAL, standby'],
     ]],
     ['Intelligence', 'The predicted redline comes from the oil temperature (advisory only: BMW\'s own rev limiter is untouched). The shift cue is a chevron that appears near that limit in a forward gear.', [
         ['redline_cold_oil', 'Cold oil (55 C): the amber strip shows the lowered, predicted limit; the chip says LIMIT and why'],
         ['hot_oil_redline', 'Hot oil (138 C), SPORT: the limit comes down again'],
         ['shift_sport', 'Shift cue, SPORT'],
     ]],
-    ['Warm-up (0.8.0)', 'A line under the LIMIT chip (in COMFORT under the temperatures): how long until the oil, and the gearbox oil when the car sends it, is warm, from the rate it warms at; READY when it is (where the cold-oil limit ends: 83 C at a 6500 ceiling, a tick on the oil bar). In P after a hard drive, a turbo cool-down countdown: an estimate from the load, advice only.', [
-        ['warmup_comfort', 'COMFORT, 3 minutes after a cold start: 12 minutes left'],
-        ['warmup_sport', 'SPORT: the line under the LIMIT chip'],
-        ['warmup_m', 'M: the line in the left screen, the warm tick on the oil bar'],
+    ['Warm-up (0.8.0)', 'A line under the LIMIT chip: how long until the oil, and the gearbox oil when the car sends it, is warm, from the rate it warms at; READY when it is (where the cold-oil limit ends: 83 C at a 6500 ceiling, a tick on the oil bar). In P after a hard drive, a turbo cool-down countdown: an estimate from the load, advice only.', [
+        ['warmup_sport', 'SPORT, 3 minutes after a cold start: the line under the LIMIT chip'],
+        ['warmup_m', 'M, 3 minutes after a cold start: the line in the left screen, the warm tick on the oil bar'],
         ['cooldown_park', 'In P after a hard drive: the turbo cool-down counts down'],
     ]],
     ['Missing data and night', 'A signal that is missing or stale is never shown as a number: dashes, an empty dim track and a NO DATA label. Night follows the car\'s day / night signal and dims everything.', [
         ['stale_signals', 'Every signal missing or stale'],
-        ['night_comfort', 'COMFORT at night'],
+        ['night_m', 'M at night'],
         ['park_idle', 'Parked in P, engine idling'],
     ]],
     ['Start-up animation', 'Four frames of the 2.6 s start-up (a light sweep, the dials draw in, the needle sweeps once), at 16, 34, 52 and 68 %. The needle sweep happens only when the car is verified parked (speed 0, P); otherwise it is a plain fade.', [
         ['startup', 'Start-up, four frames'],
     ]],
-    ['A mode change in the middle', 'COMFORT to SPORT, caught part-way: the ribbons travel from one shape to the other in 1.1 s, each knot a little later than its neighbour; nothing is cross-faded, and every frame is checked against the factory zones.', [
-        ['morph_comfort_sport', 'COMFORT to SPORT, mid-morph'],
+    ['A mode change in the middle', 'ID8 SPORT to SPORT (the car from Comfort to Sport), caught part-way: the ribbons travel from one shape to the other in 1.1 s, each knot a little later than its neighbour, as ID8 SPORT\'s own layer gives way to them; every frame is checked against the factory zones.', [
+        ['morph_id8m_sport', 'ID8 SPORT to SPORT, mid-morph'],
     ]],
     ['The glyph atlas', 'The one baked glyph texture (numerals, P R N D M S, and the label strips) drawn from Archivo and Jost (SIL OFL 1.1).', [
         ['atlas', 'atlas.png'],

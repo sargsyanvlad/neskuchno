@@ -37,6 +37,14 @@ const MEDIA = 'de.bmw.infotainment.hmi.hmimediastate.HmiMediaState';
 // 0.8.0, the warm-up line: the gearbox oil temperature from the car's analytics data set (cauliflowermossgrape/idrive7-apps warmup, MIT: some cars
 // send it there, some hold it at one number). Read only, like everything here; the gearbox unit itself is never asked.
 const BDS = 'de.bmw.infrastructure.analytics.BasicDataSet';
+// 0.9.0, the driving assistants (the owner, Dec 5 2026: the cruise control and the lane keeping were not shown; the panel is drawn over BMW's
+// speedometer, where the set speed's marker is, and over the middle, where its assisted driving view is): the cruise control's set speed and
+// state, and the speed limit sign, from the display data the cluster and the head-up display are fed with. The older DisplayDataServer is in a
+// G05 plug-in hybrid's own catalog (get + notify); other apps for this unit read its cruise members on an F98 X4 M and a G01, DisplayDataServer2
+// on cars that fill it (their notes, read for facts only). Its speed limit assist is in the catalog only. None of it has been read on this car:
+// the raw values are logged.
+const DDS = 'de.bmw.infotainment.displaydataserver.DisplayDataServer';
+const DDS2 = 'de.bmw.infotainment.displaydata.DisplayDataServer2';
 
 /** The only fields this app reads. app.json "signals" must say the same (test/safety.test.js compares them). */
 const WHITELIST = {
@@ -47,10 +55,12 @@ const WHITELIST = {
         statusActualValueTorque2: 'rs' },                                                          // 0.8.0: the engine's torque (the turbo cool-down's load)
     [VEHICLE]: { statusDayNightChangeOver: 'rs', statusNewCurrentUnitsStatusExt: 'rs' },
     [VCOND]: { VehicleCondition: 's' },
-    [TPMS]: { statusTyrePressure: 'rs' },
+    [TPMS]: { statusTyrePressure: 'rs', statusTyreTemperature: 'rs' },     // Dec 5 2026: the tyres' temperatures (M's left wing)
     [KOMBI]: { statusRangeTankStatus: 'rs', statusBordcomputerAverage: 'rs', statusBordcomputerTravelData: 'rs' },
     [MEDIA]: { playerMetadata: 'rs' },
     [BDS]: { basicDataSet: 's' },                  // 0.8.0: the gearbox oil temperature (warm-up)
+    [DDS]: { functionalLibraryData: 'rs' },        // 0.9.0: the cruise control and the speed limit sign
+    [DDS2]: { functionalLibraryData: 'rs' },
 };
 /** The instance an interface is watched on: '1' unless named here (the head unit names HmiMediaState's instances; asking for "1"
  *  makes BMW's installer refuse the whole app, bimmer-lab/apps issue #29). app.json "_instances" says the same. */
@@ -58,18 +68,23 @@ const INSTANCES = { [MEDIA]: 'HMI_CID' };
 // fields re-read now and then (the same read as the initial one, a getter, never a write). The car sends a value only when it
 // changes, so a steady speed or temperature would otherwise go quiet; 0.3.0 polls the speed every 2 s and the engine values every
 // 5 s, as the other apps for this unit do (their notes: a parked or cruising car sends no speed samples).
-const POLL_MS = { [VINFO]: 2000, [FES]: 2000, [VEHICLE]: 5000, [VEHICLE2]: 2000, [CDS]: 5000, [TPMS]: 10000, [KOMBI]: 10000 };
+const POLL_MS = { [VINFO]: 2000, [FES]: 2000, [VEHICLE]: 5000, [VEHICLE2]: 2000, [CDS]: 5000, [TPMS]: 10000, [KOMBI]: 10000, [DDS]: 5000, [DDS2]: 5000 };
 
 // age limits in ms: cyclic signals are short, slow ones long, state-like ones have none (0)
 const LIMITS = { rpm: 2000, speed: 2000, coolant: 60000, oil: 60000, stage: 0, gear: 0, driveMode: 0, dayNight: 0, boost: 6000, torque: 6000, gearbox: 120000,
     // the info block: the tyres come rarely while parked (10 min, as Redline holds them); the trip computer is polled every 10 s;
     // the units and now playing are state-like (no age limit, the provider must be up)
     tyreFL: 600000, tyreFR: 600000, tyreRL: 600000, tyreRR: 600000, range: 120000, fuel: 120000, cons: 120000, avgSpeed: 120000,
-    tripKm: 120000, tripMin: 120000, pUnit: 0, consUnit: 0, speedUnit: 0, title: 0, artist: 0 };
+    tripKm: 120000, tripMin: 120000, pUnit: 0, consUnit: 0, speedUnit: 0, title: 0, artist: 0,
+    tyreTFL: 600000, tyreTFR: 600000, tyreTRL: 600000, tyreTRR: 600000, tUnit: 0,          // Dec 5 2026: the tyres' temperatures, as their pressures
+    // the assistants (0.9.0): state-like (sent on change), their provider must be up
+    ccState: 0, ccSpeed: 0, ccKind: 0, cc2State: 0, cc2Speed: 0, limitSign: 0, laneW: 0, laneL: 0, laneR: 0 };
 const HOLD_ZERO = { rpm: true, speed: true };       // a 0 stands (the car notifies on change) while the provider is up
 const PROVIDER = { rpm: CDS, speed: VEHICLE2, coolant: CDS, oil: CDS, stage: VINFO, gear: VINFO, driveMode: FES, boost: FES, torque: FES, gearbox: BDS, dayNight: VEHICLE,
     tyreFL: TPMS, tyreFR: TPMS, tyreRL: TPMS, tyreRR: TPMS, pUnit: VEHICLE, range: KOMBI, fuel: KOMBI, cons: KOMBI, consUnit: KOMBI,
-    avgSpeed: KOMBI, speedUnit: KOMBI, tripKm: KOMBI, tripMin: KOMBI, title: MEDIA, artist: MEDIA };
+    avgSpeed: KOMBI, speedUnit: KOMBI, tripKm: KOMBI, tripMin: KOMBI, title: MEDIA, artist: MEDIA,
+    tyreTFL: TPMS, tyreTFR: TPMS, tyreTRL: TPMS, tyreTRR: TPMS, tUnit: VEHICLE,
+    ccState: DDS, ccSpeed: DDS, ccKind: DDS, limitSign: DDS, laneW: DDS, laneL: DDS, laneR: DDS, cc2State: DDS2, cc2Speed: DDS2 };
 
 // ---- decoding (raw SOME/IP values: the kit's binding hands over raw numbers and enum names or wire numbers)
 const raw = (v, f, o, invalid) => (isNum(v) && v !== invalid ? v * f + o : null);
@@ -109,6 +124,12 @@ function pressureUnitOf(x) {
     return /KPA/.test(t) ? 'kPa' : /PSI/.test(t) ? 'psi' : /BAR/.test(t) ? 'bar' : null;
 }
 /** The trip computer's consumption and speed units (1..4: l/100km, mpg UK, mpg US, km/l; 1 / 2: km/h, mph; or the enum names). */
+/** The car's temperature unit (statusNewCurrentUnitsStatusExt.unitOfMeasurementTemperature: 1 degC, 2 degF; or the enum's name). */
+function tempUnitOf(x) {
+    if (x === 1 || x === 2) return x === 1 ? 'C' : 'F';
+    const t = String(x === undefined || x === null ? '' : x).toUpperCase();
+    return /^C$|CELS|_C$/.test(t) ? 'C' : /^F$|FAHR|_F$/.test(t) ? 'F' : null;
+}
 function consUnitOf(x) {
     const n = { 1: 'l/100km', 2: 'mpg', 3: 'mpg', 4: 'km/l' }[x];
     if (n) return n;
@@ -132,8 +153,78 @@ const torqueOf = (v) => { const t = raw(v, 0.5, -1023.5, 4095); return t !== nul
 const gearboxOf = (v) => { const t = raw(v, 1, -48, 255); return t !== null && t >= -40 && t <= 160 ? t : null; };
 /** A tyre pressure, raw x 0.1 in the car's unit; 65532 and up mean none. Plausible in any unit: above 0, under 700 (kPa). */
 const tyreOf = (v) => (isNum(v) && v < 65532 && v > 0 && v < 7000 ? v / 10 : null);
+/** A tyre temperature (TPMS.statusTyreTemperature.actualValueTemperatureTyre..H, Dec 5 2026), in degC: raw - 40 in the car's temperature unit
+ *  (two other apps for this unit read it so; not confirmed on this car), 65532 and up mean none. Plausible from -40 to 150 degC. */
+const tyreTempOf = (v, unit) => {
+    if (!isNum(v) || v < 0 || v >= 65532) return null;
+    const t = v - 40, c = unit === 'F' ? (t - 32) * 5 / 9 : t;
+    return c >= -40 && c <= 150 ? c : null;
+};
+// ---- the assistants' decoding (0.9.0). Enums come as wire numbers or as their names.
+const enumNum = (x, names) => (typeof x === 'number' ? x : typeof x === 'string' && names[x.toUpperCase()] !== undefined ? names[x.toUpperCase()] : null);
+/** The older display data's cruise symbol colour (ldmSymColor: LDM_OFF 0, LDM_ACTIVE 1, LDM_UEBERTRETEN 2 (the driver's foot overrides it),
+ *  LDM_STANDBY 3, LDM_CRITICAL 4, LDM_BRAKE_ONLY 5) -> 'on' (it controls the speed), 'standby' (also while the driver overrides it), 'off',
+ *  'warn' | null. LDM_CRITICAL is a warning of BMW's own (take over): Neskuchno shows none of its own marks then ('warn'). */
+function ldmStateOf(x) {
+    const n = enumNum(x, { LDM_OFF: 0, LDM_ACTIVE: 1, LDM_UEBERTRETEN: 2, LDM_STANDBY: 3, LDM_CRITICAL: 4, LDM_BRAKE_ONLY: 5 });
+    return n === 0 ? 'off' : n === 4 ? 'warn' : n === 1 || n === 5 ? 'on' : n === 2 || n === 3 ? 'standby' : null;
+}
+/** What the older display data's symbol is (ldmSym, catalog: LDM_SYM_NONE 0, LDM_SYM_DCC 1, _DCC_ASSIST 2, _ACC 3, _ACC_ASSIST 4, _ACC_AUTO 5, _HDC 6,
+ *  LDM_SYM_SLD 7 .. _SLD_AUTO_FLASH_OFF 12 (the speed limiter), _EDP 13, _STA 16, LDM_SYM_ASSIST 35..37, LDM_ASSIST_PLUS 67..69): 'cc' the cruise control,
+ *  'lim' the speed limiter (its set speed comes in the same member), 'assist' the driving assistant (a cruise control only with a set speed), null
+ *  anything else. Not sent at all: 'cc' (the colour alone decides). On a G20 DCC, SLD and NONE were seen; nothing from this car. */
+function ldmKindOf(x) {
+    if (x === undefined || x === null) return 'cc';
+    if (typeof x === 'string') { const n = x.toUpperCase(); return n.indexOf('SLD') >= 0 ? 'lim' : /DCC|ACC/.test(n) ? 'cc' : n.indexOf('ASSIST') >= 0 ? 'assist' : null; }
+    return !isNum(x) ? null : x >= 1 && x <= 5 ? 'cc' : x >= 7 && x <= 12 ? 'lim' : (x >= 35 && x <= 37) || (x >= 67 && x <= 69) ? 'assist' : null;
+}
+/** DisplayDataServer2's set speed colour (ldmSetSpeedColour: OFF 0, ACTIVE_GREEN 1, INACTIVE_GREY 2) -> 'on', 'standby', 'off' | null. */
+function setColourOf(x) {
+    const n = enumNum(x, { OFF: 0, ACTIVE_GREEN: 1, INACTIVE_GREY: 2 });
+    return n === 0 ? 'off' : n === 1 ? 'on' : n === 2 ? 'standby' : null;
+}
+/** A set speed in the cluster's own unit, as the cluster shows it: plausible above 0 and under 400; -1 (none) otherwise. */
+const setSpeedOf = (v) => (isNum(v) && v > 0 && v < 400 ? Math.round(v) : -1);
+/** The speed limit sign (xSpeedLimitAssist.vSLISpeedValue, the car's own unit): a sign's number, 5 to 150 in steps of 5, while its symbol
+ *  (vSLISymbol: LDM_VZA_VSLI_NO_SYMBOL 0, _NO_RESTRICTION 1, _SPEED_LIMIT 2, ...) is the speed limit or is not sent; -1 (none) otherwise.
+ *  Not confirmed on any car. */
+function limitOf(v, sym) {
+    const isLimit = sym === undefined || sym === null || sym === 2 || (typeof sym === 'string' && /SPEED_LIMIT$/.test(sym.toUpperCase()));
+    return isLimit && isNum(v) && v >= 5 && v <= 150 && v % 5 === 0 ? v : -1;
+}
+/** The lane keeping as the older display data shows it (trafficJamAssist, catalog only): the steering wheel (steeringWheel: LDM_STW_OFF 0,
+ *  _GREY 1, _GREEN 2, _YELLOW 4, _RED 8) -> 'off', 'grey', 'green', 'warn' (yellow and red are BMW's own take-over warnings, as is
+ *  staESA LDM_ESA_WARNING_ON 1) | null; a lane line (laneMarkingLeft / Right: LDM_LINE_OFF 0, _GREY_CONTINOUS 1, _GREY_INTERRUPTED 2,
+ *  _GREEN_CONTINOUS 3, _GREEN_INTERRUPTED 4; spelled so in the catalog) -> 0..4, -1 unknown. */
+function wheelOf(x, esa) {
+    if (enumNum(esa, { LDM_ESA_WARNING_OFF: 0, LDM_ESA_WARNING_ON: 1 }) === 1) return 'warn';
+    const n = enumNum(x, { LDM_STW_OFF: 0, LDM_STW_GREY: 1, LDM_STW_GREEN: 2, LDM_STW_YELLOW: 4, LDM_STW_RED: 8 });
+    return n === 0 ? 'off' : n === 1 ? 'grey' : n === 2 ? 'green' : n === 4 || n === 8 ? 'warn' : null;
+}
+function lineOf(x) {
+    const n = enumNum(x, { LDM_LINE_OFF: 0, LDM_LINE_GREY_CONTINOUS: 1, LDM_LINE_GREY_INTERRUPTED: 2, LDM_LINE_GREEN_CONTINOUS: 3, LDM_LINE_GREEN_INTERRUPTED: 4 });
+    return n !== null && n >= 0 && n <= 4 ? n : -1;
+}
+/** The lane keeping as the model gets it: { wheel: 'grey' | 'green' | null, left, right: { green, dashed } | null } while something of it shows,
+ *  null otherwise and while the car warns (BMW's own warning then shows; Neskuchno draws none of its own). */
+function laneOf(w, l, r) {
+    const line = (n) => (n >= 1 && n <= 4 ? { green: n >= 3, dashed: n === 2 || n === 4 } : null);
+    if (w === 'warn') return null;
+    const o = { wheel: w === 'grey' || w === 'green' ? w : null, left: line(l), right: line(r) };
+    return o.wheel || o.left || o.right ? o : null;
+}
 const MEDIA_TYPES = { 1: 'ARTIST', 2: 'ALBUM', 3: 'TITLE' };
 /** A media string as the text layer gets it: control characters out, spaces collapsed, at most 64 characters. */
+const pos = (v) => (isNum(v) && v > 0 ? v : null);
+/** The cruise control as the model gets it: { state: 'on' | 'standby', speed (null: none), lim (the speed limiter) } while it is on or in standby,
+ *  null otherwise and while the older display data warns (a critical cruise control: DisplayDataServer2 is not asked then). The older display
+ *  data first (its set speed was seen on a G20), DisplayDataServer2 where only it reports one. */
+function cruiseOf(st, sp, kind, st2, sp2) {
+    if (st === 'warn') return null;
+    const one = kind === 'cc' || kind === 'lim' || (kind === 'assist' && pos(sp) !== null);
+    if ((st === 'on' || st === 'standby') && one) return { state: st, speed: pos(sp), lim: kind === 'lim' };
+    return st2 === 'on' || st2 === 'standby' ? { state: st2, speed: pos(sp2), lim: false } : null;
+}
 function cleanText(v) {
     const t = String(v === undefined || v === null ? '' : v).replace(/[\u0000-\u001f\u007f-\u009f\ufffd]/g, ' ').replace(/\s+/g, ' ').trim();
     return Array.from(t).slice(0, 64).join('');
@@ -175,6 +266,7 @@ class Signals {
         this.started = false;
         this.t0 = this.now();
         this.seenRaw = {};            // things logged once
+        this.assistLog = { n: 0, last: {}, t: 0, keys: {} };     // 0.9.0: the assistants' raw values, logged as they change (a few dozen lines at most)
         this.timers = [];
     }
 
@@ -185,6 +277,20 @@ class Signals {
         if (!s) { s = this.store[key] = { v: v, t: t, n: 0, last: t, sum: 0, max: 0 }; this._once('first ' + key, 'signal ' + key + ': first value ' + v); }
         if (s.n > 0) { const dt = t - s.last; s.sum += dt; if (dt > s.max) s.max = dt; }
         s.v = v; s.t = t; s.last = t; s.n++;
+    }
+
+    /** The assistants' raw values in the log (0.9.0: never read on this car; their members and scalings come from these lines): the struct's
+     *  member names once, then the members the decoders read (all of them, however long the struct) with what they decoded to: the first
+     *  line, and each change after it at most every 5 s, 60 lines in all. */
+    _logAssist(name, v, used, got) {
+        const L = this.assistLog, t = this.now();
+        if (!L.keys[name] && v && typeof v === 'object') { L.keys[name] = true; this.log.info('assist ' + name + ' members: ' + Object.keys(v).join(' ').slice(0, 400)); }
+        const raw = {};
+        used.forEach((k) => { raw[k] = v && typeof v === 'object' ? v[k] : v; });
+        const txt = JSON.stringify(raw) + ' -> ' + JSON.stringify(got);
+        if (L.last[name] === txt || L.n >= 60 || (L.last[name] !== undefined && t - L.t < 5000)) return;
+        L.last[name] = txt; L.t = t; L.n++;
+        this.log.info('assist ' + name + ': ' + txt);
     }
 
     _once(k, msg) {
@@ -254,9 +360,17 @@ class Signals {
             const u = pressureUnitOf(v && v.unitOfMeasurementAirPressure);
             this._once('units ' + JSON.stringify(v && v.unitOfMeasurementAirPressure), 'pressure unit: ' + JSON.stringify(v && v.unitOfMeasurementAirPressure));
             if (u) this._put('pUnit', u);
+            const tu = tempUnitOf(v && v.unitOfMeasurementTemperature);          // Dec 5 2026: the tyres' temperatures are sent in it
+            this._once('tunits ' + JSON.stringify(v && v.unitOfMeasurementTemperature), 'temperature unit: ' + JSON.stringify(v && v.unitOfMeasurementTemperature));
+            if (tu) this._put('tUnit', tu);
         };
+        // the tyres: a corner the car reports as none shows a dash at once (Dec 5 2026; before, its last pressure stood until the age limit)
         handlers[TPMS] = { statusTyrePressure: (v) => {
-            ['FL', 'FR', 'RL', 'RR'].forEach((c) => { const p = tyreOf(v && v['actualValuePressureTyre' + c + 'H']); if (p !== null) this._put('tyre' + c, p); });
+            ['FL', 'FR', 'RL', 'RR'].forEach((c) => { const p = tyreOf(v && v['actualValuePressureTyre' + c + 'H']); this._put('tyre' + c, p === null ? 'none' : p); });
+        }, statusTyreTemperature: (v) => {
+            this._once('tyre temp', 'tyre temperature: raw ' + JSON.stringify(v));
+            const u = this.sig('tUnit').value;
+            ['FL', 'FR', 'RL', 'RR'].forEach((c) => { const t = tyreTempOf(v && v['actualValueTemperatureTyre' + c + 'H'], u); this._put('tyreT' + c, t === null ? 'none' : t); });
         } };
         handlers[KOMBI] = {
             statusRangeTankStatus: (v) => {
@@ -286,6 +400,22 @@ class Signals {
             if (this.gbFirst === null) this.gbFirst = g;
             if (Math.abs(g - this.gbFirst) >= 1 && !this.gbMoved) { this.gbMoved = true; this.log.info('gearbox oil: it moves (' + this.gbFirst + ' -> ' + g + ' C): used from now'); }
             if (this.gbMoved) this._put('gearbox', g);
+        } };
+        // the assistants (0.9.0): the set speed and its state; the speed limit sign. Nothing valid: -1, never a last value
+        handlers[DDS] = { functionalLibraryData: (v) => {
+            const sla = v && v.xSpeedLimitAssist, tja = v && v.trafficJamAssist;
+            const tj = tja && typeof tja === 'object' ? tja : {};        // not in this message: nothing of it shows (never the last one)
+            const d = { ccState: ldmStateOf(v && v.ldmSymColor) || 'none', ccKind: ldmKindOf(v && v.ldmSym) || 'none', ccSpeed: setSpeedOf(v && v.cruiseCtrlSpeedHUD),
+                limitSign: limitOf(sla && sla.vSLISpeedValue, sla && sla.vSLISymbol),
+                laneW: wheelOf(tj.steeringWheel, tj.staESA) || 'off', laneL: lineOf(tj.laneMarkingLeft), laneR: lineOf(tj.laneMarkingRight) };
+            this._logAssist('DisplayDataServer', v, ['ldmSym', 'ldmSymColor', 'cruiseCtrlSpeedHUD', 'xSpeedLimitAssist', 'trafficJamAssist'], d);
+            Object.keys(d).forEach((k) => this._put(k, d[k]));       // every member each time, unknown ones as none: never a last value
+        } };
+        handlers[DDS2] = { functionalLibraryData: (v) => {
+            const ss = v && v.ldmSetSpeed;
+            const d = { cc2State: setColourOf(ss && ss.ldmSetSpeedColour) || 'none', cc2Speed: setSpeedOf(ss && ss.ldmSetSpeedValue) };
+            this._logAssist('DisplayDataServer2', v, ['ldmSetSpeed'], d);
+            Object.keys(d).forEach((k) => this._put(k, d[k]));
         } };
         handlers[MEDIA] = { playerMetadata: (v) => {
             const md = mediaOf(v);
@@ -350,16 +480,24 @@ class Signals {
     /** What the model gets: null for everything that is not valid. */
     read() {
         const g = (k) => { const r = this.sig(k); return r.valid ? r.value : null; };
+        const n = (k) => { const x = g(k); return isNum(x) ? x : null; };       // 'none' (the car said so) is null
         const stage = g('stage');
         const gear = g('gear');
+        // the assistants: while the car warns (a critical cruise control, a yellow or red steering wheel, the evasive steering warning) BMW's own
+        // warning shows and Neskuchno draws none of its own marks: no cruise mark, no sign, no lane mark
+        const warn = g('ccState') === 'warn' || g('laneW') === 'warn';
         return {
             rpm: g('rpm'), speed: g('speed'), coolant: g('coolant'), oil: g('oil'),
             stage: stage, gear: gear, program: this.program, driveMode: g('driveMode'), dayNight: g('dayNight'), boost: g('boost'),
             torque: g('torque'), gearbox: g('gearbox'),       // 0.8.0: the warm-up line
             // the info block
-            tyres: { FL: g('tyreFL'), FR: g('tyreFR'), RL: g('tyreRL'), RR: g('tyreRR') }, pUnit: g('pUnit'),
+            tyres: { FL: n('tyreFL'), FR: n('tyreFR'), RL: n('tyreRL'), RR: n('tyreRR') }, pUnit: g('pUnit'),
+            tyreTemps: { FL: n('tyreTFL'), FR: n('tyreTFR'), RL: n('tyreTRL'), RR: n('tyreTRR') }, tUnit: g('tUnit'),      // in degC; shown in tUnit
             range: g('range'), fuel: g('fuel'), cons: g('cons'), consUnit: g('consUnit'), avgSpeed: g('avgSpeed'), speedUnit: g('speedUnit'),
             tripKm: g('tripKm'), tripMin: g('tripMin'), title: g('title'), artist: g('artist'),
+            // the assistants (0.9.0): DisplayDataServer2 where the car fills it, the older display data otherwise
+            cruise: warn ? null : cruiseOf(g('ccState'), g('ccSpeed'), g('ccKind'), g('cc2State'), g('cc2Speed')),
+            limitSign: warn ? null : pos(g('limitSign')), lane: warn ? null : laneOf(g('laneW'), g('laneL'), g('laneR')),
         };
     }
 
@@ -372,6 +510,7 @@ Signals.INSTANCES = INSTANCES;
 Signals.LIMITS = LIMITS;
 Signals.POLL_MS = POLL_MS;
 Signals.decode = { gearOf: gearOf, selectionOf: selectionOf, programOf: programOf, raw: raw, pressureUnitOf: pressureUnitOf, consUnitOf: consUnitOf, boostOf: boostOf,
-    torqueOf: torqueOf, gearboxOf: gearboxOf,
-    speedUnitOf: speedUnitOf, tyreOf: tyreOf, mediaOf: mediaOf, cleanText: cleanText };
+    torqueOf: torqueOf, gearboxOf: gearboxOf, ldmStateOf: ldmStateOf, ldmKindOf: ldmKindOf, setColourOf: setColourOf, setSpeedOf: setSpeedOf, limitOf: limitOf, cruiseOf: cruiseOf,
+    wheelOf: wheelOf, lineOf: lineOf, laneOf: laneOf,
+    speedUnitOf: speedUnitOf, tyreOf: tyreOf, tyreTempOf: tyreTempOf, tempUnitOf: tempUnitOf, mediaOf: mediaOf, cleanText: cleanText };
 module.exports = Signals;

@@ -12,38 +12,54 @@ const { NskModel } = require('../shared/nsk_model.js');
 const atlas = require('../shared/nsk_atlas.js');
 const shaders = require('../shared/nsk_shaders.js');
 
-const LAYERS = ['bg', 'dial_l', 'dial_r', 'mside', 'info', 'temps', 'read', 'gear', 'shift'];     // draw order (z), as nsk_engine.js; the text layers go on top
-const SHADER = { bg: 'bg', dial_l: 'dial', dial_r: 'dial', mside: 'mside', temps: 'temps', read: 'read', gear: 'gear', info: 'info', shift: 'shift' };
+const LAYERS = ['bg', 'dial_l', 'dial_r', 'mside', 'mgauge', 'hexa', 'rings', 'wring', 'isport', 'info', 'temps', 'read', 'gear', 'shift', 'assist'];     // draw order (z), as nsk_engine.js; the text layers go on top
+const SHADER = { bg: 'bg', dial_l: 'dial', dial_r: 'dial', mside: 'mside', mgauge: 'mgauge', hexa: 'hexa', rings: 'rings', wring: 'wring', isport: 'isport', assist: 'assist', temps: 'temps', read: 'read', gear: 'gear', info: 'info', shift: 'shift' };
 
 // the info block's inputs (0.3.0): range, consumption, tyres, trip; a scene may add now playing (title / artist)
-const INFO_CAR = { range: 412, cons: 9.8, consUnit: 'l/100km', tyres: { FL: 2.4, FR: 2.4, RL: 2.5, RR: 2.5 }, pUnit: 'bar', tripKm: 37, tripMin: 44,
+const INFO_CAR = { range: 412, cons: 9.8, consUnit: 'l/100km', tyres: { FL: 2.4, FR: 2.4, RL: 2.5, RR: 2.5 }, pUnit: 'bar', tyreTemps: { FL: 34, FR: 34, RL: 24, RR: 25 }, tUnit: 'C', tripKm: 37, tripMin: 44,
     avgSpeed: 51, speedUnit: 'km/h', title: null, artist: null };
 const CAR = Object.assign({ rpm: 2100, speed: 87, coolant: 91, oil: 98, stage: 'D', gear: 6, program: 'D', driveMode: 4, dayNight: 1, boost: 0.35 }, INFO_CAR);
 // pv: 0 = not drawn as a preview picture (still in scenes.json for the zone check); zones: 1 = also a *_zones.png with strong outlines
 const SCENES = [
-    { name: 'comfort_cruise', zones: 1, cfg: {}, car: {} },
     { name: 'sport_drive', zones: 1, cfg: {}, car: { rpm: 4750, speed: 142, gear: 4, program: 'S', driveMode: 2, oil: 106, coolant: 94, boost: 1.12, title: 'Группа крови', artist: 'Кино' } },
-    { name: 'm_drive', zones: 1, cfg: { modeSource: 'manual', manualMode: 'M' }, car: { rpm: 4300, speed: 134, gear: 4, program: 'S', oil: 104, coolant: 93, title: 'Nightcall', artist: 'Kavinsky' } },
+    { name: 'm_drive', zones: 1, cfg: { modeSource: 'manual', manualMode: 'M' }, car: { rpm: 1850, speed: 118, gear: 6, oil: 104, coolant: 93, cons: 7.1, avgSpeed: 76,       // as the owner's ID7 Sport picture
+        tyres: { FL: 2.4, FR: 2.4, RL: 2.4, RR: 2.6 }, limitSign: 100, title: 'Nightcall', artist: 'Kavinsky' } },
     { name: 'm_park', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { rpm: 760, speed: 0, gear: 0, stage: 'P', coolant: 72, oil: 64 } },
     { name: 'redline_cold_oil', cfg: {}, car: { rpm: 4150, speed: 58, gear: 3, oil: 55, coolant: 58, driveMode: 4 } },
-    { name: 'stale_signals', cfg: {}, car: { rpm: null, speed: null, coolant: null, oil: null, stage: null, gear: null, range: null, cons: null, tyres: null, pUnit: null, tripKm: null, tripMin: null, avgSpeed: null } },
-    { name: 'shift_comfort', pv: 0, cfg: {}, car: { rpm: 6180, speed: 128, gear: 3, oil: 100, coolant: 92 } },
+    { name: 'stale_signals', cfg: {}, car: { rpm: null, speed: null, coolant: null, oil: null, stage: null, gear: null, range: null, cons: null, tyres: null, tyreTemps: null, pUnit: null, tripKm: null, tripMin: null, avgSpeed: null } },
     { name: 'hot_oil_redline', cfg: {}, car: { rpm: 5100, speed: 176, gear: 5, oil: 138, coolant: 108, program: 'S', driveMode: 1 } },
     { name: 'shift_sport', cfg: {}, car: { rpm: 6150, speed: 120, gear: 3, program: 'S', driveMode: 1, oil: 105, coolant: 95 } },
     { name: 'shift_m', pv: 0, cfg: { modeSource: 'manual', manualMode: 'M' }, car: { rpm: 6200, speed: 110, gear: 3, oil: 100, coolant: 92 } },
-    { name: 'individual_comfort', cfg: {}, car: { rpm: 1600, speed: 62, gear: 5, driveMode: 6, oil: 96, coolant: 90 } },     // the car's Individual: COMFORT, labelled INDIVIDUAL
-    { name: 'night_comfort', cfg: { dayNight: 'night' }, car: { rpm: 2600, speed: 112, gear: 6, dayNight: 2 } },
+    { name: 'individual_id8m', cfg: {}, car: { rpm: 1600, speed: 62, gear: 5, driveMode: 6, oil: 96, coolant: 90 } },     // the car's Individual: ID8M (COMFORT until Dec 5 2026, then M for a day), labelled INDIVIDUAL
+    { name: 'night_m', cfg: { modeSource: 'manual', manualMode: 'M', dayNight: 'night' }, car: { rpm: 2600, speed: 112, gear: 6, dayNight: 2 } },
     { name: 'park_idle', cfg: {}, car: { rpm: 780, speed: 0, gear: 0, stage: 'P', coolant: 40, oil: 38 } },
     // the first run on the car (Dec 1 2026): SPORT chosen by hand, N, idle, cold oil (the limit chip lay on the hexagon in 0.2.1)
     { name: 'sport_cold_idle', cfg: { modeSource: 'manual', manualMode: 'SPORT' }, car: { rpm: 1890, speed: 0, gear: 0, stage: 'N', coolant: 62, oil: 69, driveMode: 4 } },
     // 0.8.0, the warm-up line: a cold start driven gently for 3 minutes (the oil 2 degC a minute: N MIN LEFT), in each look; then a parked
     // stop after a hard drive (the turbo cool-down in P)
-    { name: 'warmup_comfort', cfg: {}, car: { rpm: 2050, speed: 54, gear: 4, oil: 60, coolant: 74, driveMode: 4 }, history: { ms: 180000, oil: [54, 60], rpm: 2000 } },
     { name: 'warmup_sport', cfg: { modeSource: 'manual', manualMode: 'SPORT' }, car: { rpm: 2300, speed: 61, gear: 3, oil: 66, coolant: 80, driveMode: 2, boost: 0.2 },
         history: { ms: 180000, oil: [60, 66], rpm: 2200 } },
     { name: 'warmup_m', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { rpm: 1900, speed: 48, gear: 3, oil: 63, coolant: 77 }, history: { ms: 180000, oil: [57, 63], rpm: 1900 } },
     { name: 'cooldown_park', cfg: {}, car: { rpm: 820, speed: 0, gear: 0, stage: 'P', oil: 108, coolant: 97, boost: 0 },
         history: { ms: 90000, oil: [104, 108], rpm: 5400, torque: 430, speed: 150 } },
+    // 0.9.0: four more looks, chosen by hand (ID8, ID8 M, WHITE RING, FIVE DIAL)
+    { name: 'id8_drive', zones: 1, cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 3400, speed: 118, gear: 6, oil: 101, coolant: 92, title: 'Nightcall', artist: 'Kavinsky' } },
+    { name: 'id8_cold', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 2600, speed: 64, gear: 4, oil: 58, coolant: 70 } },
+    { name: 'id8m_drive', zones: 1, cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 5200, speed: 156, gear: 4, program: 'S', driveMode: 1, oil: 106, coolant: 94 } },
+    { name: 'id8m_shift', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 6200, speed: 112, gear: 3, program: 'S', driveMode: 1, oil: 104, coolant: 93 } },
+    { name: 'ring_drive', zones: 1, cfg: { modeSource: 'manual', manualMode: 'RING' }, car: { rpm: 2900, speed: 96, gear: 6, oil: 99, coolant: 91, fuel: 52, boost: 0.4 } },
+    { name: 'ring_night', cfg: { modeSource: 'manual', manualMode: 'RING', dayNight: 'night' }, car: { rpm: 2300, speed: 74, gear: 5, dayNight: 2, fuel: 9, boost: -0.6, oil: 62, coolant: 74, title: '\u0413\u0440\u0443\u043f\u043f\u0430 \u043a\u0440\u043e\u0432\u0438', artist: '\u041a\u0438\u043d\u043e' } },
+    { name: 'five_drive', zones: 1, cfg: { modeSource: 'manual', manualMode: 'FIVE' }, car: { rpm: 3100, speed: 104, gear: 5, oil: 100, coolant: 92, title: 'Nightcall', artist: 'Kavinsky' } },
+    { name: 'five_park', cfg: { modeSource: 'manual', manualMode: 'FIVE' }, car: { rpm: 760, speed: 0, gear: 0, stage: 'P', coolant: 66, oil: 61 } },
+    // 0.9.0, the assistants: the cruise control's set speed (green: it holds the speed; grey: standby) and the speed limit sign, on every look
+    { name: 'assist_sport', cfg: { modeSource: 'manual', manualMode: 'SPORT' }, car: { rpm: 2600, speed: 97, gear: 6, oil: 101, coolant: 92, driveMode: 2, cruise: { state: 'standby', speed: 110 }, limitSign: 100, lane: { wheel: 'grey', left: { green: false, dashed: false }, right: { green: false, dashed: true } } } },
+    { name: 'assist_m', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { rpm: 2400, speed: 129, gear: 7, oil: 100, coolant: 91, cruise: { state: 'on', speed: 130 }, limitSign: 130, lane: { wheel: 'green', left: { green: true, dashed: false }, right: { green: true, dashed: false } } } },
+    { name: 'assist_id8', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 2100, speed: 88, gear: 6, oil: 99, coolant: 90, cruise: { state: 'on', speed: 90, lim: true }, limitSign: 90 } },
+    { name: 'assist_id8m', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 3100, speed: 118, gear: 6, program: 'S', driveMode: 1, oil: 103, coolant: 93, cruise: { state: 'on', speed: 120 }, limitSign: 100, lane: { wheel: 'green', left: { green: true, dashed: false }, right: { green: true, dashed: false } } } },
+    { name: 'assist_ring', cfg: { modeSource: 'manual', manualMode: 'RING' }, car: { rpm: 2900, speed: 118, gear: 6, oil: 99, coolant: 91, fuel: 61, boost: 0.8, cruise: { state: 'on', speed: 120 }, limitSign: 100, lane: { wheel: 'green', left: { green: true, dashed: false }, right: { green: true, dashed: false } } } },
+    { name: 'assist_five', cfg: { modeSource: 'manual', manualMode: 'FIVE' }, car: { rpm: 2700, speed: 104, gear: 6, oil: 100, coolant: 92, cruise: { state: 'standby', speed: 110 }, limitSign: 100, lane: { wheel: 'green', left: { green: true, dashed: true }, right: { green: true, dashed: false } } } },
+    { name: 'five_stale', pv: 0, cfg: { modeSource: 'manual', manualMode: 'FIVE' }, car: { rpm: null, speed: null, coolant: null, oil: null, stage: null, gear: null, range: null, cons: null, tyres: null, tyreTemps: null, pUnit: null, tripKm: null, tripMin: null, avgSpeed: null } },
+    { name: 'id8m_stale', pv: 0, cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: null, speed: null, coolant: null, oil: null, stage: null, gear: null, range: null, cons: null, tyres: null, tyreTemps: null, pUnit: null, tripKm: null, tripMin: null, avgSpeed: null } },
 ];
 const STARTUP = [
     { name: 'startup_a', t: 0.16 }, { name: 'startup_b', t: 0.34 }, { name: 'startup_c', t: 0.52 }, { name: 'startup_d', t: 0.68 },
@@ -62,7 +78,7 @@ function sceneFor(def, setup) {
         }
     }
     m.step(33, car);
-    // settle the morph from COMFORT to the chosen mode, and the needle
+    // settle the morph from M (the default) to the chosen mode, and the needle
     for (let i = 0; i < 80; i++) m.step(33, car);
     if (setup) setup(m, car);
     return m;
@@ -90,7 +106,7 @@ const want = process.argv.slice(2).filter((a) => !/^--/.test(a));
 const out = [];
 if (flags.indexOf('--morphs') >= 0) {
     // every ordered pair of base modes caught at 35 % and 65 % of the morph: the zone check runs on these too
-    const BASES = ['COMFORT', 'SPORT', 'M'];
+    const BASES = require('../shared/nsk_model.js').MODES;      // 0.9.0: seven looks, 42 ordered pairs; Dec 5 2026: six (COMFORT gone), 30
     const car = Object.assign({}, CAR, { rpm: 3100, speed: 95, gear: 4 });
     BASES.forEach((a) => BASES.forEach((b) => {
         if (a === b) return;
@@ -108,10 +124,9 @@ if (flags.indexOf('--morphs') >= 0) {
     process.exit(0);
 }
 if (flags.indexOf('--designs') >= 0) {
-    // the design candidates (DESIGNS in the model) side by side: every design in COMFORT (nothing playing) and SPORT (a song)
+    // the design candidates (DESIGNS in the model) side by side: every design in SPORT and M (a song each)
     const { DESIGNS } = require('../shared/nsk_model.js');
     const cases = [
-        { mode: 'COMFORT', car: { rpm: 2100, speed: 87, gear: 6, oil: 98, coolant: 91, fuel: 38 } },
         { mode: 'SPORT', car: { rpm: 4750, speed: 142, gear: 4, program: 'S', oil: 106, coolant: 94, fuel: 38, title: '\u0413\u0440\u0443\u043f\u043f\u0430 \u043a\u0440\u043e\u0432\u0438', artist: '\u041a\u0438\u043d\u043e' } },
         { mode: 'M', car: { rpm: 4300, speed: 134, gear: 4, program: 'S', oil: 104, coolant: 93, fuel: 38, title: 'Nightcall', artist: 'Kavinsky' } },
     ];
@@ -132,14 +147,14 @@ STARTUP.forEach((s) => {
     for (let i = 0; i < 200 && m.startup.t < s.t; i++) m.step(10, Object.assign({}, CAR, { rpm: 780, speed: 0, gear: 0, stage: 'P', coolant: 40, oil: 38 }));
     out.push(dump(s.name, m, { startup: 1 }));
 });
-// a morph caught in the middle: COMFORT -> SPORT
-if (!want.length || want.indexOf('morph_comfort_sport') >= 0) {
+// a morph caught in the middle: ID8M (the car's Comfort, since Dec 5 2026; COMFORT before) -> SPORT
+if (!want.length || want.indexOf('morph_id8m_sport') >= 0) {
     const m = new NskModel(atlas.meta, {});
     const car = Object.assign({}, CAR, { rpm: 3200, speed: 90, gear: 4 });
     for (let i = 0; i < 40; i++) m.step(33, car);
     car.driveMode = 1; car.program = 'S';
     for (let i = 0; i < 16; i++) m.step(33, car);
-    out.push(dump('morph_comfort_sport', m));
+    out.push(dump('morph_id8m_sport', m));
 }
 fs.mkdirSync(path.join(__dirname, 'generated'), { recursive: true });
 fs.writeFileSync(path.join(__dirname, 'generated', 'scenes.json'), JSON.stringify(out));

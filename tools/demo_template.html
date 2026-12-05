@@ -86,7 +86,7 @@ footer { color: var(--muted); font-size: 12.5px; }
     <div class="sec">
       <h2>Режим езды машины</h2>
       <div class="row" id="modes"></div>
-      <p class="hint">Comfort, Individual и Eco Pro показывают COMFORT, Sport и Sport+ показывают SPORT, M только вручную. Сверху подписан настоящий режим машины, в D с программой коробки S.</p>
+      <p class="hint">Comfort, Individual и Eco Pro показывают M, Sport и Sport+ показывают SPORT; ID8, ID8 M, White Ring и Five Dial только вручную. Сверху подписан настоящий режим машины, в D с программой коробки S.</p>
     </div>
     <div class="sec">
       <h2>Дизайн</h2>
@@ -103,7 +103,7 @@ footer { color: var(--muted); font-size: 12.5px; }
         <button class="chip" id="night" aria-pressed="false">Ночь</button>
         <button class="chip" id="stale" aria-pressed="false">Нет данных</button>
       </div>
-      <p class="hint" id="scenarioHint">«Поехать» разгоняет машину по передачам: смотрите полосу переключения в COMFORT.</p>
+      <p class="hint" id="scenarioHint">«Поехать» разгоняет машину по передачам: смотрите обороты и подсказку переключения.</p>
     </div>
     <div class="sec">
       <h2>Вручную</h2>
@@ -124,8 +124,8 @@ footer { color: var(--muted); font-size: 12.5px; }
   </section>
 
   <section aria-label="Что умеет @@VERSION@@" class="facts">
-    <div><h3>M как у M8</h3><p>Два зеркальных «бумеранга» оборотов с рисками через каждую тысячу, квадратные цифры, передача над скоростью. По бокам экраны: слева температуры с полосками, справа блок BC. Только кнопкой Mode.</p></div>
-    <div><h3>Три режима</h3><p>COMFORT: крупный спидометр 0–280 и тахометр, как у M-машин. SPORT: дуга оборотов и давление турбо справа. M: как у M8. На каждом подписан настоящий режим машины.</p></div>
+    <div><h3>M как у M8</h3><p>Два зеркальных «бумеранга» оборотов с рисками через каждую тысячу, квадратные цифры, передача над скоростью. По бокам экраны: слева температуры с полосками, справа блок BC. Сам в Comfort, Individual и Eco Pro (вместо убранного COMFORT) и кнопкой Mode.</p></div>
+    <div><h3>Шесть видов</h3><p>SPORT: дуга оборотов и давление турбо справа. M: как у M8. ID8 и ID8 M: шевроны изогнутого дисплея. White Ring: два белых кольца. Five Dial: пять круглых шкал со стрелками. На каждом подписан настоящий режим машины.</p></div>
     <div><h3>SPORT: дуга и турбо</h3><p>Обороты дугой через всю панель, крупная передача, справа столбик давления турбо со спортивного дисплея машины. Тёмно-красный фон, синие и фиолетовые сегменты.</p></div>
     <div><h3>Блок BC</h3><p>Запас хода и расход, давление шин, музыка или поездка. Штатный виджет BMW приборка сама прячет, поэтому блок рисует их сам.</p></div>
     <div><h3>Окна BMW поверх</h3><p>Пока BMW показывает всплывающее окно, все слои Neskuchno становятся прозрачными и возвращаются через 1,5 с.</p></div>
@@ -213,14 +213,16 @@ return module.exports; })();
   const car = { rpm: 2100, speed: 87, coolant: 91, oil: 98, stage: 'D', gear: 6, program: 'D', driveMode: 4, dayNight: 1, boost: 0.4,
     range: 412, fuel: 38, cons: 9.8, consUnit: 'l/100km', tyres: { FL: 2.4, FR: 2.4, RL: 2.5, RR: 2.5 }, pUnit: 'bar', tripKm: 37, tripMin: 44,
     avgSpeed: 51, speedUnit: 'km/h', title: TRACKS[0][0], artist: TRACKS[0][1] };
-  const cfg = { modeSource: 'auto', manualMode: 'COMFORT', design: 'neon', dayNight: 'day', info: true };
+  const cfg = { modeSource: 'auto', manualMode: 'M', design: 'neon', dayNight: 'day', info: true };
   const model = new M.NskModel(D.meta, cfg);
   const sim = { drive: false, phase: 'accel', hold: 0, stale: false, popupUntil: -1e9, music: true, track: 0 };
   const RATIO = [0, 118, 74, 52, 40, 32, 26, 21.5, 18];          // rpm per km/h in each gear of an eight-speed box (near enough)
 
   // ---- controls
-  // the car's drive modes (wire numbers as the car sends them) and M, which only the Mode button chooses
-  const DRIVES = [['4', 'COMFORT'], ['6', 'INDIVIDUAL'], ['7', 'ECO PRO'], ['1', 'SPORT'], ['2', 'SPORT PLUS'], ['M', 'M (вручную)']];
+  // the car's drive modes (wire numbers as the car sends them; Comfort, Individual and Eco Pro show M) and the looks only the Mode button chooses
+  const DRIVES = [['4', 'COMFORT'], ['6', 'INDIVIDUAL'], ['7', 'ECO PRO'], ['1', 'SPORT'], ['2', 'SPORT PLUS'], ['M', 'M (вручную)'],
+    ['ID8', 'ID8'], ['ID8M', 'ID8 M'], ['RING', 'White Ring'], ['FIVE', 'Five Dial']];      // 0.9.0: by hand only
+  const BY_HAND = ['M', 'ID8', 'ID8M', 'RING', 'FIVE'];
   const DESIGNS = [['neon', 'Neon'], ['bold', 'Bold'], ['classic', 'Classic'], ['apex', 'APEX']];
   function chips(host, list, current, onPick) {
     host.innerHTML = '';
@@ -232,7 +234,7 @@ return module.exports; })();
     });
   }
   chips($('modes'), DRIVES, '4', (v) => {
-    if (v === 'M') model.configure({ modeSource: 'manual', manualMode: 'M' });
+    if (BY_HAND.indexOf(v) >= 0) model.configure({ modeSource: 'manual', manualMode: v });
     else { car.driveMode = Number(v); model.configure({ modeSource: 'auto' }); }
   });
   chips($('designs'), DESIGNS, cfg.design, (d) => model.configure({ design: d }));
@@ -259,7 +261,7 @@ return module.exports; })();
     sim.drive = !sim.drive; press('drive', sim.drive);
     if (sim.drive) {
       Object.assign(car, { stage: 'D', gear: 1, speed: 0, rpm: 800 }); sim.phase = 'accel';
-      hint('Машина разгоняется по передачам. В COMFORT смотрите полосу переключения сверху, в SPORT дугу оборотов.');
+      hint('Машина разгоняется по передачам. В M смотрите тахометры-бумеранги, в SPORT дугу оборотов.');
     }
   });
   $('park').addEventListener('click', () => { stopDrive(); Object.assign(car, { stage: 'P', gear: 0, speed: 0, rpm: 720, boost: 0 }); showSliders(); showGear(); flash('park');

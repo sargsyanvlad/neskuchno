@@ -49,16 +49,27 @@ const STATUS_MS = 500;
 const HEALTH_MS = 60000;           // 0.6.0: a health line in the log every minute while showing (shared/nsk_logbook.js)
 const POPUP_HOLD_MS = 1500;
 const POPUP_SLOTS = ['201', '202'];
+// 0.9.0: BMW's assisted driving view (slot 0x111, content 0x01000360: the lanes, the steering wheel, the cruise control's distance and set
+// speed; the HMI maps it while the cruise control or the Driving Assistant is on, unless the car's settings say otherwise). The panel is drawn
+// over it, so while it shows the layers give way as they do to a pop-up (setting assistView). Whether the KOMBI keeps it mapped under the panel
+// is not known: its row is logged as it changes.
+const ASSIST_SLOTS = ['111'];
 const LAYERS = [                       // draw order = z
     { name: 'bg', shader: 'bg', samplers: { u_grain: 'grain' } },
     { name: 'dial_l', shader: 'dial', samplers: { u_font: 'atlas' } },
     { name: 'dial_r', shader: 'dial', samplers: { u_font: 'atlas' } },
-    { name: 'mside', shader: 'mside', samplers: {} },                // the M look's rev counters and side screens (0.6.0; a 1 px rectangle in the other looks)
+    { name: 'mside', shader: 'mside', samplers: {} },                // the M look's rev counters (0.6.0; a 1 px rectangle in the other looks)
+    { name: 'mgauge', shader: 'mgauge', samplers: {}, text: true },  // M's corner arcs, the car and the bars (Dec 5 2026; only with text layers: their words are text)
+    { name: 'hexa', shader: 'hexa', samplers: {}, text: true },      // 0.9.0: ID8 (only with text layers: its numerals and readings are text)
+    { name: 'rings', shader: 'rings', samplers: {}, text: true },    // 0.9.0: WHITE RING and FIVE DIAL (likewise)
+    { name: 'wring', shader: 'wring', samplers: {}, text: true },    // WHITE RING's scales and icons (Dec 5 2026; likewise)
+    { name: 'isport', shader: 'isport', samplers: {}, text: true },  // 0.9.0: ID8 SPORT (likewise)
     { name: 'info', shader: 'info', samplers: {}, info: true },      // the info block's plates (0.3.0), only with its text layers; under the readings since 0.5.0 (M's left card holds the temperatures)
     { name: 'temps', shader: 'temps', samplers: { u_font: 'atlas' } },
     { name: 'read', shader: 'read', samplers: { u_font: 'atlas' } },
     { name: 'gear', shader: 'gear', samplers: { u_font: 'atlas' } },
-    { name: 'shift', shader: 'shift', samplers: {} },                // the shift lights (0.4.0, the SPORT look; alpha 0 in the other modes)
+    { name: 'shift', shader: 'shift', samplers: {} },                // M's hairline under the gear (COMFORT's shift lights until Dec 5 2026); alpha 0 in the other looks
+    { name: 'assist', shader: 'assist', samplers: {}, text: true },  // 0.9.0: the cruise control's symbol, the speed limit sign, the lane keeping (the numbers are text)
 ];
 const MAX_LAYERS = 64, MAX_ASSETS = 15;     // the budgets of the brief (the service's: 64 / 96 layers, 16 / 32 assets)
 
@@ -106,6 +117,8 @@ class NskEngine {
         this.connectTimer = null;
         this.statusTimer = null;
         this.popup = { last: 0, slot: '', count: 0 };
+        this.advRow = '';               // 0.9.0: the assisted driving view's slot row last seen (logged as it changes)
+        this.advLogs = 0;
         this.last = 0;
         this.frames = 0;
         this.messages = 0;
@@ -138,8 +151,7 @@ class NskEngine {
         const s = this.settings;
         return {
             modeSource: s.get('modeSource') === 'manual' ? 'manual' : 'auto',
-            manualMode: String(s.get('manualMode') || 'COMFORT'),
-            indBase: s.get('indBase') || 'COMFORT',
+            manualMode: String(s.get('manualMode') || 'M'),
             indAccent: s.get('indAccent') || 'violet',
             dayNight: s.get('dayNight') || 'auto',
             nightStealth: s.get('nightStealth') === true,
@@ -329,7 +341,7 @@ class NskEngine {
         this.infoOn = this._infoWanted(cr);
         this.textOn = !!cr.texts;
         this.model.textLayers = this.textOn;      // without text layers M keeps the shaders' gear, speed and temperature rows
-        this.layers = LAYERS.filter((L) => !L.info || this.infoOn);
+        this.layers = LAYERS.filter((L) => (!L.info || this.infoOn) && (!L.text || this.textOn));
         if (this.layers.length + (this.textOn ? this.model.slots().length : 0) > MAX_LAYERS || 4 > MAX_ASSETS) throw new Error('budget');     // the atlas, the grain, the two fonts' atlases
         const a = cr.asset({ target: 'panel', format: 'r8', w: atlas.atlas.w, h: atlas.atlas.h, sampling: 'bilinear' });
         const g = cr.asset({ target: 'panel', format: 'r8', w: atlas.grain.w, h: atlas.grain.h, sampling: 'bilinear' });
@@ -362,7 +374,7 @@ class NskEngine {
         this.last = this.now();
         this.timer = setInterval(() => this._tick(), this.tickMs);
         if (this.timer.unref) this.timer.unref();
-        if (this.settings.get('giveWay') !== false) {
+        if (this.settings.get('giveWay') !== false || this.settings.get('assistView') !== false) {
             cr.on('status', (text) => this._onStatus(cr, text));
             this.statusTimer = setInterval(() => { try { if (this.cr === cr && this.state === 'on') cr.status(); } catch (e) { /* gone */ } }, STATUS_MS);
             if (this.statusTimer.unref) this.statusTimer.unref();
@@ -422,16 +434,25 @@ class NskEngine {
      */
     _onStatus(cr, text) {
         if (this.cr !== cr || typeof text !== 'string') return;
-        let slot = '';
+        const pop = this.settings.get('giveWay') !== false, adv = this.settings.get('assistView') !== false;
+        let slot = '', advRow = '';
         text.split(/\r?\n/).forEach((line) => {
             const m = /slot 0x0*([0-9a-f]+) status \d+:(.*)$/i.exec(line);
-            if (!m || POPUP_SLOTS.indexOf(m[1].toLowerCase()) < 0) return;
-            if (/map [12]\b/.test(m[2])) slot = m[1];
+            if (!m) return;
+            const id = m[1].toLowerCase(), shown = /map [12]\b/.test(m[2]);
+            if (ASSIST_SLOTS.indexOf(id) >= 0) {
+                advRow += m[2].trim();
+                if (adv && shown && !slot) slot = id;
+            } else if (pop && shown && POPUP_SLOTS.indexOf(id) >= 0) slot = id;
         });
+        // the assisted driving view's row as it changes (0.9.0: nobody has logged it under a panel yet), 40 lines at most
+        if (advRow !== this.advRow && this.advLogs < 40) { this.advLogs++; this.log.info('BMW assisted driving view (slot 0x111): ' + (advRow ? advRow.slice(0, 200) : 'no row')); }
+        this.advRow = advRow;
         if (!slot) return;
-        if (!this.popup.last || this.now() - this.popup.last >= POPUP_HOLD_MS) {
+        // a new give-way, or another slot in one (a BMW pop-up while the assisted driving view keeps it going): logged and counted
+        if (!this.popup.last || this.now() - this.popup.last >= POPUP_HOLD_MS || slot !== this.popup.slot) {
             this.popup.count++;
-            this.log.info('a BMW pop-up shows (slot 0x' + slot + '): giving way');
+            this.log.info((ASSIST_SLOTS.indexOf(slot) >= 0 ? 'BMW\'s assisted driving view shows' : 'a BMW pop-up shows') + ' (slot 0x' + slot + '): giving way');
         }
         this.popup.last = this.now();
         this.popup.slot = slot;
@@ -562,7 +583,7 @@ class NskEngine {
         const sig = this.sig;
         const bad = ['rpm', 'speed'].filter((k) => !sig.sig(k).valid);
         return 'SHOWING ' + m.mode + (this.settings.get('modeSource') === 'manual' ? ' (manual)' : ' (follows the car)') +
-            (bad.length ? ' | no data: ' + bad.join(', ') : '') + (this.deadman.ok ? '' : ' | deadman unavailable') + (this._givingWay() ? ' | giving way to a BMW pop-up' : '') + (this.infoOn ? '' : ' | no info block' + (this.settings.get('info') === false ? ' (off)' : ' (no text layers)')) +
+            (bad.length ? ' | no data: ' + bad.join(', ') : '') + (this.deadman.ok ? '' : ' | deadman unavailable') + (this._givingWay() ? ' | giving way to ' + (ASSIST_SLOTS.indexOf(this.popup.slot) >= 0 ? 'BMW\'s assisted driving view' : 'a BMW pop-up') : '') + (this.infoOn ? '' : ' | no info block' + (this.settings.get('info') === false ? ' (off)' : ' (no text layers)')) +
             (Object.keys(this.layerState).some((r) => this.layerState[r] !== 'shown') ? ' | layers: ' + Object.keys(this.layerState).map((r) => (this._nameOf(Number(r)) || r) + '=' + this.layerState[r]).join(' ') : '');
     }
 
