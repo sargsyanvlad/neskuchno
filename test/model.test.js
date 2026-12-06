@@ -633,16 +633,22 @@ test('the assistants (0.9.0): the display data decode; the older display data fi
     });
 });
 
-test('the assistants (0.9.0): the set speed green while it holds the speed, grey in standby, a dash without one; the sign; only once settled; hidden: a 1 px rectangle, no traffic', () => {
+test('the assistants (0.9.0): the set speed green while it holds the speed, grey in standby, a dash without one; the sign (none in WHITE RING); only once settled; hidden: a 1 px rectangle, no traffic', () => {
     const green = (c) => c[1] > c[0] + 0.3 && c[1] > c[2] + 0.3;
     M.MODES.forEach((mode) => {
         const m = mk({ modeSource: 'manual', manualMode: mode }, Object.assign({}, CAR, { cruise: { state: 'on', speed: 120 }, limitSign: 100 }));
         const inf = m.info();
         assert.strictEqual(inf.ccV.text, '120', mode);
         assert.ok(green(inf.ccV.color) && inf.ccV.color[3] === 1, mode + ' green ' + inf.ccV.color);
-        assert.ok(inf.slV.text === '100' && inf.slV.color[3] === 1 && inf.slV.color[0] < 0.2, mode + ': the sign\'s dark number');
         const u = m.uniforms('assist');
-        assert.ok(u.u_sa[3] === 1 && u.u_ca[3] === 1 && green(u.u_cc), mode + ' ' + JSON.stringify(u));
+        if (mode === 'RING') {          // the owner (Dec 6 2026): no speed limit sign in WHITE RING, the speed in the speedometer's middle
+            assert.ok(inf.slV.text === '' && u.u_sa[3] === 0 && u.u_ca[3] === 1 && green(u.u_cc), mode + ': no sign ' + JSON.stringify(u));
+            const sp = m.slots().filter((x) => x.key === 'mSpeed')[0], d = m.uniforms('wring').u_wb;
+            assert.ok(Math.abs(sp.x + sp.w / 2 - d[0]) < 1 && sp.align === 'center', 'the speed in the middle: ' + JSON.stringify(sp) + ' ' + d);
+        } else {
+            assert.ok(inf.slV.text === '100' && inf.slV.color[3] === 1 && inf.slV.color[0] < 0.2, mode + ': the sign\'s dark number');
+            assert.ok(u.u_sa[3] === 1 && u.u_ca[3] === 1 && green(u.u_cc), mode + ' ' + JSON.stringify(u));
+        }
         const r = m.rect('assist');
         assert.ok(r[2] > 40 && r[1] + r[3] <= 652, mode + ' rect ' + r);
     });
@@ -697,6 +703,19 @@ test('info block signals: pressure / consumption / speed units, tyre values, now
     const have = new Set(tf.glyphs.split(' ').map((g) => Number(g.split(':')[0])));
     'RANGE TYRES · BAR KPA PSI NOW PLAYING TRIP Ø — km l/100km mpg km/l km/h mph 0123456789 :.'.split('').forEach((c) => assert.ok(have.has(c.charCodeAt(0)), 'the font lacks ' + JSON.stringify(c)));
     for (let c = 0x410; c < 0x450; c++) assert.ok(have.has(c), 'the font lacks U+' + c.toString(16));
+});
+
+test('one car in every look (the owner, Dec 6 2026): M, ID8 SPORT and the info block\'s tyre card draw shaders/car.glsl\'s car, and only those', () => {
+    Object.keys(shaders.layers).forEach((l) => {
+        const has = /void carIcon\(/.test(shaders.layers[l].fs), calls = /\bcarIcon\(acc/.test(shaders.layers[l].fs);
+        assert.strictEqual(has && calls, ['mgauge', 'isport', 'info'].indexOf(l) >= 0, l);
+    });
+    // the info block's car is shown where its tyre card is (SPORT, ID8 and every design's layouts), at 0.4 (ID8's larger block: 0.46)
+    [['SPORT', 0.4], ['ID8', 0.46]].forEach((x) => {
+        const u = mk({ modeSource: 'manual', manualMode: x[0] }).uniforms('info');
+        assert.ok(u.u_ik[3] === 1 && Math.abs(u.u_ik[2] - x[1]) < 1e-9, x[0] + ' ' + u.u_ik);
+    });
+    assert.strictEqual(mk({ modeSource: 'manual', manualMode: 'M' }).uniforms('info').u_ik[3], 0, 'M: the mgauge layer\'s car');
 });
 
 run('model.test.js').then((n) => process.exit(n ? 1 : 0));

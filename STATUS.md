@@ -9,6 +9,13 @@ ID8 SPORT in the car's Comfort (the tiled arrow with the car, `D1`, 0 km/h, the 
 the tyres 2.0 / 2.4 / 2.7 / 2.2 bar) and BMW's bottom strip whole (580 km, 12:11, COMFORT D, -2.5 °C); the cluster was **not** blanked at that moment.
 The redraw of Dec 6 did not reach the car: it was merged with the version left at 0.9.0, and mgu Store did not bring it. **0.9.1** is the same code with the version raised.
 
+Dec 6 2026 (0.9.3, on the bench only), the owner's notes on the looks: **ID8 larger** ("small, make it as big as the screen": the chevrons 1.15
+times as tall, y 105..605, their vertex 45 px nearer the panel's edge, the numerals, the speed, the gear and the temperatures a fifth to a quarter
+larger, the info block's cards 1.15 times); **one car in every look** (ID8 SPORT's blue car was too busy: M's car from above, now
+`shaders/car.glsl`, is drawn in M, ID8 SPORT and the info block's tyre card, where a red outline was; M's previews unchanged to the pixel);
+**WHITE RING's smaller dials larger** (fuel and the temperatures 1.13 times, the speedometer and boost 1.12; as large as they go with each
+scale clear of the dial in front and nothing past y 649; every word in a dial grows with it) and **no speed limit sign in WHITE RING** ("not
+needed"): the speed sits in the speedometer's middle, a tenth larger, the cruise and lane marks centred under it. The other looks keep the sign.
 Dec 6 2026 (0.9.2, on the bench only): **FIVE DIAL taken out** (the owner: "удали тему 5 dial"). A choice of it saved on the car shows M; the Mode
 button cycles AUTO, SPORT, M, ID8, ID8M, RING. The rings layer keeps WHITE RING's dials only: FIVE DIAL's needle dials and temperature bars left
 `shaders/rings.glsl` (2602 -> 1300 tokens, its loop load 1698 -> 848; WHITE RING's previews unchanged to the pixel). The ID8 SPORT previews were

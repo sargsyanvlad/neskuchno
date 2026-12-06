@@ -1,14 +1,14 @@
 // Neskuchno info block (0.3.0): up to three translucent cards under the info block's text, in the ribbons' plate colour, lighter at
-// the top, with a faint edge, a hairline on top and a short accent mark before each card's label; a small car outline between the
-// four tyre pressures, a ring before now playing, and a hairline under the range in the APEX design's right-hand bowl. A card with
-// no height is not drawn. The words and numbers are drawn by cluster-render's own text layers (shared/nsk_textfont.js), not here.
+// the top, with a faint edge, a hairline on top and a short accent mark before each card's label; a small car seen from above between
+// the four tyre pressures (Dec 6 2026: the one car of every look, shaders/car.glsl; an outline before), a ring before now playing, and
+// a hairline under the range in the APEX design's right-hand bowl. A card with no height is not drawn. The words and numbers are drawn by cluster-render's own text layers (shared/nsk_textfont.js), not here.
 // One small layer of its own, as cluster-render's author advises: no texture read, no loop.
 uniform vec4 u_c0;   // card colour (rgb), card alpha
 uniform vec4 u_c1;   // accent colour (rgb), accent alpha
 uniform vec4 u_r0;   // card 1: x, y, w, h
 uniform vec4 u_r1;   // card 2
 uniform vec4 u_r2;   // card 3
-uniform vec4 u_ik;   // the car outline: centre x, y, scale, alpha
+uniform vec4 u_ik;   // the car: its middle x, y, scale, alpha
 uniform vec4 u_io;   // the ring: centre x, y, radius, alpha
 uniform vec4 u_il;   // a hairline: left x, y, width, alpha
 uniform vec4 u_i1;   // corner radius, shown 0..1, edge brightness, -
@@ -26,7 +26,7 @@ void main() {
     put(acc, vec3(1.0), cov(abs(d) - 0.5) * 0.1 * u_i1.z);                          // its edge
     put(acc, vec3(1.0), cov(abs(p.y - r.y - 1.5) - 0.5) * cov(d + 6.0) * 0.24 * u_i1.z);
     put(acc, u_c1.rgb, cov(sdBox(p - vec2(r.x + 9.0, r.y + 19.0), vec2(1.5, 7.0), 1.0)) * u_c1.a);   // the accent mark
-    put(acc, u_c1.rgb * 0.8, cov(abs(sdBox(p - u_ik.xy, vec2(12.0, 29.0) * u_ik.z, 9.0 * u_ik.z)) - 0.9) * 0.7 * u_ik.w);
+    carIcon(acc, p - u_ik.xy, u_ik.z, u_ik.w);                                     // the car (shaders/car.glsl, every look's since Dec 6 2026)
     put(acc, u_c1.rgb, cov(abs(length(p - u_io.xy) - u_io.z) - 1.2) * u_io.w);       // the ring, and its dot
     put(acc, u_c1.rgb, cov(length(p - u_io.xy) - 0.3 * u_io.z) * 0.8 * u_io.w);
     put(acc, vec3(1.0), cov(abs(p.y - u_il.y) - 0.6) * step(u_il.x, p.x) * step(p.x, u_il.x + u_il.z) * u_il.w);

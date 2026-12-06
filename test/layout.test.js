@@ -17,8 +17,8 @@ const ALLOWED = [['shelf', 'kmh'], ['shelf', 'nodata'], ['kmh', 'nodata'], ['nod
     ['assistSign', 'text slV'],                                                                               // 0.9.0: the sign's number on the sign
     ['rpmPlate', 'text lbl0'],                                                                                // WHITE RING: x1000 r/min in its plate
     ['nodata', 'text mSpeed'],                 // M (Dec 5 2026): NO DATA, in its unit's place, shows only with the speed's two dashes, never a number
-    ['drvBox', 'text drv'], ['car', 'mirrors']].concat(['FL', 'FR', 'RL', 'RR'].map((t) => ['tyreLead' + t, 'tyreLeadD' + t]));      // ID8 SPORT (Dec 6 2026): the
-    // drive mode's name in its box, the car's mirrors on it, each tyre's leader a line and its bend up (down) to the car
+    ['drvBox', 'text drv']].concat(['FL', 'FR', 'RL', 'RR'].map((t) => ['tyreLead' + t, 'tyreLeadD' + t]),      // ID8 SPORT (Dec 6 2026): the
+    ['FL', 'FR', 'RL', 'RR'].map((t) => ['car', 'tyreLeadD' + t]));    // drive mode's name in its box, each tyre's leader a line and its bend up (down) to its wheel
 const CAR = { rpm: 3000, speed: 95, coolant: 60, oil: 60, stage: 'D', gear: 4, program: 'S', driveMode: null, dayNight: 1 };
 // the widest strings the info block can show
 const WORST = { lbl1: 'TYRES \u00b7 KPA', tFL: '2.4', tFR: '240', tRL: '35', tRR: '2.5', lbl2: 'NOW PLAYING', ln2a: null, ln2b: null,
@@ -87,7 +87,8 @@ function problems(c) {
     m.slots().forEach((sl) => {
         // the info block for its widest strings; the speedometer's numerals as they are (SPORT only)
         const mk = M.M_KEYS.indexOf(sl.key) >= 0 || M.X_KEYS.indexOf(sl.key) >= 0;
-        if (M.A_KEYS.indexOf(sl.key) >= 0) {       // may show at any time: their widest
+        if (M.A_KEYS.indexOf(sl.key) >= 0) {       // may show at any time: their widest (WHITE RING has no sign since Dec 6 2026: its number is never shown)
+            if (sl.key === 'slV' && !M.ASSIST_AT[m.to.key].sl) return;
             items.push({ id: 'text ' + sl.key, layer: 'text', box: textBox(sl, WORST_A[sl.key]) });
             return;
         }
