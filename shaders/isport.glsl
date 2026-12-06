@@ -1,6 +1,6 @@
 // Neskuchno ID8 SPORT, the plate (0.9.0, the look ID8M; redrawn Dec 6 2026 after the owner's picture "ID8 Sport", in Neskuchno's own drawing):
-//   a six-sided plate pointing left and right, cut by two gaps that lean with the rev bar. Left of the first: the car seen from above in
-//   dotted rings, a red stripe fading downwards, the tyres' lines (neutral grey, brighter while the pressure is known: Neskuchno reads no
+//   a six-sided plate pointing left and right, cut by two gaps that lean with the rev bar. Left of the first: the car seen from above (the
+//   one car of every look since Dec 6 2026, shaders/car.glsl) in dotted rings, a red stripe fading downwards, the tyres' lines (neutral grey, brighter while the pressure is known: Neskuchno reads no
 //   tyre status, so none of a status's green; the numbers are text layers). Between
 //   the gaps a black band under the gear (D6), the speed under it on the blue; right of the second the plate's point. Light blue edges.
 //   The drive mode's box at the bottom left (its name is a text layer). The rev bar and the gauges are the isrev layer's.
@@ -16,7 +16,6 @@ uniform vec4 u_c0;   // ink (rgb), -
 uniform vec4 u_c1;   // red (rgb), -
 uniform vec4 u_c3;   // the edges' light blue (rgb), -
 uniform vec4 u_c4;   // the plate's deep blue (rgb), -
-uniform vec4 u_c5;   // the car (rgb), -
 
 // how far p is outside the line from a to b (the plate's corners go round clockwise)
 float hp(vec2 p, vec2 a, vec2 b) { vec2 d = normalize(b - a); return (p.x - a.x) * d.y - (p.y - a.y) * d.x; }
@@ -47,17 +46,9 @@ void main() {
     put(acc, lb, cov(abs(dA + 1.0) - 0.8) * 0.85 + exp(-abs(dA) / 4.0) * 0.12);
     put(acc, lb, cov(min(abs(g1 - 5.2), abs(g2 - 3.6)) - 0.6) * inA * 0.75);
     put(acc, lb, cov(min(abs(p.y - u_pd.x), abs(p.y - u_pd.y)) - 0.7) * step(4.5, g1) * step(g2, -3.0) * inA * 0.8);
-    // the car from above, its front up: shadow, body (lighter down the middle, narrower to its ends), windscreen (wider at its foot) and rear
-    // window, the roof's line, the bonnet's ridge, mirrors, head and tail lights
-    float body = sdBox(vec2(q.x * (1.0 + 0.1 * q.y * q.y / 14884.0), q.y), vec2(48.0, 122.0), 34.0);
-    put(acc, vec3(0.0), exp(-max(body, 0.0) / 12.0) * 0.6 * inA);
-    put(acc, u_c5.rgb * (1.3 - 0.6 * q.x * q.x / 2304.0 - 0.18 * q.y / 122.0), cov(body));
-    put(acc, vec3(0.015, 0.03, 0.08), cov(min(sdBox(vec2(q.x * (1.0 + (q.y + 30.0) / 70.0), q.y + 30.0), vec2(36.0, 15.0), 8.0), sdBox(q - vec2(0.0, 72.0), vec2(32.0, 15.0), 7.0))));
-    put(acc, u_c5.rgb * 1.6, cov(abs(q.x) - 7.0) * step(q.y, -55.0) * step(-112.0, q.y) * 0.35);
-    put(acc, u_c5.rgb * 1.5, cov(abs(sdBox(q - vec2(0.0, 22.0), vec2(37.0, 33.0), 6.0)) - 0.8) * 0.6);
-    put(acc, u_c5.rgb * 0.85, cov(sdBox(vec2(abs(q.x) - 53.0, q.y + 40.0), vec2(6.0, 4.0), 3.0)));
-    put(acc, u_c1.rgb, cov(sdBox(vec2(abs(q.x) - 21.0, q.y - 111.0), vec2(10.0, 2.5), 2.0)));
-    put(acc, vec3(0.85, 0.93, 1.0), cov(sdBox(vec2(abs(q.x) - 21.0, q.y + 109.0), vec2(9.0, 2.2), 2.0)) * 0.9);
+    // the car from above, its front up (shaders/car.glsl: Dec 6 2026, the owner: the same car in every look), 1.4 times M's, its wheels either
+    // side of the tyres' lines' middle (10 px under the car's)
+    carIcon(acc, q - vec2(0.0, 7.83), 1.4, 1.0);
     // the tyres' lines: a line (neutral, never a tyre status's green: brighter at its left end while the pressure is known) and a leader to the car
     vec2 a = abs(q - vec2(0.0, 10.0));
     float tv = mix(mix(u_iv.x, u_iv.y, step(0.0, q.x)), mix(u_iv.z, u_iv.w, step(0.0, q.x)), step(10.0, q.y));

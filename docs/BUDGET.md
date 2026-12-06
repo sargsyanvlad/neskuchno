@@ -23,18 +23,18 @@ KOMBI's real limits are unknown; the marks below are other people's cars (see th
 | z | Layer | Shader | Largest rectangle x,y,w,h | Share of the panel | Layer bytes (JS source) |
 |---|---|---|---|---|---|
 | 0 | bg | bg | 0, 0, 1920, 652 | 91 % | 3012 |
-| 1 | dial_l | dial | 132, 67, 1561, 585 | 66 % | 7594 |
+| 1 | dial_l | dial | 89, 32, 1604, 620 | 72 % | 7594 |
 | 2 | dial_r | dial | 1184, 38, 696, 614 | 31 % | 7594 |
 | 3 | mside | mside | 458, 80, 1004, 566 | 41 % | 4696 |
-| 4 | mgauge | mgauge | 0, 270, 1920, 382 | 53 % | 4371 |
-| 5 | hexa | hexa | 100, 100, 1720, 540 | 67 % | 3595 |
-| 6 | rings | rings | 116, 120, 1696, 532 | 65 % | 2816 |
-| 7 | wring | wring | 122, 120, 1690, 532 | 65 % | 5224 |
-| 8 | isport | isport | 40, 147, 1275, 478 | 44 % | 4385 |
+| 4 | mgauge | mgauge | 0, 270, 1920, 382 | 53 % | 4444 |
+| 5 | hexa | hexa | 140, 97, 1640, 518 | 61 % | 3595 |
+| 6 | rings | rings | 2, 124, 1916, 528 | 73 % | 2816 |
+| 7 | wring | wring | 6, 126, 1908, 524 | 72 % | 5224 |
+| 8 | isport | isport | 40, 147, 1275, 478 | 44 % | 4257 |
 | 9 | isrev | isrev | 1140, 104, 700, 546 | 28 % | 3995 |
-| 10 | info | info | 596, 464, 728, 176 | 9 % | 1995 |
-| 11 | temps | temps | 186, 244, 1634, 325 | 38 % | 3015 |
-| 12 | read | read | 423, 225, 674, 225 | 11 % | 3912 |
+| 10 | info | info | 541.4000000000001, 437.6, 837.1999999999999, 202.39999999999998 | 12 % | 2708 |
+| 11 | temps | temps | 186, 244, 1725, 314 | 39 % | 3015 |
+| 12 | read | read | 413, 212, 714, 255 | 13 % | 3912 |
 | 13 | gear | gear | 233, 244, 1480, 392 | 42 % | 4081 |
 | 14 | shift | shift | 696, 322, 528, 117 | 4 % | 2091 |
 | 15 | assist | assist | 0, 0, 1, 1 | 0 % | 2239 |
@@ -46,18 +46,18 @@ No layer reaches y = 652: the bottom telltale strip is never painted (`test/engi
 | Layer | Tokens | Texture reads | Uniform vectors (declared / packed) | Loop load at the largest rectangle | Status |
 |---|---|---|---|---|---|
 | bg | 1590 | 1 | 10 / 9 | 1440 | under every Neskuchno margin |
-| dial_l | 2990 | 1 | 18 / 17 | 3434 | under every Neskuchno margin |
+| dial_l | 2990 | 1 | 18 / 17 | 3740 | under every Neskuchno margin |
 | dial_r | 2990 | 1 | 18 / 17 | 1607 | under every Neskuchno margin |
 | mside | 2737 | 0 | 13 / 13 | 1125 | under every Neskuchno margin |
-| mgauge | 2962 | 0 | 13 / 13 | 1572 | under every Neskuchno margin |
-| hexa | 2088 | 0 | 16 / 16 | 1403 | under every Neskuchno margin |
-| rings | 1300 | 0 | 16 / 16 | 848 | under every Neskuchno margin |
-| wring | 2970 | 0 | 15 / 15 | 1932 | under every Neskuchno margin |
-| isport | 2965 | 0 | 15 / 15 | 1307 | under every Neskuchno margin |
+| mgauge | 2983 | 0 | 12 / 12 | 1583 | under every Neskuchno margin |
+| hexa | 2088 | 0 | 16 / 16 | 1283 | under every Neskuchno margin |
+| rings | 1300 | 0 | 16 / 16 | 951 | under every Neskuchno margin |
+| wring | 2970 | 0 | 15 / 15 | 2148 | under every Neskuchno margin |
+| isport | 2716 | 0 | 14 / 14 | 1197 | under every Neskuchno margin |
 | isrev | 2858 | 0 | 11 / 11 | 790 | under every Neskuchno margin |
-| info | 1207 | 0 | 12 / 12 | 112 | under every Neskuchno margin |
-| temps | 2156 | 6 | 19 / 18 | 828 | under every Neskuchno margin |
-| read | 2431 | 6 | 18 / 16 | 267 | under every Neskuchno margin |
+| info | 1908 | 0 | 12 / 12 | 234 | under every Neskuchno margin |
+| temps | 2156 | 6 | 19 / 18 | 845 | under every Neskuchno margin |
+| read | 2431 | 6 | 18 / 16 | 320 | under every Neskuchno margin |
 | gear | 2429 | 8 | 20 / 19 | 1019 | under every Neskuchno margin |
 | shift | 1127 | 0 | 8 / 8 | 50 | under every Neskuchno margin |
 | assist | 996 | 0 | 10 / 10 | 0 | under every Neskuchno margin |
@@ -85,7 +85,7 @@ Counted at the mock socket with a fake clock at the engine's real tick. A unifor
 | Steady cruise (nothing changes) | 0 | 0 |
 | Driving: rpm and speed change every tick | 117 | 7310 |
 | Worst case: rpm, speed and both temperatures change every tick | 389 | 22976 |
-| A mode change (about 1.1 s, geometry moves) | 1393 | 100981 |
+| A mode change (about 1.1 s, geometry moves) | 1393 | 100999 |
 | The first 3 s after Show (start-up animation) | 292 | 23492 |
 
 The deadman re-arms its animations every 2.5 s (64 small messages with the info block, 8 without).

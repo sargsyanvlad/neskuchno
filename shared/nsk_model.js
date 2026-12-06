@@ -63,7 +63,8 @@ const THEMES = {
     M: { accent: '#f40806', accent2: '#ffffff', accent3: '#f4a805', zoneA: '#c0211a', zoneB: '#ff3b24', zoneC: '#ff1a12', bg0: '#0b0b0e', bg1: '#000000', plate: '#3a3a40', plateHi: '#d6d7dc', card: '#1b1b20', ink: '#f8f8f8', inkDim: '#a2a5ad', label: '#8b8f97', sync: 0, dim: 1 },
     // 0.9.0. ID8: the curved display's road view: dark blue-grey glass wedges, a cool white light strip warming at its foot, a silver edge
     ID8: { accent: '#ff3b30', accent2: '#ffffff', accent3: '#ffb050', zoneA: '#eef5ff', zoneB: '#ffc27a', zoneC: '#ff3b30', bg0: '#0a0e14', bg1: '#000000', plate: '#1b2533', plateHi: '#2c3a4e', card: '#121a26', ink: '#f3f7fc', inkDim: '#a8b4c2', label: '#7d8999', sync: 0, dim: 1 },
-    // ID8 SPORT (the mode ID8M; Dec 6 2026 after the owner's picture): the plate's deep blue, its light blue edges (zoneA), a blue car (zoneC), the red rev bar (accent)
+    // ID8 SPORT (the mode ID8M; Dec 6 2026 after the owner's picture): the plate's deep blue, its light blue edges (zoneA), the red rev bar (accent); its car
+    // was blue (zoneC) until the owner asked for the same car in every look (Dec 6 2026: shaders/car.glsl's grey)
     ID8M: { accent: '#ff1a1f', accent2: '#ffffff', accent3: '#ff8a1a', zoneA: '#4f9ff0', zoneB: '#ff1f2d', zoneC: '#0a70dc', bg0: '#02040a', bg1: '#000000', plate: '#02182d', plateHi: '#1f3d80', card: '#0c1430', ink: '#ffffff', inkDim: '#aab6d2', label: '#7b88a8', sync: 0, dim: 1 },
     // WHITE RING (Dec 5 2026, after the owner's detailed picture): black dials, the rev counter's white ring, white scales, pure red marks
     RING: { accent: '#f50f14', accent2: '#ffffff', accent3: '#f5ae12', zoneA: '#f0f0f2', zoneB: '#f50f14', zoneC: '#e3241b', bg0: '#0a0a0c', bg1: '#000000', plate: '#000000', plateHi: '#2c2c33', card: '#000000', ink: '#ffffff', inkDim: '#c8c8cc', label: '#8a8a91', sync: 0, dim: 1 },
@@ -217,11 +218,12 @@ const SLM = (key, x, cy, w, cap, align, set, tone) => {
     return Object.assign(SL(key, Math.round(x), Math.round(cy - (m.capTop + m.cap / 2) * s), w, h, align, 0, set === 'sq' ? 4 : 16, tone), { font: 'm' });
 };
 // 0.9.0: ID8 (layer hexa, shaders/hexa.glsl). The left scale (the speed) is a chevron: from its bottom point B up to the vertex V
-// (towards the panel's edge) and on to its top point T, both edges at the same slant (47.5 degrees from the vertical) and the vertex at a
+// (towards the panel's edge) and on to its top point T, both edges at the same slant (42.5 degrees from the vertical) and the vertex at a
 // numeral (3 of the 7 steps below it, so the numerals either side of it stay apart); the right scale (the rpm) is its mirror image; a
-// glass wedge inside each chevron, out to `inner`.
-const HX = { T: [425, 141], V: [195, 392], B: [367, 580], inner: 590, fv: 3 / 7 };
-const HX_RECT = [100, 100, 1720, 540];
+// glass wedge inside each chevron, out to `inner`. Dec 6 2026 (the owner: "small, make it as big as the screen"): 1.15 times as tall
+// (y 105..605, was 141..580), the vertex 45 px nearer the panel's edge, the wedges to x 540 (the info block's cards are larger too)
+const HX = { T: [412, 105], V: [150, 391], B: [346, 605], inner: 540, fv: 3 / 7 };
+const HX_RECT = [140, 97, 1640, 518];
 /** A point of the left chevron at a fraction f of its scale (0 at B), with the inward normal there (at the vertex: the bisector, scaled so an
  *  offset d along it is d from both edges). */
 function hxAt(f) {
@@ -238,10 +240,20 @@ const hxPath = (mirror) => { const p = []; for (let i = 0; i <= 140; i++) { cons
 // ring, boost, temperatures, each overlapping the next a little (the middle one in front, then the two medium ones); their scales are the
 // wring layer's (shaders/wring.glsl). Slot 1 is always the speed, slot 2 the rpm (the shader puts slot 2 in front). The scales sweep RG_SWEEP
 // degrees either side of the top, clockwise from the bottom left.
+// Dec 6 2026 (the owner: "the small ones are small, make them larger"): fuel and the temperatures 1.13 times as large, the speedometer and
+// boost 1.12 (was fuel [253, 518, 131], the speedometer [523, 385, 192], boost [1399, 384, 191], the temperatures [1672, 511, 129]), as large as
+// they go with each dial's scale clear of the dial in front of it and nothing past y 649; every word and number in a dial grows with it (rgSlot).
 const RG = {
-    ring: [[253, 518, 131, 3, 'fuel'], [523, 385, 192, 3, 'speed'], [960, 380, 250, 1, 'rpm'], [1399, 384, 191, 3, 'boost'], [1672, 511, 129, 3, 'temps']],
+    ring: [[156, 495, 148, 3, 'fuel'], [496, 395, 215, 3, 'speed'], [960, 380, 250, 1, 'rpm'], [1424, 395, 215, 3, 'boost'], [1764, 495, 148, 3, 'temps']],
 };
 const RG_SWEEP = 135;
+/** A place on WHITE RING's dial k at fractions fx, fy of its radius from its middle. */
+const rgAtF = (k, fx, fy) => { const d = RG.ring[k]; return [d[0] + fx * d[2], d[1] + fy * d[2]]; };
+/** A text slot in WHITE RING's dial k, its middle at fractions fx, fy of the radius, its width fw and cap fc too (font: 'j' Jost, else the M font). */
+const rgSlot = (key, k, fx, fy, fw, fc, tone, font) => {
+    const p = rgAtF(k, fx, fy), R = RG.ring[k][2];
+    return font === 'j' ? SLJ(key, p[0], p[1], fw * R, fc * R, 'center', tone) : SLM(key, p[0] - fw * R / 2, p[1], fw * R, fc * R, 'center', 'tx', tone);
+};
 // ID8 SPORT (0.9.0, the look ID8M; redrawn Dec 6 2026 after the owner's picture "ID8 Sport", measured on it: panel px = (picture px - frame) x
 // 1.116), in Neskuchno's own drawing. Layer isport (shaders/isport.glsl): a six-sided plate (its left point L, its corners, its right point R)
 // cut by two gaps that lean as the rev bar (lean: px left per px down; g1, g2: each gap's x at the plate's top), the black band under the gear
@@ -290,13 +302,13 @@ function isKey(key, cfg) {
 const isTextW = (str) => Array.from(str).reduce((a, c) => a + (/[A-Z0-9]/.test(c) ? 0.9 : 0.4), 0) * IS.dcap;
 const isBoxHalf = (str) => isTextW(str) / 2 + 15;
 const linePath = (a, b) => polyFn([a, b]);
-const RG_RECT = [116, 120, 1696, 532];        // both looks' dials with their shadow rings (to y 652)
+const RG_RECT = [2, 124, 1916, 528];          // the dials with their shadow rings (to y 652; Dec 6 2026: larger)
 // WHITE RING's scales (layer wring): the speedometer to 260 km/h (a numeral every 20, at 0.635 of the radius, 133 degrees either side of the top),
 // the rev counter to 8000 rpm (its numerals on the white ring), boost from -2 to 2 bar (numerals at -1, 0 and 1), fuel as a share of the tank
 // (the car sends litres; the G05 xDrive40i's tank holds 83 l), the coolant 70..130 and the oil 50..150 degC; amber 500 rpm before the ceiling
 // (or from a lower predicted limit), red from it
 const WR = { speedMax: 260, rpmMax: 8000, boost: [-2, 2], tank: 83, amber: 500, cool: [70, 130], oil: [50, 150], sweep: 133 };
-const WR_RECT = [122, 120, 1690, 532];
+const WR_RECT = [6, 126, 1908, 524];
 const WR_GREEN = [0.59, 0.96, 0.04], WR_BLUE = [0.22, 0.62, 0.95];      // the picture's lime green (the set speed, the cruise and lane marks) and blue
 /** A point on one of WHITE RING's dials at radius r (fraction of its radius) and a fraction f of a scale sweeping sw degrees either side of the top. */
 const wrAt = (d, r, f, sw) => { const a = rad((f * 2 - 1) * sw); return [d[0] + d[2] * r * Math.sin(a), d[1] - d[2] * r * Math.cos(a)]; };
@@ -311,14 +323,14 @@ function wrSlots(keys) {
     return keys.map((key) => {
         const n = wrNum(key), d = RG.ring[n.rpm ? 2 : 1];
         const q = n.rpm ? wrAt(d, 0.6, n.k / 8, RG_SWEEP) : wrAt(d, 0.635, n.k / 13, WR.sweep);
-        return n.rpm ? SLM(key, q[0] - 22, q[1], 44, 26, 'center', 'tx', 'bg0') : SLM(key, q[0] - 22, q[1], 44, 11, 'center', 'tx', 'ink');
+        return n.rpm ? SLM(key, q[0] - 0.088 * d[2], q[1], 0.176 * d[2], 0.104 * d[2], 'center', 'tx', 'bg0') : SLM(key, q[0] - 0.1146 * d[2], q[1], 0.229 * d[2], 0.0573 * d[2], 'center', 'tx', 'ink');      // Dec 6 2026: with the dial's size
     });
 }
 /** A point on a dial at radius r and a fraction f of its scale. */
 const rgAt = (d, r, f) => { const a = rad((f * 2 - 1) * RG_SWEEP); return [d[0] + r * Math.sin(a), d[1] - r * Math.cos(a)]; };
 const rgPath = (d) => { const p = []; for (let i = 0; i <= 140; i++) p.push(rgAt(d, d[2] - 16, i / 140)); return polyFn(p); };
 // the coolant and oil bars of each own-layer look: x of the bar's left end, y, width, the range shown (M has arcs since Dec 5 2026: MG)
-const HX_BARS = [{ x: 348, y: 356, w: 222, lo: 70, hi: 130 }, { x: 348, y: 436, w: 222, lo: 50, hi: 150 }];
+const HX_BARS = [{ x: 262, y: 352, w: 262, lo: 70, hi: 130 }, { x: 262, y: 444, w: 262, lo: 50, hi: 150 }];      // Dec 6 2026: longer, and their words larger
 const LOOK_BARS = {
     id8: HX_BARS,        // ID8 SPORT (Dec 6 2026): the coolant and fuel gauges of the isrev layer instead
 };
@@ -402,9 +414,9 @@ const LAY = {
     // own would be (they fade out there) and where the gear layer puts the LIMIT chip and the read layer NO DATA (unit)
     // ID8: the speed big in the middle, the gear in the right wedge with the LIMIT chip under it, the temperatures in the left wedge
     ID8: {
-        speed: { x: 960, y: 292, h: 96, wg: 540, wd: 90 }, shelf: { a: 0 }, tray: { y: 190, a: 0 }, shift: { x: 960, y: 150, w: 300, h: 3, a: 0, n: 1, line: 1 },
-        gear: { x: 1470, y: 385, h: 100, wg: 540, wd: 90, a: 1 }, sel: { x: 1560, y: 330, h: 22, a: 0 }, rpm: { x: 960, y: 500, h: 26, a: 0 }, chev: { x: 960, y: 520, s: 26, a: 0 },
-        cool: { x: 330, y: 330, h: ROWS.h, a: 1 }, oil: { x: 330, y: 410, h: ROWS.h, a: 1 }, lim: { x: 1450, y: 470, h: 13 }, unit: { x: 960, y: 368, a: 1 },
+        speed: { x: 960, y: 292, h: 120, wg: 540, wd: 90 }, shelf: { a: 0 }, tray: { y: 190, a: 0 }, shift: { x: 960, y: 150, w: 300, h: 3, a: 0, n: 1, line: 1 },
+        gear: { x: 1490, y: 390, h: 124, wg: 540, wd: 90, a: 1 }, sel: { x: 1580, y: 330, h: 22, a: 0 }, rpm: { x: 960, y: 500, h: 26, a: 0 }, chev: { x: 960, y: 520, s: 26, a: 0 },
+        cool: { x: 262, y: 330, h: ROWS.h, a: 1 }, oil: { x: 262, y: 420, h: ROWS.h, a: 1 }, lim: { x: 1490, y: 494, h: 13 }, unit: { x: 960, y: 384, a: 1 },
     },
     // ID8 SPORT (the look ID8M; Dec 6 2026 after the owner's picture): the gear (D6) on the plate's black band, the speed under it (its right end fixed) with km/h on its
     // right (NO DATA under it, left of the second gap), the LIMIT chip under the plate's middle; the shaders' temperature rows (hidden: the gauges stand in) by the gauges
@@ -413,12 +425,14 @@ const LAY = {
         gear: { x: 997, y: 342, h: 100, wg: 560, wd: 94, a: 1 }, sel: { x: 1110, y: 300, h: 22, a: 0 }, rpm: { x: 960, y: 500, h: 26, a: 0 }, chev: { x: 960, y: 520, s: 26, a: 0 },
         cool: { x: 1420, y: 470, h: ROWS.h, a: 1 }, oil: { x: 1420, y: 540, h: ROWS.h, a: 1 }, lim: { x: 900, y: 606, h: 13 }, unit: { x: 985, y: 512, a: 1 },
     },
-    // WHITE RING: the speed big in the speedometer (left of the sign), the gear in the rev counter's black middle over the x1000 r/min plate,
-    // the temperatures in the right dial; the LIMIT chip in the speedometer's foot (the rev counter's is white), under the cruise and lane marks
+    // WHITE RING: the speed big in the speedometer's middle (Dec 6 2026: the owner took the speed limit sign out of it), the gear in the rev
+    // counter's black middle over the x1000 r/min plate, the temperatures in the right dial; the LIMIT chip in the speedometer's foot (the rev
+    // counter's is white), under the cruise and lane marks. In fractions of each dial's radius (rgAtF), as its text layers (Dec 6 2026)
     RING: {
-        speed: { x: 504, y: 385, h: 38, wg: 540, wd: 90 }, shelf: { a: 0 }, tray: { y: 190, a: 0 }, shift: { x: 960, y: 150, w: 300, h: 3, a: 0, n: 1, line: 1 },
+        speed: { x: rgAtF(1, 0, 0)[0], y: rgAtF(1, 0, 0)[1], h: 0.22 * RG.ring[1][2], wg: 540, wd: 90 }, shelf: { a: 0 }, tray: { y: 190, a: 0 }, shift: { x: 960, y: 150, w: 300, h: 3, a: 0, n: 1, line: 1 },
         gear: { x: 960, y: 424, h: 18, wg: 540, wd: 90, a: 1 }, sel: { x: 1020, y: 430, h: 22, a: 0 }, rpm: { x: 960, y: 500, h: 26, a: 0 }, chev: { x: 960, y: 520, s: 26, a: 0 },
-        cool: { x: 1660, y: 500, h: 16, a: 1 }, oil: { x: 1660, y: 534, h: 16, a: 1 }, lim: { x: 523, y: 508, h: 13 }, unit: { x: 506, y: 425, a: 1 },
+        cool: { x: rgAtF(4, -0.093, -0.085)[0], y: rgAtF(4, -0.093, -0.085)[1], h: 0.124 * RG.ring[4][2], a: 1 }, oil: { x: rgAtF(4, -0.093, 0.178)[0], y: rgAtF(4, -0.093, 0.178)[1], h: 0.124 * RG.ring[4][2], a: 1 },
+        lim: { x: rgAtF(1, 0, 0.6406)[0], y: rgAtF(1, 0, 0.6406)[1], h: 13 }, unit: { x: rgAtF(1, 0, 0.218)[0], y: rgAtF(1, 0, 0.218)[1], a: 1 },
     },
 };
 // The info block (0.3.0): what BMW's own media / trip widget showed (the KOMBI takes that widget off screen while the panel is up,
@@ -438,7 +452,7 @@ const SLJ = (key, cx, cy, w, cap, align, tone) => {
 /**
  * The info block's layouts. Every layout has the same twelve text layers (the keys), so a change of design only moves them. Each: the
  * text layers (rectangle in panel px, alignment, letter spacing px, the most glyphs, which colour of the palette), the cards of the
- * plates layer (x, y, w, h; h 0: none), the car outline (x, y, scale, alpha), the ring (x, y, r, alpha), a hairline (x, y, w, alpha),
+ * plates layer (x, y, w, h; h 0: none), the car (its middle x, y, scale, alpha; shaders/car.glsl, every look's car since Dec 6 2026), the ring (x, y, r, alpha), a hairline (x, y, w, alpha),
  * and the plates layer's rectangle.
  *   bottom  three plates under the speed: range (fuel on the right of its label), tyres, now playing / trip (0.3.0)
  *   bowl    the APEX prototype's right-hand bowl: REMAINING RANGE, a big number, KM, fuel and consumption; two cards under the speed:
@@ -450,13 +464,13 @@ const INFO_LAYOUTS = {
             SL('lbl0', ic(0) + 18, 480, 192, 22, 'left', 3, 24, 'label'), SL('val0', ic(0) + 16, 504, 196, 64, 'left', 0, 16, 'ink'),
             SL('unit0', ic(0) + 120, 480, 92, 22, 'right', 1, 16, 'label'), SL('sub0', ic(0) + 18, 580, 194, 28, 'left', 0, 40, 'inkDim'),
             SL('lbl1', ic(1) + 18, 480, 192, 22, 'left', 3, 24, 'label'),
-            SL('tFL', ic(1) + 14, 512, 84, 46, 'right', 0, 8, 'ink'), SL('tFR', ic(1) + 130, 512, 84, 46, 'left', 0, 8, 'ink'),
-            SL('tRL', ic(1) + 14, 568, 84, 46, 'right', 0, 8, 'ink'), SL('tRR', ic(1) + 130, 568, 84, 46, 'left', 0, 8, 'ink'),
+            SL('tFL', ic(1) + 4, 512, 84, 46, 'right', 0, 8, 'ink'), SL('tFR', ic(1) + 140, 512, 84, 46, 'left', 0, 8, 'ink'),       // Dec 6 2026: 10 px apart
+            SL('tRL', ic(1) + 4, 568, 84, 46, 'right', 0, 8, 'ink'), SL('tRR', ic(1) + 140, 568, 84, 46, 'left', 0, 8, 'ink'),       // more for the car
             SL('lbl2', ic(2) + 18, 480, 192, 22, 'left', 3, 24, 'label'), SL('ln2a', ic(2) + 16, 512, 198, 40, 'left', 0, 64, 'ink'),
             SL('ln2b', ic(2) + 18, 566, 196, 30, 'left', 0, 64, 'inkDim'),
         ],
         cards: [[ic(0), INFO.y + 4, INFO.col, INFO.plateH], [ic(1), INFO.y + 4, INFO.col, INFO.plateH], [ic(2), INFO.y + 4, INFO.col, INFO.plateH]],
-        car: [ic(1) + 114, INFO.y + 95, 1, 1], ring: [0, 0, 1, 0], line: [0, 0, 1, 0],
+        car: [ic(1) + 114, INFO.y + 95, 0.4, 1], ring: [0, 0, 1, 0], line: [0, 0, 1, 0],         // Dec 6 2026: every look's car (shaders/car.glsl) at 0.4
         rect: [INFO.x - 4, INFO.y - 4, INFO.w + 8, INFO.h + 8],
     },
     bowl: {
@@ -470,7 +484,7 @@ const INFO_LAYOUTS = {
             SL('ln2b', 1052, 568, 208, 30, 'left', 0, 64, 'inkDim'),
         ],
         cards: [[652, 476, 290, 156], [962, 476, 306, 156], [0, 0, 0, 0]],
-        car: [797, 562, 1, 1], ring: [1010, 564, 22, 1], line: [1440, 380, 160, 0.35],
+        car: [797, 562, 0.4, 1], ring: [1010, 564, 22, 1], line: [1440, 380, 160, 0.35],
         rect: [644, 202, 1004, 438],
         // the bowl's widget (lbl0, val0, unit0, sub0 and the hairline) moves down where a look's ribbon runs low over the bowl
         bowlDy: { sport: 84, m: 0 }, bowlDx: {},
@@ -497,15 +511,16 @@ const INFO_LAYOUTS = {
     // 0.9.0 WHITE RING (Dec 5 2026, after the owner's detailed picture): no range, tyres or now playing; the twelve keys carry the dials' own
     // words in Jost (info(): fuel's share and its E / F, boost's -1.0 / 0 / 1.0 and PRESS BAR, the coolant's C / H, x1000 r/min on the rev
     // counter's plate), shown whatever the info block's setting; unit0 and sub0 stay empty. No plates, no car outline.
+    // Dec 6 2026: in fractions of each dial's radius (rgSlot), so they grow with the dials
     ring: {
         slots: [
-            SLJ('lbl0', 960, 457.5, 130, 8.5, 'center', 'ink'), SLJ('val0', 243, 518, 150, 33, 'center', 'ink'),
-            SLJ('unit0', 243, 564, 100, 10, 'center', 'ink'), SLJ('sub0', 243, 584, 100, 10, 'center', 'ink'),
-            SLJ('lbl1', 288, 589, 30, 12, 'center', 'ink'),
-            SLJ('tFL', 1293, 341, 60, 12, 'center', 'ink'), SLJ('tFR', 1399, 269, 40, 12, 'center', 'ink'),
-            SLJ('tRL', 1505, 341, 60, 12, 'center', 'ink'), SLJ('tRR', 290, 449, 30, 12, 'center', 'ink'),
-            SLJ('lbl2', 1399, 451, 130, 9, 'center', 'ink'), SLJ('ln2a', 1721.5, 456, 30, 14, 'center', 'ink'),
-            SLJ('ln2b', 1622.5, 456, 30, 14, 'center', 'ink'),
+            rgSlot('lbl0', 2, 0, 0.31, 0.52, 0.034, 'ink', 'j'), rgSlot('val0', 0, -0.0763, 0, 1.145, 0.2519, 'ink', 'j'),
+            rgSlot('unit0', 0, -0.0763, 0.3511, 0.763, 0.0763, 'ink', 'j'), rgSlot('sub0', 0, -0.0763, 0.5038, 0.763, 0.0763, 'ink', 'j'),
+            rgSlot('lbl1', 0, 0.2672, 0.542, 0.229, 0.0916, 'ink', 'j'),
+            rgSlot('tFL', 3, -0.555, -0.2251, 0.314, 0.0628, 'ink', 'j'), rgSlot('tFR', 3, 0, -0.6021, 0.209, 0.0628, 'ink', 'j'),
+            rgSlot('tRL', 3, 0.555, -0.2251, 0.314, 0.0628, 'ink', 'j'), rgSlot('tRR', 0, 0.2824, -0.5267, 0.229, 0.0916, 'ink', 'j'),
+            rgSlot('lbl2', 3, 0, 0.3508, 0.681, 0.0471, 'ink', 'j'), rgSlot('ln2a', 4, 0.3837, -0.4264, 0.2326, 0.1085, 'ink', 'j'),
+            rgSlot('ln2b', 4, -0.3837, -0.4264, 0.2326, 0.1085, 'ink', 'j'),
         ],
         cards: [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
         car: [0, 0, 1, 0], ring: [0, 0, 1, 0], line: [0, 0, 1, 0],
@@ -535,8 +550,20 @@ INFO_LAYOUTS.isport = {
     car: [IS.car[0], IS.car[1], 1, 0], ring: [0, 0, 1, 0], line: [0, 0, 1, 0],
     rect: [0, 0, 1, 1],
 };
+/** An info layout s times as large round (cx, cy): its text layers (places, sizes, letter spacing), cards, car, ring, hairline, rectangle. */
+function scaleInfo(IL, s, cx, cy) {
+    const px = (x) => cx + (x - cx) * s, py = (y) => cy + (y - cy) * s;
+    const box = (r) => (r[3] > 0 ? [px(r[0]), py(r[1]), r[2] * s, r[3] * s] : r.slice());
+    const pt = (a, k) => [px(a[0]), py(a[1]), a[2] * k, a[3]];
+    return Object.assign({}, IL, {
+        slots: IL.slots.map((sl) => Object.assign({}, sl, { x: Math.round(px(sl.x)), y: Math.round(py(sl.y)), w: Math.round(sl.w * s), h: Math.round(sl.h * s), spacing: sl.spacing * s })),
+        cards: IL.cards.map(box), car: pt(IL.car, s), ring: pt(IL.ring, s), line: pt(IL.line, s), rect: box(IL.rect),
+    });
+}
+// ID8 (Dec 6 2026, as big as the screen allows): the bottom layout 1.15 times as large, its foot where it was
+INFO_LAYOUTS.id8 = scaleInfo(INFO_LAYOUTS.bottom, 1.15, 960, 640);
 // a look that has an info layout of its own, whatever the design (0.9.0: the own-layer looks keep their places in every design)
-const LOOK_INFO = { m: 'side', id8: 'bottom', id8m: 'isport', ring: 'ring' };
+const LOOK_INFO = { m: 'side', id8: 'id8', id8m: 'isport', ring: 'ring' };
 const INFO_SLOTS = INFO_LAYOUTS.bottom.slots;
 const INFO_KEYS = INFO_SLOTS.map((sl) => sl.key);
 // the scales' numerals as text layers (M and the own-layer looks; COMFORT's until Dec 5 2026): the speedometer's (keys sn0..sn7: 0, 40 ... 280 km/h,
@@ -549,7 +576,7 @@ const SCALE_LOOK = { sport: { off: 60, w: 66, h: 34, odd: true }, m: { off: 74, 
 // 0.9.0, the own-layer looks' numerals: how far from the scale's line (+ inwards; ID8 SPORT: right of the rev bar's ticks), the cap height, the slot width, the set
 // (squared numerals or the plain ones); WHITE RING's places are wrSlots()'s
 const OWN_SCALE = {
-    id8: { off: -40, cap: 20, w: 80, set: 'tx' }, id8m: { cap: 22, w: 44, set: 'sq', bar: 1 },     // ID8: outside the chevrons (inside, the vertex packs them); ID8 SPORT: right of the rev bar (isNums), the gauges' labels
+    id8: { off: -46, cap: 25, w: 90, set: 'tx' }, id8m: { cap: 22, w: 44, set: 'sq', bar: 1 },     // ID8: outside the chevrons (inside, the vertex packs them); ID8 SPORT: right of the rev bar (isNums), the gauges' labels
     ring: { set: 'tx' },
 };
 const SCALE_KEYS = [];
@@ -581,21 +608,23 @@ const M_KEYS = M_SLOTS.map((sl) => sl.key);
 // 0.9.0: the same keys in the own-layer looks (their numerals: tx plain, sq squared). The temperature rows: the word left, the value right, over
 // the look's bars (LOOK_BARS).
 const tempSlots = (b, cap) => [
-    SLM('mCoolL', b[0].x, b[0].y - 24, 150, cap, 'left', 'tx', 'label'), SLM('mCoolV', b[0].x + b[0].w - 140, b[0].y - 26, 140, cap + 5, 'right', 'tx', 'ink'),
-    SLM('mOilL', b[1].x, b[1].y - 24, 150, cap, 'left', 'tx', 'label'), SLM('mOilV', b[1].x + b[1].w - 140, b[1].y - 26, 140, cap + 5, 'right', 'tx', 'ink'),
+    SLM('mCoolL', b[0].x, b[0].y - 9 - cap, 150, cap, 'left', 'tx', 'label'), SLM('mCoolV', b[0].x + b[0].w - 140, b[0].y - 11 - cap, 140, cap + 5, 'right', 'tx', 'ink'),
+    SLM('mOilL', b[1].x, b[1].y - 9 - cap, 150, cap, 'left', 'tx', 'label'), SLM('mOilV', b[1].x + b[1].w - 140, b[1].y - 11 - cap, 140, cap + 5, 'right', 'tx', 'ink'),
 ];
 const OWN_SLOTS = {
-    id8: [SLM('mGear', 1370, 385, 200, 72, 'center', 'tx', 'ink'), SLM('mSpeed', 760, 292, 400, 92, 'center', 'tx', 'ink'),
-        SLM('mUnit', 900, 368, 120, 17, 'center', 'tx', 'inkDim')].concat(tempSlots(LOOK_BARS.id8, 15)),
+    // ID8 (Dec 6 2026, as big as the screen allows): the gear and the speed about a quarter larger, the temperatures' words a fifth
+    id8: [SLM('mGear', 1390, 390, 200, 90, 'center', 'tx', 'ink'), SLM('mSpeed', 720, 292, 480, 116, 'center', 'tx', 'ink'),
+        SLM('mUnit', 900, 384, 120, 20, 'center', 'tx', 'inkDim')].concat(tempSlots(LOOK_BARS.id8, 18)),
     // ID8 SPORT (Dec 6 2026): D6 on the plate's black band, the speed under it, km/h on its right (both clear of the second gap and its line);
     // the temperatures' keys are empty (the gauges)
     id8m: [SLM('mGear', IS_GEAR[0] - 170, IS_GEAR[1], 340, 100, 'center', 'sq', 'ink'), Object.assign(SLM('mSpeed', 784, 468, 300, 52, 'right', 'sq', 'ink'), { spacing: 8 }),
         SLM('mUnit', 1118, 477, 90, 16, 'left', 'tx', 'inkDim')].concat(['mCoolL', 'mCoolV', 'mOilL', 'mOilV'].map((k) => SLM(k, 40, 180, 20, 10, 'left', 'tx', 'label'))),
-    // WHITE RING: D5 over the plate, the speed left of the sign with km/h under it, the coolant over the oil right of the thermometer (no words)
-    ring: [SLM('mGear', 900, 424, 120, 18, 'center', 'tx', 'ink'), SLM('mSpeed', 424, 385, 160, 38, 'center', 'tx', 'ink'),
-        SLM('mUnit', 446, 425, 120, 9, 'center', 'tx', 'ink'),
-        SLM('mCoolL', 1650, 470, 120, 9, 'center', 'tx', 'label'), SLM('mCoolV', 1648, 500, 124, 16, 'center', 'tx', 'ink'),
-        SLM('mOilL', 1650, 570, 120, 9, 'center', 'tx', 'label'), SLM('mOilV', 1648, 534, 124, 16, 'center', 'tx', 'ink')],
+    // WHITE RING: D5 over the plate, the speed in the speedometer's middle with km/h under it (Dec 6 2026: the sign went, the speed a tenth
+    // larger), the coolant over the oil right of the thermometer (no words); in fractions of each dial's radius
+    ring: [rgSlot('mGear', 2, 0, 0.176, 0.48, 0.072, 'ink'), rgSlot('mSpeed', 1, 0, 0, 0.95, 0.22, 'ink'),
+        rgSlot('mUnit', 1, 0, 0.218, 0.625, 0.047, 'ink'),
+        rgSlot('mCoolL', 4, 0.2946, -0.3178, 0.93, 0.0698, 'label'), rgSlot('mCoolV', 4, 0.2946, -0.0853, 0.961, 0.124, 'ink'),
+        rgSlot('mOilL', 4, 0.2946, 0.4574, 0.93, 0.0698, 'label'), rgSlot('mOilV', 4, 0.2946, 0.1783, 0.961, 0.124, 'ink')],
 };
 const mSlots = (key) => OWN_SLOTS[key] || M_SLOTS;
 // 0.7.0: on every look the car's own drive mode (as the car names it, with the gearbox's sport / manual programme: 'SPORT PLUS · S'), where the
@@ -604,10 +633,12 @@ const mSlots = (key) => OWN_SLOTS[key] || M_SLOTS;
 const X_AT = {
     sport: { drv: [330, 352], wrm: [330, 634] },                // between the rpm number and the big gear; the line at the foot, under the chip
     m: { drv: [960, 182.4], dcap: 18, dtone: 'ink', wrm: [1616, 500], m: 1 },     // where the picture has the car's badge (no badge of ours); the line under the LIMIT chip
-    id8: { drv: [960, 180], wrm: [960, 418] },        // 0.9.0: over the speed; under it
+    id8: { drv: [960, 180], dcap: 18, wrm: [960, 425], wcap: 15 },        // 0.9.0: over the speed; under it (Dec 6 2026: larger)
     // ID8 SPORT (Dec 6 2026): the drive mode in its box at the bottom left, the line under the plate under the LIMIT chip, RPM x 1000 over the rev bar
     id8m: { drv: IS.box, dcap: IS.dcap, dtone: 'ink', dw: 290, wrm: [900, 632], rl: [1545, 104, 15] },
-    ring: { drv: [960, 489], dcap: 10, wrm: [523, 531], wcap: 9, bst: [1394, 330.5, 9.5, 1399, 385, 38] },     // under the plate; in the speedometer's foot under the LIMIT chip; BOOST beside the turbo, its value big
+    // under the plate; in the speedometer's foot under the LIMIT chip; BOOST beside the turbo, its value big (Dec 6 2026: with each dial's size)
+    ring: { drv: rgAtF(2, 0, 0.436), dcap: 10, wrm: rgAtF(1, 0, 0.7604), wcap: 0.0469 * RG.ring[1][2],
+        bst: rgAtF(3, -0.0262, -0.2801).concat([0.0497 * RG.ring[3][2]], rgAtF(3, 0, 0.0052), [0.199 * RG.ring[3][2]]) },
 };
 const BOOST = { max: 2.0, x: 1746, label: 566, value: 598 };       // the bar's top in bar; the word and the value end at x, their middles at y
 function xSlots(key) {
@@ -635,9 +666,12 @@ const X_KEYS = ['drv', 'bstL', 'bstV', 'wrm'];
 const ASSIST_AT = {
     sport: { sl: [590, 300, 24], cc: [648, 300, 24], lk: [532, 300, 20] },        // left of the big speed
     m: { sl: [340, 529, 40], cc: [412, 529, 22], lk: [262, 529, 19] },            // the sign as in the picture, under the tyres; the cruise control right of it, the lanes left
-    id8: { sl: [1400, 250, 24], cc: [1458, 250, 24], lk: [1342, 250, 20] },      // the right wedge, over the gear
+    id8: { sl: [1420, 252, 28], cc: [1488, 252, 28], lk: [1352, 252, 23] },      // the right wedge, over the gear (Dec 6 2026: larger)
     id8m: { sl: [316, 603, 36], cc: [392, 606, 22], lk: [500, 606, 18] },         // the sign at the plate's bottom left corner, as in the picture; the others after it
-    ring: { sl: [600, 385, 25], cc: [489, 459, 26], lk: [541, 459, 13], cv: [507, 339, 13], g: WR_GREEN },     // as in the picture: the set speed over the speed (cv: its middle, cap), the sign right of it, the cruise and lane marks under it, lime green
+    // as in the picture: the set speed over the speed (cv: its middle, cap), the cruise and lane marks under it, lime green; no sign (sl null: the
+    // owner, Dec 6 2026, "the speed limit is not needed", so the speed sits in the middle); in fractions of the speedometer's radius
+    ring: { sl: null, cc: rgAtF(1, -0.1354, 0.3854).concat([0.1354 * RG.ring[1][2]]), lk: rgAtF(1, 0.1354, 0.3854).concat([0.0677 * RG.ring[1][2]]),
+        cv: rgAtF(1, 0, -0.2396).concat([0.0677 * RG.ring[1][2]]), g: WR_GREEN },
 };
 const CC_GREEN = [0.24, 0.86, 0.36], CC_GREY = [0.62, 0.64, 0.68], CC_LIM = [0.93, 0.94, 0.96], SIGN_INK = [0.06, 0.06, 0.07];
 const ccColour = (cc, g) => (cc && cc.state === 'on' ? (cc.lim ? CC_LIM : g || CC_GREEN) : CC_GREY);     // g: a look's own green
@@ -646,7 +680,7 @@ const assistAt = (key) => ASSIST_AT[key] || ASSIST_AT.m;
 function aSlots(key) {
     const a = assistAt(key), sl = a.sl, cc = a.cc, cv = a.cv;
     return [cv ? SLM('ccV', cv[0] - 55, cv[1], 110, cv[2], 'center', 'tx', 'ink') : SLM('ccV', cc[0] + cc[2] * 0.9, cc[1], 110, cc[2], 'left', 'tx', 'ink'),
-        SLM('slV', sl[0] - sl[2], sl[1], sl[2] * 2, sl[2] * 0.58, 'center', 'tx', 'ink')];
+        sl ? SLM('slV', sl[0] - sl[2], sl[1], sl[2] * 2, sl[2] * 0.58, 'center', 'tx', 'ink') : SLM('slV', 40, 180, 20, 10, 'left', 'tx', 'ink')];      // no sign: empty
 }
 const A_KEYS = ['ccV', 'slV'];
 /** The info layout of a design, for a look (its key: sport, m, id8 ...), with the bowl's widget moved for that look. */
@@ -1167,8 +1201,7 @@ class NskModel {
             u.u_r1 = bar(MG.bars[1], i.avgSpeed, MG.bars[1].max);
             u.u_c0 = c4(ownTh('ms').ink, 1);
             u.u_c1 = c4(ownTh('ms').accent, 1);
-            u.u_c2 = c4(MG_BLUE, 1);
-            u.u_c3 = c4([0.27, 0.28, 0.305], 1);               // the car's dark grey body (its sides lighter), as in the picture
+            u.u_c2 = c4(MG_BLUE, 1);                           // the car's colours are shaders/car.glsl's own (every look's car, Dec 6 2026)
         } else if (layer === 'isport' || layer === 'isrev') {
             // ID8 SPORT (Dec 6 2026, after the owner's picture): the plate with the car, the tyres' lines and the drive box (isport); the rev bar, the
             // hairline and the gauges (isrev). Hidden: nothing that changes is sent, alpha 0 (as the other own layers). In a mode change only the
@@ -1198,8 +1231,7 @@ class NskModel {
                 u.u_ic = [IS.car[0], IS.car[1], IS.box[1], 0];
                 u.u_iv = ['FL', 'FR', 'RL', 'RR'].map((c) => (isNum(ty[c]) ? 1 : 0));
                 u.u_c3 = c4(T.zoneA, 1);                             // the edges' light blue
-                u.u_c4 = c4(scaleC(T.plate, bgF), 1);                // the plate's deep blue
-                u.u_c5 = c4(T.zoneC, 1);                             // the car
+                u.u_c4 = c4(scaleC(T.plate, bgF), 1);                // the plate's deep blue (the car: shaders/car.glsl's own colours)
             }
         } else if (layer === 'hexa' || layer === 'rings') {
             // 0.9.0: ID8 (hexa) and WHITE RING (rings). Hidden: nothing that changes is sent, and the layer's alpha is 0 (a
@@ -1266,7 +1298,7 @@ class NskModel {
             // changes is sent (no start-up traffic), alphas 0
             const A = this._assist(), a = assistAt(L.key);
             if (!A.cc && A.sign === null && !A.lane) return { u_box: u.u_box, u_t: [0, 0, 0, 0], u_sa: [0, 0, 1, 0], u_ca: [0, 0, 1, 0], u_la: [0, 0, 1, 0] };
-            u.u_sa = [a.sl[0], a.sl[1], a.sl[2], A.sign !== null ? 1 : 0];
+            u.u_sa = a.sl ? [a.sl[0], a.sl[1], a.sl[2], A.sign !== null ? 1 : 0] : [0, 0, 1, 0];
             u.u_ca = [a.cc[0], a.cc[1], a.cc[2] * 0.6, A.cc ? 1 : 0];
             const gr = a.g || CC_GREEN;                         // a look's own green (WHITE RING: the picture's lime)
             u.u_cc = c4(ccColour(A.cc, a.g), A.cc && A.cc.lim ? 1 : 0);
@@ -1469,7 +1501,8 @@ class NskModel {
         const settled = !this.from || this.morphT >= 1, i = this.in;
         const cc = settled && i.cruise && (i.cruise.state === 'on' || i.cruise.state === 'standby') ? i.cruise : null;
         const lane = settled && i.lane && (i.lane.wheel || i.lane.left || i.lane.right) ? i.lane : null;
-        return { cc: cc, sign: settled && isNum(i.limitSign) && i.limitSign > 0 ? i.limitSign : null, lane: lane };
+        const signed = !!assistAt(this.to.key).sl;          // WHITE RING has no sign (Dec 6 2026)
+        return { cc: cc, sign: settled && signed && isNum(i.limitSign) && i.limitSign > 0 ? i.limitSign : null, lane: lane };
     }
 
     /** The assist layer's rectangle: round the sign and the symbol shown (their shadow and glow), a 1 px rectangle with neither. */
@@ -1794,8 +1827,7 @@ class NskModel {
         }
         if (L.is >= 1) {             // ID8 SPORT (Dec 6 2026): the car, the tyres' leaders and lines, the drive box (isport); the rev bar's foot and top lines,
             const c = IS.car;        // the hairline and the gauges' icons (isrev); the rev bar and the gauges lean: they are ribbons (_isRibbons)
-            add('car', 'isport', [c[0] - 50, c[1] - 124, c[0] + 50, c[1] + 124]);
-            add('mirrors', 'isport', [c[0] - 60, c[1] - 45, c[0] + 60, c[1] - 35]);
+            add('car', 'isport', [c[0] - 62, c[1] - 113, c[0] + 62, c[1] + 129]);      // every look's car (Dec 6 2026) at 1.4, 7.8 px down
             [-1, 1].forEach((sx) => [-1, 1].forEach((sy) => {
                 const y = c[1] + 10 + sy * 98, x = (a, b) => [Math.min(c[0] + sx * a, c[0] + sx * b), Math.max(c[0] + sx * a, c[0] + sx * b)], tag = (sy < 0 ? 'F' : 'R') + (sx < 0 ? 'L' : 'R');
                 const g = x(114, 195), h = x(80.5, 108), d = x(61.5, 80.5);
@@ -1835,9 +1867,12 @@ class NskModel {
             ic('boostDots', G[3], [-0.24, 0.8, 0.24, 0.86]);
             ic('rpmPlate', G[2], [-0.33, 0.26, 0.33, 0.36]);
         }
+        // the info block's car between the four tyre pressures (info layer; Dec 6 2026, the one car of every look; text layers only)
+        const ca = infoLayout(this.cfg, L.key).car;
+        if (ca[3] > 0) add('infoCar', 'info', [ca[0] - 43.75 * ca[2], ca[1] - 86 * ca[2], ca[0] + 43.75 * ca[2], ca[1] + 86 * ca[2]], !this.textLayers);
         // the assistants (0.9.0): the sign (its red ring) and the cruise control's symbol, wherever they may show (text layers only)
         const A = assistAt(L.key);
-        add('assistSign', 'assist', [A.sl[0] - A.sl[2] - 1, A.sl[1] - A.sl[2] - 1, A.sl[0] + A.sl[2] + 1, A.sl[1] + A.sl[2] + 1], !this.textLayers);
+        if (A.sl) add('assistSign', 'assist', [A.sl[0] - A.sl[2] - 1, A.sl[1] - A.sl[2] - 1, A.sl[0] + A.sl[2] + 1, A.sl[1] + A.sl[2] + 1], !this.textLayers);
         add('assistIcon', 'assist', [A.cc[0] - A.cc[2] * 0.6 - 2, A.cc[1] - A.cc[2] * 0.6 - 2, A.cc[0] + A.cc[2] * 0.6 + 2, A.cc[1] + A.cc[2] * 0.6 + 2], !this.textLayers);
         add('assistLane', 'assist', [A.lk[0] - A.lk[2] * LK_W - 2, A.lk[1] - A.lk[2] - 2, A.lk[0] + A.lk[2] * LK_W + 2, A.lk[1] + A.lk[2] + 2], !this.textLayers);
         L._boxes = B; L._boxesFor = key;
