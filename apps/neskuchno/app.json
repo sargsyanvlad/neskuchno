@@ -1,8 +1,8 @@
 {
   "id": "neskuchno",
   "title": "Neskuchno",
-  "description": "Neskuchno instrument cluster for the iDrive 7 panel (1920x720): SPORT for the car's Sport and Sport+, M (an M8's: two boomerang rev counters, squared numerals and side screens) for Comfort, Individual, Eco Pro and Adaptive, and four more by hand: ID8 (curved-display chevrons), ID8 Sport (a tiled arrow with the car and a slanted rev bar), White Ring, Five Dial; the car's own drive mode and the gearbox's sport program are shown on each, tachometer and speedometer ribbons, a predictive redline from oil temperature, a warm-up line (ready in about so many minutes, from the oil and, when the car sends it, the gearbox oil) and a turbo cool-down countdown in P, a shift cue, a start-up sweep, an info block (range, tyre pressures, now playing or the trip) and the cruise control's set speed, the speed limit sign and the lane keeping as the car reports them; it gives way to BMW's pop-ups and to BMW's assisted driving view. Reads signals only; writes nothing to the car. Starts OFF; the Show button draws it, Hide gives BMW's own cluster back at once; Log shows the app's log on the page.",
-  "version": "0.9.1",
+  "description": "Neskuchno instrument cluster for the iDrive 7 panel (1920x720): SPORT for the car's Sport and Sport+, M (an M8's: two boomerang rev counters, squared numerals and side screens) for Comfort, Individual, Eco Pro and Adaptive, and three more by hand: ID8 (curved-display chevrons), ID8 Sport (a tiled arrow with the car and a slanted rev bar), White Ring; the car's own drive mode and the gearbox's sport program are shown on each, tachometer and speedometer ribbons, a predictive redline from oil temperature, a warm-up line (ready in about so many minutes, from the oil and, when the car sends it, the gearbox oil) and a turbo cool-down countdown in P, a shift cue, a start-up sweep, an info block (range, tyre pressures, now playing or the trip) and the cruise control's set speed, the speed limit sign and the lane keeping as the car reports them; it gives way to BMW's pop-ups and to BMW's assisted driving view. Reads signals only; writes nothing to the car. Starts OFF; the Show button draws it, Hide gives BMW's own cluster back at once; Log shows the app's log on the page.",
+  "version": "0.9.2",
   "vendor": "custom",
   "loggingId": "NSK1",
   "autostart": true,
@@ -150,10 +150,6 @@
         [
           "RING",
           "White Ring"
-        ],
-        [
-          "FIVE",
-          "Five Dial"
         ]
       ]
     },

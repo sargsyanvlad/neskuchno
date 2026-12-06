@@ -22,8 +22,8 @@ test('drive mode mapping (0.7.0; COMFORT gone Dec 5 2026): Sport and Sport+ give
     const want = { 1: 'SPORT', SPORT_DYNAMIC: 'SPORT', 2: 'SPORT', SPORT_EXPERT: 'SPORT', 3: 'ID8M', 4: 'ID8M', 5: 'ID8M', 6: 'ID8M', 7: 'ID8M', ECO_PRO_EFFICIENT: 'ID8M', 8: 'ID8M', 9: 'ID8M', 10: 'ID8M' };
     Object.keys(want).forEach((k) => assert.strictEqual(M.modeFromDrive(isNaN(k) ? k : Number(k)), want[k], 'drive mode ' + k));
     [null, undefined, 0, 11, 99, 'NOPE'].forEach((v) => assert.strictEqual(M.modeFromDrive(v), null, String(v)));
-    assert.deepStrictEqual(M.MODES, ['SPORT', 'M', 'ID8', 'ID8M', 'RING', 'FIVE']);     // 0.9.0: four more, by hand only; Dec 5 2026: COMFORT gone
-    for (let v = 0; v <= 12; v++) assert.ok([null, 'SPORT', 'ID8M'].indexOf(M.modeFromDrive(v)) >= 0, 'drive mode ' + v + ': M, ID8, RING and FIVE only by hand');
+    assert.deepStrictEqual(M.MODES, ['SPORT', 'M', 'ID8', 'ID8M', 'RING']);     // 0.9.0: four more, by hand only; Dec 5 2026: COMFORT gone; Dec 6 2026: FIVE DIAL gone
+    for (let v = 0; v <= 12; v++) assert.ok([null, 'SPORT', 'ID8M'].indexOf(M.modeFromDrive(v)) >= 0, 'drive mode ' + v + ': M, ID8 and RING only by hand');
     assert.strictEqual(M.DEFAULTS.manualMode, 'M');
     const names = { 1: 'SPORT', 2: 'SPORT PLUS', 3: 'INDIVIDUAL', 4: 'COMFORT', 5: 'COMFORT PLUS', 6: 'INDIVIDUAL', 7: 'ECO PRO', 8: 'ECO PRO PLUS', 9: 'INDIVIDUAL', 10: 'ADAPTIVE', SPORT_EXPERT: 'SPORT PLUS' };
     Object.keys(names).forEach((k) => assert.strictEqual(M.driveName(isNaN(k) ? k : Number(k)), names[k], 'name of ' + k));
@@ -306,8 +306,8 @@ test('M (0.6.0; Dec 5 2026 after the ID7 Sport picture): the mside layer draws b
     assert.strictEqual(c.uniforms('read').u_nv[0], 1);
 });
 
-test('the 0.9.0 looks: each draws with its own layer (hexa: ID8; isport and isrev: ID8 SPORT; rings: WHITE RING, FIVE DIAL; wring: WHITE RING\'s scales) and its numerals; a layer left behind keeps alpha 0; no text layers: M', () => {
-    const own = { ID8: ['hexa'], ID8M: ['isport', 'isrev'], RING: ['rings', 'wring'], FIVE: ['rings'] };
+test('the 0.9.0 looks: each draws with its own layer (hexa: ID8; isport and isrev: ID8 SPORT; rings and wring: WHITE RING) and its numerals; a layer left behind keeps alpha 0; no text layers: M', () => {
+    const own = { ID8: ['hexa'], ID8M: ['isport', 'isrev'], RING: ['rings', 'wring'] };
     const OWN = ['hexa', 'rings', 'wring', 'isport', 'isrev'];
     const alpha = (m, l) => (l === 'hexa' ? m.uniforms(l).u_hv[1] : l === 'rings' ? m.uniforms(l).u_rv[1] : l === 'wring' ? m.uniforms(l).u_we[3] : l === 'isrev' ? m.uniforms(l).u_ra[0] : m.uniforms(l).u_ia[0]);
     Object.keys(own).forEach((mode) => {
@@ -368,11 +368,16 @@ test('the 0.9.0 looks: each draws with its own layer (hexa: ID8; isport and isre
             assert.strictEqual(alpha(m, l), 0, mode + ' -> M: ' + l + ' alpha 0');
         });
     });
-    // a service without text layers: the four looks show M (their numerals and readings are text; M keeps the shaders' own)
-    const t = new M.NskModel(atlas.meta, { modeSource: 'manual', manualMode: 'FIVE' });
+    // a service without text layers: the three looks show M (their numerals and readings are text; M keeps the shaders' own)
+    const t = new M.NskModel(atlas.meta, { modeSource: 'manual', manualMode: 'RING' });
     t.textLayers = false;
     for (let i = 0; i < 80; i++) t.step(33, CAR);
     assert.strictEqual(t.mode, 'M');
+    // Dec 6 2026: FIVE DIAL is gone; a choice of it saved on the car shows M
+    const f = new M.NskModel(atlas.meta, { modeSource: 'manual', manualMode: 'FIVE' });
+    f.textLayers = true;
+    for (let i = 0; i < 80; i++) f.step(33, CAR);
+    assert.strictEqual(f.mode, 'M');
 });
 
 test('the scales are proportional (0.6.0): the thousands are evenly spread along every ribbon scale (SPORT; COMFORT\'s until Dec 5 2026; M: mY)', () => {

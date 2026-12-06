@@ -35,12 +35,13 @@ const { Warmup } = require('./nsk_warmup');       // 0.8.0: the warm-up and turb
 // 0.9.0 (the owner, Dec 5 2026: "all the designs"): four more looks by hand, each drawn by a layer of its own as M is: ID8 (the curved-display
 // clusters' chevrons, layer hexa), ID8 SPORT (the mode ID8M: an arrow of tiles with the car, a slanted rev bar, layer isport), WHITE RING and
 // FIVE DIAL (round dials, layer rings). M is the iDrive 7 M cars' own already.
+// Dec 6 2026 (the owner: "remove the 5 dial theme"): FIVE DIAL is gone; a saved choice of it shows M. The rings layer is WHITE RING's alone.
 // They need the service's text layers (their numerals and readings are text): without them the mode shows M.
 // Dec 5 2026 (the owner: "remove the comfort theme"): COMFORT is gone. The car's Comfort, Individual, Eco Pro and Adaptive show ID8M (the
 // owner's pick; M without text layers); M (an M car's cluster) is the default, a saved choice that is gone, and the four looks without text layers.
-const MODES = ['SPORT', 'M', 'ID8', 'ID8M', 'RING', 'FIVE'];
+const MODES = ['SPORT', 'M', 'ID8', 'ID8M', 'RING'];
 const HOME = 'M';
-const NEEDS_TEXT = ['ID8', 'ID8M', 'RING', 'FIVE'];
+const NEEDS_TEXT = ['ID8', 'ID8M', 'RING'];
 const isNum = (v) => typeof v === 'number' && isFinite(v);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -66,8 +67,6 @@ const THEMES = {
     ID8M: { accent: '#ff1a1f', accent2: '#ffffff', accent3: '#ff8a1a', zoneA: '#4f9ff0', zoneB: '#ff1f2d', zoneC: '#0a70dc', bg0: '#02040a', bg1: '#000000', plate: '#02182d', plateHi: '#1f3d80', card: '#0c1430', ink: '#ffffff', inkDim: '#aab6d2', label: '#7b88a8', sync: 0, dim: 1 },
     // WHITE RING (Dec 5 2026, after the owner's detailed picture): black dials, the rev counter's white ring, white scales, pure red marks
     RING: { accent: '#f50f14', accent2: '#ffffff', accent3: '#f5ae12', zoneA: '#f0f0f2', zoneB: '#f50f14', zoneC: '#e3241b', bg0: '#0a0a0c', bg1: '#000000', plate: '#000000', plateHi: '#2c2c33', card: '#000000', ink: '#ffffff', inkDim: '#c8c8cc', label: '#8a8a91', sync: 0, dim: 1 },
-    // FIVE DIAL: five round dials with dark faces and polished bezels, warm white scales, red needles
-    FIVE: { accent: '#ff3a1f', accent2: '#ffffff', accent3: '#ffa63d', zoneA: '#f6f2ea', zoneB: '#ff3a1f', zoneC: '#e3241b', bg0: '#0b0b0c', bg1: '#000000', plate: '#1c1c20', plateHi: '#34343b', card: '#131316', ink: '#f6f2ea', inkDim: '#b4b0a8', label: '#8c8981', sync: 0, dim: 1 },
 };
 const AMBIENT = hex('#7fb2ff');   // the prototype's default ambient colour; the accents are pulled towards it by `sync`
 
@@ -233,15 +232,14 @@ function hxAt(f) {
     return [V[0] + ex * s, V[1] + ey * s, up ? -ey : ey, up ? ex : -ex];
 }
 const hxPath = (mirror) => { const p = []; for (let i = 0; i <= 140; i++) { const a = hxAt(i / 140); p.push(mirror ? [1920 - a[0], a[1]] : [a[0], a[1]]); } return polyFn(p); };
-// WHITE RING and FIVE DIAL (layer rings, shaders/rings.glsl): dials [x, y, radius, kind, role]: kind 1 a white-band dial with a needle, 2 a
-// needle dial, 3 a screen; role speed / rpm / temps / info / tyres / fuel / boost. WHITE RING (0.9.0; Dec 5 2026 measured from the owner's
+// WHITE RING (layer rings, shaders/rings.glsl): dials [x, y, radius, kind, role]: kind 1 a white-band dial with a needle, 3 a screen
+// (kind 2, FIVE DIAL's needle dial, went with it Dec 6 2026); role speed / rpm / temps / info / tyres / fuel / boost. WHITE RING (0.9.0; Dec 5 2026 measured from the owner's
 // detailed picture, scaled 1.222 into the panel): fuel, the speedometer (digits and a red mark, no needle), the rev counter with the white
 // ring, boost, temperatures, each overlapping the next a little (the middle one in front, then the two medium ones); their scales are the
 // wring layer's (shaders/wring.glsl). Slot 1 is always the speed, slot 2 the rpm (the shader puts slot 2 in front). The scales sweep RG_SWEEP
 // degrees either side of the top, clockwise from the bottom left.
 const RG = {
     ring: [[253, 518, 131, 3, 'fuel'], [523, 385, 192, 3, 'speed'], [960, 380, 250, 1, 'rpm'], [1399, 384, 191, 3, 'boost'], [1672, 511, 129, 3, 'temps']],
-    five: [[245, 430, 120, 3, 'temps'], [560, 400, 175, 2, 'speed'], [960, 380, 240, 2, 'rpm'], [1360, 400, 175, 3, 'info'], [1675, 430, 120, 3, 'tyres']],
 };
 const RG_SWEEP = 135;
 // ID8 SPORT (0.9.0, the look ID8M; redrawn Dec 6 2026 after the owner's picture "ID8 Sport", measured on it: panel px = (picture px - frame) x
@@ -323,20 +321,19 @@ const rgPath = (d) => { const p = []; for (let i = 0; i <= 140; i++) p.push(rgAt
 const HX_BARS = [{ x: 348, y: 356, w: 222, lo: 70, hi: 130 }, { x: 348, y: 436, w: 222, lo: 50, hi: 150 }];
 const LOOK_BARS = {
     id8: HX_BARS,        // ID8 SPORT (Dec 6 2026): the coolant and fuel gauges of the isrev layer instead
-    five: [{ x: 170, y: 402, w: 150, lo: 70, hi: 130 }, { x: 170, y: 472, w: 150, lo: 50, hi: 150 }],
 };
 const TACH_KNOTS = {
     sport: () => knotsOf(MOTOR_ARCH()),
     m: () => knotsOf(mStick(false)),
     id8: () => knotsOf(hxPath(false)), id8m: () => knotsOf(linePath([isDiv(IS.bot), IS.bot], [isDiv(IS.top), IS.top])),
-    ring: () => knotsOf(rgPath(RG.ring[1])), five: () => knotsOf(rgPath(RG.five[1])),
+    ring: () => knotsOf(rgPath(RG.ring[1])),
 };
 const AUX_KNOTS = {
     sport: () => knotsOf(MOTOR_BAR()),
     m: () => knotsOf(mStick(true)),
     id8: () => knotsOf(hxPath(true)), id8m: () => knotsOf(linePath([isAt(0)[0] + 90, isAt(0)[1]], [isAt(1)[0] + 90, isAt(1)[1]])),      // ID8 SPORT: the first gap, the rev bar's middle
-    ring: () => knotsOf(rgPath(RG.ring[3])), five: () => knotsOf(rgPath(RG.five[3])),     // FIVE: the right ribbon curls into the right screen
-};                                                                                    // as it fades (the middle dial would widen dial_r's rectangle past its load)
+    ring: () => knotsOf(rgPath(RG.ring[3])),
+};
 
 const STYLE_KEYS = ['w', 'fillF', 'gap', 'slant', 'unlit', 'chan', 'tick', 'tickLen', 'num', 'numSize', 'numOff', 'band', 'taper', 'bandOut', 'lit',
     'halo', 'glow', 'plates', 'rim'];      // the last four come from the design (DESIGNS), not from the tables below
@@ -349,16 +346,16 @@ const TACH_STYLE = {
     // M: a dark channel in a light rim, thick outside and thin inside as on the M8 (the plates, kept narrow), lit red from 0 to the rpm, short ticks inside; numerals: text layers
     m: sk({ band: 0.1, bandOut: 0.8, numOff: 0, taper: 0, w: 54, fillF: 1, gap: 0, slant: 0, unlit: 0.05, chan: 1, tick: 0.85, tickLen: 9, num: 0, numSize: 30, lit: 1 }),
 };
-['id8', 'id8m', 'ring', 'five'].forEach((k) => { TACH_STYLE[k] = THIN; });
+['id8', 'id8m', 'ring'].forEach((k) => { TACH_STYLE[k] = THIN; });
 const AUX_STYLE = {
     sport: sk({ band: 0.85, bandOut: 0.5, numOff: -42, taper: 0, w: 38, fillF: 1, gap: 0.2, slant: 0, unlit: 0.18, chan: 0.6, tick: 0, tickLen: 0, num: 0, numSize: 20, lit: 1.1 }),   // MOTORSPORT's speed bar
     m: sk({ band: 0.1, bandOut: 0.8, numOff: 0, taper: 0, w: 54, fillF: 1, gap: 0, slant: 0, unlit: 0.05, chan: 1, tick: 0.85, tickLen: 9, num: 0, numSize: 30, lit: 1 }),   // the second rev counter
 };
-['id8', 'id8m', 'ring', 'five'].forEach((k) => { AUX_STYLE[k] = THIN; });
+['id8', 'id8m', 'ring'].forEach((k) => { AUX_STYLE[k] = THIN; });
 // colour-zone boundaries of the tach as a fraction of the red-zone start: A to B, B to C
-const ZONES = { sport: [0.5, 0.84], m: [0.8, 0.97], id8: [0.8, 0.97], id8m: [0.8, 0.97], ring: [0.8, 0.97], five: [0.8, 0.97] };
+const ZONES = { sport: [0.5, 0.84], m: [0.8, 0.97], id8: [0.8, 0.97], id8m: [0.8, 0.97], ring: [0.8, 0.97] };
 // stagger of the morph along the line, per destination mode (the prototype's PERSONALITY; the duration is MORPH_MS for all)
-const STAGGER = { SPORT: 0.35, M: 0.5, ID8: 0.5, ID8M: 0.4, RING: 0.55, FIVE: 0.55 };
+const STAGGER = { SPORT: 0.35, M: 0.5, ID8: 0.5, ID8M: 0.4, RING: 0.55 };
 const SI = {}; STYLE_KEYS.forEach((k, i) => { SI[k] = i; });
 
 // ------------------------------------------------------------------------------------------------ layout (px on the panel)
@@ -422,13 +419,6 @@ const LAY = {
         speed: { x: 504, y: 385, h: 38, wg: 540, wd: 90 }, shelf: { a: 0 }, tray: { y: 190, a: 0 }, shift: { x: 960, y: 150, w: 300, h: 3, a: 0, n: 1, line: 1 },
         gear: { x: 960, y: 424, h: 18, wg: 540, wd: 90, a: 1 }, sel: { x: 1020, y: 430, h: 22, a: 0 }, rpm: { x: 960, y: 500, h: 26, a: 0 }, chev: { x: 960, y: 520, s: 26, a: 0 },
         cool: { x: 1660, y: 500, h: 16, a: 1 }, oil: { x: 1660, y: 534, h: 16, a: 1 }, lim: { x: 523, y: 508, h: 13 }, unit: { x: 506, y: 425, a: 1 },
-    },
-    // FIVE DIAL: the speed under the speedometer's needle, the gear under the rev counter's with the LIMIT chip under it, the temperatures in the
-    // left dial, the range and now playing in the fourth, the tyres in the fifth
-    FIVE: {
-        speed: { x: 560, y: 470, h: 34, wg: 540, wd: 90 }, shelf: { a: 0 }, tray: { y: 190, a: 0 }, shift: { x: 960, y: 150, w: 300, h: 3, a: 0, n: 1, line: 1 },
-        gear: { x: 960, y: 444, h: 70, wg: 540, wd: 90, a: 1 }, sel: { x: 1020, y: 430, h: 22, a: 0 }, rpm: { x: 960, y: 500, h: 26, a: 0 }, chev: { x: 960, y: 520, s: 26, a: 0 },
-        cool: { x: 170, y: 380, h: ROWS.h, a: 1 }, oil: { x: 170, y: 450, h: ROWS.h, a: 1 }, lim: { x: 960, y: 532, h: 13 }, unit: { x: 560, y: 506, a: 1 },
     },
 };
 // The info block (0.3.0): what BMW's own media / trip widget showed (the KOMBI takes that widget off screen while the panel is up,
@@ -504,22 +494,6 @@ const INFO_LAYOUTS = {
         car: [0, 0, 1, 0], ring: [0, 0, 1, 0], line: [0, 0, 1, 0],
         rect: [0, 0, 1, 1],
     },
-    // five (FIVE DIAL, 0.9.0): the dials are the screens. The fourth dial has the range and now playing / the trip under each other, the fifth
-    // the tyres round the car outline; the cards are the dials' own faces (rings layer), so this layer draws only the car outline.
-    five: {
-        slots: [
-            SL('lbl0', 1250, 274, 130, 20, 'left', 3, 24, 'label'), SL('val0', 1248, 296, 222, 46, 'left', 0, 16, 'ink'),
-            SL('unit0', 1380, 274, 90, 20, 'right', 1, 16, 'label'), SL('sub0', 1250, 346, 220, 24, 'left', 0, 40, 'inkDim'),
-            SL('lbl1', 1595, 336, 160, 18, 'center', 3, 24, 'label'),
-            SL('tFL', 1582, 372, 64, 34, 'right', 0, 8, 'ink'), SL('tFR', 1704, 372, 64, 34, 'left', 0, 8, 'ink'),
-            SL('tRL', 1582, 428, 64, 34, 'right', 0, 8, 'ink'), SL('tRR', 1704, 428, 64, 34, 'left', 0, 8, 'ink'),
-            SL('lbl2', 1250, 392, 220, 20, 'left', 3, 24, 'label'), SL('ln2a', 1248, 416, 222, 34, 'left', 0, 64, 'ink'),
-            SL('ln2b', 1250, 454, 220, 26, 'left', 0, 64, 'inkDim'),
-        ],
-        cards: [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
-        car: [1675, 422, 1, 1], ring: [0, 0, 1, 0], line: [0, 0, 1, 0],
-        rect: [1653, 383, 44, 78],
-    },
     // 0.9.0 WHITE RING (Dec 5 2026, after the owner's detailed picture): no range, tyres or now playing; the twelve keys carry the dials' own
     // words in Jost (info(): fuel's share and its E / F, boost's -1.0 / 0 / 1.0 and PRESS BAR, the coolant's C / H, x1000 r/min on the rev
     // counter's plate), shown whatever the info block's setting; unit0 and sub0 stay empty. No plates, no car outline.
@@ -562,7 +536,7 @@ INFO_LAYOUTS.isport = {
     rect: [0, 0, 1, 1],
 };
 // a look that has an info layout of its own, whatever the design (0.9.0: the own-layer looks keep their places in every design)
-const LOOK_INFO = { m: 'side', id8: 'bottom', id8m: 'isport', ring: 'ring', five: 'five' };
+const LOOK_INFO = { m: 'side', id8: 'bottom', id8m: 'isport', ring: 'ring' };
 const INFO_SLOTS = INFO_LAYOUTS.bottom.slots;
 const INFO_KEYS = INFO_SLOTS.map((sl) => sl.key);
 // the scales' numerals as text layers (M and the own-layer looks; COMFORT's until Dec 5 2026): the speedometer's (keys sn0..sn7: 0, 40 ... 280 km/h,
@@ -573,10 +547,10 @@ const SCALE = { n: 8, off: 52, w: 76, h: 38 };
 // thousand gets a numeral (odd) or, as on the M cars' rev counters, only the even ones and the last (M: 0 2 4 6 7); sport: every other look's
 const SCALE_LOOK = { sport: { off: 60, w: 66, h: 34, odd: true }, m: { off: 74, w: 76, h: 72, odd: false } };
 // 0.9.0, the own-layer looks' numerals: how far from the scale's line (+ inwards; ID8 SPORT: right of the rev bar's ticks), the cap height, the slot width, the set
-// (squared numerals or the plain ones); FIVE DIAL's speedometer and rev counter differ in size; WHITE RING's places are wrSlots()'s
+// (squared numerals or the plain ones); WHITE RING's places are wrSlots()'s
 const OWN_SCALE = {
     id8: { off: -40, cap: 20, w: 80, set: 'tx' }, id8m: { cap: 22, w: 44, set: 'sq', bar: 1 },     // ID8: outside the chevrons (inside, the vertex packs them); ID8 SPORT: right of the rev bar (isNums), the gauges' labels
-    ring: { set: 'tx' }, five: { off: 58, cap: 18, w: 64, set: 'tx', rpm: { off: 58, cap: 24, w: 70 } },
+    ring: { set: 'tx' },
 };
 const SCALE_KEYS = [];
 for (let k = 0; k < SCALE.n; k++) SCALE_KEYS.push('sn' + k);
@@ -622,8 +596,6 @@ const OWN_SLOTS = {
         SLM('mUnit', 446, 425, 120, 9, 'center', 'tx', 'ink'),
         SLM('mCoolL', 1650, 470, 120, 9, 'center', 'tx', 'label'), SLM('mCoolV', 1648, 500, 124, 16, 'center', 'tx', 'ink'),
         SLM('mOilL', 1650, 570, 120, 9, 'center', 'tx', 'label'), SLM('mOilV', 1648, 534, 124, 16, 'center', 'tx', 'ink')],
-    five: [SLM('mGear', 900, 444, 120, 52, 'center', 'tx', 'ink'), SLM('mSpeed', 480, 470, 160, 28, 'center', 'tx', 'ink'),
-        SLM('mUnit', 520, 506, 80, 12, 'center', 'tx', 'inkDim')].concat(tempSlots(LOOK_BARS.five, 11)),
 };
 const mSlots = (key) => OWN_SLOTS[key] || M_SLOTS;
 // 0.7.0: on every look the car's own drive mode (as the car names it, with the gearbox's sport / manual programme: 'SPORT PLUS · S'), where the
@@ -636,7 +608,6 @@ const X_AT = {
     // ID8 SPORT (Dec 6 2026): the drive mode in its box at the bottom left, the line under the plate under the LIMIT chip, RPM x 1000 over the rev bar
     id8m: { drv: IS.box, dcap: IS.dcap, dtone: 'ink', dw: 290, wrm: [900, 632], rl: [1545, 104, 15] },
     ring: { drv: [960, 489], dcap: 10, wrm: [523, 531], wcap: 9, bst: [1394, 330.5, 9.5, 1399, 385, 38] },     // under the plate; in the speedometer's foot under the LIMIT chip; BOOST beside the turbo, its value big
-    five: { drv: [960, 500], wrm: [960, 560], wcap: 11 },     // between the rings; in the rev counter's foot, where its needle never goes
 };
 const BOOST = { max: 2.0, x: 1746, label: 566, value: 598 };       // the bar's top in bar; the word and the value end at x, their middles at y
 function xSlots(key) {
@@ -667,7 +638,6 @@ const ASSIST_AT = {
     id8: { sl: [1400, 250, 24], cc: [1458, 250, 24], lk: [1342, 250, 20] },      // the right wedge, over the gear
     id8m: { sl: [316, 603, 36], cc: [392, 606, 22], lk: [500, 606, 18] },         // the sign at the plate's bottom left corner, as in the picture; the others after it
     ring: { sl: [600, 385, 25], cc: [489, 459, 26], lk: [541, 459, 13], cv: [507, 339, 13], g: WR_GREEN },     // as in the picture: the set speed over the speed (cv: its middle, cap), the sign right of it, the cruise and lane marks under it, lime green
-    five: { sl: [245, 342, 18], cc: [522, 542, 18], lk: [245, 505, 16] },         // the sign over the temperatures, the lanes under them; the set speed in the speedometer's foot, where its needle never goes
 };
 const CC_GREEN = [0.24, 0.86, 0.36], CC_GREY = [0.62, 0.64, 0.68], CC_LIM = [0.93, 0.94, 0.96], SIGN_INK = [0.06, 0.06, 0.07];
 const ccColour = (cc, g) => (cc && cc.state === 'on' ? (cc.lim ? CC_LIM : g || CC_GREEN) : CC_GREY);     // g: a look's own green
@@ -693,7 +663,7 @@ const DASH = '\u2014';
 /** Where the speed's unit (and NO DATA) goes: under the numeral (x, y given), or the layout's own place (M: on its right), blended by unit.a. */
 const unitAt = (lay, x, y) => [mix(x, lay.unit.x, lay.unit.a), mix(y, lay.unit.y, lay.unit.a)];
 
-const LOOK_KEY = { SPORT: 'sport', M: 'm', ID8: 'id8', ID8M: 'id8m', RING: 'ring', FIVE: 'five' };
+const LOOK_KEY = { SPORT: 'sport', M: 'm', ID8: 'id8', ID8M: 'id8m', RING: 'ring' };
 /** How much a look's own layers (mside, hexa, rings) stand in for the ribbons: 0..1. */
 const ownOf = (L) => clamp(L.ms + L.hx + L.rg + L.is, 0, 1);
 
@@ -718,7 +688,7 @@ function look(mode, cfg) {
         speedScale: key === 'm' || !!OWN_SCALE[key],     // the scales' numerals as text layers (M; 0.9.0: and the own-layer looks)
         ms: key === 'm' ? 1 : 0,        // 0.6.0: the mside layer (M's rev counters, screens, text layers) instead of the ribbons, the readings' numerals and the temperature rows
         auxBoost: key === 'sport',      // 0.7.0: SPORT's right bar is the sport display's boost, not the speed (the big numeral has the speed)
-        // 0.9.0: the hexa layer (ID8), the isport layer (ID8 SPORT, the mode ID8M) or the rings layer (WHITE RING, FIVE DIAL: the dials rg)
+        // 0.9.0: the hexa layer (ID8), the isport layer (ID8 SPORT, the mode ID8M) or the rings layer (WHITE RING: the dials rg)
         // instead of the ribbons, as ms
         hx: key === 'id8' ? 1 : 0, is: key === 'id8m' ? 1 : 0,
         rg: RG[key] ? 1 : 0, dials: RG[key] ? RG[key].map((d) => (d ? d.slice(0, 4) : [0, 0, 0, 0])) : null,
@@ -1232,7 +1202,7 @@ class NskModel {
                 u.u_c5 = c4(T.zoneC, 1);                             // the car
             }
         } else if (layer === 'hexa' || layer === 'rings') {
-            // 0.9.0: ID8 (hexa) and WHITE RING / FIVE DIAL (rings). Hidden: nothing that changes is sent, and the layer's alpha is 0 (a
+            // 0.9.0: ID8 (hexa) and WHITE RING (rings). Hidden: nothing that changes is sent, and the layer's alpha is 0 (a
             // layer keeps its last uniforms: without it, the next morph that gives it its whole rectangle would show whatever it drew last)
             const own = layer === 'hexa' ? L.hx : L.rg;
             if (!own) {
@@ -1268,8 +1238,7 @@ class NskModel {
                 for (let i = 0; i < 5; i++) u['u_d' + i] = [D[i][0], D[i][1], D[i][2], val(i)];
                 u.u_kt = [D[0][3], D[1][3], D[2][3], D[3][3]];
                 u.u_rv = [D[4][3], own, rad(RG_SWEEP), V.shift >= 1 ? 1 : 0];
-                u.u_st = [ceil, pred, ring ? WR.rpmMax / 1000 : SCALE.n - 1, ring ? 1.8 : 2.6];      // WHITE RING's thin rim
-                u.u_bz[2] *= 1 - L.wr;                          // WHITE RING's temperatures are the wring layer's arcs: no bars
+                u.u_st = [0, 0, 0, ring ? 1.8 : 2.6];      // WHITE RING's thin rim (the rest went with FIVE DIAL's needle dials: nothing that changes is sent)
             }
         } else if (layer === 'wring') {
             // WHITE RING's scales (Dec 5 2026). Hidden: nothing that changes is sent, alpha 0 (as the other own layers)
@@ -1532,7 +1501,7 @@ class NskModel {
     }
 
     /** The own-layer looks' scale keys (0.9.0): the speed's numerals (sn) along the left scale, the rpm's (rn) along the right one, OWN_SCALE's
-     *  offset from the chevron's edge (ID8), right of the rev bar (ID8 SPORT: only the rpm's) or in from the dial's rim (WHITE RING, FIVE DIAL). */
+     *  offset from the chevron's edge (ID8), right of the rev bar (ID8 SPORT: only the rpm's) (WHITE RING: wrSlots). */
     _ownScaleSlots(L) {
         if (L.key === 'ring') return wrSlots(SCALE_KEYS);           // WHITE RING (Dec 5 2026): its own scales, the speedometer's to 260
         const g = OWN_SCALE[L.key];
@@ -1545,9 +1514,6 @@ class NskModel {
                 if (nk.k === null) return SLM(key, 40, 180, 20, 10, 'left', 'tx', 'ink');      // not used
                 const q = isAt(nk.k * 1000 / mMax(this.cfg));
                 x = q[0] + IS.num; y = q[1];
-            } else if (RG[L.key]) {
-                const d = RG[L.key][right ? 2 : 1], gg = right && g.rpm ? g.rpm : g, q = rgAt(d, d[2] - gg.off, f);
-                cap = gg.cap; w = gg.w; x = q[0]; y = q[1]; tn = gg.tone || 'ink';          // WHITE RING: dark numerals on the white band
             } else {
                 const a = hxAt(f);
                 x = a[0] + a[2] * g.off; y = a[1] + a[3] * g.off;
@@ -1645,7 +1611,7 @@ class NskModel {
         const red = this.cfg.ceiling / 1000;
         const twin = !!this.to.twin, sg = SCALE_LOOK[this.to.key] || SCALE_LOOK.sport;
         const mScale = this.to.key === 'm', maxK = Math.floor(this.cfg.rpmMax / 1000), mTop = mMax(this.cfg) / 1000;
-        const fmt = this.to.nums === 'tx' ? String : sq;            // 0.9.0: ID8, WHITE RING and FIVE DIAL in the plain numerals
+        const fmt = this.to.nums === 'tx' ? String : sq;            // 0.9.0: ID8 and WHITE RING in the plain numerals
         const isBar = this.to.key === 'id8m';
         SCALE_KEYS.forEach((key, n) => {
             const k = n % SCALE.n, rev = n >= SCALE.n || twin;           // a rev counter's numeral (M: both scales)
@@ -1735,7 +1701,7 @@ class NskModel {
             const band = OWN_SCALE[this.to.key] && OWN_SCALE[this.to.key].rpm && OWN_SCALE[this.to.key].rpm.band && n >= SCALE.n;    // white on the band's red end
             const nkC = isBar && n >= 0 ? isKey(sl.key, this.cfg) : null;      // ID8 SPORT: its thousands at the ceiling and past it in the accent, the one at the rpm bright, the rest grey
             const c = nkC ? tone(nkC.k === null ? sl.tone : nkC.k >= red ? 'accent' : V.rpmOk && nkC.k === Math.round(V.rpm / 1000) ? 'ink' : 'inkDim')
-                : n >= 0 && !mScale && !ringOn && (n >= SCALE.n || twin) && n % SCALE.n >= red ? tone(band ? 'ink' : 'accent') : tone(sl.key === 'wrm' ? W.tone : sl.tone);     // the rev counter's numerals at the ceiling and past it in the accent (ID8, ID8 SPORT, FIVE DIAL; WHITE RING: dark on the white band all the way)
+                : n >= 0 && !mScale && !ringOn && (n >= SCALE.n || twin) && n % SCALE.n >= red ? tone(band ? 'ink' : 'accent') : tone(sl.key === 'wrm' ? W.tone : sl.tone);     // the rev counter's numerals at the ceiling and past it in the accent (ID8, ID8 SPORT; WHITE RING: dark on the white band all the way)
             if (A_KEYS.indexOf(sl.key) >= 0) {           // readings, whatever the info block's setting: green / grey, the sign's dark ink
                 const k = sl.key === 'slV' ? SIGN_INK : ccColour(AS.cc, assistAt(this.to.key).g);
                 c[0] = q(k[0] * lvl); c[1] = q(k[1] * lvl); c[2] = q(k[2] * lvl); c[3] = t[sl.key] ? sa : 0;
@@ -2002,35 +1968,8 @@ class NskModel {
         return out;
     }
 
-    /** WHITE RING / FIVE DIAL for the layout (0.9.0): each scale along its sweep (16 px in from the rim: the white ring's line), reaching in over
-     *  its ticks and out to the rim; each face's bezel all round (needle dials and screens), reaching in over its dark inner ring. */
-    _rgRibbons(L) {
-        const out = [];
-        if (L.key === 'ring') return this._wrRibbons(L);
-        L.dials.forEach((d, i) => {
-            const kind = d[3];
-            if (!kind) return;
-            const arc = (r, name, inner, outer) => {
-                const pts = [];
-                for (let j = 0; j <= 70; j++) {
-                    const a = rad((j / 35 - 1) * RG_SWEEP), q = rgAt(d, r, j / 70);
-                    pts.push([q[0], q[1], Math.sin(a), -Math.cos(a), j]);
-                }
-                out.push({ name: name, path: pts, inner: inner, outer: outer, numerals: [] });
-            };
-            if (kind === 2) arc(d[2] - 16, 'rings_' + i, 11, 19);
-            if (kind === 1) {                    // the band's ticks (R-20..R-8) and its light line (R-54); its numerals sit on the band between
-                arc(d[2] - 14, 'rings_' + i, 6, 8);
-                arc(d[2] - 54, 'rings_' + i + '_in', 3, 2);
-            }
-            if (kind >= 1) {
-                const pts = [];
-                for (let j = 0; j <= 90; j++) { const a = j / 90 * 2 * Math.PI; pts.push([d[0] + d[2] * Math.sin(a), d[1] - d[2] * Math.cos(a), Math.sin(a), -Math.cos(a), j]); }
-                out.push({ name: 'rings_' + i + '_bezel', path: pts, inner: 7, outer: 3, numerals: [] });
-            }
-        });
-        return out;
-    }
+    /** The rings layer for the layout (0.9.0): WHITE RING's scales (FIVE DIAL's needle dials went Dec 6 2026). */
+    _rgRibbons(L) { return this._wrRibbons(L); }
 
     /** WHITE RING for the layout (Dec 5 2026): the wring layer's scales as arcs (their middle radius and how far in and out their paint
      *  reaches: ticks, marks, the amber / red zone), the rev counter's thin circle, each face's bezel. Fractions of the radius. */

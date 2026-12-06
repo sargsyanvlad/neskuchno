@@ -60,7 +60,7 @@ with fresh air (engine on in steps 6 to 9), ideally with a second person who can
 **7. Режимы.** По очереди включайте режимы движения, какие есть на машине (Comfort, Sport, Eco Pro, Individual, ...).
 Для каждого: фото экрана приложения (в строке сигналов `drive mode N`: **запишите пары режим -> N**), смотрите, как Neskuchno меняет вид (около секунды),
 и что ничего не закрывает буквы передачи и лампы BMW. Потом кнопкой **Mode** пройдите все режимы вручную
-(AUTO, SPORT, M, с 0.9.0 ещё ID8, ID8M, RING, FIVE; COMFORT убран 5 декабря 2026) и сфотографируйте каждый: яркость, цвет, читаемость на настоящей панели.
+(AUTO, SPORT, M, с 0.9.0 ещё ID8, ID8M, RING; COMFORT убран 5 декабря 2026, FIVE DIAL 6 декабря) и сфотографируйте каждый: яркость, цвет, читаемость на настоящей панели.
 **WHITE RING (перерисован 5 декабря 2026)**: фото на холостых в P: топливо в процентах (сравните с родным указателем: проценты считаются от бака 83 л), значение
 турбо (BOOST) и дуги ОЖ / масла. Если весь вид пропал или приборка мигнула: Hide, фото, лог (это новый слой `wring`, слоёв теперь 62 из 64).
 **ID8 SPORT (перерисован 6 декабря 2026 по картинке владельца)**: его показывают Comfort, Individual и Eco Pro. Фото на холостых в P и при газе в P:
@@ -92,7 +92,7 @@ with fresh air (engine on in steps 6 to 9), ideally with a second person who can
 **10. Что прислать.** Версии (шаг 1); фото/видео шагов 3-9; таблицу «режим -> N» (шаг 7); строки лога (если доступен: ищите `NSK1`; важны `hello`,
 `vehicle state`, `layer ... shown/waiting/stalled`, `FAIL-SAFE`, `deadman`, `info block`, `now playing (first value)`, `pressure unit`, `BMW pop-up shows`, `assist DisplayDataServer`, `BMW assisted driving view`); заметки, что отличалось от ожидаемого.
 
-**11. Позже, отдельно (только если шаги 1-10 прошли чисто).** Скорость. Приложение показывает значение сигнала скорости как есть (целые км/ч): крупной цифрой, а в ID8 (левая шкала), WHITE RING и FIVE DIAL (круглый спидометр) ещё и шкалой; в M и SPORT только цифра. Цифра и шкала должны меняться при езде; если стоят на 0 - Hide и написать (в 0.3.0 скорость дополнительно опрашивается каждые 2 с).
+**11. Позже, отдельно (только если шаги 1-10 прошли чисто).** Скорость. Приложение показывает значение сигнала скорости как есть (целые км/ч): крупной цифрой, а в ID8 (левая шкала), WHITE RING (круглый спидометр) ещё и шкалой; в M и SPORT только цифра. Цифра и шкала должны меняться при езде; если стоят на 0 - Hide и написать (в 0.3.0 скорость дополнительно опрашивается каждые 2 с).
 Неизвестно, равно ли оно показанию родного спидометра (родной спидометр показывает чуть больше реальной). Сравните при 50 и при 100 км/ч
 (помощник смотрит на экран, водитель на дорогу; на мгновение Hide показывает родной). Расхождение больше 2 км/ч: не полагаться на скорость Neskuchno
 и написать. Подсказка переключения и «предсказанный редлайн» только справочные.
@@ -164,7 +164,7 @@ Touch the throttle in P (not above about 3000): the needle follows with no obvio
 
 **7. Modes.** Select each drive mode the car has (Comfort, Sport, Eco Pro, Individual, ...) in turn. For each: a photo of the page (the signal line
 shows `drive mode N`: **record the pairs mode -> N**), watch the transition (about a second), and check that nothing covers BMW's gear letter or lamps.
-Then use the **Mode** button to go through all of Neskuchno's modes by hand (AUTO, SPORT, M, and since 0.9.0 ID8, ID8M, RING, FIVE; COMFORT was taken out on Dec 5 2026) and
+Then use the **Mode** button to go through all of Neskuchno's modes by hand (AUTO, SPORT, M, and since 0.9.0 ID8, ID8M, RING; COMFORT was taken out on Dec 5 2026, FIVE DIAL on Dec 6) and
 photograph each: brightness, colour, legibility on the real panel.
 **WHITE RING (redrawn Dec 5 2026)**: a photo at idle in P: fuel in percent (compare with BMW's own gauge: the share assumes an 83 l tank), the boost value
 and the coolant / oil arcs. If the look vanishes or the cluster flickers: Hide, a photo, the log (it is a new layer, `wring`; 62 layers of the 64 now). **ID8 SPORT (redrawn Dec 6 2026 after the owner's picture)**: the car's Comfort, Individual and Eco Pro show it. A photo at idle in P and with a little throttle in P: the blue plate with the car and its tyres (pressure, `bar`, temperature), D6 and the speed, the leaning rev bar to 8 with RPM x 1000, the coolant (50 / 100 / 160) and fuel gauges (compare with BMW's own gauge: the share assumes an 83 l tank). If the look vanishes or the cluster flickers: Hide, a photo, the log (a new layer, `isrev`; 64 layers of the 64 now).
@@ -196,7 +196,7 @@ restart, the head unit does not slow down. Glance at the status line now and the
 `NSK1`; the important ones are `hello`, `vehicle state`, `layer ... shown/waiting/stalled`, `FAIL-SAFE`, `deadman`, `info block`, `now playing (first value)`,
 `pressure unit`, `BMW pop-up shows`, `assist DisplayDataServer`, `BMW assisted driving view`); notes on anything that differed from what is written here.
 
-**11. Later and separately (only if steps 1-10 were clean).** Speed. The app shows the speed signal as it is (whole km/h): the big numeral, and in ID8 (the left scale), WHITE RING and FIVE DIAL (the round speedometer) a scale too; M and SPORT show the numeral only. Both must move while driving; if they stay at 0, Hide and report it (0.3.0 also reads the speed every 2 s). It is not known whether
+**11. Later and separately (only if steps 1-10 were clean).** Speed. The app shows the speed signal as it is (whole km/h): the big numeral, and in ID8 (the left scale), WHITE RING (the round speedometer) a scale too; M and SPORT show the numeral only. Both must move while driving; if they stay at 0, Hide and report it (0.3.0 also reads the speed every 2 s). It is not known whether
 that equals BMW's own speedometer reading (BMW's own speedometer reads a little above true speed). Compare at 50 and at 100 km/h (a passenger watches
 the screen, the driver watches the road; a moment of Hide shows the factory one). More than 2 km/h apart: do not rely on Neskuchno's speed, and report it.
 The shift cue and the predicted redline are advisory only.

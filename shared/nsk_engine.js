@@ -61,7 +61,7 @@ const LAYERS = [                       // draw order = z
     { name: 'mside', shader: 'mside', samplers: {} },                // the M look's rev counters (0.6.0; a 1 px rectangle in the other looks)
     { name: 'mgauge', shader: 'mgauge', samplers: {}, text: true },  // M's corner arcs, the car and the bars (Dec 5 2026; only with text layers: their words are text)
     { name: 'hexa', shader: 'hexa', samplers: {}, text: true },      // 0.9.0: ID8 (only with text layers: its numerals and readings are text)
-    { name: 'rings', shader: 'rings', samplers: {}, text: true },    // 0.9.0: WHITE RING and FIVE DIAL (likewise)
+    { name: 'rings', shader: 'rings', samplers: {}, text: true },    // 0.9.0: WHITE RING (likewise; FIVE DIAL went Dec 6 2026)
     { name: 'wring', shader: 'wring', samplers: {}, text: true },    // WHITE RING's scales and icons (Dec 5 2026; likewise)
     { name: 'isport', shader: 'isport', samplers: {}, text: true },  // 0.9.0: ID8 SPORT's plate, its car and tyres' lines, the drive box (likewise)
     { name: 'isrev', shader: 'isrev', samplers: {}, text: true },    // ID8 SPORT's rev bar and gauges (Dec 6 2026; likewise; the 64th layer with the text layers)

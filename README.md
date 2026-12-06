@@ -2,7 +2,7 @@
 
 *"Neskuchno" is the Russian "нескучно", "not boring".*
 
-A custom instrument-cluster app for the BMW G05 X5 (iDrive 7) with six modes, drawn on the 1920x720 cluster panel through
+A custom instrument-cluster app for the BMW G05 X5 (iDrive 7) with five looks, drawn on the 1920x720 cluster panel through
 cluster-render (the cluster service of the idrive-apps project) and installed by mgu Store. Russian summary: [README.ru.md](README.ru.md).
 
 > **Unofficial.** An independent hobby project, not affiliated with, endorsed by or connected to BMW AG. BMW and the names of its models are trademarks of their owners and are used here only to say which car this is for.
@@ -29,7 +29,6 @@ ribbons come from is listed in [STATUS.md](STATUS.md).)
 | ID8 | the curved-display cluster in Neskuchno's own drawing (0.9.0): two glass chevrons at the sides, the speed lit along the left edge, the rpm along the right, a faint triangle mesh behind the big speed, the gear in the right chevron, the temperatures in the left one | by hand only |
 | ID8 SPORT | a sport version (0.9.0): a wide arrow of blue tiles with the car seen from above and its tyre pressures, a red stripe, the gear over the speed on the arrow's dark point, a tall slanted rev bar lit red, the squared numerals beside it | Comfort, Comfort+, Individual, Eco Pro, Adaptive (since Dec 5 2026, the owner's choice) |
 | WHITE RING | five round dials in a row (0.9.0; redrawn Dec 5 2026 after the owner's detailed picture): fuel in percent, the speedometer to 260 with the speed in digits and the set speed and limit sign beside it, the big rev counter with a wide white band and the gear over an x1000 r/min plate, boost with its value, the coolant and oil arcs | by hand only |
-| FIVE DIAL | five round dials in a row (0.9.0): temperatures, the speedometer and the rev counter with red needles, range and now playing, the tyres | by hand only |
 
 Every look shows the car's own drive mode (COMFORT, INDIVIDUAL, ECO PRO, SPORT PLUS ...) and `· S` / `· M` when the gearbox is in its sport / manual programme (0.7.0).
 The four 0.9.0 looks need a cluster-render that draws text layers (0.8.11+): their numerals and readings are text; without them the app shows M instead.
@@ -71,7 +70,7 @@ You need cluster-render **0.8.18 or newer** and mgu Store.
 2. Install **Neskuchno**. The Store builds it on the car with the real `oap-sdk`. This machine has no `oap-sdk`, so no package is shipped: the repository
    is the source, in the layout the kit expects (`mgu-repo.json`, `apps/neskuchno/`, `shared/`, `kit/`).
 3. Open the app. It starts **OFF** after every boot. **Show** draws Neskuchno on the cluster, **Hide** gives BMW's own cluster back at once, **Mode** cycles
-   AUTO / SPORT / M / ID8 / ID8M / RING / FIVE, **All settings** has the rest.
+   AUTO / SPORT / M / ID8 / ID8M / RING, **All settings** has the rest.
 
 Then follow `docs/PARKED_TEST_PLAN.md`, parked, before using it on the road.
 

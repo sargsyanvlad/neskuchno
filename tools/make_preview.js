@@ -42,7 +42,7 @@ const SCENES = [
     { name: 'warmup_m', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { rpm: 1900, speed: 48, gear: 3, oil: 63, coolant: 77 }, history: { ms: 180000, oil: [57, 63], rpm: 1900 } },
     { name: 'cooldown_park', cfg: {}, car: { rpm: 820, speed: 0, gear: 0, stage: 'P', oil: 108, coolant: 97, boost: 0 },
         history: { ms: 90000, oil: [104, 108], rpm: 5400, torque: 430, speed: 150 } },
-    // 0.9.0: four more looks, chosen by hand (ID8, ID8 M, WHITE RING, FIVE DIAL)
+    // 0.9.0: more looks, chosen by hand (ID8, ID8 M, WHITE RING; FIVE DIAL went Dec 6 2026)
     { name: 'id8_drive', zones: 1, cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 3400, speed: 118, gear: 6, oil: 101, coolant: 92, title: 'Nightcall', artist: 'Kavinsky' } },
     { name: 'id8_cold', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 2600, speed: 64, gear: 4, oil: 58, coolant: 70 } },
     { name: 'id8m_drive', zones: 1, cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 1900, speed: 118, gear: 6, program: 'D', driveMode: 1, oil: 98, coolant: 92, fuel: 60,      // as the owner's ID8 Sport picture
@@ -50,16 +50,12 @@ const SCENES = [
     { name: 'id8m_shift', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 6200, speed: 112, gear: 3, program: 'S', driveMode: 4, oil: 104, coolant: 93, fuel: 23 } },
     { name: 'ring_drive', zones: 1, cfg: { modeSource: 'manual', manualMode: 'RING' }, car: { rpm: 2900, speed: 96, gear: 6, oil: 99, coolant: 91, fuel: 52, boost: 0.4 } },
     { name: 'ring_night', cfg: { modeSource: 'manual', manualMode: 'RING', dayNight: 'night' }, car: { rpm: 2300, speed: 74, gear: 5, dayNight: 2, fuel: 9, boost: -0.6, oil: 62, coolant: 74, title: '\u0413\u0440\u0443\u043f\u043f\u0430 \u043a\u0440\u043e\u0432\u0438', artist: '\u041a\u0438\u043d\u043e' } },
-    { name: 'five_drive', zones: 1, cfg: { modeSource: 'manual', manualMode: 'FIVE' }, car: { rpm: 3100, speed: 104, gear: 5, oil: 100, coolant: 92, title: 'Nightcall', artist: 'Kavinsky' } },
-    { name: 'five_park', cfg: { modeSource: 'manual', manualMode: 'FIVE' }, car: { rpm: 760, speed: 0, gear: 0, stage: 'P', coolant: 66, oil: 61 } },
     // 0.9.0, the assistants: the cruise control's set speed (green: it holds the speed; grey: standby) and the speed limit sign, on every look
     { name: 'assist_sport', cfg: { modeSource: 'manual', manualMode: 'SPORT' }, car: { rpm: 2600, speed: 97, gear: 6, oil: 101, coolant: 92, driveMode: 2, cruise: { state: 'standby', speed: 110 }, limitSign: 100, lane: { wheel: 'grey', left: { green: false, dashed: false }, right: { green: false, dashed: true } } } },
     { name: 'assist_m', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { rpm: 2400, speed: 129, gear: 7, oil: 100, coolant: 91, cruise: { state: 'on', speed: 130 }, limitSign: 130, lane: { wheel: 'green', left: { green: true, dashed: false }, right: { green: true, dashed: false } } } },
     { name: 'assist_id8', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 2100, speed: 88, gear: 6, oil: 99, coolant: 90, cruise: { state: 'on', speed: 90, lim: true }, limitSign: 90 } },
     { name: 'assist_id8m', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 3100, speed: 118, gear: 6, program: 'S', driveMode: 1, oil: 103, coolant: 93, cruise: { state: 'on', speed: 120 }, limitSign: 100, lane: { wheel: 'green', left: { green: true, dashed: false }, right: { green: true, dashed: false } } } },
     { name: 'assist_ring', cfg: { modeSource: 'manual', manualMode: 'RING' }, car: { rpm: 2900, speed: 118, gear: 6, oil: 99, coolant: 91, fuel: 61, boost: 0.8, cruise: { state: 'on', speed: 120 }, limitSign: 100, lane: { wheel: 'green', left: { green: true, dashed: false }, right: { green: true, dashed: false } } } },
-    { name: 'assist_five', cfg: { modeSource: 'manual', manualMode: 'FIVE' }, car: { rpm: 2700, speed: 104, gear: 6, oil: 100, coolant: 92, cruise: { state: 'standby', speed: 110 }, limitSign: 100, lane: { wheel: 'green', left: { green: true, dashed: true }, right: { green: true, dashed: false } } } },
-    { name: 'five_stale', pv: 0, cfg: { modeSource: 'manual', manualMode: 'FIVE' }, car: { rpm: null, speed: null, coolant: null, oil: null, stage: null, gear: null, range: null, cons: null, tyres: null, tyreTemps: null, pUnit: null, tripKm: null, tripMin: null, avgSpeed: null } },
     { name: 'id8m_stale', pv: 0, cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: null, speed: null, coolant: null, oil: null, stage: null, gear: null, range: null, cons: null, tyres: null, tyreTemps: null, pUnit: null, tripKm: null, tripMin: null, avgSpeed: null } },
 ];
 const STARTUP = [
