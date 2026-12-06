@@ -15,15 +15,13 @@ const SECTIONS = [
         ['m_drive', 'M: two mirrored boomerang rev counters, the gear over the speed, the side screens', 1],
         ['m_park', 'M parked in P with cold oil: the limit comes down and the chip says why'],
     ]],
-    ['Four more looks (0.9.0)', 'Chosen by hand (the Mode button, or the setting). Drawn in Neskuchno\'s own way after BMW\'s own clusters and the owner\'s example pictures: the curved-display ID8, ID8 Sport (a tiled arrow with the car seen from above and a slanted rev bar), White Ring (a big white-band rev counter in a row of dials) and a five-dial row. Each has one small layer of its own (no texture read, no loop); the numerals, the gear, the speed and every word are text layers, so on a service without text layers these looks fall back to COMFORT.', [
+    ['Three more looks (0.9.0)', 'Chosen by hand (the Mode button, or the setting). Drawn in Neskuchno\'s own way after BMW\'s own clusters and the owner\'s example pictures: the curved-display ID8, ID8 Sport (a tiled arrow with the car seen from above and a slanted rev bar), and White Ring (a big white-band rev counter in a row of dials). Each has one small layer of its own (no texture read, no loop); the numerals, the gear, the speed and every word are text layers, so on a service without text layers these looks fall back to M.', [
         ['id8_drive', 'ID8: two glass chevrons, the speed lit along the left edge, the rpm along the right, the gear on the right', 1],
         ['id8_cold', 'ID8 with cold oil: amber dashes from the predicted limit'],
         ['id8m_drive', 'ID8 SPORT (redrawn Dec 6 2026 after the owner\'s picture): the blue plate with the car and its tyres, a red stripe, D6 over the speed on the black band, the leaning rev bar to 8, the coolant and fuel gauges', 1],
         ['id8m_shift', 'ID8 SPORT near the shift point (6200 rpm, gear 3); past it the rev bar flashes white'],
         ['ring_drive', 'WHITE RING: the big white-band rev counter with the gear and the speed in it, a speedometer dial left, range, info and temperatures in round screens', 1],
         ['ring_night', 'WHITE RING at night, now playing'],
-        ['five_drive', 'FIVE DIAL: temperatures, speed, rpm (gear in it), range and now playing, tyres', 1],
-        ['five_park', 'FIVE DIAL parked in P with cold oil'],
     ]],
     ['Cruise control and speed limit (0.9.0)', 'The set speed of the cruise control (green when it holds it, grey in standby; the speed limiter white), the speed limit sign the car shows and the lane keeping (a steering wheel between two lane lines, green or grey, solid or dashed, as the car\'s own), on every look, from the car\'s display data (read only; whether this car sends them is not verified). While the car warns (a yellow or red wheel, a critical cruise control) Neskuchno draws nothing of its own: the warning is BMW\'s. While BMW shows its assisted driving view the layers turn see-through (setting assistView), as they do for BMW\'s pop-ups.', [
         ['assist_sport', 'SPORT: cruise control in standby (grey), lane keeping grey with a dashed line'],
@@ -31,7 +29,6 @@ const SECTIONS = [
         ['assist_id8', 'ID8: the speed limiter (white, a stop bar at the needle)'],
         ['assist_id8m', 'ID8 SPORT: at the bottom left, beside the drive mode\'s box'],
         ['assist_ring', 'WHITE RING'],
-        ['assist_five', 'FIVE DIAL, standby'],
     ]],
     ['Intelligence', 'The predicted redline comes from the oil temperature (advisory only: BMW\'s own rev limiter is untouched). The shift cue is a chevron that appears near that limit in a forward gear.', [
         ['redline_cold_oil', 'Cold oil (55 C): the amber strip shows the lowered, predicted limit; the chip says LIMIT and why'],

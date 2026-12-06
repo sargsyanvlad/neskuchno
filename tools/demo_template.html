@@ -86,7 +86,7 @@ footer { color: var(--muted); font-size: 12.5px; }
     <div class="sec">
       <h2>Режим езды машины</h2>
       <div class="row" id="modes"></div>
-      <p class="hint">Comfort, Individual и Eco Pro показывают ID8 SPORT, Sport и Sport+ показывают SPORT; M, ID8, White Ring и Five Dial только вручную. Сверху подписан настоящий режим машины, в D с программой коробки S.</p>
+      <p class="hint">Comfort, Individual и Eco Pro показывают ID8 SPORT, Sport и Sport+ показывают SPORT; M, ID8 и White Ring только вручную. Сверху подписан настоящий режим машины, в D с программой коробки S.</p>
     </div>
     <div class="sec">
       <h2>Дизайн</h2>
@@ -125,7 +125,7 @@ footer { color: var(--muted); font-size: 12.5px; }
 
   <section aria-label="Что умеет @@VERSION@@" class="facts">
     <div><h3>M</h3><p>Два зеркальных «бумеранга» оборотов 0–8 с квадратными цифрами, 6D над скоростью. В нижних углах дуги ОЖ и масла, слева машина сверху с давлением и температурой шин, справа полоски среднего расхода и средней скорости. Выбирается кнопкой Mode.</p></div>
-    <div><h3>Шесть видов</h3><p>SPORT: дуга оборотов и давление турбо справа. M: бумеранги. ID8: шевроны изогнутого дисплея. ID8 SPORT: синяя плашка с машиной и шинами, косой столбик оборотов, шкалы ОЖ и топлива; сам в Comfort, Individual и Eco Pro. White Ring: большой белый тахометр в ряду шкал. Five Dial: пять круглых шкал со стрелками. На каждом подписан настоящий режим машины.</p></div>
+    <div><h3>Пять видов</h3><p>SPORT: дуга оборотов и давление турбо справа. M: бумеранги. ID8: шевроны изогнутого дисплея. ID8 SPORT: синяя плашка с машиной и шинами, косой столбик оборотов, шкалы ОЖ и топлива; сам в Comfort, Individual и Eco Pro. White Ring: большой белый тахометр в ряду шкал. На каждом подписан настоящий режим машины.</p></div>
     <div><h3>SPORT: дуга и турбо</h3><p>Обороты дугой через всю панель, крупная передача, справа столбик давления турбо со спортивного дисплея машины. Тёмно-красный фон, синие и фиолетовые сегменты.</p></div>
     <div><h3>Блок BC</h3><p>Запас хода и расход, давление шин, музыка или поездка. Штатный виджет BMW приборка сама прячет, поэтому блок рисует их сам.</p></div>
     <div><h3>Окна BMW поверх</h3><p>Пока BMW показывает всплывающее окно, все слои Neskuchno становятся прозрачными и возвращаются через 1,5 с.</p></div>
@@ -222,8 +222,8 @@ return module.exports; })();
   // ---- controls
   // the car's drive modes (wire numbers as the car sends them; Comfort, Individual and Eco Pro show ID8 SPORT) and the looks only the Mode button chooses
   const DRIVES = [['4', 'COMFORT'], ['6', 'INDIVIDUAL'], ['7', 'ECO PRO'], ['1', 'SPORT'], ['2', 'SPORT PLUS'], ['M', 'M (вручную)'],
-    ['ID8', 'ID8'], ['ID8M', 'ID8 SPORT'], ['RING', 'White Ring'], ['FIVE', 'Five Dial']];      // 0.9.0: by hand only
-  const BY_HAND = ['M', 'ID8', 'ID8M', 'RING', 'FIVE'];
+    ['ID8', 'ID8'], ['ID8M', 'ID8 SPORT'], ['RING', 'White Ring']];      // 0.9.0: by hand only
+  const BY_HAND = ['M', 'ID8', 'ID8M', 'RING'];
   const DESIGNS = [['neon', 'Neon'], ['bold', 'Bold'], ['classic', 'Classic'], ['apex', 'APEX']];
   function chips(host, list, current, onPick) {
     host.innerHTML = '';

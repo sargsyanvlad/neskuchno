@@ -28,13 +28,13 @@ KOMBI's real limits are unknown; the marks below are other people's cars (see th
 | 3 | mside | mside | 458, 80, 1004, 566 | 41 % | 4696 |
 | 4 | mgauge | mgauge | 0, 270, 1920, 382 | 53 % | 4371 |
 | 5 | hexa | hexa | 100, 100, 1720, 540 | 67 % | 3595 |
-| 6 | rings | rings | 116, 120, 1696, 532 | 65 % | 4160 |
+| 6 | rings | rings | 116, 120, 1696, 532 | 65 % | 2816 |
 | 7 | wring | wring | 122, 120, 1690, 532 | 65 % | 5224 |
 | 8 | isport | isport | 40, 147, 1275, 478 | 44 % | 4385 |
 | 9 | isrev | isrev | 1140, 104, 700, 546 | 28 % | 3995 |
 | 10 | info | info | 596, 464, 728, 176 | 9 % | 1995 |
 | 11 | temps | temps | 186, 244, 1634, 325 | 38 % | 3015 |
-| 12 | read | read | 477, 225, 620, 306 | 14 % | 3912 |
+| 12 | read | read | 423, 225, 674, 225 | 11 % | 3912 |
 | 13 | gear | gear | 233, 244, 1480, 392 | 42 % | 4081 |
 | 14 | shift | shift | 696, 322, 528, 117 | 4 % | 2091 |
 | 15 | assist | assist | 0, 0, 1, 1 | 0 % | 2239 |
@@ -51,13 +51,13 @@ No layer reaches y = 652: the bottom telltale strip is never painted (`test/engi
 | mside | 2737 | 0 | 13 / 13 | 1125 | under every Neskuchno margin |
 | mgauge | 2962 | 0 | 13 / 13 | 1572 | under every Neskuchno margin |
 | hexa | 2088 | 0 | 16 / 16 | 1403 | under every Neskuchno margin |
-| rings | 2602 | 0 | 19 / 19 | 1698 | under every Neskuchno margin |
+| rings | 1300 | 0 | 16 / 16 | 848 | under every Neskuchno margin |
 | wring | 2970 | 0 | 15 / 15 | 1932 | under every Neskuchno margin |
 | isport | 2965 | 0 | 15 / 15 | 1307 | under every Neskuchno margin |
 | isrev | 2858 | 0 | 11 / 11 | 790 | under every Neskuchno margin |
 | info | 1207 | 0 | 12 / 12 | 112 | under every Neskuchno margin |
 | temps | 2156 | 6 | 19 / 18 | 828 | under every Neskuchno margin |
-| read | 2431 | 6 | 18 / 16 | 334 | under every Neskuchno margin |
+| read | 2431 | 6 | 18 / 16 | 267 | under every Neskuchno margin |
 | gear | 2429 | 8 | 20 / 19 | 1019 | under every Neskuchno margin |
 | shift | 1127 | 0 | 8 / 8 | 50 | under every Neskuchno margin |
 | assist | 996 | 0 | 10 / 10 | 0 | under every Neskuchno margin |

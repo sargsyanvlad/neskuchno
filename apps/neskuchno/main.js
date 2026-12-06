@@ -12,7 +12,7 @@ const NskEngine = require('./nsk_engine');
 const { LogBook, page } = require('./nsk_logbook');
 
 const W = 1600, H = 520;
-const MODE_CYCLE = ['AUTO', 'SPORT', 'M', 'ID8', 'ID8M', 'RING', 'FIVE'];     // 0.9.0: seven looks; Dec 5 2026: six (COMFORT gone)
+const MODE_CYCLE = ['AUTO', 'SPORT', 'M', 'ID8', 'ID8M', 'RING'];     // 0.9.0: seven looks; Dec 5 2026: six (COMFORT gone); Dec 6 2026: five (FIVE DIAL gone)
 const LOG_ROWS = 13, LOG_WIDTH = 100;      // the Log view: rows a page, characters a row
 
 // one log book for the background engine and the page: the log the engine writes to keeps its lines here too

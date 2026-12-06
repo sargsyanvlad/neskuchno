@@ -113,7 +113,7 @@ function problems(c) {
             return;
         }
         const wg = sl.key === 'mGear' && (m.to.key === 'id8m' || ring) ? M.sq('D8') : sl.key === 'bstL' && m.to.key === 'id8m' ? 'RPM x 1000' : ring && WORST_RING[sl.key] ? WORST_RING[sl.key] : mm && WORST_MS[sl.key] ? WORST_MS[sl.key] : WORST_M[sl.key];      // 0.9.0: ID8 SPORT and WHITE RING show D and the gear
-        const wm = m.to.nums === 'tx' ? unsq(wg) : wg;      // 0.9.0: ID8, WHITE RING, FIVE DIAL show the plain numerals
+        const wm = m.to.nums === 'tx' ? unsq(wg) : wg;      // 0.9.0: ID8 and WHITE RING show the plain numerals
         const text = M.SCALE_KEYS.indexOf(sl.key) >= 0 || M.WR_KEYS.indexOf(sl.key) >= 0 ? inf[sl.key].text : mk ? (inf[sl.key].color[3] > 0 ? wm : '') : worst[sl.key];
         if (text === '') return;
         items.push({ id: 'text ' + sl.key, layer: 'text', box: textBox(sl, text) });
