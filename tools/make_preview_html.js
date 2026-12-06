@@ -18,7 +18,7 @@ const SECTIONS = [
     ['Four more looks (0.9.0)', 'Chosen by hand (the Mode button, or the setting). Drawn in Neskuchno\'s own way after BMW\'s own clusters and the owner\'s example pictures: the curved-display ID8, ID8 Sport (a tiled arrow with the car seen from above and a slanted rev bar), White Ring (a big white-band rev counter in a row of dials) and a five-dial row. Each has one small layer of its own (no texture read, no loop); the numerals, the gear, the speed and every word are text layers, so on a service without text layers these looks fall back to COMFORT.', [
         ['id8_drive', 'ID8: two glass chevrons, the speed lit along the left edge, the rpm along the right, the gear on the right', 1],
         ['id8_cold', 'ID8 with cold oil: amber dashes from the predicted limit'],
-        ['id8m_drive', 'ID8 SPORT: a tiled blue arrow with the car and its tyres, a red stripe, the gear over the speed on the dark point, the slanted rev bar', 1],
+        ['id8m_drive', 'ID8 SPORT (redrawn Dec 6 2026 after the owner\'s picture): the blue plate with the car and its tyres, a red stripe, D6 over the speed on the black band, the leaning rev bar to 8, the coolant and fuel gauges', 1],
         ['id8m_shift', 'ID8 SPORT near the shift point (6200 rpm, gear 3); past it the rev bar flashes white'],
         ['ring_drive', 'WHITE RING: the big white-band rev counter with the gear and the speed in it, a speedometer dial left, range, info and temperatures in round screens', 1],
         ['ring_night', 'WHITE RING at night, now playing'],
@@ -29,7 +29,7 @@ const SECTIONS = [
         ['assist_sport', 'SPORT: cruise control in standby (grey), lane keeping grey with a dashed line'],
         ['assist_m', 'M: lane keeping (green), the sign and the set speed under the speed'],
         ['assist_id8', 'ID8: the speed limiter (white, a stop bar at the needle)'],
-        ['assist_id8m', 'ID8 SPORT: at the arrow\'s foot'],
+        ['assist_id8m', 'ID8 SPORT: at the bottom left, beside the drive mode\'s box'],
         ['assist_ring', 'WHITE RING'],
         ['assist_five', 'FIVE DIAL, standby'],
     ]],
