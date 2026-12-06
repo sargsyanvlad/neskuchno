@@ -63,7 +63,8 @@ const LAYERS = [                       // draw order = z
     { name: 'hexa', shader: 'hexa', samplers: {}, text: true },      // 0.9.0: ID8 (only with text layers: its numerals and readings are text)
     { name: 'rings', shader: 'rings', samplers: {}, text: true },    // 0.9.0: WHITE RING and FIVE DIAL (likewise)
     { name: 'wring', shader: 'wring', samplers: {}, text: true },    // WHITE RING's scales and icons (Dec 5 2026; likewise)
-    { name: 'isport', shader: 'isport', samplers: {}, text: true },  // 0.9.0: ID8 SPORT (likewise)
+    { name: 'isport', shader: 'isport', samplers: {}, text: true },  // 0.9.0: ID8 SPORT's plate, its car and tyres' lines, the drive box (likewise)
+    { name: 'isrev', shader: 'isrev', samplers: {}, text: true },    // ID8 SPORT's rev bar and gauges (Dec 6 2026; likewise; the 64th layer with the text layers)
     { name: 'info', shader: 'info', samplers: {}, info: true },      // the info block's plates (0.3.0), only with its text layers; under the readings since 0.5.0 (M's left card holds the temperatures)
     { name: 'temps', shader: 'temps', samplers: { u_font: 'atlas' } },
     { name: 'read', shader: 'read', samplers: { u_font: 'atlas' } },

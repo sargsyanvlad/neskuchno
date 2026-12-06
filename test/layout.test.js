@@ -16,7 +16,9 @@ const GAP = 3;                                   // px between two things, at le
 const ALLOWED = [['shelf', 'kmh'], ['shelf', 'nodata'], ['kmh', 'nodata'], ['nodata', 'text mUnit'],      // M: NO DATA replaces its unit too
     ['assistSign', 'text slV'],                                                                               // 0.9.0: the sign's number on the sign
     ['rpmPlate', 'text lbl0'],                                                                                // WHITE RING: x1000 r/min in its plate
-    ['nodata', 'text mSpeed']];                // M (Dec 5 2026): NO DATA, in its unit's place, shows only with the speed's two dashes, never a number
+    ['nodata', 'text mSpeed'],                 // M (Dec 5 2026): NO DATA, in its unit's place, shows only with the speed's two dashes, never a number
+    ['drvBox', 'text drv'], ['car', 'mirrors']].concat(['FL', 'FR', 'RL', 'RR'].map((t) => ['tyreLead' + t, 'tyreLeadD' + t]));      // ID8 SPORT (Dec 6 2026): the
+    // drive mode's name in its box, the car's mirrors on it, each tyre's leader a line and its bend up (down) to the car
 const CAR = { rpm: 3000, speed: 95, coolant: 60, oil: 60, stage: 'D', gear: 4, program: 'S', driveMode: null, dayNight: 1 };
 // the widest strings the info block can show
 const WORST = { lbl1: 'TYRES \u00b7 KPA', tFL: '2.4', tFR: '240', tRL: '35', tRR: '2.5', lbl2: 'NOW PLAYING', ln2a: null, ln2b: null,
@@ -36,6 +38,11 @@ const WORST_RING = { mCoolV: '215\u00b0C', mOilV: '215\u00b0C', bstV: '-0.8' };
 const WORST_MS = { mCoolV: '215', mCoolL: '\u00b0F', mOilV: '215', mOilL: '\u00b0F', bstL: '1/min x 1000', bstV: M.sq('8'), mGear: M.sq('D'),
     wr0: '288', wr1: '288', wr2: '288', wr3: '288' };
 const INFO_KEYS = M.INFO_SLOTS.map((sl) => sl.key);
+// ID8 SPORT (Dec 6 2026): the tyres' pressures, each unit after its pressure, the temperatures; each the widest of what it can show
+const WORST_IS = { tFL: ['2.4', '240', '35'], lbl0: ['bar', 'kPa', 'psi'], wr0: ['-40\u00b0C', '288\u00b0F', '\u2014\u00b0F'] };
+['tFR', 'tRL', 'tRR'].forEach((k) => { WORST_IS[k] = WORST_IS.tFL; });
+['unit0', 'sub0', 'lbl2'].forEach((k) => { WORST_IS[k] = WORST_IS.lbl0; });
+['wr1', 'wr2', 'wr3'].forEach((k) => { WORST_IS[k] = WORST_IS.wr0; });
 // the assistants (0.9.0): the widest set speed and sign
 const WORST_A = { ccV: '210', slV: '130' };
 // the warm-up / turbo cool-down line's strings (0.8.0): the widest is measured
@@ -95,11 +102,17 @@ function problems(c) {
             if (t) items.push({ id: 'text ' + sl.key, layer: 'text', box: textBox(sl, t) });
             return;
         }
+        if (m.to.key === 'id8m' && (INFO_KEYS.indexOf(sl.key) >= 0 || M.WR_KEYS.indexOf(sl.key) >= 0)) {      // ID8 SPORT: the tyres at their widest
+            if (!WORST_IS[sl.key]) return;                                                                         // the other keys are empty here
+            const bs = WORST_IS[sl.key].map((w) => textBox(sl, w));
+            items.push({ id: 'text ' + sl.key, layer: 'text', box: bs.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]) });
+            return;
+        }
         if (mm && M.WR_KEYS.indexOf(sl.key) >= 0 && WORST_MS[sl.key]) {      // M's tyre temperatures: their widest
             items.push({ id: 'text ' + sl.key, layer: 'text', box: textBox(sl, WORST_MS[sl.key]) });
             return;
         }
-        const wg = sl.key === 'mGear' && (m.to.key === 'id8m' || ring) ? M.sq('D8') : ring && WORST_RING[sl.key] ? WORST_RING[sl.key] : mm && WORST_MS[sl.key] ? WORST_MS[sl.key] : WORST_M[sl.key];      // 0.9.0: ID8 SPORT and WHITE RING show D and the gear
+        const wg = sl.key === 'mGear' && (m.to.key === 'id8m' || ring) ? M.sq('D8') : sl.key === 'bstL' && m.to.key === 'id8m' ? 'RPM x 1000' : ring && WORST_RING[sl.key] ? WORST_RING[sl.key] : mm && WORST_MS[sl.key] ? WORST_MS[sl.key] : WORST_M[sl.key];      // 0.9.0: ID8 SPORT and WHITE RING show D and the gear
         const wm = m.to.nums === 'tx' ? unsq(wg) : wg;      // 0.9.0: ID8, WHITE RING, FIVE DIAL show the plain numerals
         const text = M.SCALE_KEYS.indexOf(sl.key) >= 0 || M.WR_KEYS.indexOf(sl.key) >= 0 ? inf[sl.key].text : mk ? (inf[sl.key].color[3] > 0 ? wm : '') : worst[sl.key];
         if (text === '') return;
@@ -135,6 +148,19 @@ test('nothing sits on anything else: every reading clear of the others, of the r
     const all = [];
     cases().forEach((c) => { all.push.apply(all, problems(c)); });
     assert.ok(all.length === 0, all.length + ' overlaps:\n  ' + all.join('\n  '));
+});
+
+test('ID8 SPORT (Dec 6 2026): every drive mode\'s name, with S or M after it or not, fits inside its leaning box, measured with the font', () => {
+    const bad = [];
+    [1, 2, 3, 4, 5, 7, 8, 10, null].forEach((dm) => ['D', 'S'].forEach((prog) => {
+        const m = new M.NskModel(atlas.meta, { modeSource: 'manual', manualMode: 'ID8M' });
+        for (let i = 0; i < 90; i++) m.step(33, Object.assign({}, CAR, { driveMode: dm, program: prog }));
+        const sl = m.slots().filter((x) => x.key === 'drv')[0], t = m.info().drv.text, u = m.uniforms('isport');
+        const b = textBox(sl, t), cx = u.u_ia[3], cy = u.u_ic[2], half = u.u_ia[2], k = u.u_pd[2];
+        const lean = Math.max(Math.abs(b[1] - cy), Math.abs(b[3] - cy)) * k;      // the box's sides lean: at the ink's top and foot they are this far in
+        if (!(half > 0 && b[0] >= cx - half + lean + 3 && b[2] <= cx + half - lean - 3 && b[1] >= cy - 13.5 && b[3] <= cy + 13.5)) bad.push(JSON.stringify(t) + ' ' + JSON.stringify(b.map((v) => Math.round(v))) + ' in ' + [cx - half, cx + half].map(Math.round));
+    }));
+    assert.ok(bad.length === 0, bad.join('\n  '));
 });
 
 if (require.main === module) run('layout.test.js').then((n) => process.exit(n ? 1 : 0));

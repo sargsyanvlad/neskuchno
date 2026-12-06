@@ -12,8 +12,8 @@ const { NskModel } = require('../shared/nsk_model.js');
 const atlas = require('../shared/nsk_atlas.js');
 const shaders = require('../shared/nsk_shaders.js');
 
-const LAYERS = ['bg', 'dial_l', 'dial_r', 'mside', 'mgauge', 'hexa', 'rings', 'wring', 'isport', 'info', 'temps', 'read', 'gear', 'shift', 'assist'];     // draw order (z), as nsk_engine.js; the text layers go on top
-const SHADER = { bg: 'bg', dial_l: 'dial', dial_r: 'dial', mside: 'mside', mgauge: 'mgauge', hexa: 'hexa', rings: 'rings', wring: 'wring', isport: 'isport', assist: 'assist', temps: 'temps', read: 'read', gear: 'gear', info: 'info', shift: 'shift' };
+const LAYERS = ['bg', 'dial_l', 'dial_r', 'mside', 'mgauge', 'hexa', 'rings', 'wring', 'isport', 'isrev', 'info', 'temps', 'read', 'gear', 'shift', 'assist'];     // draw order (z), as nsk_engine.js; the text layers go on top
+const SHADER = { bg: 'bg', dial_l: 'dial', dial_r: 'dial', mside: 'mside', mgauge: 'mgauge', hexa: 'hexa', rings: 'rings', wring: 'wring', isport: 'isport', isrev: 'isrev', assist: 'assist', temps: 'temps', read: 'read', gear: 'gear', info: 'info', shift: 'shift' };
 
 // the info block's inputs (0.3.0): range, consumption, tyres, trip; a scene may add now playing (title / artist)
 const INFO_CAR = { range: 412, cons: 9.8, consUnit: 'l/100km', tyres: { FL: 2.4, FR: 2.4, RL: 2.5, RR: 2.5 }, pUnit: 'bar', tyreTemps: { FL: 34, FR: 34, RL: 24, RR: 25 }, tUnit: 'C', tripKm: 37, tripMin: 44,
@@ -45,8 +45,9 @@ const SCENES = [
     // 0.9.0: four more looks, chosen by hand (ID8, ID8 M, WHITE RING, FIVE DIAL)
     { name: 'id8_drive', zones: 1, cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 3400, speed: 118, gear: 6, oil: 101, coolant: 92, title: 'Nightcall', artist: 'Kavinsky' } },
     { name: 'id8_cold', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 2600, speed: 64, gear: 4, oil: 58, coolant: 70 } },
-    { name: 'id8m_drive', zones: 1, cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 5200, speed: 156, gear: 4, program: 'S', driveMode: 1, oil: 106, coolant: 94 } },
-    { name: 'id8m_shift', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 6200, speed: 112, gear: 3, program: 'S', driveMode: 1, oil: 104, coolant: 93 } },
+    { name: 'id8m_drive', zones: 1, cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 1900, speed: 118, gear: 6, program: 'D', driveMode: 1, oil: 98, coolant: 92, fuel: 60,      // as the owner's ID8 Sport picture
+        tyres: { FL: 2.4, FR: 2.4, RL: 2.6, RR: 2.6 }, tyreTemps: { FL: 24, FR: 25, RL: 24, RR: 25 }, limitSign: 100 } },
+    { name: 'id8m_shift', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 6200, speed: 112, gear: 3, program: 'S', driveMode: 4, oil: 104, coolant: 93, fuel: 23 } },
     { name: 'ring_drive', zones: 1, cfg: { modeSource: 'manual', manualMode: 'RING' }, car: { rpm: 2900, speed: 96, gear: 6, oil: 99, coolant: 91, fuel: 52, boost: 0.4 } },
     { name: 'ring_night', cfg: { modeSource: 'manual', manualMode: 'RING', dayNight: 'night' }, car: { rpm: 2300, speed: 74, gear: 5, dayNight: 2, fuel: 9, boost: -0.6, oil: 62, coolant: 74, title: '\u0413\u0440\u0443\u043f\u043f\u0430 \u043a\u0440\u043e\u0432\u0438', artist: '\u041a\u0438\u043d\u043e' } },
     { name: 'five_drive', zones: 1, cfg: { modeSource: 'manual', manualMode: 'FIVE' }, car: { rpm: 3100, speed: 104, gear: 5, oil: 100, coolant: 92, title: 'Nightcall', artist: 'Kavinsky' } },

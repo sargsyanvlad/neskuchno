@@ -5,6 +5,8 @@ software WebGL renderer (Chrome / SwiftShader) that draws the app's real GLSL. *
 after its layers appeared) and 0.2.1 once, parked, for about 18 s (Dec 1 2026, the owner's video and photo: it did **not** blank the cluster). Nothing longer, nothing
 while driving, and **0.3.0 / 0.4.0 / 0.5.0 / 0.6.0 / 0.7.0 / 0.8.0 / 0.9.0 have not run on the car at all**.
 
+Dec 6 2026 (on the bench only, see "ID8 SPORT redrawn"): **ID8 SPORT redrawn after the owner's picture "ID8 Sport"** (a new layer `isrev`: 64 of
+the 64 layers a client may have).
 Since 0.9.0 (Dec 5 2026, on the bench only, see "After 0.9.0"): **M redrawn after the owner's ID7 Sport picture** (boomerang rev counters to 8,
 corner arcs for the coolant and the oil, the car from above with the tyres' pressures and temperatures, the averages' bars) and **the car's Comfort shows
 ID8 SPORT** (the owner's answer; M without text layers).
@@ -18,9 +20,40 @@ the oil bar) and **a turbo cool-down countdown in P** after hard driving.
 text font), side screens. 0.5.0 brought M in EFFICIENCY's place, drawn as the M cars' own cluster. 0.4.0 (below) brought COMFORT in the manner of
 BMW's M cars' cluster (F95 X5 M), SPORT with MOTORSPORT's arch in harder red / blue colours, the check that nothing sits on anything else in any mode or design, and four
 designs in the settings; **Neon** is the default since 0.6.0 (the owner's pick; Bold before).
-Last full run (Dec 5 2026): `node test/run_all.js` all green (model 25, layout 1, engine 44, safety 9, build 4, logbook 4, warmup 9, zones 2, budget 5 = 103 tests; after M's redraw), the pixel zone
-check 36 scenes and 60 mid-morph scenes (every ordered pair of the six looks at 35 % and 65 %), 0 violations (COMFORT taken out and M redrawn the same day). `test/engine.test.js` has a timing flake that 0.4.0 has too (about one run in four fails one or two Show / Hide timing
+Last full run (Dec 6 2026): `node test/run_all.js` all green (model 25, layout 2, engine 44, safety 9, build 4, logbook 4, warmup 9, zones 2, budget 5 = 104 tests; after ID8 SPORT's redraw), the pixel zone
+check 36 scenes and 60 mid-morph scenes (every ordered pair of the six looks at 35 % and 65 %), 0 violations; eslint (ES2017) clean. `test/engine.test.js` has a timing flake that 0.4.0 has too (about one run in four fails one or two Show / Hide timing
 asserts against the mock; checked on the 0.4.0 commit): rerun it.
+
+## ID8 SPORT redrawn (Dec 6 2026, on the bench only)
+The owner: "Id8 sport: не сходится с дизайном", with a picture of it. Measured on the picture, drawn in Neskuchno's own shaders (nothing traced or copied):
+- **The plate** (`isport`, rewritten, 2965 tokens, 15 uniform vectors, no loop, no texture read): a six-sided deep blue plate pointing left and right, cut by
+  two gaps that lean with the rev bar; left of the first the car seen from above (blue, its front up) in dotted rings, a red stripe fading downwards, each
+  tyre's line (neutral grey, brighter at its left end while its pressure is known: the picture's green would be a tyre status Neskuchno does not
+  read, SAFETY.md rule 3) with a leader to the car; between the gaps a black band with the gear (`D6`) and the speed under it with
+  km/h after it (both clear of the second gap and its line; NO DATA under the speed); light blue edges; the drive mode in a leaning box at the bottom left, sized to its name.
+- **The rev bar and the gauges** (a new layer `isrev`, 2858 tokens, 11 uniform vectors, no loop, no texture read): a tall bar leaning right, 0 to 8 (the next
+  even thousand over `rpmMax`) with RPM x 1000 over it; lit red from the foot up to the rpm, warmer from the predicted limit, white in the shift flash, a white
+  line at the rpm; dark red wavy lines above it; a red stripe with a tick at each thousand, the squared numerals beside it (from the ceiling in red); a
+  hairline to the right; **the coolant gauge** (50 at its foot, 100 half way, 160 at its top) and **the fuel gauge** (0, 1/2, 1/1 of 83 l), slanted bars in
+  seven segments, lit in whole segments (the nearest; one at least above the foot), the coolant's from the segment that holds 115 °C in red (lit from about
+  117 °C), with a thermometer and a fuel pump beside them.
+- After an independent check against the picture: the lit fill brighter, warmer from the predicted limit (lower on cold oil, as the LIMIT chip says),
+  paler from the shift point (the shift-soon cue) and flashing white at the limit; the white rpm line crosses the red stripe; the ticks hide under the
+  lit fill; the numeral at the rpm white, the others grey; the gauges' right edges bright; the dotted rings closer to the car.
+- After a second independent check: **a gauge without a value shows its empty dim track in a dim outline** (SAFETY.md rule 6; a mark in its middle read
+  as 100 °C or half a tank); the segments light whole; the tyres' lines neutral (no green); km/h and the speed clear of the second gap's line (the
+  layout test now has the plate's gaps as ribbons); the head and tail lights on the car's body; on the way to SPORT the look going out keeps its own
+  text places and strings as they fade (M's corner readings flashed and the gear and the speed jumped before).
+- The tyres: each pressure with its unit after it and its temperature under it (a dash where unknown); the temperatures follow the info block's setting.
+- **Gone from this look, as in the picture**: the range, the average consumption, the trip and now playing, and the oil temperature (its warm-up line and
+  LIMIT chip stay, under the plate). SPORT and the other looks keep them.
+- The limit sign, the cruise set speed and the lane mark in a row at the bottom left, by the drive box.
+- Layers: 16 effect layers and 48 text layers, **64 of the 64** a client may have (8 without text layers): the next new piece must share or replace a layer.
+- Traffic: the measured mode change (ID8 SPORT to SPORT) is now 101.0 KB/s (98.6 KiB/s), just under the budget test's mark of 100 KiB/s.
+- Tests: the layout check measures this look's tyres at their widest and its leaning bar and gauges as thin ribbons; a new check fits every drive mode's
+  name (with S or M after it) inside its box with the font's own widths. SPORT's km/h now keeps its place on the shelf in a mode change (it slid left before);
+  M's temperature slots, fading out on the way from M to SPORT, carry M's strings (COOLANT was cut to LANT in M's narrow slot).
+- Not on the car: none of it has run on the KOMBI (two layers redrawn, one new layer, 64 layers in all).
 
 ## After 0.9.0 (Dec 5 2026, on the bench only)
 - **The car's Comfort shows ID8 SPORT** (the owner's answer: "Да, ID8M в Comfort"): AUTO gives SPORT for Sport and Sport+ and ID8 SPORT (`ID8M`) for
@@ -72,6 +105,7 @@ with the same names for the same ideas. ID7 M Sport is the M look Neskuchno alre
   a red stripe on the divide; right of it a dark plate with the gear (`D6`) over the speed; right of the arrow a tall slanted rev bar lit red from the bottom,
   its top from the ceiling in a brighter red, amber dashes from a lower predicted limit, white at the shift point, the squared numerals beside it; the coolant
   and oil bars and range / now playing on the right. Its own layer `isport` (`shaders/isport.glsl`, 2899 tokens, 17 uniform vectors, no loop, no texture read).
+  Redrawn again Dec 6 2026 after the owner's picture (see "ID8 SPORT redrawn").
   The earlier ID8 M (neon chevrons round a hexagonal plate) is gone; `hexa` now draws ID8 only (2088 tokens).
 - **WHITE RING** (redrawn again Dec 5 2026 after the owner's detailed picture of it, as close to it as Neskuchno's own drawing goes, nothing traced):
   five round dials in a row, black faces with thin bright bezels:
