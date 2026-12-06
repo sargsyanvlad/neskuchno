@@ -293,7 +293,7 @@ test('M (0.6.0; Dec 5 2026 after the ID7 Sport picture): the mside layer draws b
     Object.keys(M.DESIGNS).forEach((d) => {
         const md = mk({ modeSource: 'manual', manualMode: 'M', design: d }, car);
         const iu = md.uniforms('info');
-        assert.ok(iu.u_r0[3] === 0 && iu.u_r1[3] === 0 && iu.u_r2[3] === 0, d + ': no cards');
+        assert.ok(iu.u_i1[1] === 0 || (iu.u_r0[3] === 0 && iu.u_r1[3] === 0 && iu.u_r2[3] === 0), d + ': no cards');      // 0.9.4: nothing to draw, nothing sent
         md.slots().filter((x) => M.INFO_SLOTS.some((y) => y.key === x.key)).forEach((x) => assert.ok(x.x + x.w <= 500 || x.x >= 1460, d + ' ' + x.key + ' at ' + x.x));
     });
     // SPORT keeps its ribbons and the shaders' readings; the mside and mgauge layers are 1 px rectangles there
@@ -715,7 +715,7 @@ test('one car in every look (the owner, Dec 6 2026): M, ID8 SPORT and the info b
         const u = mk({ modeSource: 'manual', manualMode: x[0] }).uniforms('info');
         assert.ok(u.u_ik[3] === 1 && Math.abs(u.u_ik[2] - x[1]) < 1e-9, x[0] + ' ' + u.u_ik);
     });
-    assert.strictEqual(mk({ modeSource: 'manual', manualMode: 'M' }).uniforms('info').u_ik[3], 0, 'M: the mgauge layer\'s car');
+    assert.strictEqual((mk({ modeSource: 'manual', manualMode: 'M' }).uniforms('info').u_ik || [0, 0, 0, 0])[3], 0, 'M: the mgauge layer\'s car');
 });
 
 run('model.test.js').then((n) => process.exit(n ? 1 : 0));

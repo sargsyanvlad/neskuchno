@@ -1,8 +1,8 @@
 {
   "id": "neskuchno",
   "title": "Neskuchno",
-  "description": "Neskuchno instrument cluster for the iDrive 7 panel (1920x720): SPORT for the car's Sport and Sport+, M (an M8's: two boomerang rev counters, squared numerals and side screens) for Comfort, Individual, Eco Pro and Adaptive, and three more by hand: ID8 (curved-display chevrons), ID8 Sport (a tiled arrow with the car and a slanted rev bar), White Ring; the car's own drive mode and the gearbox's sport program are shown on each, tachometer and speedometer ribbons, a predictive redline from oil temperature, a warm-up line (ready in about so many minutes, from the oil and, when the car sends it, the gearbox oil) and a turbo cool-down countdown in P, a shift cue, a start-up sweep, an info block (range, tyre pressures, now playing or the trip) and the cruise control's set speed, the speed limit sign and the lane keeping as the car reports them; it gives way to BMW's pop-ups and to BMW's assisted driving view. Reads signals only; writes nothing to the car. Starts OFF; the Show button draws it, Hide gives BMW's own cluster back at once; Log shows the app's log on the page.",
-  "version": "0.9.3",
+  "description": "Neskuchno instrument cluster for the iDrive 7 panel (1920x720): SPORT for the car's Sport and Sport+, M (an M8's: two boomerang rev counters, squared numerals and side screens) for Comfort, Individual, Eco Pro and Adaptive, and three more by hand: ID8 (curved-display chevrons), ID8 Sport (a tiled arrow with the car and a slanted rev bar), White Ring; the car's own drive mode and the gearbox's sport program are shown on each, tachometer and speedometer ribbons, a predictive redline from oil temperature, a warm-up line (ready in about so many minutes, from the oil and, when the car sends it, the gearbox oil) and a turbo cool-down countdown in P, a shift cue, a start-up sweep, an info block (range, tyre pressures, now playing or the trip; the BC button on the left stalk turns it to the trip, the tyres, now playing or nothing, and turns M's right wing, ID8 Sport's plate and White Ring's left dial likewise) and the cruise control's set speed, the speed limit sign and the lane keeping as the car reports them; it gives way to BMW's pop-ups and to BMW's assisted driving view. Reads signals only; writes nothing to the car. Starts OFF; the Show button draws it, Hide gives BMW's own cluster back at once; Log shows the app's log on the page.",
+  "version": "0.9.4",
   "vendor": "custom",
   "loggingId": "NSK1",
   "autostart": true,
@@ -17,6 +17,7 @@
     "nsk_textfont.js",
     "nsk_textfont_m.js",
     "nsk_logbook.js",
+    "nsk_bc.js",
     "cluster_render_client.js",
     "vehicle_state.js"
   ],
@@ -77,6 +78,11 @@
     "de.bmw.infotainment.displaydata.DisplayDataServer2": {
       "functionalLibraryData": "rs",
       "_optional": "the cruise control's set speed on cars that fill it (the older display data instead)"
+    },
+    "de.bmw.body.Light": {
+      "IndicatorSteeringColumn": "s",
+      "IndicatorSteeringColumnComplete": "s",
+      "_optional": "the BC button on the left stalk: without it the widgets stay on their first page"
     }
   },
   "screens": [
@@ -253,6 +259,12 @@
     {
       "key": "info",
       "label": "Info block (range, tyres, now playing / trip)",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "bcButton",
+      "label": "BC button on the left stalk turns the widgets' pages (the info block, M's right wing, ID8 Sport's plate, White Ring's left dial)",
       "type": "bool",
       "default": true
     },

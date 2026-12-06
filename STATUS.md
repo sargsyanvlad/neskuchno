@@ -9,6 +9,19 @@ ID8 SPORT in the car's Comfort (the tiled arrow with the car, `D1`, 0 km/h, the 
 the tyres 2.0 / 2.4 / 2.7 / 2.2 bar) and BMW's bottom strip whole (580 km, 12:11, COMFORT D, -2.5 °C); the cluster was **not** blanked at that moment.
 The redraw of Dec 6 did not reach the car: it was merged with the version left at 0.9.0, and mgu Store did not bring it. **0.9.1** is the same code with the version raised.
 
+Dec 7 2026 (0.9.4, on the bench only): **the BC button turns the widgets' pages** (the owner: the widgets should change on a press of BC; now
+playing in every list; WHITE RING's left dial, the fuel, becomes pages with the fuel among them). A short press (under 1 s, counted when BC is let go)
+turns the shown look's widget to its next page; a longer hold is left to BMW. The pages: SPORT and ID8's info block main / trip (four columns: the
+trip, its time, the average speed, the average consumption) / tyres (round a larger car, each temperature outside its pressure) / now playing / nothing;
+M's right wing averages / trip / now playing (the left wing's tyres stay); ID8 SPORT's plate tyres / trip / range / now playing; WHITE RING's left dial
+fuel / range / trip / tyres (round a small car) / now playing. Page dots show for 2.6 s after a press, then fade. Each look keeps its page, saved in
+`bcPage` (no setting of the settings screen; a new setting `bcButton` turns the pages off). The pages need the text layers and the info block, else each
+widget shows its first page. **No new layer** (64 of 64): a page moves the info block's twelve text layers and sets their strings; the info layer draws the
+dots, the cards, the car and the ring; M's bars move off the panel, ID8 SPORT's car and tyre lines and WHITE RING's fuel scale are switched off by a uniform.
+**Not seen on this car:** the press is read from `de.bmw.body.Light` IndicatorSteeringColumn(Complete), member operationColumnStalks, bit 64 while BC is
+held (other apps' notes for an X3 G01 LCI and an iDrive 7 5 Series; facts only). Whether this G05 sends it, and whether BMW's own BC page changes with the
+same press, is unknown: every raw value of the field is logged (60 lines), every press too, and the health line counts the presses. Also fixed: a text layer
+keeps the glyph count it was made with, so a Show in M made SPORT's now-playing lines 16 glyphs long; the info text layers now hold the same count in every look.
 Dec 6 2026 (0.9.3, on the bench only), the owner's notes on the looks: **ID8 larger** ("small, make it as big as the screen": the chevrons 1.15
 times as tall, y 105..605, their vertex 45 px nearer the panel's edge, the numerals, the speed, the gear and the temperatures a fifth to a quarter
 larger, the info block's cards 1.15 times); **one car in every look** (ID8 SPORT's blue car was too busy: M's car from above, now
@@ -35,8 +48,8 @@ the oil bar) and **a turbo cool-down countdown in P** after hard driving.
 text font), side screens. 0.5.0 brought M in EFFICIENCY's place, drawn as the M cars' own cluster. 0.4.0 (below) brought COMFORT in the manner of
 BMW's M cars' cluster (F95 X5 M), SPORT with MOTORSPORT's arch in harder red / blue colours, the check that nothing sits on anything else in any mode or design, and four
 designs in the settings; **Neon** is the default since 0.6.0 (the owner's pick; Bold before).
-Last full run (Dec 6 2026): `node test/run_all.js` all green (model 25, layout 2, engine 44, safety 9, build 4, logbook 4, warmup 9, zones 2, budget 5 = 104 tests; after ID8 SPORT's redraw), the pixel zone
-check 36 scenes and 60 mid-morph scenes (every ordered pair of the six looks at 35 % and 65 %), 0 violations; eslint (ES2017) clean. `test/engine.test.js` has a timing flake that 0.4.0 has too (about one run in four fails one or two Show / Hide timing
+Last full run (Dec 7 2026, 0.9.4): `node test/run_all.js` all green (model 26, bc 13, layout 2 (every look, design and page), engine 45, safety 9, build 4, logbook 4, warmup 9, zones 2, budget 5 = 119 tests), the pixel zone
+check 45 scenes (13 of them the BC pages) and 40 mid-morph scenes (every ordered pair of the five looks at 35 % and 65 %), 0 violations; eslint (ES2017) clean. `test/engine.test.js` has a timing flake that 0.4.0 has too (about one run in four fails one or two Show / Hide timing
 asserts against the mock; checked on the 0.4.0 commit): rerun it.
 
 ## ID8 SPORT redrawn (Dec 6 2026, on the bench only)

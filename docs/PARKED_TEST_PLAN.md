@@ -79,6 +79,9 @@ with fresh air (engine on in steps 6 to 9), ideally with a second person who can
 Сравните с родными данными BMW: запас хода и расход - с бортовым компьютером (на миг Hide), давление шин - с экраном iDrive (Мой автомобиль -> Состояние -> Давление в шинах). Включите песню с латинским и с русским названием: оба должны быть читаемы. Фото.
 Где данных нет, должен быть прочерк, а не старое число. Запишите, совпадает ли расход (BMW показывает два бортовых компьютера; какой из них мы читаем, неизвестно).
 
+**6в. Кнопка BC (новое в 0.9.4; на этой машине ещё не проверялась).** Пока Neskuchno показан, коротко нажмите BC на конце левого рычага. Ожидается: виджет текущего вида переходит на следующую страницу (SPORT / ID8: блок BC; M: правое крыло; ID8 SPORT: плашка слева; WHITE RING: левый круг), под ним на ~3 с появляются точки страниц. Нажмите столько раз, чтобы пройти все страницы и вернуться к первой; видео.
+Подержите BC дольше секунды: Neskuchno не должен листать (долгое нажатие - BMW). Запишите, меняется ли при нажатии что-то у самой BMW (страница бортового компьютера), и не мешает ли это. Если ничего не листается: в логе (кнопка Log) нужны строки `BC stalk ...` (сырые значения рычага) и `BC press ...`; пришлите их. Если строк `BC stalk` нет совсем, машина не отдаёт этот сигнал. Выключить: настройка `BC button`.
+
 **8. Пропадание данных.** Это нельзя вызвать по желанию, поэтому смотрим на естественные случаи:
  a) При работающем Neskuchno выключите зажигание: Neskuchno должен сам исчезнуть (на странице `OFF (fail-safe): the car is switching off`), приборка родная.
     Включите зажигание снова: Neskuchno остаётся выключенным, пока вы не нажмёте Show (так и задумано).
@@ -181,6 +184,9 @@ everything dims, BMW's own elements stay readable.
 **6b. The info block (new in 0.3.0).** Three plates at the bottom centre: RANGE (range and average consumption), TYRES (the four pressures in the car's unit), and on the right NOW PLAYING (title and artist) or, when nothing plays, TRIP (distance and time of the trip, average speed).
 Compare with BMW's own: range and consumption with the on-board computer (a moment of Hide), the tyres with iDrive (My Vehicle -> Vehicle status -> Tyre Pressure Monitor). Play a song with a Latin and one with a Russian title: both must be readable. Photo.
 Where there is no data there must be a dash, not an old number. Note whether the consumption matches (BMW has two trip computers; which one we read is not known).
+
+**6c. The BC button (new in 0.9.4; not yet tried on this car).** While Neskuchno shows, press BC at the end of the left stalk briefly. Expected: the shown look's widget turns to its next page (SPORT / ID8: the info block; M: the right wing; ID8 SPORT: the plate on the left; WHITE RING: the left dial), with page dots under it for about 3 s. Press until every page has shown and the first is back; video.
+Hold BC longer than a second: Neskuchno must not turn a page (a long press is BMW's). Note whether BMW's own display changes with a press (its trip computer page) and whether that is in the way. If nothing turns: the log (Log button) should have `BC stalk ...` lines (the stalk's raw values) and `BC press ...` lines; send them. No `BC stalk` line at all means the car does not send this signal. To turn it off: the `BC button` setting.
 
 **8. Data loss.** This cannot be provoked at will, so look at the natural cases:
  a) With Neskuchno showing, switch the ignition off: Neskuchno must remove itself (the page says `OFF (fail-safe): the car is switching off`) and the
