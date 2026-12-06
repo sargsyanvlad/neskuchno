@@ -36,6 +36,7 @@ const shaders = require('./nsk_shaders');
 const atlas = require('./nsk_atlas');
 const textfont = require('./nsk_textfont');
 const textfontM = require('./nsk_textfont_m');      // 0.6.0: the M look's squared numerals and words
+const BcButton = require('./nsk_bc');                // 0.9.4: the BC button's presses turn the widgets' pages
 
 const TICK_MS = 33;
 const CONNECT_TIMEOUT_MS = 5000;
@@ -127,7 +128,10 @@ class NskEngine {
         this.model = new NskModel(atlas.meta, this._modelCfg());
 
         this.vs = new VehicleState(this.log, () => this._vehicleChanged());
-        this.sig = new Signals({ signals: ctx.signals, log: this.log }, { now: this.now, limits: d.limits, onVehicleCondition: (v) => this.vs.feed(v) });
+        this.bcLogs = 0;
+        this.bc = new BcButton({ log: this.log, now: this.now, onPress: (held, field) => this._bcPress(held, field) });
+        this.sig = new Signals({ signals: ctx.signals, log: this.log }, { now: this.now, limits: d.limits, onVehicleCondition: (v) => this.vs.feed(v),
+            onStalk: (f, v) => this.bc.feed(f, v) });
         this.stopped = false;
         this.settings.onChange(() => this._settingsChanged());
     }
@@ -164,7 +168,23 @@ class NskEngine {
             warmup: s.get('warmup') !== false,
             info: s.get('info') !== false,
             design: s.get('design') || 'bold',
+            bcButton: s.get('bcButton') !== false,          // 0.9.4: the BC button turns the widgets' pages
+            bcPage: String(s.get('bcPage') || ''),          // each widget's page, as the last press left it (not a setting of the settings screen)
         };
+    }
+
+    /** A short press of the BC button (0.9.4, shared/nsk_bc.js): the widget of the look shown turns to its next page, while Neskuchno shows and
+     *  BMW's own view does not cover it. The page is kept in the settings (bcPage). Read only: the car is told nothing. */
+    _bcPress(held, field) {
+        const say = (m) => { if (this.bcLogs < 200) { this.bcLogs++; this.log.info('BC press (' + held + ' ms, ' + field + '): ' + m); } };
+        if (this.settings.get('bcButton') === false) return say('the BC button is off in the settings');
+        if (this.state !== 'on') return say('Neskuchno is not showing: nothing changes');
+        if (this._givingWay()) return say('BMW\'s own view covers the panel: nothing changes');
+        const r = this.model.nextPage();
+        if (!r) return say('this look shows no widget pages now (' + (this.infoOn ? 'mode ' + this.model.mode : 'no info block') + ')');
+        say(r.group + ' page ' + (r.index + 1) + ' of ' + r.n + ': ' + r.name);
+        this.settings.set('bcPage', this.model.pagesText());
+        return undefined;
     }
 
     _settingsChanged() {
@@ -596,7 +616,8 @@ class NskEngine {
         try { rss = Math.round(process.memoryUsage().rss / 1048576); } catch (e) { /* no process info */ }
         return 'health: ' + this.state + ', mode ' + m.mode + ', ' + this.layers.length + ' layers + ' + this.texts.length + ' text, frames ' + this.frames +
             ', messages ' + this.messages + ', pop-ups ' + this.popup.count + ', fail-safes ' + this.failCount + ', deadman ' + (this.deadman.ok ? 'on' : 'off') +
-            ', text layers ' + (this.textOn ? 'yes' : 'no') + ', rss ' + rss + ' MB | ' + this.signalsLine() + ' | ' + this.warmLine();
+            ', text layers ' + (this.textOn ? 'yes' : 'no') + ', rss ' + rss + ' MB, BC presses ' + this.bc.presses + (this.bc.longs ? ' (+' + this.bc.longs + ' long)' : '') +
+            ' [' + this.model.pagesText() + '] | ' + this.signalsLine() + ' | ' + this.warmLine();
     }
 
     signalsLine() {

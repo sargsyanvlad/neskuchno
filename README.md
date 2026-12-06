@@ -38,6 +38,11 @@ The four 0.9.0 looks need a cluster-render that draws text layers (0.8.11+): the
 - **Info block** (0.3.0) under the speed: range and average consumption, the four tyre pressures in the car's unit, and now playing (title and artist, Latin or Cyrillic) or,
   when nothing plays, the trip. BMW's own widget with this data is taken off screen by the cluster while the panel is up, so the block redraws it from the car's signals,
   with the service's text layers. A dash where there is no data.
+- **Pages on the BC button** (0.9.4): a short press of BC on the left stalk turns the shown look's widget to its next page; a longer hold is BMW's.
+  SPORT and ID8's info block: main / trip (the trip, its time, the average speed and consumption) / tyres (pressures and temperatures round the car) /
+  now playing / nothing. M's right wing: averages / trip / now playing. ID8 SPORT's plate: tyres / trip / range / now playing. WHITE RING's left dial:
+  fuel / range / trip / tyres / now playing. Small dots show the page for a moment after a press. Each look keeps its page across restarts; setting
+  `bcButton` turns it off. Read only: the press is read from the stalk's switches, not yet seen on the car (every raw value is logged).
 - **Warm-up line** (0.8.0) under the LIMIT chip: `WARM-UP · 12 MIN LEFT` while the oil (and the gearbox oil, when the car
   sends it) warms up, from the rate it warms at; `READY` when it is warm (where the cold-oil limit ends, 83 °C at a 6500 ceiling; a tick on the oil bar marks it).
   In P after a hard drive, `TURBO COOL-DOWN · 1:58`: an estimate from the load, advice only. Setting `warmup`.
@@ -77,7 +82,7 @@ Then follow `docs/PARKED_TEST_PLAN.md`, parked, before using it on the road.
 ### Settings
 Mode follows (car / my choice), my mode, Individual layout and accent colour, Stealth at night, Day / night (auto / day / night), Brightness (40-100 %),
 tachometer maximum (6000 / 7000 / 8000), redline (advisory) 5500-7000, predictive redline on / off, shift cue margin, play the start-up now (parked only),
-render-side deadman on / off, wait for the vehicle state on / off, give way to BMW's pop-ups and to its assisted driving view (0.9.0) on / off. The defaults are the safe ones.
+render-side deadman on / off, wait for the vehicle state on / off, give way to BMW's pop-ups and to its assisted driving view (0.9.0) on / off, the BC button turns the widgets' pages (0.9.4) on / off. The defaults are the safe ones.
 
 ## How it works
 

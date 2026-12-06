@@ -12,7 +12,7 @@
 // The numerals, letters and readings are text layers. Small and without a loop or a texture read; a 1 px rectangle in the other looks.
 // Each colour's coverage is summed and put once (white, then the dial's own colour: the speedometer's green, the rev counter's amber, the
 // temperatures' blue, then red), and the helpers are plain clamps: that keeps the inlined shader small.
-uniform vec4 u_wa;   // fuel: x, y of its middle, radius, the level 0..1 (-1: none)
+uniform vec4 u_wa;   // fuel: x, y of its middle, radius, the level 0..1 (-1: none; -2: another page of the dial, 0.9.4: no scale, no pump)
 uniform vec4 u_wb;   // the speedometer: x, y, radius, the speed 0..1 (-1: none)
 uniform vec4 u_wc;   // the rev counter: x, y, radius, the cruise control's set speed 0..1 on the speedometer (-1: none)
 uniform vec4 u_wd;   // boost: x, y, radius, the boost 0..1 of -2..2 bar (-1: none)
@@ -69,13 +69,14 @@ void main() {
         w += cov(abs(cp(u - vec2(0.0, 0.31), 0.231, 0.049) * R) - 0.75);
     } else if (id == 0.0) {
         // fuel: E at 149 degrees, F at 27 (anticlockwise), a major tick every quarter, a minor every sixteenth
-        sp = 2.1293; f = (2.6005 - a) / sp; on = step(-0.004, f) * step(f, 1.004);
+        z = step(-1.5, D.w);
+        sp = 2.1293; f = (2.6005 - a) / sp; on = step(-0.004, f) * step(f, 1.004) * z;
         w = (bd(0.781, 0.006) + max(tk(4.0, 1.1) * bd(0.7825, 0.0475), tk(16.0, 0.6) * bd(0.765, 0.015))) * on;
         rd = bd(0.7685, 0.0185) * step(f, 0.1) * on + mk(D.w, 2.4) * bd(0.78, 0.06);
         // the fuel pump: its body (outline), the window, the hose
         vec2 v = u - vec2(-0.08, -0.39);
-        w += cov(abs(bx(v, vec2(0.045, 0.07)) * R) - 0.9) + cov(bx(v + vec2(0.0, 0.028), vec2(0.026, 0.017)) * R)
-            + cov(abs(cp((v - vec2(0.072, -0.005)).yx, 0.038, 0.012) * R) - 0.8) * step(0.045, v.x);
+        w += (cov(abs(bx(v, vec2(0.045, 0.07)) * R) - 0.9) + cov(bx(v + vec2(0.0, 0.028), vec2(0.026, 0.017)) * R)
+            + cov(abs(cp((v - vec2(0.072, -0.005)).yx, 0.038, 0.012) * R) - 0.8) * step(0.045, v.x)) * z;
     } else if (id == 4.0) {
         // temperatures: the coolant over the top (-70..70 degrees), the oil round the bottom (from the left, 110 degrees from the top, to the right)
         float top = step(q.y, 0.0);

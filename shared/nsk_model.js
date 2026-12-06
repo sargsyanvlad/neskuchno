@@ -472,6 +472,7 @@ const INFO_LAYOUTS = {
         cards: [[ic(0), INFO.y + 4, INFO.col, INFO.plateH], [ic(1), INFO.y + 4, INFO.col, INFO.plateH], [ic(2), INFO.y + 4, INFO.col, INFO.plateH]],
         car: [ic(1) + 114, INFO.y + 95, 0.4, 1], ring: [0, 0, 1, 0], line: [0, 0, 1, 0],         // Dec 6 2026: every look's car (shaders/car.glsl) at 0.4
         rect: [INFO.x - 4, INFO.y - 4, INFO.w + 8, INFO.h + 8],
+        dots: [960, 641],                     // 0.9.4: the page dots' middle (under the cards), shown a moment after a BC press
     },
     bowl: {
         slots: [
@@ -485,7 +486,7 @@ const INFO_LAYOUTS = {
         ],
         cards: [[652, 476, 290, 156], [962, 476, 306, 156], [0, 0, 0, 0]],
         car: [797, 562, 0.4, 1], ring: [1010, 564, 22, 1], line: [1440, 380, 160, 0.35],
-        rect: [644, 202, 1004, 438],
+        rect: [644, 202, 1004, 438], dots: [960, 641],
         // the bowl's widget (lbl0, val0, unit0, sub0 and the hairline) moves down where a look's ribbon runs low over the bowl
         bowlDy: { sport: 84, m: 0 }, bowlDx: {},
         bowlKeys: ['lbl0', 'val0', 'unit0', 'sub0'],
@@ -506,7 +507,7 @@ const INFO_LAYOUTS = {
         ],
         cards: [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
         car: [0, 0, 1, 0], ring: [0, 0, 1, 0], line: [0, 0, 1, 0],
-        rect: [0, 0, 1, 1],
+        rect: [0, 0, 1, 1], dots: [1611, 238],          // 0.9.4: the right wing's page dots, over its first row
     },
     // 0.9.0 WHITE RING (Dec 5 2026, after the owner's detailed picture): no range, tyres or now playing; the twelve keys carry the dials' own
     // words in Jost (info(): fuel's share and its E / F, boost's -1.0 / 0 / 1.0 and PRESS BAR, the coolant's C / H, x1000 r/min on the rev
@@ -524,7 +525,7 @@ const INFO_LAYOUTS = {
         ],
         cards: [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
         car: [0, 0, 1, 0], ring: [0, 0, 1, 0], line: [0, 0, 1, 0],
-        rect: [0, 0, 1, 1],
+        rect: [0, 0, 1, 1], dots: rgAtF(0, 0, 0.835),       // 0.9.4: the left dial's page dots, at its foot
     },
 };
 // ID8 SPORT (Dec 6 2026, after the owner's picture): only the tyres, round the car: each pressure (Jost, its right end fixed), its unit after it
@@ -548,20 +549,113 @@ INFO_LAYOUTS.isport = {
     slots: isTyreSlots(),
     cards: [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
     car: [IS.car[0], IS.car[1], 1, 0], ring: [0, 0, 1, 0], line: [0, 0, 1, 0],
-    rect: [0, 0, 1, 1],
+    rect: [0, 0, 1, 1], dots: [IS.car[0], 552],      // 0.9.4: the page dots under the tyres
 };
 /** An info layout s times as large round (cx, cy): its text layers (places, sizes, letter spacing), cards, car, ring, hairline, rectangle. */
 function scaleInfo(IL, s, cx, cy) {
     const px = (x) => cx + (x - cx) * s, py = (y) => cy + (y - cy) * s;
-    const box = (r) => (r[3] > 0 ? [px(r[0]), py(r[1]), r[2] * s, r[3] * s] : r.slice());
+    const box = (r) => (r[3] > 1 ? [px(r[0]), py(r[1]), r[2] * s, r[3] * s] : r.slice());
     const pt = (a, k) => [px(a[0]), py(a[1]), a[2] * k, a[3]];
     return Object.assign({}, IL, {
         slots: IL.slots.map((sl) => Object.assign({}, sl, { x: Math.round(px(sl.x)), y: Math.round(py(sl.y)), w: Math.round(sl.w * s), h: Math.round(sl.h * s), spacing: sl.spacing * s })),
-        cards: IL.cards.map(box), car: pt(IL.car, s), ring: pt(IL.ring, s), line: pt(IL.line, s), rect: box(IL.rect),
+        cards: IL.cards.map(box), car: pt(IL.car, s), ring: pt(IL.ring, s), line: pt(IL.line, s), rect: box(IL.rect), dots: [px(IL.dots[0]), py(IL.dots[1])],
     });
 }
 // ID8 (Dec 6 2026, as big as the screen allows): the bottom layout 1.15 times as large, its foot where it was
 INFO_LAYOUTS.id8 = scaleInfo(INFO_LAYOUTS.bottom, 1.15, 960, 640);
+
+// 0.9.4, the BC button's pages (the owner, Dec 6 2026: "the widgets should change when BC is pressed"; the music added to every list; White
+// Ring's left dial holds them, the fuel among them). A short press of BC (shared/nsk_bc.js) turns the widget of the look shown to its next page:
+//   info  SPORT and ID8's info block: range, tyres and now playing (as before) / the trip / the tyres with their temperatures / now playing / nothing
+//   m     M's right wing: the averages over their bars (as before) / the trip / now playing (the left wing's tyres stay)
+//   id8m  ID8 SPORT's plate left of the first gap: the tyres round the car (as before) / the trip / the range / now playing
+//   ring  WHITE RING's left dial: fuel (as before) / the range / the trip / the tyres round the car / now playing
+// The pages share the twelve text layers of the info block (64 of 64 layers: nothing new): a page moves them and sets their strings, and the
+// info layer draws its cards, the car, the ring before now playing and, for a moment after a press, the page dots. Each look keeps its own
+// page; they are kept in the settings (bcPage), not the Show state. Without the info block or the text layers each widget keeps its first page.
+const PAGES = {
+    info: ['main', 'trip', 'tyres', 'media', 'off'],
+    m: ['avg', 'trip', 'media'],
+    id8m: ['tyres', 'trip', 'range', 'media'],
+    ring: ['fuel', 'range', 'trip', 'tyres', 'media'],
+};
+const PAGE_GROUP = { sport: 'info', id8: 'info', m: 'm', id8m: 'id8m', ring: 'ring' };
+const DOTS = { gap: 12, ms: 2600, fade: 400 };          // the page dots: px apart; shown this long after a press, then fading out
+/** The pages saved in the settings ('info:trip m:avg ...') -> { group: page }; anything unknown is the group's first page. */
+function parsePages(text) {
+    const o = {};
+    Object.keys(PAGES).forEach((g) => { o[g] = PAGES[g][0]; });
+    String(text || '').split(/[\s,]+/).forEach((x) => { const m = /^(\w+):(\w+)$/.exec(x); if (m && PAGES[m[1]] && PAGES[m[1]].indexOf(m[2]) >= 0) o[m[1]] = m[2]; });
+    return o;
+}
+// the most glyphs each info text layer holds, the same in every look and page: a text layer keeps the count it was made with, whichever look
+// was shown at Show (before 0.9.4 a Show in M made now playing's lines 16 glyphs long in SPORT)
+const KEY_MAX = { lbl0: 24, val0: 16, unit0: 16, sub0: 40, lbl1: 24, tFL: 8, tFR: 8, tRL: 8, tRR: 8, lbl2: 24, ln2a: 64, ln2b: 64 };
+/** A page of a widget: its base layout with these text layers moved (by key) and these cards, car, ring, hairline, rectangle. */
+const onPage = (base, o) => Object.assign({}, base, o, { slots: base.slots.map((sl) => (o.slots || []).filter((x) => x.key === sl.key)[0] || sl) });
+const NO_CARD = [0, 0, 0, 0];
+const WIDE = [INFO.x, INFO.y + 4, INFO.w, INFO.plateH];          // one card the width of the block
+// the trip page's four columns (the trip, its time, the average speed, the average consumption): their left x and width
+const TRIP_COLS = [[600, 172], [772, 156], [928, 172], [1100, 220]];
+const INFO_PAGES = {
+    trip: onPage(INFO_LAYOUTS.bottom, {
+        slots: [].concat(
+            ['lbl0', 'lbl1', 'lbl2', 'sub0'].map((k, j) => SL(k, TRIP_COLS[j][0] + 18, 480, TRIP_COLS[j][1] - 22, 22, 'left', 3, 24, 'label')),
+            ['tFL', 'tFR', 'tRL', 'tRR'].map((k, j) => SLJ(k, TRIP_COLS[j][0] + 16 + (TRIP_COLS[j][1] - 22) / 2, 540, TRIP_COLS[j][1] - 22, 28, 'left', 'ink')),
+            ['val0', 'unit0', 'ln2a', 'ln2b'].map((k, j) => SLJ(k, TRIP_COLS[j][0] + 18 + (TRIP_COLS[j][1] - 22) / 2, 596, TRIP_COLS[j][1] - 22, 13, 'left', 'inkDim'))),
+        cards: [WIDE, NO_CARD, NO_CARD], car: [0, 0, 1, 0],
+    }),
+    // the tyres round a larger car: each pressure beside it, its temperature outside it (on the pressure's baseline)
+    tyres: onPage(INFO_LAYOUTS.bottom, {
+        slots: [SL('lbl1', 618, 480, 300, 22, 'left', 3, 24, 'label'),
+            SLJ('tFL', 856, 536, 100, 25, 'right', 'ink'), SLJ('tRL', 856, 596, 100, 25, 'right', 'ink'),
+            SLJ('tFR', 1064, 536, 100, 25, 'left', 'ink'), SLJ('tRR', 1064, 596, 100, 25, 'left', 'ink'),
+            SLJ('val0', 734, 540.5, 110, 16, 'right', 'inkDim'), SLJ('ln2a', 734, 600.5, 110, 16, 'right', 'inkDim'),
+            SLJ('unit0', 1186, 540.5, 110, 16, 'left', 'inkDim'), SLJ('ln2b', 1186, 600.5, 110, 16, 'left', 'inkDim')],
+        cards: [WIDE, NO_CARD, NO_CARD], car: [960, 566, 0.72, 1],
+    }),
+    // now playing across the block, after the ring
+    media: onPage(INFO_LAYOUTS.bottom, {
+        slots: [SL('lbl2', 618, 480, 300, 22, 'left', 3, 24, 'label'),
+            SLJ('ln2a', 1000, 542, 600, 24, 'left', 'ink'), SLJ('ln2b', 1000, 594, 600, 16.5, 'left', 'inkDim')],
+        cards: [WIDE, NO_CARD, NO_CARD], car: [0, 0, 1, 0], ring: [650, 566, 26, 1],
+    }),
+    // nothing: the dots alone, for a moment
+    off: onPage(INFO_LAYOUTS.bottom, { cards: [NO_CARD, NO_CARD, NO_CARD], car: [0, 0, 1, 0], rect: [0, 0, 1, 1] }),
+};
+const INFO_PAGES_ID8 = {};
+Object.keys(INFO_PAGES).forEach((k) => { INFO_PAGES_ID8[k] = scaleInfo(INFO_PAGES[k], 1.15, 960, 640); });
+// M's right wing (its bars hidden off the averages): the trip, its time under it; now playing
+const M_PAGES = {
+    trip: onPage(INFO_LAYOUTS.side, {
+        slots: [SLJ('val0', 1611, 304, 240, 30, 'left', 'ink'), SLJ('lbl2', 1576, 368, 170, 13.5, 'left', 'label'), SLJ('ln2a', 1611, 410, 240, 30, 'left', 'ink')],
+    }),
+    media: onPage(INFO_LAYOUTS.side, { slots: [SLJ('ln2a', 1611, 304, 240, 24, 'left', 'ink'), SLJ('ln2b', 1611, 346, 240, 16.5, 'left', 'inkDim')] }),
+};
+// ID8 SPORT's plate (the car and its tyres' lines hidden off the tyres): round the car's place, in the dotted rings
+const isC = (key, y, w, cap, tone) => SLJ(key, IS.car[0], y, w, cap, 'center', tone);
+const IS_PAGES = {
+    trip: onPage(INFO_LAYOUTS.isport, { slots: [isC('lbl1', 272, 300, 15, 'label'), isC('val0', 322, 380, 42, 'ink'), isC('ln2a', 390, 440, 19, 'ink'), isC('ln2b', 430, 440, 19, 'inkDim')] }),
+    range: onPage(INFO_LAYOUTS.isport, { slots: [isC('lbl1', 282, 300, 15, 'label'), isC('val0', 340, 400, 52, 'ink'), isC('ln2a', 412, 440, 19, 'inkDim')] }),
+    media: onPage(INFO_LAYOUTS.isport, { slots: [isC('lbl1', 292, 300, 15, 'label'), isC('ln2a', 342, 440, 28, 'ink'), isC('ln2b', 392, 440, 19, 'inkDim')] }),
+};
+// WHITE RING's left dial (its fuel scale and pump hidden off the fuel): its five words, in fractions of its radius
+const rg0 = (key, fx, fy, fw, fc, tone) => rgSlot(key, 0, fx, fy, fw, fc, tone, 'j');
+const RING_PAGES = {
+    range: onPage(INFO_LAYOUTS.ring, { slots: [rg0('unit0', 0, -0.36, 0.7, 0.068, 'label'), rg0('val0', 0, -0.04, 1.2, 0.26, 'ink'), rg0('sub0', 0, 0.27, 0.7, 0.085, 'ink')] }),
+    trip: onPage(INFO_LAYOUTS.ring, { slots: [rg0('unit0', 0, -0.46, 0.7, 0.064, 'label'), rg0('val0', 0, -0.19, 1.3, 0.17, 'ink'),
+        rg0('sub0', 0, 0.1, 1.46, 0.074, 'ink'), rg0('lbl1', 0, 0.3, 1.3, 0.074, 'inkDim')] }),
+    tyres: onPage(INFO_LAYOUTS.ring, {
+        slots: [rg0('unit0', 0, -0.53, 0.9, 0.064, 'label'), rg0('val0', -0.43, -0.13, 0.4, 0.11, 'ink'), rg0('lbl1', 0.43, -0.13, 0.4, 0.11, 'ink'),
+            rg0('sub0', -0.43, 0.3, 0.4, 0.11, 'ink'), rg0('tRR', 0.43, 0.3, 0.4, 0.11, 'ink')],
+        car: rgAtF(0, 0, 0.085).concat([0.6, 1]), rect: [RG.ring[0][0] - 44, RG.ring[0][1] - 62, 88, 140],
+    }),
+    media: onPage(INFO_LAYOUTS.ring, {
+        slots: [rg0('unit0', 0, -0.37, 1.0, 0.064, 'label'), rg0('sub0', 0, -0.08, 1.46, 0.11, 'ink'), rg0('lbl1', 0, 0.18, 1.3, 0.08, 'inkDim')],
+        ring: rgAtF(0, 0, 0.47).concat([15, 1]), rect: [RG.ring[0][0] - 22, RG.ring[0][1] + 0.47 * RG.ring[0][2] - 22, 44, 44],
+    }),
+};
+const PAGE_LAYOUTS = { m: M_PAGES, id8m: IS_PAGES, ring: RING_PAGES };
 // a look that has an info layout of its own, whatever the design (0.9.0: the own-layer looks keep their places in every design)
 const LOOK_INFO = { m: 'side', id8: 'id8', id8m: 'isport', ring: 'ring' };
 const INFO_SLOTS = INFO_LAYOUTS.bottom.slots;
@@ -683,8 +777,11 @@ function aSlots(key) {
         sl ? SLM('slV', sl[0] - sl[2], sl[1], sl[2] * 2, sl[2] * 0.58, 'center', 'tx', 'ink') : SLM('slV', 40, 180, 20, 10, 'left', 'tx', 'ink')];      // no sign: empty
 }
 const A_KEYS = ['ccV', 'slV'];
-/** The info layout of a design, for a look (its key: sport, m, id8 ...), with the bowl's widget moved for that look. */
-function infoLayout(cfg, key) {
+/** The info layout of a design, for a look (its key: sport, m, id8 ...) and the page its widget shows (0.9.4; null or the first page: the
+ *  look's own layout), with the bowl's widget moved for that look. */
+function infoLayout(cfg, key, page) {
+    const g = PAGE_GROUP[key];
+    if (g && page && page !== PAGES[g][0]) return g === 'info' ? (key === 'id8' ? INFO_PAGES_ID8 : INFO_PAGES)[page] : PAGE_LAYOUTS[g][page];
     const IL = INFO_LAYOUTS[LOOK_INFO[key] || designOf(cfg).info] || INFO_LAYOUTS.bottom;
     const dy = IL.bowlDy ? IL.bowlDy[key] || 0 : 0, dx = IL.bowlDx ? IL.bowlDx[key] || 0 : 0;
     if (!dy && !dx) return IL;
@@ -946,6 +1043,8 @@ class NskModel {
         this.view = {};
         this.warm = new Warmup();
         this.warmState = { phase: 'none', text: '', tone: 'ink' };
+        this.pages = parsePages(this.cfg.bcPage);       // 0.9.4: each widget's page (the BC button), as saved
+        this.pageAge = 1e9;                             // ms since the last page change: the page dots show a moment after it
         this._pickMode(true);
     }
 
@@ -959,6 +1058,7 @@ class NskModel {
     configure(config) {
         const before = this.cfg.design;
         this.cfg = Object.assign({}, this.cfg, config || {});
+        if (config && config.bcPage !== undefined && config.bcPage !== this.pagesText()) this.pages = parsePages(config.bcPage);
         this._pickMode(this.cfg.design !== before);        // a new design is a new look at once (no morph)
     }
 
@@ -1030,6 +1130,7 @@ class NskModel {
         this.rpmDisp += (rpmShown - this.rpmDisp) * (this.startup.on && this.startup.sweep ? 1 : a);
         this.rpmDisp = clamp(this.rpmDisp, 0, this.cfg.rpmMax);
         this.shiftPhase = (this.shiftPhase + dt / 1000 * 6) % 1;
+        this.pageAge = Math.min(1e9, this.pageAge + dt);
         this.vis = clamp(this.vis + (this.giving ? -1 : 1) * dt / 120, 0, 1);
         const ws = this.warm.step(dt, this.in, this.oilReady());          // tracked even with the line off, so turning it on shows the truth
         this.warmState = this._warmOn() ? ws : { phase: 'none', text: '', tone: 'ink' };
@@ -1104,7 +1205,12 @@ class NskModel {
         case 'gear': return this._layerRect('gear', 12);
         case 'temps': return this._layerRect('temps', 10);
         case 'shift': return this._layerRect('shift', 18);         // the lit segments' glow
-        case 'info': return infoLayout(this.cfg, this.to.key).rect.slice();          // 4 px of room round the cards: nothing on the rect's own edge
+        case 'info': {                         // 4 px of room round the cards: nothing on the rect's own edge; the page dots while they show (0.9.4)
+            const r = this._infoLayout(this.to.key).rect, d = this._dotsA() > 0 ? this._dotsBox(this.to.key) : null;
+            if (!d) return r.slice();
+            const b = grow(r[2] > 1 ? unionOf([r[0], r[1], r[0] + r[2], r[1] + r[3]], d) : d, 4);
+            return rect4(b[0], b[1], b[2], b[3]);
+        }
         default: return [0, 0, 1920, FACTORY.bottom];
         }
     }
@@ -1197,8 +1303,9 @@ class NskModel {
             u.u_gv = [fr(i.coolant, MG.cool, V.coolOk), fr(i.oil, MG.oil, V.oilOk), fr(COOLANT_HOT, MG.cool, true), fr(OIL_HOT, MG.oil, true)];
             u.u_gc = [MG.car[0], MG.car[1], info, this._warmOn() ? fr(this.oilReady(), MG.oil, true) : -1];
             const bar = (b, v, max) => [b.x, b.y, b.w, max && isNum(v) ? clamp(v / max, 0, 1) : -1];
-            u.u_r0 = bar(MG.bars[0], i.cons, cu);
-            u.u_r1 = bar(MG.bars[1], i.avgSpeed, MG.bars[1].max);
+            const avg = this._page('m') === null || this._page('m') === 'avg';                 // 0.9.4: the bars only on the averages' page (else far off the panel)
+            u.u_r0 = avg ? bar(MG.bars[0], i.cons, cu) : [4000, MG.bars[0].y, MG.bars[0].w, -1];
+            u.u_r1 = avg ? bar(MG.bars[1], i.avgSpeed, MG.bars[1].max) : [4000, MG.bars[1].y, MG.bars[1].w, -1];
             u.u_c0 = c4(ownTh('ms').ink, 1);
             u.u_c1 = c4(ownTh('ms').accent, 1);
             u.u_c2 = c4(MG_BLUE, 1);                           // the car's colours are shaders/car.glsl's own (every look's car, Dec 6 2026)
@@ -1222,13 +1329,13 @@ class NskModel {
                 u.u_g1 = g(1, isSeg(fr(i.fuel, [0, WR.tank], true)));
                 u.u_gz = [Math.round(isCoolF(COOLANT_HOT, true) * 7) / 7, IS.gw, IS.hair[1], IS.hair[2]];     // red from the segment the hot mark is in (lit from about 117 degC)
             } else {
-                const ty = i.tyres || {}, dl = this._drvLabel();
-                u.u_ia = [own, this._infoShown() ? 1 : 0, dl ? isBoxHalf(dl) : 0, IS.box[0]];
+                const ty = i.tyres || {}, dl = this._drvLabel(), tyresOn = this._page('id8m') === null || this._page('id8m') === 'tyres';     // 0.9.4: the car on the tyres' page
+                u.u_ia = [own, this._infoShown() && tyresOn ? 1 : 0, dl ? isBoxHalf(dl) : 0, IS.box[0]];
                 u.u_pa = [IS.L[0], IS.L[1], IS.R[0], IS.R[1]];
                 u.u_pb = [IS.top, IS.bot, IS.tl, IS.bl];
                 u.u_pc = [IS.tr, IS.br, IS.g1, IS.g2];
                 u.u_pd = [IS.band[0], IS.band[1], IS.lean, IS.stripe];
-                u.u_ic = [IS.car[0], IS.car[1], IS.box[1], 0];
+                u.u_ic = [IS.car[0], IS.car[1], IS.box[1], tyresOn ? 1 : 0];
                 u.u_iv = ['FL', 'FR', 'RL', 'RR'].map((c) => (isNum(ty[c]) ? 1 : 0));
                 u.u_c3 = c4(T.zoneA, 1);                             // the edges' light blue
                 u.u_c4 = c4(scaleC(T.plate, bgF), 1);                // the plate's deep blue (the car: shaders/car.glsl's own colours)
@@ -1279,7 +1386,8 @@ class NskModel {
             const fr = (v, r, ok) => (ok && isNum(v) ? clamp((v - r[0]) / (r[1] - r[0]), 0, 1) : -1);      // a share of a range, -1 without the value
             const sw = clamp(V.rpm / WR.rpmMax, 0, 1);                                                    // the start-up sweep moves every mark
             const dial = (k, w) => [G[k][0], G[k][1], G[k][2], sweep ? sw : w];
-            u.u_wa = dial(0, fr(i.fuel, [0, WR.tank], true));
+            const fuelOn = this._page('ring') === null || this._page('ring') === 'fuel';       // 0.9.4: off the fuel page the left dial's scale and pump go (-2)
+            u.u_wa = fuelOn ? dial(0, fr(i.fuel, [0, WR.tank], true)) : [G[0][0], G[0][1], G[0][2], -2];
             u.u_wb = dial(1, fr(i.speed, [0, WR.speedMax], V.speedOk));
             u.u_wc = [G[2][0], G[2][1], G[2][2], A.cc && isNum(A.cc.speed) ? fr(A.cc.speed, [0, WR.speedMax], true) : -1];
             u.u_wd = dial(3, fr(i.boost, WR.boost, true));
@@ -1431,13 +1539,15 @@ class NskModel {
             u.u_c2 = c4(mixC(scaleC(T.plateHi, 0.9), T.ink, 1 - still), 1);
         } else if (layer === 'info') {
             // the info block's cards, the car outline, the ring and the hairline of its layout, in the plates' colour
-            const IL = infoLayout(this.cfg, this.to.key);
+            const IL = this._infoLayout(this.to.key), g = this._pageGroup(this.to.key), dA = g ? this._dotsA() : 0;
+            if (IL.rect[2] <= 1 && !(dA > 0)) return { u_box: u.u_box, u_t: [0, 0, 0, 0], u_i1: [10, 0, 0, 0] };      // nothing to draw: nothing that changes is sent
             const neon = D.rim > 1.5;
             u.u_c0 = c4(scaleC(th.card, bgF), 0.55 * mix(0.45, 1, th.spot) * (neon ? 0.8 : 1));       // fainter with a weak spot
-            u.u_c1 = c4(th.accent, 0.9);
+            u.u_c1 = c4(this.to.key === 'ring' ? th.ink : th.accent, 0.9);         // WHITE RING: its own white (the boost dial's dots are white)
             u.u_r0 = IL.cards[0].slice(); u.u_r1 = IL.cards[1].slice(); u.u_r2 = IL.cards[2].slice();
             u.u_ik = IL.car.slice(); u.u_io = IL.ring.slice(); u.u_il = IL.line.slice();
-            u.u_i1 = [10, this._infoShown() ? 1 : 0, D.rim, 0];
+            u.u_i1 = [10, this._infoShown() ? 1 : 0, D.rim, dA];
+            u.u_pg = g ? [IL.dots[0], IL.dots[1], PAGES[g].length, PAGES[g].indexOf(this.pages[g])] : [0, 0, 1, 0];
         } else if (layer === 'temps') {
             const keep = 1 - this._mt(L);                       // in M (with text layers) the left screen's rows instead
             const a = Object.assign({}, lay.cool, { a: lay.cool.a * keep }), b = Object.assign({}, lay.oil, { a: lay.oil.a * keep });
@@ -1469,12 +1579,41 @@ class NskModel {
 
     _infoShown() { return this.cfg.info !== false; }
 
+    // ---- 0.9.4, the BC button's pages
+    /** The widget group whose pages the look shows (info, m, id8m, ring), or null: no pages without the info block, the text layers or the
+     *  BC button's setting (each widget then shows its first page). */
+    _pageGroup(key) { return this.textLayers && this._infoShown() && this.cfg.bcButton !== false ? PAGE_GROUP[key] || null : null; }
+    /** The page a look's widget shows: its name, or null (no pages: the look's own layout). */
+    _page(key) { const g = this._pageGroup(key); return g ? this.pages[g] : null; }
+    /** The info layout of a look on its page. */
+    _infoLayout(key) { return infoLayout(this.cfg, key, this._page(key)); }
+    /** A short BC press: the widget of the look shown turns to its next page. { group, index, n, name }, or null when the look has none. */
+    nextPage() {
+        const g = this._pageGroup(this.to.key);
+        if (!g) return null;
+        const n = PAGES[g].length, k = (PAGES[g].indexOf(this.pages[g]) + 1) % n;
+        this.pages[g] = PAGES[g][k];
+        this.pageAge = 0;
+        return { group: g, index: k, n: n, name: PAGES[g][k] };
+    }
+    /** The pages as the settings keep them. */
+    pagesText() { return Object.keys(PAGES).map((g) => g + ':' + this.pages[g]).join(' '); }
+    /** The page dots' alpha: 1 a moment after a page change, then fading out (in tenths: a message a tenth). */
+    _dotsA() { const a = this.pageAge - DOTS.ms; return a < 0 ? 1 : a < DOTS.fade ? Math.round((1 - a / DOTS.fade) * 10) / 10 : 0; }
+    /** The page dots' box [x0, y0, x1, y1] for a look (none: null). */
+    _dotsBox(key) {
+        const g = this._pageGroup(key);
+        if (!g) return null;
+        const d = this._infoLayout(key).dots, hw = (PAGES[g].length - 1) / 2 * DOTS.gap + 3.6;
+        return [d[0] - hw, d[1] - 3.6, d[0] + hw, d[1] + 3.6];
+    }
+
     /** The text layers: the info block's in the current design's layout (the same twelve keys in every layout), then the speedometer's
      *  numerals (text only in SPORT; placed along the left scale of the look shown). */
     slots() {
         const k = this.to.key, m = k === 'm';
         const own = m && this._gearPair() ? M_SLOTS.map((sl) => (sl.key === 'mGear' ? M_GEAR_PAIR : sl)) : mSlots(this._textKey());
-        return infoLayout(this.cfg, k).slots.concat(this._scaleSlots(this.to), own, xSlots(k), aSlots(k), m ? M_WR : k === 'id8m' ? IS_WR : wrSlots(WR_KEYS));
+        return this._infoLayout(k).slots.map((sl) => (sl.max === KEY_MAX[sl.key] ? sl : Object.assign({}, sl, { max: KEY_MAX[sl.key] }))).concat(this._scaleSlots(this.to), own, xSlots(k), aSlots(k), m ? M_WR : k === 'id8m' ? IS_WR : wrSlots(WR_KEYS));
     }
 
     /** Whose places and strings M's text keys (mGear, mSpeed, mUnit, the temperatures) have: the look's own, M's in M and SPORT; while SPORT
@@ -1590,7 +1729,7 @@ class NskModel {
         const tone = (k) => { const c = th[k] || th.ink; return [q(c[0] * lvl), q(c[1] * lvl), q(c[2] * lvl), shown ? q(this.reveal * this.vis) : 0]; };
         const num = (v, d) => (isNum(v) ? v.toFixed(d) : null);
         const t = {};
-        const bowl = !!infoLayout(this.cfg, this.to.key).bowlKeys;
+        const bowl = !!this._infoLayout(this.to.key).bowlKeys;
         const cons = isNum(i.cons) ? '\u00d8 ' + num(i.cons, 1) + (i.consUnit ? ' ' + i.consUnit : '') : '\u00d8 ' + DASH;
         const fuel = isNum(i.fuel) ? Math.round(i.fuel) + (bowl ? ' L' : ' l') : '';
         if (bowl) {
@@ -1608,12 +1747,11 @@ class NskModel {
         }
         // column 1: tyre pressures in the car's unit (bar with a decimal, psi and kPa whole)
         const pu = i.pUnit;
-        t.lbl1 = 'TYRES' + (pu ? ' \u00b7 ' + pu.toUpperCase() : '');
+        const tyreLbl = 'TYRES' + (pu ? ' \u00b7 ' + pu.toUpperCase() : '');
+        t.lbl1 = tyreLbl;
         const tyres = i.tyres || {};
-        ['FL', 'FR', 'RL', 'RR'].forEach((c) => {
-            const v = tyres[c];
-            t['t' + c] = isNum(v) ? (pu === 'bar' || (!pu && v < 10) ? v.toFixed(1) : String(Math.round(v))) : DASH;
-        });
+        const pres = (c) => { const v = tyres[c]; return isNum(v) ? (pu === 'bar' || (!pu && v < 10) ? v.toFixed(1) : String(Math.round(v))) : DASH; };
+        ['FL', 'FR', 'RL', 'RR'].forEach((c) => { t['t' + c] = pres(c); });
         // column 2: now playing, else the trip
         const title = typeof i.title === 'string' ? i.title : '';
         if (title) {
@@ -1627,6 +1765,29 @@ class NskModel {
             t.ln2a = km + '  \u00b7  ' + tm;
             t.ln2b = '\u00d8 ' + (isNum(i.avgSpeed) ? Math.round(i.avgSpeed) + ' ' + (i.speedUnit || 'km/h') : DASH);
         }
+        // 0.9.4, the BC button's pages: what each page shows (a dash for what the car does not send, never a last value)
+        const grp = this._pageGroup(this.to.key), pg = this._page(this.to.key);
+        const clear = (keys) => keys.forEach((k) => { t[k] = ''; });
+        const tripKm = isNum(i.tripKm) ? String(Math.round(i.tripKm)) : DASH;
+        const tripTm = isNum(i.tripMin) ? Math.floor(i.tripMin / 60) + ':' + ('0' + Math.round(i.tripMin % 60)).slice(-2) : DASH;
+        const spU = i.speedUnit || 'km/h', coU = i.consUnit || 'l/100km';
+        const avgS = isNum(i.avgSpeed) ? String(Math.round(i.avgSpeed)) : DASH, avgC = isNum(i.cons) ? num(i.cons, 1) : DASH;
+        const song = title || DASH, singer = title && typeof i.artist === 'string' ? i.artist : '';
+        const tTemp = (c) => { const v = (i.tyreTemps || {})[c], f = i.tUnit === 'F'; return (isNum(v) ? String(Math.round(f ? v * 9 / 5 + 32 : v)) : DASH) + (f ? '\u00b0F' : '\u00b0C'); };
+        if (grp === 'info' && pg !== 'main') {
+            clear(INFO_KEYS);
+            if (pg === 'trip') {                      // four columns: the trip, its time, the average speed, the average consumption, each over its unit
+                t.lbl0 = 'TRIP'; t.lbl1 = 'TIME'; t.lbl2 = '\u00d8 SPEED'; t.sub0 = '\u00d8 CONSUMPTION';
+                t.tFL = tripKm; t.tFR = tripTm; t.tRL = avgS; t.tRR = avgC;
+                t.val0 = 'km'; t.unit0 = 'h'; t.ln2a = spU; t.ln2b = coU;
+            } else if (pg === 'tyres') {              // the pressures round the car, their temperatures outside them
+                t.lbl1 = tyreLbl;
+                ['FL', 'FR', 'RL', 'RR'].forEach((c) => { t['t' + c] = pres(c); });
+                t.val0 = tTemp('FL'); t.unit0 = tTemp('FR'); t.ln2a = tTemp('RL'); t.ln2b = tTemp('RR');
+            } else if (pg === 'media') {
+                t.lbl2 = 'NOW PLAYING'; t.ln2a = song; t.ln2b = singer;
+            }                                         // off: nothing
+        }
         // WHITE RING (Dec 5 2026): the twelve keys carry its dials' words instead (fuel's share of the tank and E / F, boost's numerals and
         // PRESS BAR, the coolant's C / H, the rev counter's plate)
         const ringOn = this.to.key === 'ring';
@@ -1637,6 +1798,13 @@ class NskModel {
             t.lbl1 = 'E'; t.tRR = 'F';
             t.tFL = '-1.0'; t.tFR = '0'; t.tRL = '1.0'; t.lbl2 = 'PRESS BAR';
             t.ln2a = 'H'; t.ln2b = 'C';
+            if (pg && pg !== 'fuel') {                // 0.9.4: the left dial's other pages, in its five keys
+                clear(['val0', 'unit0', 'sub0', 'lbl1', 'tRR']);
+                if (pg === 'range') { t.unit0 = 'RANGE'; t.val0 = isNum(i.range) ? String(Math.round(i.range)) : DASH; t.sub0 = 'km'; }
+                else if (pg === 'trip') { t.unit0 = 'TRIP'; t.val0 = tripKm + ' km'; t.sub0 = tripTm + ' h  \u00b7  \u00d8 ' + avgS + ' ' + spU; t.lbl1 = '\u00d8 ' + avgC + ' ' + coU; }
+                else if (pg === 'tyres') { t.unit0 = tyreLbl; t.val0 = pres('FL'); t.lbl1 = pres('FR'); t.sub0 = pres('RL'); t.tRR = pres('RR'); }
+                else { t.unit0 = 'NOW PLAYING'; t.sub0 = song; t.lbl1 = singer; }
+            }
         }
         // the scales' numerals (M and the own-layer looks), once the look has settled (they do not travel with a morph)
         const scaleOn = !!this.to.speedScale && (!this.from || this.morphT >= 1);
@@ -1648,9 +1816,9 @@ class NskModel {
         const isBar = this.to.key === 'id8m';
         SCALE_KEYS.forEach((key, n) => {
             const k = n % SCALE.n, rev = n >= SCALE.n || twin;           // a rev counter's numeral (M: both scales)
-            if (mScale && k % 2 === 1 && k < SCALE.n - 1) {               // M: the right wing's bars' scales (0, half, all)
+            if (mScale && k % 2 === 1 && k < SCALE.n - 1) {               // M: the right wing's bars' scales (0, half, all; 0.9.4: on the averages' page)
                 const max = n >= SCALE.n ? MG.bars[1].max : mConsMax(i.consUnit);
-                t[key] = !scaleOn ? '' : String(Math.round(max * (k - 1) / 4));
+                t[key] = !scaleOn || (pg && pg !== 'avg') ? '' : String(Math.round(max * (k - 1) / 4));
                 return;
             }
             if (mScale) {                                                  // M: the even thousands under the scale's top, and the top (sn7, rn7)
@@ -1719,6 +1887,8 @@ class NskModel {
             t.ln2b = '';
             ['FL', 'FR', 'RL', 'RR'].forEach((c, j) => { const v = tt[c]; t['wr' + j] = !scaleOn ? '' : isNum(v) ? String(Math.round(tF ? v * 9 / 5 + 32 : v)) : DASH; });
             t.wr4 = scaleOn ? 'COOLANT' : ''; t.wr5 = scaleOn ? 'OIL' : ''; t.wr6 = '';
+            if (pg === 'trip') { t.lbl0 = 'TRIP'; t.val0 = tripKm + ' km'; t.lbl2 = 'TIME'; t.ln2a = tripTm + ' h'; }       // 0.9.4: the right wing's pages
+            else if (pg === 'media') { t.lbl0 = 'NOW PLAYING'; t.val0 = t.lbl2 = ''; t.ln2a = song; t.ln2b = singer; }
         }
         if (isBar) {                                  // ID8 SPORT (Dec 6 2026): only the tyres (each pressure, its unit after it, its temperature), RPM x 1000
             const tt = i.tyreTemps || {}, tF = i.tUnit === 'F', deg = tF ? '\u00b0F' : '\u00b0C';
@@ -1727,6 +1897,12 @@ class NskModel {
             ['FL', 'FR', 'RL', 'RR'].forEach((c, j) => { const v = tt[c]; t['wr' + j] = !scaleOn ? '' : (isNum(v) ? String(Math.round(tF ? v * 9 / 5 + 32 : v)) : DASH) + deg; });
             t.wr4 = t.wr5 = t.wr6 = '';
             t.bstL = settled ? 'RPM x 1000' : ''; t.bstV = '';
+            if (pg && pg !== 'tyres') {               // 0.9.4: the plate's other pages, round the car's place
+                clear(INFO_KEYS.concat(['wr0', 'wr1', 'wr2', 'wr3']));
+                if (pg === 'trip') { t.lbl1 = 'TRIP'; t.val0 = tripKm + ' km'; t.ln2a = tripTm + ' h  \u00b7  \u00d8 ' + avgS + ' ' + spU; t.ln2b = '\u00d8 ' + avgC + ' ' + coU; }
+                else if (pg === 'range') { t.lbl1 = 'RANGE'; t.val0 = (isNum(i.range) ? String(Math.round(i.range)) : DASH) + ' km'; t.ln2a = 'FUEL  ' + (isNum(i.fuel) ? Math.round(i.fuel) + ' l' : DASH); }
+                else { t.lbl1 = 'NOW PLAYING'; t.ln2a = song; t.ln2b = singer; }
+            }
         }
         const ma = q(this.reveal * this.vis * this._mt(V.L));
         this.slots().forEach((sl) => {
@@ -1770,7 +1946,7 @@ class NskModel {
     /** The boxes of what the reading layers draw in a look's layout (see layoutBoxes); kept on the look, which never changes. A box `hidden`: its
      *  layer draws it with alpha 0 in this look (M's text layers stand in), so it counts for the layer's rectangle but not for the layout. */
     _boxesOf(L) {
-        const key = this.cfg.design + (this.textLayers ? ' text' : '');
+        const key = this.cfg.design + (this.textLayers ? ' text' : '') + ' ' + this._page(L.key) + (this._pageGroup(L.key) ? ' dots' : '');      // 0.9.4: and its page
         if (L._boxes && L._boxesFor === key) return L._boxes;
         const lay = L.lay, D = designOf(this.cfg), meta = this.meta, mt = this._mt(L) >= 1;
         const em = (meta.glyphPt || 211.37) / (meta.digitH || 145);
@@ -1826,9 +2002,9 @@ class NskModel {
             L.bars.forEach((b, j) => add(['coolantBar', 'oilBar'][j], ln, [b.x - lo, b.y - lo, b.x + b.w + 3, b.y + (L.ms >= 1 ? 4 : 6)], !mt));
         }
         if (L.is >= 1) {             // ID8 SPORT (Dec 6 2026): the car, the tyres' leaders and lines, the drive box (isport); the rev bar's foot and top lines,
-            const c = IS.car;        // the hairline and the gauges' icons (isrev); the rev bar and the gauges lean: they are ribbons (_isRibbons)
-            add('car', 'isport', [c[0] - 62, c[1] - 113, c[0] + 62, c[1] + 129]);      // every look's car (Dec 6 2026) at 1.4, 7.8 px down
-            [-1, 1].forEach((sx) => [-1, 1].forEach((sy) => {
+            const c = IS.car, offT = this._page('id8m') !== null && this._page('id8m') !== 'tyres';      // the hairline and the gauges' icons (isrev); the rev bar and the gauges lean: they are ribbons (_isRibbons)
+            if (!offT) add('car', 'isport', [c[0] - 62, c[1] - 113, c[0] + 62, c[1] + 129]);      // every look's car (Dec 6 2026) at 1.4, 7.8 px down (0.9.4: on the tyres' page)
+            if (!offT) [-1, 1].forEach((sx) => [-1, 1].forEach((sy) => {
                 const y = c[1] + 10 + sy * 98, x = (a, b) => [Math.min(c[0] + sx * a, c[0] + sx * b), Math.max(c[0] + sx * a, c[0] + sx * b)], tag = (sy < 0 ? 'F' : 'R') + (sx < 0 ? 'L' : 'R');
                 const g = x(114, 195), h = x(80.5, 108), d = x(61.5, 80.5);
                 add('tyreLine' + tag, 'isport', [g[0], y - 1.7, g[1], y + 1.7]);
@@ -1854,11 +2030,12 @@ class NskModel {
             add('car', 'mgauge', [c[0] - 44, c[1] - 94, c[0] + 44, c[1] + 94], nt);
             [[-125, -75.5, 'L'], [75.5, 125, 'R']].forEach((x) => [[-45.4, 'F'], [45.4, 'R']].forEach((y) =>
                 add('tyreLine' + y[1] + x[2], 'mgauge', [c[0] + x[0], c[1] + y[0] - 2.2, c[0] + x[1], c[1] + y[0] + 2.2], nt)));
-            MG.bars.forEach((b, j) => add(['consBar', 'speedBar'][j], 'mgauge', [b.x - 1, b.y - 5, b.x + b.w + 1, b.y + (j ? 11.5 : 5)], nt));
+            const offA = this._page('m') !== null && this._page('m') !== 'avg';            // 0.9.4: the bars on the averages' page
+            MG.bars.forEach((b, j) => add(['consBar', 'speedBar'][j], 'mgauge', [b.x - 1, b.y - 5, b.x + b.w + 1, b.y + (j ? 11.5 : 5)], nt || offA));
         }
         if (L.wr >= 1) {             // WHITE RING's icons (wring layer), in fractions of their dial's radius: x0, y0, x1, y1 from its middle
             const G = RG.ring, ic = (id, d, b) => add(id, 'wring', [d[0] + b[0] * d[2], d[1] + b[1] * d[2], d[0] + b[2] * d[2], d[1] + b[3] * d[2]]);
-            ic('fuelPump', G[0], [-0.13, -0.47, 0.03, -0.31]);
+            if (this._page('ring') === null || this._page('ring') === 'fuel') ic('fuelPump', G[0], [-0.13, -0.47, 0.03, -0.31]);      // 0.9.4: on the fuel page
             ic('thermometer', G[4], [-0.6, -0.17, -0.31, 0.15]);
             ic('turbo', G[3], [-0.18, -0.33, -0.08, -0.23]);
             ic('boostMinus', G[3], [-0.51, 0.45, -0.44, 0.47]);
@@ -1868,8 +2045,10 @@ class NskModel {
             ic('rpmPlate', G[2], [-0.33, 0.26, 0.33, 0.36]);
         }
         // the info block's car between the four tyre pressures (info layer; Dec 6 2026, the one car of every look; text layers only)
-        const ca = infoLayout(this.cfg, L.key).car;
+        const IL = this._infoLayout(L.key), ca = IL.car, io = IL.ring, dots = this._dotsBox(L.key);
         if (ca[3] > 0) add('infoCar', 'info', [ca[0] - 43.75 * ca[2], ca[1] - 86 * ca[2], ca[0] + 43.75 * ca[2], ca[1] + 86 * ca[2]], !this.textLayers);
+        if (io[3] > 0) add('infoRing', 'info', [io[0] - io[2] - 2, io[1] - io[2] - 2, io[0] + io[2] + 2, io[1] + io[2] + 2], !this.textLayers);     // the ring before now playing
+        if (dots) add('pageDots', 'info', dots);                       // 0.9.4: the page dots (a moment after a BC press)
         // the assistants (0.9.0): the sign (its red ring) and the cruise control's symbol, wherever they may show (text layers only)
         const A = assistAt(L.key);
         if (A.sl) add('assistSign', 'assist', [A.sl[0] - A.sl[2] - 1, A.sl[1] - A.sl[2] - 1, A.sl[0] + A.sl[2] + 1, A.sl[1] + A.sl[2] + 1], !this.textLayers);
@@ -2022,7 +2201,7 @@ class NskModel {
         arc(G[2], 'wring_rpm', 0.8, 0.0, 0.08, -RG_SWEEP, RG_SWEEP);              // the thin circle and its ticks to 0.88
         const z0 = Math.min(predictRedline(-100, this.cfg.ceiling).rpm, this.cfg.ceiling - WR.amber) / WR.rpmMax;     // the lowest the amber can start (a cold engine)
         arc(G[2], 'wring_zone', 0.726, 0.036, 0.036, (z0 * 2 - 1) * RG_SWEEP, RG_SWEEP);      // the amber and red end on the band's outer edge
-        arc(G[0], 'wring_fuel', 0.78, 0.06, 0.06, 149, 27);                       // E (bottom right) up to F (top right); ticks 0.735..0.83, the pointer 0.72..0.84
+        if (this._page('ring') === null || this._page('ring') === 'fuel') arc(G[0], 'wring_fuel', 0.78, 0.06, 0.06, 149, 27);      // E (bottom right) up to F (top right); ticks 0.735..0.83, the pointer 0.72..0.84 (0.9.4: on the fuel page)
         arc(G[4], 'wring_cool', 0.78, 0.09, 0.08, -70, 70);                       // the coolant over the top; the pointer 0.69..0.86
         arc(G[4], 'wring_oil', 0.78, 0.09, 0.08, -110, -250);                     // the oil round the bottom
         arc(G[3], 'wring_boost', 0.78, 0.025, 0.1, -WR.sweep, WR.sweep);          // ticks from 0.76; the dashes, the red arc and the pointer to 0.88
@@ -2052,6 +2231,7 @@ class NskModel {
 }
 
 module.exports = {
+    PAGES, PAGE_GROUP, parsePages, KEY_MAX,
     NskModel, MODES, DEFAULTS, MORPH_MS, STARTUP_MS, LAY, THEMES, STYLE_KEYS, TACH_STYLE, AUX_STYLE, ZONES, NK, INFO, INFO_SLOTS, INFO_LAYOUTS, DESIGNS,
     SCALE, SCALE_KEYS, M_KEYS, X_KEYS, A_KEYS, WR_KEYS, WR, ASSIST_AT, BOOST, M_SIDE, M_F, MFONT, sq, mY,
     modeFromDrive, driveName, predictRedline, oilReadyAt, layoutText, layoutTab, layoutTemp, layoutNum, layoutSlots, numStyle, lerpTree, look, GLYPH, blendLook,

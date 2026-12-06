@@ -10,7 +10,7 @@ uniform vec4 u_pa;   // the plate's left point x, y, its right point x, y
 uniform vec4 u_pb;   // the plate's top y, bottom y, its top left corner's x, its bottom left corner's x
 uniform vec4 u_pc;   // its top right corner's x, its bottom right corner's x, the first gap's x at the top y, the second's
 uniform vec4 u_pd;   // the black band's top y, bottom y, the lean (px left per px down), the red stripe's x at the top y
-uniform vec4 u_ic;   // the car's middle x, y, the drive box's middle y, -
+uniform vec4 u_ic;   // the car's middle x, y, the drive box's middle y, the car's alpha (0.9.4: 0 off the tyres' page)
 uniform vec4 u_iv;   // a tyre's pressure known (1) or not (0): front left, front right, rear left, rear right
 uniform vec4 u_c0;   // ink (rgb), -
 uniform vec4 u_c1;   // red (rgb), -
@@ -48,7 +48,7 @@ void main() {
     put(acc, lb, cov(min(abs(p.y - u_pd.x), abs(p.y - u_pd.y)) - 0.7) * step(4.5, g1) * step(g2, -3.0) * inA * 0.8);
     // the car from above, its front up (shaders/car.glsl: Dec 6 2026, the owner: the same car in every look), 1.4 times M's, its wheels either
     // side of the tyres' lines' middle (10 px under the car's)
-    carIcon(acc, q - vec2(0.0, 7.83), 1.4, 1.0);
+    carIcon(acc, q - vec2(0.0, 7.83), 1.4, u_ic.w);
     // the tyres' lines: a line (neutral, never a tyre status's green: brighter at its left end while the pressure is known) and a leader to the car
     vec2 a = abs(q - vec2(0.0, 10.0));
     float tv = mix(mix(u_iv.x, u_iv.y, step(0.0, q.x)), mix(u_iv.z, u_iv.w, step(0.0, q.x)), step(10.0, q.y));

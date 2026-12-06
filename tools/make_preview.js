@@ -57,13 +57,27 @@ const SCENES = [
     { name: 'assist_id8m', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 3100, speed: 118, gear: 6, program: 'S', driveMode: 1, oil: 103, coolant: 93, cruise: { state: 'on', speed: 120 }, limitSign: 100, lane: { wheel: 'green', left: { green: true, dashed: false }, right: { green: true, dashed: false } } } },
     { name: 'assist_ring', cfg: { modeSource: 'manual', manualMode: 'RING' }, car: { rpm: 2900, speed: 118, gear: 6, oil: 99, coolant: 91, fuel: 61, boost: 0.8, cruise: { state: 'on', speed: 120 }, limitSign: 100, lane: { wheel: 'green', left: { green: true, dashed: false }, right: { green: true, dashed: false } } } },
     { name: 'id8m_stale', pv: 0, cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: null, speed: null, coolant: null, oil: null, stage: null, gear: null, range: null, cons: null, tyres: null, tyreTemps: null, pUnit: null, tripKm: null, tripMin: null, avgSpeed: null } },
+    // 0.9.4, the BC button's pages: each widget one press past the page before it, so the page dots show too
+    { name: 'page_sport_trip', page: 'info:main', cfg: { modeSource: 'manual', manualMode: 'SPORT' }, car: { rpm: 2700, speed: 104, gear: 6, driveMode: 1, tripKm: 284, tripMin: 197, avgSpeed: 86, cons: 9.6 } },
+    { name: 'page_sport_tyres', page: 'info:trip', cfg: { modeSource: 'manual', manualMode: 'SPORT' }, car: { rpm: 2700, speed: 104, gear: 6, driveMode: 1 } },
+    { name: 'page_sport_media', page: 'info:tyres', cfg: { modeSource: 'manual', manualMode: 'SPORT' }, car: { rpm: 2700, speed: 104, gear: 6, driveMode: 1, title: 'Midnight City', artist: 'M83' } },
+    { name: 'page_id8_tyres', page: 'info:trip', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 2400, speed: 96, gear: 6 } },
+    { name: 'page_m_trip', page: 'm:avg', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { rpm: 1850, speed: 118, gear: 6, tripKm: 284, tripMin: 197 } },
+    { name: 'page_m_media', page: 'm:trip', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { rpm: 1850, speed: 118, gear: 6, title: '\u0413\u0440\u0443\u043f\u043f\u0430 \u043a\u0440\u043e\u0432\u0438', artist: '\u041a\u0438\u043d\u043e' } },
+    { name: 'page_id8m_trip', page: 'id8m:tyres', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 1900, speed: 118, gear: 6, driveMode: 1, fuel: 60, tripKm: 284, tripMin: 197, avgSpeed: 86, cons: 9.6 } },
+    { name: 'page_id8m_range', page: 'id8m:trip', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 1900, speed: 118, gear: 6, driveMode: 1, fuel: 60 } },
+    { name: 'page_id8m_media', page: 'id8m:range', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 1900, speed: 118, gear: 6, driveMode: 1, fuel: 60, title: 'Nightcall', artist: 'Kavinsky' } },
+    { name: 'page_ring_range', page: 'ring:fuel', cfg: { modeSource: 'manual', manualMode: 'RING' }, car: { rpm: 2900, speed: 96, gear: 6, fuel: 52, boost: 0.4 } },
+    { name: 'page_ring_trip', page: 'ring:range', cfg: { modeSource: 'manual', manualMode: 'RING' }, car: { rpm: 2900, speed: 96, gear: 6, fuel: 52, boost: 0.4, tripKm: 284, tripMin: 197, avgSpeed: 86, cons: 9.6 } },
+    { name: 'page_ring_tyres', page: 'ring:trip', cfg: { modeSource: 'manual', manualMode: 'RING' }, car: { rpm: 2900, speed: 96, gear: 6, fuel: 52, boost: 0.4 } },
+    { name: 'page_ring_media', page: 'ring:tyres', cfg: { modeSource: 'manual', manualMode: 'RING' }, car: { rpm: 2900, speed: 96, gear: 6, fuel: 52, boost: 0.4, title: 'Midnight City', artist: 'M83' } },
 ];
 const STARTUP = [
     { name: 'startup_a', t: 0.16 }, { name: 'startup_b', t: 0.34 }, { name: 'startup_c', t: 0.52 }, { name: 'startup_d', t: 0.68 },
 ];
 
 function sceneFor(def, setup) {
-    const m = new NskModel(atlas.meta, Object.assign({}, def.cfg));
+    const m = new NskModel(atlas.meta, Object.assign({}, def.cfg, def.page ? { bcPage: def.page } : {}));
     const car = Object.assign({}, CAR, def.car);
     const h = def.history;
     if (h) {
@@ -77,6 +91,7 @@ function sceneFor(def, setup) {
     m.step(33, car);
     // settle the morph from M (the default) to the chosen mode, and the needle
     for (let i = 0; i < 80; i++) m.step(33, car);
+    if (def.page) { m.nextPage(); for (let i = 0; i < 6; i++) m.step(33, car); }      // 0.9.4: a BC press a moment ago: the next page, its dots
     if (setup) setup(m, car);
     return m;
 }

@@ -45,6 +45,9 @@ const BDS = 'de.bmw.infrastructure.analytics.BasicDataSet';
 // the raw values are logged.
 const DDS = 'de.bmw.infotainment.displaydataserver.DisplayDataServer';
 const DDS2 = 'de.bmw.infotainment.displaydata.DisplayDataServer2';
+// 0.9.4, the BC button at the end of the left stalk (shared/nsk_bc.js): the stalk's switches, a bit field (64 while BC is held). Notify only
+// (subscribed, never read or polled); other apps for this unit read it on an X3 G01 LCI and an iDrive 7 5 Series (their notes, facts only).
+const LIGHT = 'de.bmw.body.Light';
 
 /** The only fields this app reads. app.json "signals" must say the same (test/safety.test.js compares them). */
 const WHITELIST = {
@@ -61,6 +64,7 @@ const WHITELIST = {
     [BDS]: { basicDataSet: 's' },                  // 0.8.0: the gearbox oil temperature (warm-up)
     [DDS]: { functionalLibraryData: 'rs' },        // 0.9.0: the cruise control and the speed limit sign
     [DDS2]: { functionalLibraryData: 'rs' },
+    [LIGHT]: { IndicatorSteeringColumn: 's', IndicatorSteeringColumnComplete: 's' },     // 0.9.4: the BC button (its presses turn the widgets' pages)
 };
 /** The instance an interface is watched on: '1' unless named here (the head unit names HmiMediaState's instances; asking for "1"
  *  makes BMW's installer refuse the whole app, bimmer-lab/apps issue #29). app.json "_instances" says the same. */
@@ -249,7 +253,8 @@ function mediaOf(v) {
 class Signals {
     /**
      * ctx: { signals (the kit's: only .watch is used), log }.  opts: { now: () => ms (tests), limits: overrides }
-     * `onVehicleCondition(raw)` is called with VehicleCondition's raw value (nsk VehicleState guard).
+     * `onVehicleCondition(raw)` is called with VehicleCondition's raw value (nsk VehicleState guard); `onStalk(field, raw)` with the left stalk's
+     * (the BC button, 0.9.4).
      */
     constructor(ctx, opts) {
         const o = opts || {};
@@ -258,6 +263,7 @@ class Signals {
         this.now = o.now || Date.now;
         this.limits = Object.assign({}, LIMITS, o.limits || {});
         this.onVehicleCondition = o.onVehicleCondition || (() => {});
+        this.onStalk = o.onStalk || (() => {});           // 0.9.4: (field, raw value) of the left stalk's switches (the BC button)
         this.store = {};              // key -> { v, t, n, last, sum }
         this.subs = {};               // iface -> watch result (res.available)
         this.program = 'D';
@@ -417,6 +423,11 @@ class Signals {
             this._logAssist('DisplayDataServer2', v, ['ldmSetSpeed'], d);
             Object.keys(d).forEach((k) => this._put(k, d[k]));
         } };
+        // the BC button (0.9.4): every value goes to the press counter (shared/nsk_bc.js), nothing of it is a reading
+        handlers[LIGHT] = {
+            IndicatorSteeringColumn: (v) => this.onStalk('IndicatorSteeringColumn', v),
+            IndicatorSteeringColumnComplete: (v) => this.onStalk('IndicatorSteeringColumnComplete', v),
+        };
         handlers[MEDIA] = { playerMetadata: (v) => {
             const md = mediaOf(v);
             this._once('media', 'now playing (first value): ' + JSON.stringify(v).slice(0, 240));

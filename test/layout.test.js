@@ -43,6 +43,38 @@ const WORST_IS = { tFL: ['2.4', '240', '35'], lbl0: ['bar', 'kPa', 'psi'], wr0: 
 ['tFR', 'tRL', 'tRR'].forEach((k) => { WORST_IS[k] = WORST_IS.tFL; });
 ['unit0', 'sub0', 'lbl2'].forEach((k) => { WORST_IS[k] = WORST_IS.lbl0; });
 ['wr1', 'wr2', 'wr3'].forEach((k) => { WORST_IS[k] = WORST_IS.wr0; });
+// 0.9.4, the BC button's pages: the keys each page owns and their widest strings (null: a song, its whole rect; a list: each measured)
+const TEMPS = ['-40\u00b0C', '288\u00b0F', '\u2014\u00b0F'], PRES = ['2.4', '240', '35', '\u2014'];
+const TRIP_LONG = '99:59 h  \u00b7  \u00d8 288 km/h', CONS_LONG = ['\u00d8 88.8 l/100km', '\u00d8 88.8 mpg', '\u00d8 88.8 km/l'];
+const PAGE_WORST = {
+    info: {
+        keys: INFO_KEYS_ALL(),
+        trip: { lbl0: 'TRIP', lbl1: 'TIME', lbl2: '\u00d8 SPEED', sub0: '\u00d8 CONSUMPTION', tFL: '99999', tFR: '99:59', tRL: '288', tRR: '88.8',
+            val0: 'km', unit0: 'h', ln2a: ['km/h', 'mph'], ln2b: ['l/100km', 'mpg', 'km/l'] },
+        tyres: { lbl1: 'TYRES \u00b7 KPA', tFL: PRES, tFR: PRES, tRL: PRES, tRR: PRES, val0: TEMPS, unit0: TEMPS, ln2a: TEMPS, ln2b: TEMPS },
+        media: { lbl2: 'NOW PLAYING', ln2a: null, ln2b: null },
+        off: {},
+    },
+    m: {
+        keys: ['lbl0', 'val0', 'lbl2', 'ln2a', 'ln2b'],
+        trip: { lbl0: 'TRIP', val0: '99999 km', lbl2: 'TIME', ln2a: '99:59 h' },
+        media: { lbl0: 'NOW PLAYING', ln2a: null, ln2b: null },
+    },
+    id8m: {
+        keys: INFO_KEYS_ALL().concat(['wr0', 'wr1', 'wr2', 'wr3']),
+        trip: { lbl1: 'TRIP', val0: '99999 km', ln2a: TRIP_LONG, ln2b: CONS_LONG },
+        range: { lbl1: 'RANGE', val0: '4094 km', ln2a: 'FUEL  255 l' },
+        media: { lbl1: 'NOW PLAYING', ln2a: null, ln2b: null },
+    },
+    ring: {
+        keys: ['val0', 'unit0', 'sub0', 'lbl1', 'tRR'],
+        range: { unit0: 'RANGE', val0: '4094', sub0: 'km' },
+        trip: { unit0: 'TRIP', val0: '99999 km', sub0: TRIP_LONG, lbl1: CONS_LONG },
+        tyres: { unit0: 'TYRES \u00b7 KPA', val0: PRES, lbl1: PRES, sub0: PRES, tRR: PRES },
+        media: { unit0: 'NOW PLAYING', sub0: null, lbl1: null },
+    },
+};
+function INFO_KEYS_ALL() { return M.INFO_SLOTS.map((sl) => sl.key); }
 // the assistants (0.9.0): the widest set speed and sign
 const WORST_A = { ccV: '210', slV: '130' };
 // the warm-up / turbo cool-down line's strings (0.8.0): the widest is measured
@@ -71,15 +103,22 @@ function distBox(b, x, y) { const dx = Math.max(b[0] - x, 0, x - b[2]), dy = Mat
 function cases() {
     const out = [];
     Object.keys(M.DESIGNS).forEach((design) => {
-        M.MODES.forEach((mode) => out.push({ design: design, mode: mode, base: mode }));
+        M.MODES.forEach((mode) => {
+            out.push({ design: design, mode: mode, base: mode });
+            const g = M.PAGE_GROUP[mode === 'RING' ? 'ring' : mode.toLowerCase()];
+            M.PAGES[g].slice(1).forEach((pg) => out.push({ design: design, mode: mode, base: mode, page: g + ':' + pg }));      // 0.9.4: every page
+        });
     });
     return out;
 }
 
 function problems(c) {
-    const m = new M.NskModel(atlas.meta, { modeSource: 'manual', manualMode: c.mode, design: c.design });
+    const m = new M.NskModel(atlas.meta, { modeSource: 'manual', manualMode: c.mode, design: c.design, bcPage: c.page || '' });
     for (let i = 0; i < 90; i++) m.step(33, CAR);
     const lb = m.layoutBoxes();
+    const grp = M.PAGE_GROUP[m.to.key], pg = m._page(m.to.key);
+    assert.strictEqual(pg, c.page ? c.page.split(':')[1] : M.PAGES[grp][0], c.design + ' ' + c.mode + ' ' + c.page);
+    const PW = pg !== M.PAGES[grp][0] ? PAGE_WORST[grp] : null;          // 0.9.4: a page's own keys at their widest
     const items = lb.boxes.slice();
     const mm = m.to.key === 'm';
     const worst = Object.assign({}, WORST, WORST[mm ? 'side' : m.slots().some((sl) => sl.key === 'lbl0' && sl.align === 'center') ? 'bowl' : 'bottom']);
@@ -87,6 +126,13 @@ function problems(c) {
     m.slots().forEach((sl) => {
         // the info block for its widest strings; the speedometer's numerals as they are (SPORT only)
         const mk = M.M_KEYS.indexOf(sl.key) >= 0 || M.X_KEYS.indexOf(sl.key) >= 0;
+        if (PW && PW.keys.indexOf(sl.key) >= 0) {
+            const w = PW[pg][sl.key];
+            if (w === undefined) return;
+            const bs = (Array.isArray(w) ? w : [w]).map((x) => textBox(sl, x));
+            items.push({ id: 'text ' + sl.key, layer: 'text', box: bs.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]) });
+            return;
+        }
         if (M.A_KEYS.indexOf(sl.key) >= 0) {       // may show at any time: their widest (WHITE RING has no sign since Dec 6 2026: its number is never shown)
             if (sl.key === 'slV' && !M.ASSIST_AT[m.to.key].sl) return;
             items.push({ id: 'text ' + sl.key, layer: 'text', box: textBox(sl, WORST_A[sl.key]) });
@@ -120,7 +166,7 @@ function problems(c) {
         items.push({ id: 'text ' + sl.key, layer: 'text', box: textBox(sl, text) });
     });
     const bad = [];
-    const name = c.design + ' ' + c.mode;
+    const name = c.design + ' ' + c.mode + (c.page ? ' ' + c.page : '');
     for (let i = 0; i < items.length; i++) {
         const a = items[i];
         for (let j = i + 1; j < items.length; j++) {
