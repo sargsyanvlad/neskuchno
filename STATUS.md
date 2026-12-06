@@ -3,9 +3,13 @@
 Updated at every milestone. "Bench" means: against `bench/mock_cluster.js` (a mock of the cluster-render socket), in the mgu kit's stub head unit, or in a
 software WebGL renderer (Chrome / SwiftShader) that draws the app's real GLSL. **What has run on the car:** 0.2.0 once (it blanked the whole cluster about 1.5 s
 after its layers appeared) and 0.2.1 once, parked, for about 18 s (Dec 1 2026, the owner's video and photo: it did **not** blank the cluster). Nothing longer, nothing
-while driving, and **0.3.0 / 0.4.0 / 0.5.0 / 0.6.0 / 0.7.0 / 0.8.0 / 0.9.0 have not run on the car at all**.
+while driving, and **0.3.0 / 0.4.0 / 0.5.0 / 0.6.0 / 0.7.0 / 0.8.0 have not run on the car at all**.
+**0.9.0 ran on the car** (Dec 6 2026, the owner's photo, standing in D; how long is not known): the build of Dec 5, before ID8 SPORT's redraw. The photo shows
+ID8 SPORT in the car's Comfort (the tiled arrow with the car, `D1`, 0 km/h, the rev bar 0-7, range 580 km, 10.6 l/100km, now playing, coolant 83 °C, oil 91 °C,
+the tyres 2.0 / 2.4 / 2.7 / 2.2 bar) and BMW's bottom strip whole (580 km, 12:11, COMFORT D, -2.5 °C); the cluster was **not** blanked at that moment.
+The redraw of Dec 6 did not reach the car: it was merged with the version left at 0.9.0, and mgu Store did not bring it. **0.9.1** is the same code with the version raised.
 
-Dec 6 2026 (on the bench only, see "ID8 SPORT redrawn"): **ID8 SPORT redrawn after the owner's picture "ID8 Sport"** (a new layer `isrev`: 64 of
+Dec 6 2026 (0.9.1, on the bench only, see "ID8 SPORT redrawn"): **ID8 SPORT redrawn after the owner's picture "ID8 Sport"** (a new layer `isrev`: 64 of
 the 64 layers a client may have).
 Since 0.9.0 (Dec 5 2026, on the bench only, see "After 0.9.0"): **M redrawn after the owner's ID7 Sport picture** (boomerang rev counters to 8,
 corner arcs for the coolant and the oil, the car from above with the tyres' pressures and temperatures, the averages' bars) and **the car's Comfort shows

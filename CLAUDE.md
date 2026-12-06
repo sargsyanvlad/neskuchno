@@ -24,7 +24,7 @@ Unofficial hobby project, not affiliated with BMW AG.
 - Built and tested on the bench: a mock of the cluster-render socket (`bench/mock_cluster.js`), the mgu kit's stub head unit, and a software WebGL renderer.
   Never write "works" about the car. Say "passes on the bench", or say exactly what the car showed.
 - What has run on the car: **0.2.0 blanked the whole cluster about 1.5 s after its layers appeared.** 0.2.1 (a much lighter ribbon shader) ran once, parked, about 18 s, Dec 1 2026,
-  and did **not** blank it; the owner's video showed the problems 0.3.0 fixes (STATUS.md "What the first run on the car showed"). **0.3.0 to 0.9.0 have not run on the car.**
+  and did **not** blank it; the owner's video showed the problems 0.3.0 fixes (STATUS.md "What the first run on the car showed"). **0.3.0 to 0.8.0 have not run on the car.** 0.9.0 (the Dec 5 build) ran once, Dec 6 2026, standing in D: one photo, all its readings shown and the cluster not blanked (STATUS.md).
   Do not make `shaders/dial.glsl` heavier (`test/budget.test.js` guards it); the likely cause of the blanking is the KOMBI display service restarting under one heavy shader
   (a hypothesis; cluster-render's author warns of exactly that and advises one small layer per piece).
 - `node test/run_all.js` must stay green (104 tests; `test/engine.test.js` has an old timing flake: about one run in four fails a Show / Hide timing assert, rerun it). `test/layout.test.js` is the owner's rule "nothing sits on anything else": every new element gets a box in `layoutBoxes()`.
@@ -72,6 +72,7 @@ On a Mac: `NSK_CHROME` (default: Chrome in /Applications) and `NSK_PYTHON` (a Py
   goes into `INSTANCES` and app.json `_instances` (HmiMediaState is `HMI_CID`; "1" makes the installer refuse the app).
 - Head unit runs Node 8.16.2: no `?.`, no `??`, nothing newer than ES2017 (eslint is configured for it).
 - No `oap-sdk` here, so no package is built or shipped; mgu Store builds from source on the car. Never ship a bench/stub build.
+- Raise `version` in `apps/neskuchno/app.json` with every change meant for the car: the ID8 SPORT redraw was merged with the version left at 0.9.0 and mgu Store did not bring it to the car (Dec 6 2026).
 
 ## Not verified (needs the car; see STATUS.md)
 BMW's pop-ups over our layers and the give-way (the first check of 0.3.0); real look on the panel; 0.6.0's mside layer and second font on the KOMBI; whether the car sends the sport display's boost (0.7.0) and its scaling; whether it sends the engine torque and the gearbox oil (0.8.0, the warm-up line) and their scalings, and whether the warm-up estimate and the turbo cool-down estimate feel right; the four 0.9.0 looks (hexa, rings, wring, isport and isrev layers; ID8 SPORT redrawn Dec 6 2026) and M's mgauge layer (Dec 5 2026; 64 layers in all since Dec 6) on the KOMBI; whether the car sends the tyre temperatures (TPMS statusTyreTemperature, raw - 40 assumed; the raw message is logged) and the temperature unit; whether the car fills DisplayDataServer(2) (cruise set speed and state, the limit sign) and the decoding (raw values are logged); whether the KOMBI shows the assisted driving view in slot 0x111 on this car and the give-way to it; 0.3.0's new pieces on the KOMBI GPU (the lit right ribbon, the info plates,
