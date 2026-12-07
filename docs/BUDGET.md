@@ -23,19 +23,19 @@ KOMBI's real limits are unknown; the marks below are other people's cars (see th
 | z | Layer | Shader | Largest rectangle x,y,w,h | Share of the panel | Layer bytes (JS source) |
 |---|---|---|---|---|---|
 | 0 | bg | bg | 0, 0, 1920, 652 | 91 % | 3012 |
-| 1 | dial_l | dial | 89, 32, 1604, 620 | 72 % | 7594 |
-| 2 | dial_r | dial | 1184, 38, 696, 614 | 31 % | 7594 |
+| 1 | dial_l | dial | 0, 0, 1, 1 | 0 % | 7594 |
+| 2 | dial_r | dial | 0, 0, 1, 1 | 0 % | 7594 |
 | 3 | mside | mside | 458, 80, 1004, 566 | 41 % | 4696 |
 | 4 | mgauge | mgauge | 0, 270, 1920, 382 | 53 % | 4444 |
 | 5 | hexa | hexa | 140, 97, 1640, 518 | 61 % | 3595 |
-| 6 | rings | rings | 2, 124, 1916, 528 | 73 % | 2816 |
-| 7 | wring | wring | 6, 126, 1908, 524 | 72 % | 5263 |
-| 8 | isport | isport | 40, 147, 1275, 478 | 44 % | 4260 |
+| 6 | rings | rings | 0, 96, 1920, 556 | 77 % | 2816 |
+| 7 | wring | wring | 0, 108, 1920, 532 | 74 % | 5263 |
+| 8 | isport | isport | 4, 98, 1316, 544 | 52 % | 4269 |
 | 9 | isrev | isrev | 1140, 104, 700, 546 | 28 % | 3995 |
 | 10 | info | info | 541.4000000000001, 437.6, 837.1999999999999, 202.39999999999998 | 12 % | 3033 |
-| 11 | temps | temps | 186, 244, 1725, 314 | 39 % | 3015 |
-| 12 | read | read | 413, 212, 714, 255 | 13 % | 3912 |
-| 13 | gear | gear | 233, 244, 1480, 392 | 42 % | 4081 |
+| 11 | temps | temps | 186, 244, 1734, 317 | 40 % | 3015 |
+| 12 | read | read | 378, 293, 855, 243 | 15 % | 3912 |
+| 13 | gear | gear | 803, 242, 910, 384 | 25 % | 4081 |
 | 14 | shift | shift | 696, 322, 528, 117 | 4 % | 2091 |
 | 15 | assist | assist | 0, 0, 1, 1 | 0 % | 2239 |
 
@@ -46,19 +46,19 @@ No layer reaches y = 652: the bottom telltale strip is never painted (`test/engi
 | Layer | Tokens | Texture reads | Uniform vectors (declared / packed) | Loop load at the largest rectangle | Status |
 |---|---|---|---|---|---|
 | bg | 1590 | 1 | 10 / 9 | 1440 | under every Neskuchno margin |
-| dial_l | 2990 | 1 | 18 / 17 | 3740 | under every Neskuchno margin |
-| dial_r | 2990 | 1 | 18 / 17 | 1607 | under every Neskuchno margin |
+| dial_l | 2990 | 1 | 18 / 17 | 0 | under every Neskuchno margin |
+| dial_r | 2990 | 1 | 18 / 17 | 0 | under every Neskuchno margin |
 | mside | 2737 | 0 | 13 / 13 | 1125 | under every Neskuchno margin |
 | mgauge | 2983 | 0 | 12 / 12 | 1583 | under every Neskuchno margin |
 | hexa | 2088 | 0 | 16 / 16 | 1283 | under every Neskuchno margin |
-| rings | 1300 | 0 | 16 / 16 | 951 | under every Neskuchno margin |
-| wring | 2988 | 0 | 15 / 15 | 2161 | under every Neskuchno margin |
-| isport | 2718 | 0 | 14 / 14 | 1198 | under every Neskuchno margin |
+| rings | 1300 | 0 | 16 / 16 | 1004 | under every Neskuchno margin |
+| wring | 2988 | 0 | 15 / 15 | 2208 | under every Neskuchno margin |
+| isport | 2722 | 0 | 14 / 14 | 1410 | under every Neskuchno margin |
 | isrev | 2858 | 0 | 11 / 11 | 790 | under every Neskuchno margin |
 | info | 2100 | 0 | 13 / 13 | 257 | under every Neskuchno margin |
-| temps | 2156 | 6 | 19 / 18 | 845 | under every Neskuchno margin |
-| read | 2431 | 6 | 18 / 16 | 320 | under every Neskuchno margin |
-| gear | 2429 | 8 | 20 / 19 | 1019 | under every Neskuchno margin |
+| temps | 2156 | 6 | 19 / 18 | 857 | under every Neskuchno margin |
+| read | 2431 | 6 | 18 / 16 | 365 | under every Neskuchno margin |
+| gear | 2429 | 8 | 20 / 19 | 614 | under every Neskuchno margin |
 | shift | 1127 | 0 | 8 / 8 | 50 | under every Neskuchno margin |
 | assist | 996 | 0 | 10 / 10 | 0 | under every Neskuchno margin |
 
@@ -85,7 +85,7 @@ Counted at the mock socket with a fake clock at the engine's real tick. A unifor
 | Steady cruise (nothing changes) | 0 | 0 |
 | Driving: rpm and speed change every tick | 117 | 7310 |
 | Worst case: rpm, speed and both temperatures change every tick | 389 | 22976 |
-| A mode change (about 1.1 s, geometry moves) | 1397 | 101294 |
+| A mode change (about 1.1 s, geometry moves) | 125 | 8574 |
 | The first 3 s after Show (start-up animation) | 281 | 22796 |
 
 The deadman re-arms its animations every 2.5 s (64 small messages with the info block, 8 without).

@@ -9,6 +9,20 @@ ID8 SPORT in the car's Comfort (the tiled arrow with the car, `D1`, 0 km/h, the 
 the tyres 2.0 / 2.4 / 2.7 / 2.2 bar) and BMW's bottom strip whole (580 km, 12:11, COMFORT D, -2.5 °C); the cluster was **not** blanked at that moment.
 The redraw of Dec 6 did not reach the car: it was merged with the version left at 0.9.0, and mgu Store did not bring it. **0.9.1** is the same code with the version raised.
 
+Dec 7 2026 (0.9.5, on the bench only), the owner: "1. remove the SPORT cluster 2. make WHITE RING and ID8 SPORT larger".
+- **SPORT taken out.** The car's Sport and Sport+ show M (the default and the fallback); a choice of SPORT saved on the car shows M; the Mode button
+  cycles AUTO, M, ID8, ID8M, RING. Gone with it: its arch, its boost bar (WHITE RING's boost dial keeps the sport display's boost), the info block's
+  bottom layout in it (ID8 keeps its own), its previews. No layer was freed: the ribbon layers (`dial_l`, `dial_r`, `shaders/dial.glsl`) stay, though
+  every look left has its own layers, so the ribbons now only ever send a 1 px rectangle (a later change may drop them and free two layers).
+- **WHITE RING larger:** the rev counter 1.08 times as large (radius 250 -> 270), the speedometer and boost 1.079 (215 -> 232) and 41 px higher, their
+  tops level with the rev counter's; fuel and the temperatures as large as they were, 29 px further out (fuel's left bezel just past the panel's edge,
+  the temperatures' arcs and their hot ends still on it). Every word and number in a dial grows with it. The five already spanned the panel's width,
+  so that is about as large as they go in a row; larger would cut the small dials' scales off at the panel's edges.
+- **ID8 SPORT larger:** the plate and everything on it (the car, its tyres' lines and numbers, the gear, the speed, the pages) 1.12 times as large round
+  the foot of its right end: its bottom and the rev bar stay, its top rises from y 157 to 106 (its edge passes under the cowl, where no reading is) and
+  its left point goes from x 174 to 47. The drive mode's box, the limit sign and the cruise and lane marks (their size unchanged) moved along the bottom,
+  under the plate's bottom left corner. The rev bar and the gauges are unchanged.
+- Not run on the car, like 0.9.1 to 0.9.4.
 Dec 7 2026 (0.9.4, on the bench only): **the BC button turns the widgets' pages** (the owner: the widgets should change on a press of BC; now
 playing in every list; WHITE RING's left dial, the fuel, becomes pages with the fuel among them). A short press (under 1 s, counted when BC is let go)
 turns the shown look's widget to its next page; a longer hold is left to BMW. The pages: SPORT and ID8's info block main / trip (four columns: the
@@ -48,8 +62,8 @@ the oil bar) and **a turbo cool-down countdown in P** after hard driving.
 text font), side screens. 0.5.0 brought M in EFFICIENCY's place, drawn as the M cars' own cluster. 0.4.0 (below) brought COMFORT in the manner of
 BMW's M cars' cluster (F95 X5 M), SPORT with MOTORSPORT's arch in harder red / blue colours, the check that nothing sits on anything else in any mode or design, and four
 designs in the settings; **Neon** is the default since 0.6.0 (the owner's pick; Bold before).
-Last full run (Dec 7 2026, 0.9.4): `node test/run_all.js` all green (model 26, bc 13, layout 2 (every look, design and page), engine 45, safety 9, build 4, logbook 4, warmup 9, zones 2, budget 5 = 119 tests), the pixel zone
-check 45 scenes (13 of them the BC pages) and 40 mid-morph scenes (every ordered pair of the five looks at 35 % and 65 %), 0 violations; eslint (ES2017) clean. `test/engine.test.js` has a timing flake that 0.4.0 has too (about one run in four fails one or two Show / Hide timing
+Last full run (Dec 7 2026, 0.9.5): `node test/run_all.js` all green (model 24, bc 13, layout 2 (every look, design and page), engine 45, safety 9, build 4, logbook 4, warmup 9, zones 2, budget 5 = 117 tests), the pixel zone
+check 42 scenes and 24 mid-morph scenes (every ordered pair of the four looks at 35 % and 65 %), 0 violations; eslint (ES2017) clean. `test/engine.test.js` has a timing flake that 0.4.0 has too (about one run in four fails one or two Show / Hide timing
 asserts against the mock; checked on the 0.4.0 commit): rerun it.
 
 ## ID8 SPORT redrawn (Dec 6 2026, on the bench only)
@@ -466,7 +480,7 @@ Differences in the drawn instruments:
 - Zones: every layer of every scene (40) and every sampled mid-morph frame (84, 0.9.0) is rendered alone; no pixel of alpha >= 48 in BMW's bottom strip or belt lamp; the reading layers have no pixel at all in any zone;
   no layer is cut by its own rectangle. Only two points of each morph are sampled (35 % and 65 %): the frames in between are not all rendered.
 - Budgets (`docs/BUDGET.md`, Dec 5 2026): 15 effect layers and 48 text layers (63 of the 64 a client may have; `mgauge`, M's, since Dec 5 2026), 4 assets and 2 fonts, 3.12 MiB pixel memory, every shader under 3000 inlined tokens (margin 7900), 8 texture reads (margin 20), 20 declared uniform vectors (margin 20);
-  steady cruise sends nothing, driving about 117 small messages (7.3 KB) a second, the worst case 389 (23.0 KB), a 1.1 s mode change about 1374 (99.6 KB) (the car's Comfort to Sport, ID8 SPORT to SPORT since Dec 5 2026; 0.8.0 measured COMFORT: 163, 410, 1310), the start-up 292.
+  steady cruise sends nothing, driving about 117 small messages (7.3 KB) a second, the worst case 389 (23.0 KB), a 1.1 s mode change about 1374 (99.6 KB) (the car's Comfort to Sport, ID8 SPORT to SPORT, as of 0.9.4: SPORT went in 0.9.5; 0.8.0 measured COMFORT: 163, 410, 1310), the start-up 292.
 - The shaders were compiled and run only by Chrome's ANGLE / SwiftShader; `glslangValidator` is not installed here.
 
 ## What is NOT verified (needs the car, `docs/PARKED_TEST_PLAN.md`)
