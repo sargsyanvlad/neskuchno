@@ -9,6 +9,29 @@ ID8 SPORT in the car's Comfort (the tiled arrow with the car, `D1`, 0 km/h, the 
 the tyres 2.0 / 2.4 / 2.7 / 2.2 bar) and BMW's bottom strip whole (580 km, 12:11, COMFORT D, -2.5 °C); the cluster was **not** blanked at that moment.
 The redraw of Dec 6 did not reach the car: it was merged with the version left at 0.9.0, and mgu Store did not bring it. **0.9.1** is the same code with the version raised.
 
+Dec 7 2026, **what the car showed** (the owner's photos and one log page, the build of 0.9.6 or 0.9.7: the log did not say which; parked, in P then D):
+- **M ran on the car**, its first run: the cluster not blanked; the log: 14 layers + 48 text (62), fail-safes 0, pop-ups 0, rss 113 MB. Every reading there: the
+  tyres' pressures and **temperatures** (1.9 / 2.4 / 2.6 / 2.1 bar, 5 / 5 / 5 / 8 °C at +8 °C outside: the raw - 40 scaling looks right), coolant 58 °C, oil
+  63 °C, `1D`, 0 km/h, now playing in Cyrillic, `LIMIT 5450 COLD OIL`, the warm-up line (9 then 7 minutes left about 1.5 minutes apart).
+- **The BC button reaches the app** (de.bmw.body.Light): `BC presses 5` in the health line; M's right wing was on its now playing page.
+- **The drive mode comes as a word: `COMFORT`.** The tables knew numbers only, so the label showed a dash and AUTO kept the manual look. Fixed in 0.9.8.
+- The gearbox oil is not sent (`gearbox oil --`); the engine torque is (-2 Nm at idle in P).
+- **BMW's CarPlay turn box** ("↱ 50 m" with the CarPlay mark, top centre) showed on the factory cluster after Hide and **not over Neskuchno**. cluster-render's
+  guide hold covers only the `map` target, so the KOMBI either keeps the box under the panel or takes it off screen while the panel shows: 0.9.8 logs its slot.
+- BMW's oil `COLD` word at the bottom right is half under the panel (its lower half shows below y 652); it goes when the oil is warm.
+
+Dec 7 2026 (0.9.8, on the bench only): **the log as QR codes, the drive mode by name, the turn box's slot in the log.**
+- **Log as QR codes** (the owner: photographing the log's text pages is impossible for its size). Log shows the log newest first as QR codes, two a screen
+  (version 26, level M, 4 px a module); each code stands alone (`NSK1:<export>:<n>:<of>:<base 32 of the raw-deflated lines>`), about 45 lines each, the whole
+  96 KB tail in about 8 screens. `shared/nsk_qr.js` is our own encoder (alphanumeric and byte modes, every version, level and mask): on the bench its matrices
+  equal segno's for 296 of 322 cases over every version, level and mask, the other 26 differ only where segno adds a padding byte the standard does not
+  (both decode the same), and zxing-cpp reads all 322. `tools/read_log_qr.py` reads the photos back (zxing-cpp); simulated photos (tilted, blurred, noisy,
+  JPEG, down to 2.2 px a module) read whole. The snapshot line says the version now (`log opened, version 0.9.8: ...`).
+- **The drive mode by name**: `COMFORT` (seen) and the other modes spelled the same way (not seen) map as the numbers do; an unknown word is still a dash.
+- **The CarPlay turn box's slot** (0x103 / 0x105, content 0x1000310, cluster-render's README) is logged as it changes whether shown or not (`CarPlay turn box
+  ...`, 40 lines a Show), and the health line has it (`turn box ...`).
+- Tests: `test/qr.test.js` (6), the drive mode by name (model), the turn box (engine), the QR screen in the stub head unit (build): 124 tests.
+
 Dec 7 2026 (0.9.7, on the bench only): **a check for navigation under CarPlay** (the owner's route guidance is CarPlay's). No arrows of ours: during a
 CarPlay route BMW's navigation stays inactive (its `Guidance` interface is empty), and the phone's turns reach the head unit only through a method call
 (`GuidanceEventList.queryContent`, seen on another firmware), which the read-only rule (only `watch()`) does not allow. CarPlay does send turn-by-turn to the car,
@@ -85,7 +108,7 @@ the oil bar) and **a turbo cool-down countdown in P** after hard driving.
 text font), side screens. 0.5.0 brought M in EFFICIENCY's place, drawn as the M cars' own cluster. 0.4.0 (below) brought COMFORT in the manner of
 BMW's M cars' cluster (F95 X5 M), SPORT with MOTORSPORT's arch in harder red / blue colours, the check that nothing sits on anything else in any mode or design, and four
 designs in the settings; **Neon** is the default since 0.6.0 (the owner's pick; Bold before).
-Last full run (Dec 7 2026, 0.9.7): `node test/run_all.js` all green (model 24, bc 13, layout 2 (every look, design and page), engine 46, safety 9, build 4, logbook 4, warmup 9, zones 2, budget 5 = 118 tests), the pixel zone
+Last full run (Dec 7 2026, 0.9.8): `node test/run_all.js` all green (model 24, bc 13, layout 2 (every look, design and page), engine 46, safety 9, build 4, logbook 4, qr 6, warmup 9, zones 2, budget 5 = 124 tests), the pixel zone
 check 42 scenes and 24 mid-morph scenes (every ordered pair of the four looks at 35 % and 65 %), 0 violations; eslint (ES2017) clean. `test/engine.test.js` has a timing flake that 0.4.0 has too (about one run in four fails one or two Show / Hide timing
 asserts against the mock; checked on the 0.4.0 commit): rerun it.
 

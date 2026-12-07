@@ -828,23 +828,30 @@ function numStyle(wg, wd, capH) {
 // (since Dec 7 2026, SPORT gone, M),
 // everything else (Comfort, every Individual, Eco Pro, Adaptive) COMFORT; since Dec 5 2026 (COMFORT gone, the owner's pick) ID8M, which
 // without text layers shows M (chosenMode). The name the car's own mode has is shown on every look (DRIVE_NAMES, the drive label).
+// 0.9.8: this car sends the mode by name: `COMFORT` (Dec 7 2026, the log: "drive mode COMFORT"; the label showed a dash and AUTO kept the
+// manual look). The other names (SPORT, SPORT_PLUS, ..._INDIVIDUAL, ECO_PRO..., ADAPTIVE) are the same modes spelled the same way, not seen
+// yet; a name not in the table is still a dash and the manual look, and the raw value is logged once (`drive mode value:`).
 const DRIVE_MODES = {
     1: 'M', SPORT_DYNAMIC: 'M', 2: 'M', SPORT_EXPERT: 'M', 3: 'ID8M',
     4: 'ID8M', 5: 'ID8M', 6: 'ID8M', 7: 'ID8M', ECO_PRO_EFFICIENT: 'ID8M', 8: 'ID8M', 9: 'ID8M', 10: 'ID8M',
+    SPORT: 'M', SPORT_PLUS: 'M', SPORT_INDIVIDUAL: 'ID8M', COMFORT: 'ID8M', COMFORT_PLUS: 'ID8M', COMFORT_INDIVIDUAL: 'ID8M', INDIVIDUAL: 'ID8M',
+    ECO_PRO: 'ID8M', ECO_PRO_PLUS: 'ID8M', ECO_PRO_INDIVIDUAL: 'ID8M', ADAPTIVE: 'ID8M',
 };
 const DRIVE_NAMES = {
     1: 'SPORT', SPORT_DYNAMIC: 'SPORT', 2: 'SPORT PLUS', SPORT_EXPERT: 'SPORT PLUS', 3: 'INDIVIDUAL', 4: 'COMFORT', 5: 'COMFORT PLUS',
     6: 'INDIVIDUAL', 7: 'ECO PRO', ECO_PRO_EFFICIENT: 'ECO PRO', 8: 'ECO PRO PLUS', 9: 'INDIVIDUAL', 10: 'ADAPTIVE',
+    SPORT: 'SPORT', SPORT_PLUS: 'SPORT PLUS', SPORT_INDIVIDUAL: 'INDIVIDUAL', COMFORT: 'COMFORT', COMFORT_PLUS: 'COMFORT PLUS', COMFORT_INDIVIDUAL: 'INDIVIDUAL',
+    INDIVIDUAL: 'INDIVIDUAL', ECO_PRO: 'ECO PRO', ECO_PRO_PLUS: 'ECO PRO PLUS', ECO_PRO_INDIVIDUAL: 'INDIVIDUAL', ADAPTIVE: 'ADAPTIVE',
 };
 // the widest drive label ID8 SPORT's box has to hold (by isTextW): a name with the gearbox's programme
 const IS_DRV_WIDEST = Object.keys(DRIVE_NAMES).map((k) => DRIVE_NAMES[k] + '  \u00b7  S').reduce((a, b) => (isTextW(b) > isTextW(a) ? b : a));
+const own = (t, k) => (Object.prototype.hasOwnProperty.call(t, k) ? t[k] : null);     // not an Object.prototype name ('constructor')
 /** The name of the car's drive mode as the car calls it, null when it is not one we know. */
-function driveName(raw) { return raw === null || raw === undefined ? null : DRIVE_NAMES[raw] || null; }
+function driveName(raw) { return raw === null || raw === undefined ? null : own(DRIVE_NAMES, raw); }
 /** The Neskuchno mode for a drive-mode value from the car, or null when it is not one we know (then the manual mode is used). */
 function modeFromDrive(raw) {
     if (raw === null || raw === undefined) return null;
-    const m = DRIVE_MODES[raw];
-    return m || null;
+    return own(DRIVE_MODES, raw);
 }
 
 /** The oil-temperature based redline: cold = lerp(4000, ceil, smooth((oil-35)/50)); hot = ceil - 1300 * clamp((oil-112)/33);
