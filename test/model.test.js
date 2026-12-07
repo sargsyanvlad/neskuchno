@@ -9,8 +9,9 @@ const V = require('../shared/visible');
 const H = require('./helpers');
 
 const CAR = { rpm: 2100, speed: 87, coolant: 91, oil: 98, stage: 'D', gear: 6, program: 'D', driveMode: 4, dayNight: 1 };
-const LAYERS = ['bg', 'dial_l', 'dial_r', 'temps', 'read', 'gear'];
-const SHADER = { bg: 'bg', dial_l: 'dial', dial_r: 'dial', temps: 'temps', read: 'read', gear: 'gear' };
+const LAYERS = ['bg', 'temps', 'read', 'gear'];
+const OWN_LAYERS = { M: ['mside', 'mgauge'], ID8: ['hexa'] };      // each look's own (the ribbons, dial_l and dial_r, until 0.9.6)
+const SHADER = { bg: 'bg', mside: 'mside', mgauge: 'mgauge', hexa: 'hexa', temps: 'temps', read: 'read', gear: 'gear' };
 const BASES = ['M', 'ID8'];          // 0.7.0: three looks; Dec 5 2026: COMFORT gone; Dec 7 2026: SPORT gone (ID8 stands in: the info block, the shaders' layers)
 const mk = (cfg, car) => { const m = new M.NskModel(atlas.meta, cfg || {}); for (let i = 0; i < 80; i++) m.step(33, car || CAR); return m; };
 // without the service's text layers (the shaders' own gear, speed and temperature rows: M's)
@@ -121,7 +122,7 @@ test('every mode: layer rectangles stay in the panel and never reach the bottom 
 test('uniforms: only names the shader declares, right widths, all finite, for every mode', () => {
     BASES.forEach((mode) => {
         const m = mk({ modeSource: 'manual', manualMode: mode });
-        LAYERS.forEach((l) => {
+        LAYERS.concat(OWN_LAYERS[mode]).forEach((l) => {
             const decl = {};
             shaders.layers[SHADER[l]].uniforms.forEach((u) => { decl[u.name] = u.type; });
             const u = m.uniforms(l);
@@ -131,7 +132,7 @@ test('uniforms: only names the shader declares, right widths, all finite, for ev
                 assert.strictEqual(u[k].length, { float: 1, vec2: 2, vec3: 3, vec4: 4 }[decl[k]], mode + ' ' + l + '.' + k);
                 assert.ok(u[k].every((x) => typeof x === 'number' && isFinite(x)), mode + ' ' + l + '.' + k + ' ' + u[k]);
             });
-            // everything the shader needs except the samplers, u_a (engine) is sent; a layer hidden under a look's own one (M's ribbons) only its
+            // everything the shader needs except the samplers, u_a (engine) is sent; a layer hidden in this look only its
             // 1 px rectangle and a zero u_t: nothing that changes (Dec 5 2026)
             if (m.rect(l).join() === '0,0,1,1' && u.u_t.every((x) => x === 0)) { assert.deepStrictEqual(Object.keys(u), ['u_box', 'u_t'], mode + ' ' + l + ' hidden'); return; }
             Object.keys(decl).forEach((k) => { if (decl[k] !== 'sampler2D' && k !== 'u_a') assert.ok(u[k], mode + ' ' + l + ' is missing ' + k); });
@@ -158,19 +159,24 @@ test('no invented values: null / stale inputs give dashes, flags off, empty trac
     assert.deepStrictEqual(m.view.redl, { rpm: 6500, reason: 'none' }, 'the predicted limit is the ceiling');
 });
 
-test('the ribbons are never drawn since SPORT went (Dec 7 2026): in every look and every change between two looks, a 1 px rectangle and nothing that changes; the limit chip says why', () => {
+test('the ribbons are gone (0.9.6; no look drew them after SPORT went, Dec 7 2026): no layer, no shader; in every look, every change between two looks and a change of mind half way, the looks\' own layers add up to one (never neither); the limit chip says why', () => {
+    const NskEngine = require('../shared/nsk_engine');
+    assert.ok(NskEngine.LAYERS.every((l) => l.shader !== 'dial' && !/^dial/.test(l.name)), 'no ribbon layer');
+    assert.strictEqual(shaders.layers.dial, undefined, 'no ribbon shader');
     const car = Object.assign({}, CAR, { rpm: 3500 });
-    M.MODES.forEach((a) => M.MODES.forEach((b) => {
-        const m = mk({ modeSource: 'manual', manualMode: a }, car);
+    const own = (L) => L.ms + L.hx + L.rg + L.is;
+    [true, false].forEach((text) => M.MODES.forEach((a) => M.MODES.forEach((b) => [null].concat(M.MODES).forEach((c) => {
+        const m = new M.NskModel(atlas.meta, { modeSource: 'manual', manualMode: a });
+        m.textLayers = text;
+        for (let i = 0; i < 40; i++) m.step(33, car);
         if (b !== a) m.configure({ modeSource: 'manual', manualMode: b });
         for (let i = 0; i < 40; i++) {
             m.step(33, car);
-            ['dial_l', 'dial_r'].forEach((l) => {
-                assert.deepStrictEqual(m.rect(l), [0, 0, 1, 1], a + ' > ' + b + ' ' + l);
-                assert.deepStrictEqual(m.uniforms(l), { u_box: [0, 0, 1, 1], u_t: [0, 0, 0, 0] }, a + ' > ' + b + ' ' + l);
-            });
+            if (c && i === 15) m.configure({ modeSource: 'manual', manualMode: c });      // a change of mind half way: from what is on screen
+            const w = own(m.view.L);
+            assert.ok(Math.abs(w - 1) < 1e-9, (text ? '' : 'no text: ') + a + ' > ' + b + (c ? ' > ' + c : '') + ' frame ' + i + ': own layers ' + w);
         }
-    }));
+    }))));
     const i8 = mk({ modeSource: 'manual', manualMode: 'ID8' }, car);
     assert.deepStrictEqual(i8.uniforms('mside').u_t, [0, 0, 0, 0], 'ID8: mside hidden');
     assert.strictEqual(i8.uniforms('mside').u_st, undefined, 'ID8: no rpm to the hidden mside layer');
@@ -180,12 +186,11 @@ test('the ribbons are never drawn since SPORT went (Dec 7 2026): in every look a
 });
 
 const unsq = (t) => t.replace(/[\ue000-\ue07f]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xe000));     // the M font's squared numerals, read back
-test('M (0.6.0; Dec 5 2026 after the ID7 Sport picture): the mside layer draws both rev counters (boomerangs, the rpm along the rim), mgauge the corner arcs, the car and the bars; the ribbons give way', () => {
+test('M (0.6.0; Dec 5 2026 after the ID7 Sport picture): the mside layer draws both rev counters (boomerangs, the rpm along the rim), mgauge the corner arcs, the car and the bars', () => {
     const car = Object.assign({}, CAR, { rpm: 3500, speed: 134, gear: 4, oil: 104, coolant: 93 });
     const m = mk({ modeSource: 'manual', manualMode: 'M' }, car);
     assert.ok(m.to.twin && m.to.ms === 1);
-    // the ribbons have a 1 px rectangle and no alpha; the mside and mgauge layers stay above BMW's strip
-    ['dial_l', 'dial_r'].forEach((l) => { assert.deepStrictEqual(m.rect(l), [0, 0, 1, 1]); assert.strictEqual(m.uniforms(l).u_t[3], 0); });
+    // the mside and mgauge layers stay above BMW's strip
     ['mside', 'mgauge'].forEach((l) => { const r = m.rect(l); assert.ok(r[0] >= 0 && r[0] + r[2] <= 1920 && r[1] + r[3] <= 652, l + ' ' + r); });
     // the scale runs to the next even thousand over rpmMax (7000: 8000), as the picture's 0 2 4 6 8
     const u = m.uniforms('mside');
@@ -294,7 +299,7 @@ test('the 0.9.0 looks: each draws with its own layer (hexa: ID8; isport and isre
         const ls = own[mode], others = OWN.filter((x) => ls.indexOf(x) < 0);
         assert.strictEqual(m.mode, mode);
         ls.forEach((l) => assert.ok(m.rect(l)[2] > 600 && alpha(m, l) === 1, mode + ': ' + l + ' draws'));
-        ['dial_l', 'dial_r', 'mside'].concat(others).forEach((x) => assert.deepStrictEqual(m.rect(x), [0, 0, 1, 1], mode + ': ' + x + ' is a 1 px rectangle'));
+        ['mside'].concat(others).forEach((x) => assert.deepStrictEqual(m.rect(x), [0, 0, 1, 1], mode + ': ' + x + ' is a 1 px rectangle'));
         others.forEach((x) => {
             assert.strictEqual(alpha(m, x), 0, mode + ': ' + x + ' alpha 0');
             assert.deepStrictEqual(m.uniforms(x).u_t, [0, 0, 0, 0], mode + ': ' + x + ' gets no start-up reveal (no traffic)');

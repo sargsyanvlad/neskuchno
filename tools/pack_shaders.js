@@ -12,7 +12,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
-const MODULES = ['bg', 'dial', 'mside', 'mgauge', 'hexa', 'rings', 'wring', 'isport', 'isrev', 'read', 'gear', 'temps', 'info', 'shift', 'assist'];
+const MODULES = ['bg', 'mside', 'mgauge', 'hexa', 'rings', 'wring', 'isport', 'isrev', 'read', 'gear', 'temps', 'info', 'shift', 'assist'];
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 function strip(src) {

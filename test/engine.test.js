@@ -40,8 +40,7 @@ async function setup(o) {
     f.layer = (name) => mock.layers.get(eng.refs[eng.layers.map((l) => l.name).indexOf(name)]);
     f.textOf = (key) => { const t = eng.texts.filter((x) => x.key === key)[0]; const l = t && mock.layers.get(t.ref); return l ? l.text : undefined; };
     f.u = (name, key) => { const l = f.layer(name); return l ? l.uniforms[key] : undefined; };
-    // M's rev counters (the mside layer): the rpm, the red end, the (predicted) limit, as fractions of the scale (to 8000); the ribbons are
-    // under every look's own layer since SPORT went (Dec 7 2026)
+    // M's rev counters (the mside layer): the rpm, the red end, the (predicted) limit, as fractions of the scale (to 8000)
     f.rev = () => f.u('mside', 'u_st');
     f.text = (name, key) => { const v = f.u(name, key); return v ? v.slice(0, 3).map((g) => (g < 0 ? '' : GLYPH_CH[g])).join('') : undefined; };
     f.ready = async () => { sig.condition('FAHREN'); sig.speed(0); sig.rpm(0); sig.gear('P'); };   // a car that is drive-ready, parked
@@ -137,7 +136,9 @@ test('Show: hello logged, 2 assets with pixels, the core layers on the panel abo
         assert.ok(l.y + l.h <= 652, 'no layer reaches the bottom telltale strip (y >= 652): ' + JSON.stringify([l.x, l.y, l.w, l.h]));
         assert.ok(l.fs.length > 500 && l.fs.indexOf('gl_FragColor') > 0);
     });
-    assert.strictEqual(m.opsOf('bind').length, 6);
+    // a bind per sampler: the background's grain, the atlas of temps, read and gear (the ribbons bound the atlas too until 0.9.6)
+    assert.strictEqual(m.opsOf('bind').length, NskEngine.LAYERS.filter((l) => NAMES.indexOf(l.name) >= 0).reduce((n, l) => n + Object.keys(l.samplers).length, 0));
+    assert.strictEqual(m.opsOf('bind').length, 4);
     // every layer: u_a 1 and a deadman animation on u_a that ends at 0
     NAMES.forEach((n) => assert.deepStrictEqual(f.u(n, 'u_a'), [1], n + ' u_a'));
     const an = m.opsOf('animate');
@@ -667,19 +668,19 @@ test('info block: none on a service without text layers (hello text 0); with the
     await f.done();
 });
 
-test('M: the rev counters (the mside layer; the ribbons under it) with their numerals; the hairline under the gear never lit (COMFORT\'s shift lights gone Dec 5 2026)', async () => {
+test('M: the rev counters (the mside layer) with their numerals; the hairline under the gear never lit (COMFORT\'s shift lights gone Dec 5 2026)', async () => {
     const f = await setup({ hello: { text: 1 }, settings: { modeSource: 'manual', manualMode: 'M' } });
     await f.show();
     f.sig.gear('D', 3); f.sig.temps(90, 100);
     await f.step(110, 33, () => { f.sig.rpm(5900); f.sig.speed(140); });
     assert.ok(Math.abs(f.u('mside', 'u_st')[0] - 5900 / 8000) < 0.01, 'M: the rpm on its rev counters (to 8000) ' + f.u('mside', 'u_st'));
-    assert.deepStrictEqual(f.u('dial_l', 'u_t'), [0, 0, 0, 0], 'M: the ribbons under the mside layer, sent nothing that changes');
+    assert.ok(f.eng.layers.every((l) => l.shader !== 'dial'), 'no ribbon layers (gone in 0.9.6)');
     assert.deepStrictEqual([0, 2, 4, 6].map((k) => unsq(f.textOf('rn' + k))), ['0', '2', '4', '6'], 'M: the rev counter\'s numerals');
     assert.deepStrictEqual(f.u('shift', 'u_sl').slice(0, 2), [0, 0], 'M: the hairline under the gear is never lit');
     f.settings.set('manualMode', 'ID8');
     await f.step(60, 33, () => { f.sig.rpm(5900); f.sig.speed(140); });
     assert.strictEqual(f.u('shift', 'u_sl')[2], 0, 'no shift lights in ID8');
-    assert.deepStrictEqual(f.u('dial_l', 'u_t'), [0, 0, 0, 0], 'ID8: the ribbons under its own layer too');
+    assert.deepStrictEqual(f.u('mside', 'u_t'), [0, 0, 0, 0], 'ID8: M\'s layer under its own, sent nothing that changes');
     await f.done();
 });
 
@@ -705,7 +706,7 @@ test('a pop-up of BMW\'s own (slot 0x202 shown in the slot table): every layer t
     await f.show();
     f.sig.range(400, 40);
     await f.step(110, 33);
-    const shown = {}; NAMES.forEach((n) => { shown[n] = f.u(n, 'u_t')[3]; });      // a hidden layer (the ribbons under M's own) stays at 0
+    const shown = {}; NAMES.forEach((n) => { shown[n] = f.u(n, 'u_t')[3]; });      // a layer hidden in this look stays at 0
     assert.ok(['bg', 'mside', 'read', 'gear'].every((n) => shown[n] === 1), JSON.stringify(shown));
     const live = f.mock.liveLayers().length;
     f.mock.slotTable = 'slot 0x203 status 2: 0x10004f8 class 0 map 1\nslot 0x202 status 2: 0x1000351 class 0 map 1';

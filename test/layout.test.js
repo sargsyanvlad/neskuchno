@@ -1,7 +1,7 @@
 'use strict';
 // Nothing sits on anything else (0.4.0): in every mode and every design (0.7.0: three looks), at the end of a mode change, every
 // reading (the speed, its unit, the gear block, the temperature rows, the mode tray, the limit line, the info block's text) is
-// clear of every other reading, of both ribbons (their plates, ticks and numerals), of BMW's zones and of the hood, each measured
+// clear of every other reading, of the lines the looks' own layers draw (scales, bands, bars; once the ribbons), of BMW's zones and of the hood, each measured
 // for the widest thing it can show. The text layers are measured with the font's own advances, as cluster-render lays them out.
 const assert = require('assert');
 const { test, run } = require('./harness');
