@@ -59,6 +59,12 @@ const ASSIST_SLOTS = ['111'];
 // direction list during a CarPlay or BMW route) takes on this car; nothing gives way to it yet. With them the panel target's
 // guide_disabled as cluster-render sends it ('-': not sent), whether the service holds BMW's turn box back.
 const SLOT_LOGS = 60;
+// 0.9.8: on the car (Dec 7 2026) BMW's CarPlay turn box showed on the factory cluster and not over the panel. cluster-render's README
+// says the box is content 0x01000310 in slot 0x105 or 0x103; its row is logged as it changes whatever its map state (a box the KOMBI took
+// off screen under the panel is not in `KOMBI slots shown`), 40 lines a Show at most, and the health line has it.
+const TURN_SLOTS = ['103', '105'];
+const TURN_CONTENT = /\b0x0*1000310\b/i;
+const TURN_LOGS = 40;
 const LAYERS = [                       // draw order = z
     { name: 'bg', shader: 'bg', samplers: { u_grain: 'grain' } },        // (the ribbons dial_l and dial_r came next until 0.9.6: no look drew them after SPORT went)
     { name: 'mside', shader: 'mside', samplers: {} },                // the M look's rev counters (0.6.0; a 1 px rectangle in the other looks)
@@ -125,6 +131,8 @@ class NskEngine {
         this.advLogs = 0;
         this.slotsShown = null;         // 0.9.7: the KOMBI's shown slots last logged, and how many such lines this Show
         this.slotLogs = 0;
+        this.turnRow = null;            // 0.9.8: the CarPlay turn box's rows last logged (null: not seen this Show), and how many such lines
+        this.turnLogs = 0;
         this.targetEv = null;           // 0.9.7: cluster-render's last target event as it came (its guide_disabled is logged)
         this.last = 0;
         this.frames = 0;
@@ -276,6 +284,8 @@ class NskEngine {
         this.popup = { last: 0, slot: '', count: 0 };
         this.slotsShown = null;
         this.slotLogs = 0;
+        this.turnRow = null;
+        this.turnLogs = 0;
         try { this.model.giveWay(false); } catch (e) { /* the model is plain data */ }
         this.cr = null;
         if (cr) {
@@ -468,12 +478,13 @@ class NskEngine {
         if (this.cr !== cr || typeof text !== 'string') return;
         const pop = this.settings.get('giveWay') !== false, adv = this.settings.get('assistView') !== false;
         let slot = '', advRow = '';
-        const shownIds = [];
+        const shownIds = [], turn = [];
         text.split(/\r?\n/).forEach((line) => {
             const m = /slot 0x0*([0-9a-f]+) status \d+:(.*)$/i.exec(line);
             if (!m) return;
             const id = m[1].toLowerCase(), shown = /map [12]\b/.test(m[2]);
             if (shown) shownIds.push('0x' + id + ': ' + m[2].trim());
+            if (TURN_SLOTS.indexOf(id) >= 0 || TURN_CONTENT.test(m[2])) turn.push('0x' + id + ': ' + m[2].trim());
             if (ASSIST_SLOTS.indexOf(id) >= 0) {
                 advRow += m[2].trim();
                 if (adv && shown && !slot) slot = id;
@@ -489,6 +500,14 @@ class NskEngine {
             this.log.info('KOMBI slots shown: ' + (shownKey ? shownKey.slice(0, 400) : 'none') + (this.slotLogs === SLOT_LOGS ? ' (the last such line this Show)' : ''));
         }
         this.slotsShown = shownKey;
+        // the CarPlay turn box's slots as they change, shown or not (0.9.8)
+        const turnKey = turn.join(', ');
+        if (turnKey !== this.turnRow && this.turnLogs < TURN_LOGS) {
+            this.turnLogs++;
+            this.log.info('CarPlay turn box (slots 0x103 / 0x105, content 0x1000310): ' + (turnKey ? turnKey.slice(0, 300) : 'no row') +
+                (this.turnLogs === TURN_LOGS ? ' (the last such line this Show)' : ''));
+        }
+        this.turnRow = turnKey;
         if (!slot) return;
         // a new give-way, or another slot in one (a BMW pop-up while the assisted driving view keeps it going): logged and counted
         if (!this.popup.last || this.now() - this.popup.last >= POPUP_HOLD_MS || slot !== this.popup.slot) {
@@ -637,7 +656,8 @@ class NskEngine {
         return 'health: ' + this.state + ', mode ' + m.mode + ', ' + this.layers.length + ' layers + ' + this.texts.length + ' text, frames ' + this.frames +
             ', messages ' + this.messages + ', pop-ups ' + this.popup.count + ', fail-safes ' + this.failCount + ', deadman ' + (this.deadman.ok ? 'on' : 'off') +
             ', text layers ' + (this.textOn ? 'yes' : 'no') + ', rss ' + rss + ' MB, BC presses ' + this.bc.presses + (this.bc.longs ? ' (+' + this.bc.longs + ' long)' : '') +
-            ' [' + this.model.pagesText() + '] | ' + this.signalsLine() + ' | ' + this.warmLine();
+            ' [' + this.model.pagesText() + '] | ' + this.signalsLine() + ' | ' + this.warmLine() +
+            ' | turn box ' + (this.turnRow === null ? 'not read' : this.turnRow ? this.turnRow.slice(0, 160) : 'no row');
     }
 
     signalsLine() {

@@ -53,7 +53,8 @@ test('the built app runs in the stub head unit: starts OFF and draws nothing; Sh
     const { headUnit } = require(path.join(H.ROOT, 'kit/tools/hu-stub.js'));
     const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nsk-data-'));
     const log = H.makeLog();
-    const hu = headUnit(stage, { live: true, dataDir, log, image: () => Promise.resolve() });
+    let lastFrame = null;           // the app page's newest frame (a kit canvas, 1600 x 520)
+    const hu = headUnit(stage, { live: true, dataDir, log, image: (name, cv) => { lastFrame = cv; return Promise.resolve(); } });
     hu.start();
     await H.waitFor(() => hu.ctx.background, 4000, 'the background engine');
     const eng = hu.ctx.background;
@@ -76,10 +77,18 @@ test('the built app runs in the stub head unit: starts OFF and draws nothing; Sh
     const want = NE.LAYERS.length + SM.INFO_SLOTS.length + SM.SCALE_KEYS.length + SM.M_KEYS.length + SM.X_KEYS.length + SM.A_KEYS.length + SM.WR_KEYS.length;      // 0.9.0: the assistants, WHITE RING's numerals
     await H.waitFor(() => mock.liveLayers().length === want, 2000, want + ' layers at the service');
     assert.strictEqual(mock.fonts.size, 2, 'the info block\'s font and the M font');
-    // Log (0.6.0): a snapshot line first, then the log a page per press, back to the status after the last page; nothing reaches cluster-render
+    // Log (0.6.0): a snapshot line first, then the log a screen per press (0.9.8: as QR codes, two a screen), back to the status after the
+    // last; the page draws its QR screen (the loop runs 4 times a second); nothing reaches cluster-render
     const ops0 = mock.ops.length;
     hu.ui.comp('BTN_LOG').emit('action', {});
-    await H.waitFor(() => log.has(/log opened: health: on, mode /), 2000, 'the snapshot in the log');
+    await H.waitFor(() => log.has(/log opened, version \d+\.\d+\.\d+: health: on, mode /), 2000, 'the snapshot in the log, with the version');
+    await H.waitFor(() => log.has(/log as QR: export [0-9A-Z]+, \d+ codes, \d+ lines/), 2000, 'the export');
+    // the frame shows the first screen: two white code squares on the right (their top left finder patterns dark), the left column dark
+    await H.waitFor(() => lastFrame && lastFrame.w === 1600 && lastFrame.d[(260 * 1600 + 1590) * 4] === 255, 3000, 'a QR screen on the page');
+    const at = (x, y) => lastFrame.d[(y * 1600 + x) * 4];
+    const side = (26 * 4 + 17 + 8) * 4, x0 = 1600 - 2 * side - 2;
+    [x0, x0 + side].forEach((ox) => { assert.strictEqual(at(ox + 4, 260), 255, 'the quiet zone'); assert.strictEqual(at(ox + 16 + 2, 2 + 16 + 2), 0, 'a finder pattern'); });
+    assert.ok(at(x0 - 30, 300) < 40, 'the left column is the page\'s dark');
     for (let i = 0; i < 20; i++) { hu.ui.comp('BTN_LOG').emit('action', {}); await H.sleep(5); }
     assert.ok(mock.ops.slice(ops0).every((o) => o.op !== 'layer' && o.op !== 'drop'), 'reading the log draws nothing on the cluster');
     hu.ui.comp('BTN_HIDE').emit('action', {});

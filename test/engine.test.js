@@ -785,7 +785,7 @@ test('BMW\'s assisted driving view (0.9.0, slot 0x111 shown): the layers give wa
     await f.done();
 });
 
-test('the CarPlay route check (0.9.7): the KOMBI\'s shown slots are logged as they change (60 lines a Show at most), nothing gives way to them; the panel target\'s guide_disabled is logged as it came', async () => {
+test('the CarPlay route check (0.9.7): the KOMBI\'s shown slots are logged as they change (60 lines a Show at most), nothing gives way to them; the panel target\'s guide_disabled is logged as it came; 0.9.8: the turn box\'s slots shown or not, in the health line too', async () => {
     const f = await setup({ settings: { modeSource: 'manual', manualMode: 'M' } });
     await f.show();
     const lines = () => f.log.lines.filter((l) => /KOMBI slots shown:/.test(l));
@@ -806,6 +806,20 @@ test('the CarPlay route check (0.9.7): the KOMBI\'s shown slots are logged as th
     for (let i = 0; i < 70; i++) { f.mock.slotTable = 'slot 0x' + (0x300 + i).toString(16) + ' status 2: 0x1 class 0 map 1'; await f.sync(); }
     assert.strictEqual(lines().length, 60, 'capped');
     assert.ok(/the last such line this Show/.test(lines()[59]), lines()[59]);
+    // 0.9.8: the CarPlay turn box's slots (0x103 / 0x105, or its content anywhere) as they change, shown or not; in the health line too
+    const turns = () => f.log.lines.filter((l) => /CarPlay turn box/.test(l));
+    assert.ok(/turn box no row/.test(f.eng.health()), f.eng.health());
+    f.mock.slotTable = 'slot 0x203 status 2: 0x10004f8 class 0 map 1\nslot 0x105 status 2: 0x1000310 class 0 map 0';
+    await f.sync();
+    assert.ok(f.log.has(/CarPlay turn box \(slots 0x103 \/ 0x105, content 0x1000310\): 0x105: 0x1000310 class 0 map 0$/), turns().join(' | '));
+    assert.ok(/turn box 0x105: 0x1000310 class 0 map 0/.test(f.eng.health()), f.eng.health());
+    const t0 = turns().length;
+    await f.sync();
+    assert.strictEqual(turns().length, t0, 'the same row is not logged again');
+    f.mock.slotTable = 'slot 0x203 status 2: 0x10004f8 class 0 map 1\nslot 0x107 status 2: 0x1000310 class 0 map 1';
+    await f.sync();
+    assert.ok(f.log.has(/CarPlay turn box .*: 0x107: 0x1000310 class 0 map 1$/), 'its content in another slot');
+    assert.strictEqual(f.u('bg', 'u_t')[3], 1, 'no give-way to it');
     // the panel target's guide_disabled as cluster-render sent it: 1, 0, or '-' when the event has none
     f.mock.send({ ev: 'target', target: 'panel', state: 'shown', guide_disabled: 1 });
     f.mock.send({ ev: 'target', target: 'panel', state: 'shown', guide_disabled: 0 });
@@ -820,6 +834,7 @@ test('the CarPlay route check (0.9.7): the KOMBI\'s shown slots are logged as th
     await f.show();
     await f.sync(); await f.sync();
     assert.strictEqual(lines().length, 61, 'one more line after the new Show: ' + lines().slice(-2).join(' | '));
+    assert.ok(/CarPlay turn box .*: 0x107: 0x1000310 class 0 map 1$/.test(turns()[turns().length - 1]), 'the turn box logged afresh too');
     await f.done();
 });
 

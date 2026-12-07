@@ -27,6 +27,13 @@ test('drive mode mapping (0.7.0; COMFORT gone Dec 5 2026, SPORT Dec 7 2026): Spo
     const names = { 1: 'SPORT', 2: 'SPORT PLUS', 3: 'INDIVIDUAL', 4: 'COMFORT', 5: 'COMFORT PLUS', 6: 'INDIVIDUAL', 7: 'ECO PRO', 8: 'ECO PRO PLUS', 9: 'INDIVIDUAL', 10: 'ADAPTIVE', SPORT_EXPERT: 'SPORT PLUS' };
     Object.keys(names).forEach((k) => assert.strictEqual(M.driveName(isNaN(k) ? k : Number(k)), names[k], 'name of ' + k));
     [null, undefined, 0, 11].forEach((v) => assert.strictEqual(M.driveName(v), null, String(v)));
+    // 0.9.8: the car sends the mode by name (COMFORT seen Dec 7 2026: the label showed a dash and AUTO kept the manual look); the same modes by name
+    const byName = { COMFORT: ['ID8M', 'COMFORT'], COMFORT_PLUS: ['ID8M', 'COMFORT PLUS'], SPORT: ['M', 'SPORT'], SPORT_PLUS: ['M', 'SPORT PLUS'], SPORT_INDIVIDUAL: ['ID8M', 'INDIVIDUAL'],
+        ECO_PRO: ['ID8M', 'ECO PRO'], ECO_PRO_PLUS: ['ID8M', 'ECO PRO PLUS'], ADAPTIVE: ['ID8M', 'ADAPTIVE'], INDIVIDUAL: ['ID8M', 'INDIVIDUAL'] };
+    Object.keys(byName).forEach((k) => { assert.strictEqual(M.modeFromDrive(k), byName[k][0], k); assert.strictEqual(M.driveName(k), byName[k][1], k); });
+    ['NONE', 'INVALID', 'constructor', 'toString', 'comfort'].forEach((v) => { assert.strictEqual(M.modeFromDrive(v), null, v); assert.strictEqual(M.driveName(v), null, v); });
+    const auto = mk({ modeSource: 'auto', manualMode: 'ID8' }, Object.assign({}, CAR, { driveMode: 'COMFORT' }));
+    assert.strictEqual(auto.mode, 'ID8M', 'AUTO follows COMFORT by name');
     // a saved choice of a look that is gone (MOTORSPORT, STEALTH, INDIVIDUAL; COMFORT since Dec 5 2026, FIVE Dec 6, SPORT Dec 7) shows M
     ['MOTORSPORT', 'STEALTH', 'INDIVIDUAL', 'COMFORT', 'FIVE', 'SPORT'].forEach((old) => assert.strictEqual(mk({ modeSource: 'manual', manualMode: old }).mode, 'M', old));
 });
