@@ -8,6 +8,8 @@
  * Log (0.6.0): the page shows the app's log, newest first, a page per press of Log (shared/nsk_logbook.js); the last page goes back.
  * 0.9.8: as QR codes, two a screen (shared/nsk_logqr.js; the owner: photographing the text pages is impossible for the log's size). The
  * photos are read back with tools/read_log_qr.py. The left column says which screen it is and shows its newest lines.
+ * 0.9.9: the first press shows the key lines in full (the CarPlay turn box, the KOMBI's slots, ...) for one photo read by eye; the QR
+ * screens follow, inside the part of the page the car shows.
  */
 const mgu = require('./kit/mgu');
 const NskEngine = require('./nsk_engine');
@@ -53,9 +55,10 @@ mgu.run({
         const eng = ctx.background || startEngine(ctx);         // (wraps ctx.log)
         if (ctx.background) ctx.log = lb.wrap(ctx.log);
         let note = '';
-        // the Log view: 0 = the status page; n = screen n of the log as QR codes (read once when the view opens, newest first)
-        let logPage = 0, exp = null, codes = {};
-        const screens = () => LogQR.screens(exp);
+        // the Log view: 0 = the status page; 1 = the key lines (0.9.9); n > 1 = screen n - 1 of the log as QR codes (read once when the view
+        // opens, newest first)
+        let logPage = 0, exp = null, keys = null, codes = {};
+        const screens = () => (exp ? LogQR.screens(exp) : 0);
         ctx.ui.onClick('BTN_SHOW', () => { logPage = 0; note = eng ? eng.show().msg : 'The engine did not start (see the log)'; });
         ctx.ui.onClick('BTN_HIDE', () => { if (eng) eng.hide(); logPage = 0; note = ''; });
         ctx.ui.onClick('BTN_MODE', () => { logPage = 0; nextMode(ctx.settings); });
@@ -64,19 +67,25 @@ mgu.run({
                 // a snapshot first, so the newest line says how things are now
                 // 0.9.8: with the version, which the car's log of Dec 7 2026 did not say
                 ctx.log.info('log opened, version ' + ((ctx.spec && ctx.spec.version) || '?') + ': ' + (eng ? eng.health() : 'the engine did not start'));
+                let lines = [];
+                exp = null; keys = null; codes = {};
                 try {
-                    const lines = lb.lines();
+                    lines = lb.lines();
+                    keys = LogQR.keyLines(lines);
+                } catch (e) {
+                    ctx.log.warn('log key lines failed: ' + (e && e.stack || e));
+                }
+                try {
                     exp = LogQR.exportLog(lines, { now: Date.now() });
                     exp.src = lines;
-                    codes = {};
-                    logPage = 1;
                     ctx.log.info('log as QR: export ' + exp.id + ', ' + exp.codes.length + ' codes, ' + exp.lines + ' lines' + (exp.left ? ', ' + exp.left + ' older left out' : ''));
                 } catch (e) {
                     ctx.log.warn('log as QR failed: ' + (e && e.stack || e));
-                    logPage = 0;
+                    exp = null;
                 }
+                logPage = keys ? 1 : exp ? 2 : 0;
             } else {
-                logPage = logPage < screens() ? logPage + 1 : 0;
+                logPage = exp && logPage < screens() + 1 ? logPage + 1 : 0;
             }
         });
         ctx.loop('MAIN', 4, () => {
@@ -84,9 +93,10 @@ mgu.run({
             cv.clear('#05070b');
             if (logPage > 0) {
                 try {
-                    LogQR.drawScreen(cv, exp, logPage, codes);
+                    if (logPage === 1) LogQR.drawKeys(cv, keys, { version: ctx.spec && ctx.spec.version, screens: screens() });
+                    else LogQR.drawScreen(cv, exp, logPage - 1, codes);
                 } catch (e) {
-                    ctx.log.warn('log as QR: screen ' + logPage + ' failed: ' + (e && e.stack || e));
+                    ctx.log.warn('log view: screen ' + logPage + ' failed: ' + (e && e.stack || e));
                     logPage = 0;
                 }
                 return ctx.ui.image('MAIN_GFX', cv);

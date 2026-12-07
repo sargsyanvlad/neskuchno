@@ -1,6 +1,7 @@
 'use strict';
 // The log as QR codes (0.9.8): the encoder (shared/nsk_qr.js) against an independent one's matrices and the standard's fixed values; the
-// export (shared/nsk_logqr.js) round trip, its limits, and the Log view's screen on the kit's canvas.
+// export (shared/nsk_logqr.js) round trip, its limits, and the Log view's screens on the kit's canvas (0.9.9: the key lines, and nothing
+// drawn outside the part of the page the car shows).
 const assert = require('assert');
 const crypto = require('crypto');
 const { test, run } = require('./harness');
@@ -76,7 +77,7 @@ const LOG = (() => {
     return out;
 })();
 
-test('the export: every code fits version 26 at M in the alphanumeric set, stands alone and gives its lines back in order (UTF-8 too)', () => {
+test('the export: every code fits the export version (23 at M since 0.9.9; 26 in 0.9.8) in the alphanumeric set, stands alone and gives its lines back in order (UTF-8 too)', () => {
     const e = LogQR.exportLog(LOG, { now: Date.UTC(2026, 11, 7, 17, 46, 31) });
     assert.ok(e.codes.length > 1);
     assert.strictEqual(e.lines, LOG.length);
@@ -114,7 +115,22 @@ test('the export: a line too long for a code alone is cut and marked; past the l
     assert.strictEqual(LogQR.base32(Buffer.from('foobar')), 'MZXW6YTBOI');     // RFC 4648's test vector, without its padding
 });
 
-test('the Log view: two codes a screen on the right, module by module as encoded, in a quiet zone; the left column stays clear of them', () => {
+// what of the 1600 x 520 page the car shows (kit/runtime/display.js FULL.src): the rest is under the header or past the screen's edge
+const SHOWN = { x: 12, y: 38, w: 1576, h: 482 };
+const BG = 5;          // '#05070b'
+function outside(cv) {
+    const bad = [];
+    for (let y = 0; y < 520; y++) {
+        for (let x = 0; x < 1600; x++) {
+            const inside = x >= SHOWN.x && x < SHOWN.x + SHOWN.w && y >= SHOWN.y && y < SHOWN.y + SHOWN.h;
+            if (!inside && cv.d[(y * 1600 + x) * 4] !== BG && bad.length < 5) bad.push(x + ',' + y);
+        }
+    }
+    return bad;
+}
+
+test('the Log view: two codes a screen on the right, module by module as encoded, in a quiet zone, inside the part the car shows', () => {
+    assert.deepStrictEqual(LogQR.SHOWN, SHOWN, 'the kit\'s full layout');
     const e = LogQR.exportLog(LOG, { now: 0 });
     e.src = LOG;
     const cv = new Canvas(1600, 520);
@@ -122,23 +138,95 @@ test('the Log view: two codes a screen on the right, module by module as encoded
     const cache = {};
     LogQR.drawScreen(cv, e, 1, cache);
     const px = (x, y) => cv.d[(y * 1600 + x) * 4];
-    const x0 = 1600 - 2 * LogQR.QR_SIDE - 2;
+    const x0 = LogQR.QR_X, y0 = LogQR.QR_Y;
     assert.ok(x0 >= 560, 'room for the left column: ' + x0);
+    assert.ok(y0 >= SHOWN.y && y0 + LogQR.QR_SIDE <= SHOWN.y + SHOWN.h && x0 + 2 * LogQR.QR_SIDE <= SHOWN.x + SHOWN.w, 'the codes inside the part shown');
     [0, 1].forEach((k) => {
-        const q = cache[k], ox = x0 + k * LogQR.QR_SIDE, oy = 2;
-        assert.ok(q && ox + LogQR.QR_SIDE <= 1600 && oy + LogQR.QR_SIDE <= 520, 'inside the page');
-        for (let i = 0; i < 4 * 4; i++) assert.strictEqual(px(ox + i, oy + 60), 255, 'quiet zone');
+        const q = cache[k], ox = x0 + k * LogQR.QR_SIDE;
+        assert.ok(q && q.size === LogQR.VERSION * 4 + 17, 'version ' + LogQR.VERSION);
+        for (let i = 0; i < 4 * 4; i++) { assert.strictEqual(px(ox + i, y0 + 60), 255, 'quiet zone left'); assert.strictEqual(px(ox + 60, y0 + i), 255, 'quiet zone top'); }
         for (let y = 0; y < q.size; y += 3) {
-            for (let x = 0; x < q.size; x += 5) assert.strictEqual(px(ox + (4 + x) * 4 + 2, oy + (4 + y) * 4 + 2), q.get(x, y) ? 0 : 255, 'module ' + x + ',' + y);
+            for (let x = 0; x < q.size; x += 5) assert.strictEqual(px(ox + (4 + x) * 4 + 2, y0 + (4 + y) * 4 + 2), q.get(x, y) ? 0 : 255, 'module ' + x + ',' + y);
         }
     });
-    // nothing of the left column reaches the codes
-    for (let y = 0; y < 520; y += 2) for (let x = x0 - 12; x < x0; x++) assert.strictEqual(px(x, y), 5, 'clear at ' + x + ',' + y);
+    // nothing of the left column reaches the codes; nothing outside the part shown
+    for (let y = 0; y < 520; y += 2) for (let x = x0 - 12; x < x0; x++) assert.strictEqual(px(x, y), BG, 'clear at ' + x + ',' + y);
+    assert.deepStrictEqual(outside(cv), [], 'drawn outside the part the car shows');
     assert.strictEqual(LogQR.screens(e), Math.ceil(e.codes.length / 2));
     const lastCv = new Canvas(1600, 520);
+    lastCv.clear('#05070b');
     LogQR.drawScreen(lastCv, e, LogQR.screens(e), cache);
+    assert.deepStrictEqual(outside(lastCv), [], 'the last screen too');
     assert.ok(Object.keys(cache).length >= 3, 'the codes are made once and kept');
     LogQR.drawScreen(new Canvas(1600, 520), { codes: [], counts: [], src: [] }, 1, {});
+});
+
+const at = (s, msg, lvl) => '2026-12-07T' + s + '.123Z ' + (lvl || 'INFO') + ' ' + msg;
+const SLOTS = 'KOMBI slots shown: 0x101: 0x1000351 class 0 map 1, 0x111: 0x10003a0 class 2 map 1, 0x203: 0x10004f8 class 0 map 1, ' +
+    '0x204: 0x1000208 class 1 map 2, 0x300: 0x1000222 class 0 map 1, 0x301: 0x1000223 class 0 map 1, 0x302: 0x1000224 class 0 map 1';
+const KEYLOG = [
+    at('18:31:00', 'log opened, version 0.9.9: health: on, mode M | turn box 0x105: 0x1000310 class 3 map 0 status 2'),
+    at('18:30:56', 'CarPlay turn box (slots 0x103 / 0x105, content 0x1000310): 0x105: 0x1000310 class 3 map 0 status 2'),
+    at('18:30:54', SLOTS),
+    at('18:30:53', 'assist DisplayDataServer: {"ldmStatusSpeedLimit":2,"ldmSpeedLimitValue":50} -> {"limit":50}'),
+    at('18:30:40', 'layer text wr6 shown'),
+    at('18:30:30', 'CarPlay turn box (slots 0x103 / 0x105, content 0x1000310): no row'),
+    at('18:30:20', 'target panel shown guide_disabled 0'),
+    at('18:30:10', 'KOMBI slots shown: 0x101: 0x1000351 class 0 map 1, 0x203: 0x10004f8 class 0 map 1'),
+    at('18:30:00', 'KOMBI slots shown: none'),
+    at('18:29:57', 'FAIL-SAFE: the car is switching off', 'WARN'),
+    at('18:29:00', 'CarPlay turn box (slots 0x103 / 0x105, content 0x1000310): 0x103: 0x0 class 0 map 0 status 0'),
+    at('18:28:00', 'CarPlay turn box (slots 0x103 / 0x105, content 0x1000310): older, not shown'),
+];
+
+test('the key lines (0.9.9): the newest of each kind, in full, grouped; a kind not in the log is said so', () => {
+    const k = LogQR.keyLines(KEYLOG);
+    const by = {};
+    k.forEach((g) => { by[g.name] = g.items; });
+    assert.deepStrictEqual(by['CarPlay turn box'].map((i) => i.time), ['18:30:56', '18:30:30', '18:29:00'], 'the newest three, newest first');
+    assert.deepStrictEqual(by['KOMBI slots shown'].map((i) => i.time), ['18:30:54', '18:30:10']);
+    assert.strictEqual(by['KOMBI slots shown'][0].msg, SLOTS, 'the whole line');
+    assert.strictEqual(by['cluster-render target'][0].msg, 'target panel shown guide_disabled 0');
+    assert.strictEqual(by.snapshot.length, 1);
+    assert.strictEqual(by['display data'].length, 1);
+    // wrapped rows give the line back unchanged; none wider than asked
+    const cv = new Canvas(1600, 520);
+    const rows = LogQR.wrapText(cv, SLOTS, 22, 700);
+    assert.ok(rows.length > 1);
+    assert.strictEqual(rows.join(''), SLOTS);
+    rows.forEach((r) => assert.ok(cv.textWidth(r, 22, { literal: true }) <= 700, r));
+    assert.deepStrictEqual(LogQR.wrapText(cv, 'x'.repeat(300), 22, 200).join(''), 'x'.repeat(300), 'a word longer than a row is cut');
+    // the screen: every key line's whole text in its rows, inside the part shown; nothing on the codes' place is needed
+    cv.clear('#05070b');
+    LogQR.drawKeys(cv, k, { version: '0.9.9', screens: 15 });
+    const L = LogQR.keyRows(cv, k);
+    assert.ok(!L.cut && L.rows.length <= LogQR.KEY_ROWS);
+    const text = L.rows.map((r) => r.text).join('');
+    k.forEach((g) => g.items.forEach((i) => assert.ok(text.indexOf(i.msg) >= 0, 'in full: ' + i.msg.slice(0, 40))));
+    assert.deepStrictEqual(outside(cv), [], 'drawn outside the part the car shows');
+    const none = LogQR.keyRows(cv, LogQR.keyLines([at('18:00:00', 'layer text wr6 shown')]));
+    assert.ok(none.rows.some((r) => /^CarPlay turn box: not in the log$/.test(r.text)));
+    LogQR.drawKeys(new Canvas(1600, 520), LogQR.keyLines([]), {});
+});
+
+test('the key lines: too many for the screen keep the first of each kind and say the rest is in the codes', () => {
+    const long = (i) => SLOTS + ', 0x3' + i + '0: 0x1000' + i + '22 class 0 map 1'.repeat(6);
+    const lines = [];
+    for (let i = 0; i < 4; i++) lines.push(at('18:3' + i + ':00', 'CarPlay turn box (slots 0x103 / 0x105, content 0x1000310): ' + long(i)));
+    for (let i = 0; i < 4; i++) lines.push(at('18:2' + i + ':00', long(i)));
+    lines.push(at('18:10:00', 'target panel shown guide_disabled 1'));
+    lines.push(at('18:09:00', 'log opened, version 0.9.9: health: ' + long(9)));
+    for (let i = 0; i < 4; i++) lines.push(at('18:0' + i + ':00', 'assist DisplayDataServer: ' + long(i)));
+    const cv = new Canvas(1600, 520);
+    cv.clear('#05070b');
+    const k = LogQR.keyLines(lines);
+    const L = LogQR.keyRows(cv, k);
+    assert.ok(L.cut, 'some left out');
+    assert.ok(L.rows.length <= LogQR.KEY_ROWS - 1, 'a row kept for the note');
+    const firsts = L.rows.filter((r) => r.time).map((r) => r.time);
+    ['18:30:00', '18:20:00', '18:10:00'].forEach((t) => assert.ok(firsts.indexOf(t) >= 0, 'the newest of its kind: ' + t));
+    LogQR.drawKeys(cv, k, { version: '0.9.9', screens: 3 });
+    assert.deepStrictEqual(outside(cv), [], 'drawn outside the part the car shows');
 });
 
 run('qr.test.js').then((n) => process.exit(n ? 1 : 0));
