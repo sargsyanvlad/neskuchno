@@ -1,20 +1,26 @@
 'use strict';
 /**
- * nsk_logqr.js - the log as QR codes (0.9.8): the owner found photographing the log's text pages off the screen impossible for its size, so
- * the app page's Log view shows the log, newest first, as QR codes, two a screen; the photos of the screens are read back by
+ * nsk_logqr.js - the app page's Log view (0.9.8, 0.9.9): the owner found photographing the log's text pages off the screen impossible for its
+ * size, so the Log view shows the log, newest first, as QR codes, two a screen; the photos of the screens are read back by
  * tools/read_log_qr.py (or any QR reader: each code is plain text).
+ * 0.9.9: the first press shows the key lines in full (keyLines, drawKeys: the CarPlay turn box, the KOMBI's shown slots, the target event,
+ * the snapshot, the display data), large and wrapped, for one photo read by eye: the car's photos of Dec 7 2026 had them cut at 46
+ * characters in the QR screens' left column. And every code now sits inside the part of the page the car shows: in the kit's full layout
+ * (kit/runtime/display.js FULL.src) only x 12-1588, y 38-520 of the 1600 x 520 page is on screen, the rest is under the header or past the
+ * screen's edge; 0.9.8's codes started at y 2, their top finder patterns went under the header and none was read (bench, the car's geometry).
  *
  * A code's text: `NSK1:<export>:<n>:<of>:<data>`, all in the QR alphanumeric set: export (the time of the export in base 36, so codes of two
  * exports are not mixed), n of `of` (from 1, newest first), data the code's lines (newest first, one a line) deflated (raw) and in base 32
  * (RFC 4648 letters, no padding). Each code stands alone: one missing or unreadable code loses its lines only.
- * Version 26 at level M (121 modules: 516 px at 4 px a module with the quiet zone); a line too long for a code alone is cut.
+ * Version 23 at level M (109 modules: 468 px at 4 px a module with the quiet zone; 0.9.8: version 26, 516 px, too tall for the part shown);
+ * a line too long for a code alone is cut.
  *
  * Read-only towards the car like everything else: it reads the app's own log. Plain Node 8: no `?.`, no `??`.
  */
 const zlib = require('zlib');
 const QR = require('./nsk_qr');
 
-const VERSION = 26, ECL = 'M';
+const VERSION = 23, ECL = 'M';
 const HEAD_MAX = 21;                 // 'NSK1:' + export (7) + ':' + n (3) + ':' + of (3) + ':'
 const MAX_CODES = 60;                // 30 screens at most; older lines are left out
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -128,33 +134,124 @@ function drawCode(cv, q, x, y, m) {
 /** The QR code of a text at the export's version and level. */
 function codeOf(text) { return QR.encode(text, { version: VERSION, ecl: ECL }); }
 
-// the app page's Log view (1600 x 520): two codes on the right, 4 px a module ((121 + 8) * 4 = 516 px with the quiet zone); on the left
-// which screen it is and the newest lines of its codes
-const PAGE_W = 1600, QR_M = 4, QR_SIDE = (VERSION * 4 + 17 + 8) * QR_M;
-const PREVIEW_ROWS = 10, PREVIEW_W = 46;
+// the app page's Log view (1600 x 520). Only SHOWN is on the car's screen (kit/runtime/display.js FULL.src: the tab bar's 38 px go to the
+// header, 12 px a side are trimmed); nothing of the view is drawn outside it. Two codes on the right, 4 px a module ((109 + 8) * 4 = 468 px
+// with the quiet zone); on the left which screen it is and the newest lines of its codes, cut
+const SHOWN = { x: 12, y: 38, w: 1576, h: 482 };
+const QR_M = 4, QR_SIDE = (VERSION * 4 + 17 + 8) * QR_M;
+const QR_X = SHOWN.x + SHOWN.w - 2 - 2 * QR_SIDE, QR_Y = SHOWN.y + Math.floor((SHOWN.h - QR_SIDE) / 2);
+const PREVIEW_ROWS = 10, PREVIEW_PX = QR_X - 16 - 40;          // the left column's lines are cut to its width (0.9.8: 46 characters)
+const LIT = { literal: true };
 
 /** How many screens an export takes (two codes a screen; at least one). */
 function screens(exp) { return Math.max(1, Math.ceil(exp.codes.length / 2)); }
 
 /** Screen n (from 1) of an export on a kit canvas (kit/runtime/canvas.js). exp.src: the lines exported; cache: codes already made. */
 function drawScreen(cv, exp, n, cache) {
-    const a = (n - 1) * 2, x0 = PAGE_W - 2 * QR_SIDE - 2, of = screens(exp);
-    cv.text('Log as QR codes', 40, 40, 36, '#ffffff', { literal: true });
-    if (!exp.codes.length) { cv.text('The log is empty.', 40, 110, 26, '#c8d0dc', { literal: true }); return; }
+    const a = (n - 1) * 2, of = screens(exp);
+    cv.text('Log as QR codes', 40, 78, 34, '#ffffff', LIT);
+    if (!exp.codes.length) { cv.text('The log is empty.', 40, 140, 24, '#c8d0dc', LIT); return; }
     const last = Math.min(exp.codes.length, a + 2);
-    cv.text('Screen ' + n + ' / ' + of + '   codes ' + (a + 1) + (last > a + 1 ? '-' + last : '') + ' of ' + exp.codes.length, 40, 88, 26, '#e8eefc', { literal: true });
-    cv.text('newest first, export ' + exp.id, 40, 122, 22, '#9aa7b8', { literal: true });
-    cv.text('Photograph the screen; Log shows the next.', 40, 152, 22, '#9aa7b8', { literal: true });
+    cv.text('Screen ' + n + ' / ' + of + '   codes ' + (a + 1) + (last > a + 1 ? '-' + last : '') + ' of ' + exp.codes.length, 40, 114, 24, '#e8eefc', LIT);
+    cv.text('newest first, export ' + exp.id, 40, 144, 20, '#9aa7b8', LIT);
+    cv.text('Photograph the whole screen, both codes.', 40, 172, 20, '#9aa7b8', LIT);
     for (let k = a; k < last; k++) {
         if (!cache[k]) cache[k] = codeOf(exp.codes[k]);
-        drawCode(cv, cache[k], x0 + (k - a) * QR_SIDE, 2, QR_M);
+        drawCode(cv, cache[k], QR_X + (k - a) * QR_SIDE, QR_Y, QR_M);
     }
     // this screen's newest lines, cut: the time of day and the message
     let from = 0;
     for (let k = 0; k < a; k++) from += exp.counts[k];
-    const rows = (exp.src || []).slice(from, from + PREVIEW_ROWS).map((l) => (/^\d{4}-\d\d-\d\dT/.test(l) ? l.slice(11, 19) + l.slice(24) : l).slice(0, PREVIEW_W));
-    rows.forEach((r, i) => cv.text(r, 40, 200 + i * 27, 18, /\b(ERROR|FATAL)\b/.test(r) ? '#ff8a7a' : /\bWARN\b/.test(r) ? '#ffc46b' : '#c8d0dc', { literal: true }));
-    cv.text(n < of ? 'Log: next screen' : 'Log: back to the status' + (exp.left ? ' (' + exp.left + ' older lines left out)' : ''), 40, 498, 22, '#6f7b8c', { literal: true });
+    const rows = (exp.src || []).slice(from, from + PREVIEW_ROWS).map((l) => wrapText(cv, /^\d{4}-\d\d-\d\dT/.test(l) ? l.slice(11, 19) + l.slice(24) : l, 18, PREVIEW_PX)[0] || '');
+    rows.forEach((r, i) => cv.text(r, 40, 214 + i * 25, 18, /\b(ERROR|FATAL)\b/.test(r) ? '#ff8a7a' : /\bWARN\b/.test(r) ? '#ffc46b' : '#c8d0dc', LIT));
+    cv.text(n < of ? 'Log: next screen' : 'Log: back to the status' + (exp.left ? ' (' + exp.left + ' older lines left out)' : ''), 40, 500, 22, '#6f7b8c', LIT);
 }
 
-module.exports = { exportLog, readCode, drawCode, codeOf, drawScreen, screens, base32, unbase32, maxBytes, VERSION, ECL, MAX_CODES, QR_SIDE };
+// 0.9.9: the key lines, each the newest few of its kind in full, for the CarPlay route check (docs/PARKED_TEST_PLAN.md step 12). pri: the
+// order they get room in (the first of each kind first), they are shown grouped as listed
+const KEYS = [
+    { name: 'CarPlay turn box', re: /^CarPlay turn box \(/, pri: [1, 5, 7] },
+    { name: 'KOMBI slots shown', re: /^KOMBI slots shown: /, pri: [2, 6] },
+    { name: 'cluster-render target', re: /^target \S+ .*guide_disabled /, pri: [3, 9] },
+    { name: 'snapshot', re: /^log opened, version /, pri: [4] },
+    { name: 'display data', re: /^assist DisplayDataServer2?( members)?: /, pri: [8, 8, 8, 8] },
+];
+const LINE = /^\d{4}-\d\d-\d\dT(\d\d:\d\d:\d\d)[.\d]*Z (\w+) ([\s\S]*)$/;
+
+/** The key lines of the log (lines newest first): [{ name, items: [{ time, level, msg }] (newest first), pri }] in KEYS' order. */
+function keyLines(lines) {
+    const out = KEYS.map((k) => ({ name: k.name, items: [], pri: k.pri }));
+    (lines || []).forEach((l) => {
+        const m = LINE.exec(String(l));
+        if (!m) return;
+        for (let i = 0; i < KEYS.length; i++) {
+            if (KEYS[i].re.test(m[3])) {
+                if (out[i].items.length < KEYS[i].pri.length) out[i].items.push({ time: m[1], level: m[2], msg: m[3] });
+                break;
+            }
+        }
+    });
+    return out;
+}
+
+/** Text cut into rows no wider than `width` px at `size` (the canvas's own measure); a row ends after a space or comma where it can. The
+ *  rows joined give the text back unchanged. */
+function wrapText(cv, text, size, width) {
+    const rows = [];
+    let s = String(text);
+    const fits = (k) => cv.textWidth(s.slice(0, k), size, LIT) <= width;
+    while (s.length) {
+        if (fits(s.length)) { rows.push(s); break; }
+        let lo = 1, hi = s.length;
+        while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (fits(mid)) lo = mid; else hi = mid; }
+        let cut = lo;
+        const br = Math.max(s.lastIndexOf(' ', lo - 1), s.lastIndexOf(',', lo - 1));
+        if (br >= Math.floor(lo * 0.6)) cut = br + 1;
+        rows.push(s.slice(0, cut));
+        s = s.slice(cut);
+    }
+    return rows;
+}
+
+// the key screen: rows from y 144, 27 px apart, down to 512 (inside SHOWN); the time in a column of its own
+const KEY_SIZE = 22, KEY_ROW = 27, KEY_TOP = 144, KEY_ROWS = Math.floor((SHOWN.y + SHOWN.h - 8 - KEY_TOP) / KEY_ROW) + 1, KEY_X = 28;
+const KEY_W = SHOWN.x + SHOWN.w - 16 - KEY_X;
+
+/** The rows of the key screen: [{ time, text, col }] (time only on an item's first row), and whether items were left out for room. */
+function keyRows(cv, keys) {
+    const tw = cv.textWidth('00:00:00  ', KEY_SIZE, LIT);
+    const items = [];
+    keys.forEach((k, g) => {
+        if (!k.items.length) items.push({ g: g, pri: k.pri[0], time: '', msg: k.name + ': not in the log', col: '#9aa7b8' });
+        k.items.forEach((it, j) => items.push({ g: g, j: j, pri: k.pri[j], time: it.time, msg: it.msg,
+            col: /^(ERROR|FATAL)$/.test(it.level) ? '#ff8a7a' : it.level === 'WARN' ? '#ffc46b' : '#e8eefc' }));
+    });
+    items.forEach((it) => { it.rows = wrapText(cv, it.msg, KEY_SIZE, KEY_W - tw); });
+    // room by priority; one row kept for the note when anything is left out
+    const order = items.slice().sort((p, q) => p.pri - q.pri || p.g - q.g || p.j - q.j);
+    const total = items.reduce((n, it) => n + it.rows.length, 0);
+    const room = total > KEY_ROWS ? KEY_ROWS - 1 : KEY_ROWS;
+    let used = 0;
+    order.forEach((it) => { if (used + it.rows.length <= room) { it.keep = true; used += it.rows.length; } });
+    const rows = [];
+    items.filter((it) => it.keep).forEach((it) => it.rows.forEach((r, i) => rows.push({ time: i ? '' : it.time, text: r, col: it.col })));
+    return { rows: rows, cut: items.some((it) => !it.keep), tw: tw };
+}
+
+/** The key screen on a kit canvas: keys from keyLines(); info { version, screens (of the QR export, or 0) }. */
+function drawKeys(cv, keys, info) {
+    const i = info || {};
+    cv.text('Log: key lines, in full', 40, 78, 34, '#ffffff', LIT);
+    cv.text('version ' + (i.version || '?') + ', times UTC, newest first. Photograph this screen.  Log: the whole log as QR codes' +
+        (i.screens ? ' (' + i.screens + ' screens)' : '') + '.', 40, 110, 20, '#9aa7b8', LIT);
+    const L = keyRows(cv, keys || []);
+    L.rows.forEach((r, n) => {
+        const y = KEY_TOP + n * KEY_ROW;
+        if (r.time) cv.text(r.time, KEY_X, y, KEY_SIZE, '#6f7b8c', LIT);
+        cv.text(r.text, KEY_X + L.tw, y, KEY_SIZE, r.col, LIT);
+    });
+    if (L.cut) cv.text('More of these lines are in the QR codes.', KEY_X + L.tw, KEY_TOP + L.rows.length * KEY_ROW, KEY_SIZE, '#6f7b8c', LIT);
+}
+
+module.exports = { exportLog, readCode, drawCode, codeOf, drawScreen, screens, keyLines, wrapText, keyRows, drawKeys, base32, unbase32, maxBytes,
+    VERSION, ECL, MAX_CODES, QR_SIDE, QR_X, QR_Y, SHOWN, KEY_ROWS };

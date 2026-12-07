@@ -20,6 +20,25 @@ Dec 7 2026, **what the car showed** (the owner's photos and one log page, the bu
   guide hold covers only the `map` target, so the KOMBI either keeps the box under the panel or takes it off screen while the panel shows: 0.9.8 logs its slot.
 - BMW's oil `COLD` word at the bottom right is half under the panel (its lower half shows below y 652); it goes when the oil is warm.
 
+Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos of the Log view, screens 6 and 7 of 15, export of 30 codes; times UTC):
+- Only the left column was photographed, not the codes; and **0.9.8's codes could not have been read**: in the kit's full layout the car shows only x 12-1588,
+  y 38-520 of the 1600 x 520 page (`kit/runtime/display.js` FULL.src; the photos show the title `Log as QR codes` cut by the header), and the codes started at
+  y 2, so their top finder patterns were under the header. On the bench, with the car's geometry (scale 1.165, the header, the screen's edge): 0 of 2 read.
+- The left column cuts each line at 46 characters, so the lines the CarPlay check needs were cut: `KOMBI slots shown: 0x101: 0x1000…` (while the panel showed,
+  the first shown slot is 0x101, which cluster-render's README does not name; the map is 0x100). The rest, and whether 0x103 / 0x105 show, is in the codes.
+- **The vehicle state comes by name** and is read right: the switch-off (12) dropped the layers (`FAIL-SAFE: the car is switching off`), then `WOHNEN`,
+  `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
+- **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
+
+Dec 7 2026 (0.9.9, on the bench only): **the Log view's key lines in full, its codes inside the part of the page the car shows.**
+- **Key lines first**: Log's first press shows, large (22 px) and wrapped, the newest CarPlay turn box lines (3), `KOMBI slots shown` (2), cluster-render's
+  target event (2), the snapshot (`log opened ...`) and the display data lines (4), each in full; what does not fit is left out by priority and the screen says
+  so. One photo of it, read by eye, answers the CarPlay check (test plan step 12). `shared/nsk_logqr.js` keyLines / wrapText / drawKeys.
+- **The QR screens follow**, every code inside x 12-1588, y 38-520: version 23 at level M (109 modules, 468 px at 4 px a module with the quiet zone; 0.9.8:
+  version 26, 516 px, too tall), two a screen at x 650, y 45; the left column's lines are cut to its width (0.9.8: 46 characters). About a quarter more codes for
+  the same log (0.9.8's 30 would be about 37). On the bench with the car's geometry: 2 of 2 codes read on each screen tried (0.9.8: 0 of 2).
+- Tests: `test/qr.test.js` 8 (the key lines, too many of them, nothing drawn outside the part shown), the build test (the key screen, then a QR screen): 126.
+
 Dec 7 2026 (0.9.8, on the bench only): **the log as QR codes, the drive mode by name, the turn box's slot in the log.**
 - **Log as QR codes** (the owner: photographing the log's text pages is impossible for its size). Log shows the log newest first as QR codes, two a screen
   (version 26, level M, 4 px a module); each code stands alone (`NSK1:<export>:<n>:<of>:<base 32 of the raw-deflated lines>`), about 45 lines each, the whole
@@ -108,7 +127,7 @@ the oil bar) and **a turbo cool-down countdown in P** after hard driving.
 text font), side screens. 0.5.0 brought M in EFFICIENCY's place, drawn as the M cars' own cluster. 0.4.0 (below) brought COMFORT in the manner of
 BMW's M cars' cluster (F95 X5 M), SPORT with MOTORSPORT's arch in harder red / blue colours, the check that nothing sits on anything else in any mode or design, and four
 designs in the settings; **Neon** is the default since 0.6.0 (the owner's pick; Bold before).
-Last full run (Dec 7 2026, 0.9.8): `node test/run_all.js` all green (model 24, bc 13, layout 2 (every look, design and page), engine 46, safety 9, build 4, logbook 4, qr 6, warmup 9, zones 2, budget 5 = 124 tests), the pixel zone
+Last full run (Dec 7 2026, 0.9.9): `node test/run_all.js` all green (model 24, bc 13, layout 2 (every look, design and page), engine 46, safety 9, build 4, logbook 4, qr 8, warmup 9, zones 2, budget 5 = 126 tests), the pixel zone
 check 42 scenes and 24 mid-morph scenes (every ordered pair of the four looks at 35 % and 65 %), 0 violations; eslint (ES2017) clean. `test/engine.test.js` has a timing flake that 0.4.0 has too (about one run in four fails one or two Show / Hide timing
 asserts against the mock; checked on the 0.4.0 commit): rerun it.
 

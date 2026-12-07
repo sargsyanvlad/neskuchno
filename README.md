@@ -7,7 +7,7 @@ cluster-render (the cluster service of the idrive-apps project) and installed by
 
 > **Unofficial.** An independent hobby project, not affiliated with, endorsed by or connected to BMW AG. BMW and the names of its models are trademarks of their owners and are used here only to say which car this is for.
 
-> **Status: 0.9.8, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
+> **Status: 0.9.9, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
 > a software WebGL renderer that draws the app's real shaders. The pictures in `preview/` are not photos of a car. What must be checked on the car, and in what
 > order, is in [docs/PARKED_TEST_PLAN.md](docs/PARKED_TEST_PLAN.md). Read [docs/SAFETY.md](docs/SAFETY.md) before the first Show.
 >
@@ -42,7 +42,7 @@ The four 0.9.0 looks need a cluster-render that draws text layers (0.8.11+): the
   now playing / nothing. M's right wing: averages / trip / now playing. ID8 SPORT's plate: tyres / trip / range / now playing. WHITE RING's left dial:
   fuel / range / trip / tyres / now playing. Small dots show the page for a moment after a press. Each look keeps its page across restarts; setting
   `bcButton` turns it off. Read only: the press is read from the stalk's switches (the car sent it on Dec 7 2026; every raw value is logged).
-- **The log as QR codes** (0.9.8): Log on the app page shows the app's log, newest first, as QR codes, two a screen; photos of the screens are read back
+- **The log as QR codes** (0.9.8; 0.9.9: the key lines in full first, one photo read by eye): Log on the app page then shows the app's log, newest first, as QR codes, two a screen; photos of the screens are read back
   with `tools/read_log_qr.py` (`pip install pillow zxing-cpp`; `python3 -I tools/read_log_qr.py photos/ -o log.txt`). Each code is plain text.
 - **Warm-up line** (0.8.0) under the LIMIT chip: `WARM-UP · 12 MIN LEFT` while the oil (and the gearbox oil, when the car
   sends it) warms up, from the rate it warms at; `READY` when it is warm (where the cold-oil limit ends, 83 °C at a 6500 ceiling; a tick on the oil bar marks it).
