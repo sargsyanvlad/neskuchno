@@ -354,7 +354,7 @@ class NskEngine {
     }
 
     /** The info block is drawn when the setting wants it and the service draws text layers (hello `text` 1). The text layers themselves
-     *  (also the speedometer's numerals in SPORT) are made whenever the service draws text. */
+     *  are made whenever the service draws text. */
     _infoWanted(cr) { return this.settings.get('info') !== false && !!cr.texts; }
 
     // ------------------------------------------------------------------------------------------ scene

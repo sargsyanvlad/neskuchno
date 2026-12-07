@@ -23,14 +23,13 @@ const CAR = { rpm: 3000, speed: 95, coolant: 60, oil: 60, stage: 'D', gear: 4, p
 // the widest strings the info block can show
 const WORST = { lbl1: 'TYRES \u00b7 KPA', tFL: '2.4', tFR: '240', tRL: '35', tRR: '2.5', lbl2: 'NOW PLAYING', ln2a: null, ln2b: null,
     bottom: { lbl0: 'RANGE', val0: '4094 km', unit0: '255 l', sub0: '\u00d8 23.5 l/100km' },
-    bowl: { lbl0: 'REMAINING RANGE', val0: '4094', unit0: 'KM', sub0: '255 L   \u00b7   \u00d8 23.5 l/100km' },
     // M (Dec 5 2026): the averages over their bars in the right wing, the tyres round the car in the left one (their units beside them)
     side: { lbl0: '\u00d8 l/100 km', val0: '88.8', unit0: 'kPa', sub0: '\u00b0F', lbl1: 'TYRES', tFL: '240', tFR: '240', tRL: '240', tRR: '240',
         lbl2: '\u00d8 km/h', ln2a: '288', ln2b: '' } };
 
 // M's own text layers (0.6.0): the widest each can show
 const WORST_M = { mGear: M.sq('8'), mSpeed: M.sq('388'), mUnit: 'km/h', mCoolL: 'COOLANT', mCoolV: '215 \u00b0C', mOilL: 'OIL', mOilV: '215 \u00b0C',
-    drv: 'COMFORT PLUS  \u00b7  S', bstL: 'BOOST', bstV: '254 kPa',      // 0.7.0: the drive label, SPORT's boost
+    drv: 'COMFORT PLUS  \u00b7  S', bstL: 'BOOST', bstV: '254 kPa',      // 0.7.0: the drive label, the boost (SPORT's in kPa until Dec 7 2026)
     wrm: null };                                                          // 0.8.0: the warm-up line: the widest of WRM below
 // WHITE RING (Dec 5 2026): the temperatures without a space, the boost in bar without its unit
 const WORST_RING = { mCoolV: '215\u00b0C', mOilV: '215\u00b0C', bstV: '-0.8' };
@@ -121,10 +120,10 @@ function problems(c) {
     const PW = pg !== M.PAGES[grp][0] ? PAGE_WORST[grp] : null;          // 0.9.4: a page's own keys at their widest
     const items = lb.boxes.slice();
     const mm = m.to.key === 'm';
-    const worst = Object.assign({}, WORST, WORST[mm ? 'side' : m.slots().some((sl) => sl.key === 'lbl0' && sl.align === 'center') ? 'bowl' : 'bottom']);
+    const worst = Object.assign({}, WORST, WORST[mm ? 'side' : 'bottom']);
     const inf = m.info();
     m.slots().forEach((sl) => {
-        // the info block for its widest strings; the speedometer's numerals as they are (SPORT only)
+        // the info block for its widest strings; the scales' numerals as they are
         const mk = M.M_KEYS.indexOf(sl.key) >= 0 || M.X_KEYS.indexOf(sl.key) >= 0;
         if (PW && PW.keys.indexOf(sl.key) >= 0) {
             const w = PW[pg][sl.key];

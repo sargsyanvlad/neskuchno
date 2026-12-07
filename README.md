@@ -2,20 +2,21 @@
 
 *"Neskuchno" is the Russian "нескучно", "not boring".*
 
-A custom instrument-cluster app for the BMW G05 X5 (iDrive 7) with five looks, drawn on the 1920x720 cluster panel through
+A custom instrument-cluster app for the BMW G05 X5 (iDrive 7) with four looks, drawn on the 1920x720 cluster panel through
 cluster-render (the cluster service of the idrive-apps project) and installed by mgu Store. Russian summary: [README.ru.md](README.ru.md).
 
 > **Unofficial.** An independent hobby project, not affiliated with, endorsed by or connected to BMW AG. BMW and the names of its models are trademarks of their owners and are used here only to say which car this is for.
 
-> **Status: 0.9.0, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
+> **Status: 0.9.5, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
 > a software WebGL renderer that draws the app's real shaders. The pictures in `preview/` are not photos of a car. What must be checked on the car, and in what
 > order, is in [docs/PARKED_TEST_PLAN.md](docs/PARKED_TEST_PLAN.md). Read [docs/SAFETY.md](docs/SAFETY.md) before the first Show.
 >
 > **What the car has shown so far:** 0.2.0 blanked the whole cluster about 1.5 s after its first Show. 0.2.1 (a much lighter ribbon shader) ran once, parked, for about 18 s and
 > did not blank it. 0.3.0 fixed what that run showed (windows with bits of BMW's gauges, a dead right ribbon, an unreadable LIMIT line, BMW's media / tyre / trip widget gone);
-> 0.3.0 to 0.9.0 have not been run on the car yet. If the cluster goes dark, press Hide, wait, and report.
+> 0.3.0 to 0.8.0 have not been run on the car; 0.9.0 ran once, standing in D (one photo, the cluster not blanked); 0.9.1 to 0.9.5 not yet.
+> If the cluster goes dark, press Hide, wait, and report.
 
-![M, the look for the car's Comfort: this app's real shaders in a software renderer](preview/m_drive.png)
+![M, the default look and the car's Sport: this app's real shaders in a software renderer](preview/m_drive.png)
 
 (This app's real shaders in a software renderer, not a photo of a car. Open `preview/index.html` for every scene. What still differs from the APEX prototype the
 ribbons come from is listed in [STATUS.md](STATUS.md).)
@@ -24,11 +25,10 @@ ribbons come from is listed in [STATUS.md](STATUS.md).)
 
 | Mode | Look | Follows the car's drive mode |
 |---|---|---|
-| SPORT | an arch across the top with the big gear on the left, the boost bar on the right, in hard colours: a black-red floor, electric blue and violet segments, a red end | Sport, Sport+ |
-| M | the M cars' own cluster, redrawn Dec 5 2026 after the owner's ID7 Sport picture: two mirrored boomerang rev counters 0-8 (brushed bands in a white rim, lit to the rpm with a red bar, the red end and amber under it), the squared numerals, `6D` big over a rail and the speed, corner arcs for the coolant and the oil, the car seen from above with the tyres' pressures and temperatures on the left, the average consumption and speed over bars on the right (no M logo) | by hand; the default and the fallback (and the car's Comfort on a service without text layers) |
+| M | the M cars' own cluster, redrawn Dec 5 2026 after the owner's ID7 Sport picture: two mirrored boomerang rev counters 0-8 (brushed bands in a white rim, lit to the rpm with a red bar, the red end and amber under it), the squared numerals, `6D` big over a rail and the speed, corner arcs for the coolant and the oil, the car seen from above with the tyres' pressures and temperatures on the left, the average consumption and speed over bars on the right (no M logo) | Sport, Sport+ (since Dec 7 2026, when SPORT went); the default and the fallback (and the car's Comfort on a service without text layers) |
 | ID8 | the curved-display cluster in Neskuchno's own drawing (0.9.0; larger since Dec 6 2026): two glass chevrons at the sides, the speed lit along the left edge, the rpm along the right, a faint triangle mesh behind the big speed, the gear in the right chevron, the temperatures in the left one | by hand only |
-| ID8 SPORT | a sport version (0.9.0): a wide arrow of blue tiles with the car seen from above (the same car as M's since Dec 6 2026) and its tyre pressures, a red stripe, the gear over the speed on the arrow's dark point, a tall slanted rev bar lit red, the squared numerals beside it | Comfort, Comfort+, Individual, Eco Pro, Adaptive (since Dec 5 2026, the owner's choice) |
-| WHITE RING | five round dials in a row (0.9.0; redrawn Dec 5 2026 after the owner's detailed picture): fuel in percent, the speedometer to 260 with the speed in digits in its middle and the set speed over it (no limit sign since Dec 6 2026, the owner's word), the big rev counter with a wide white band and the gear over an x1000 r/min plate, boost with its value, the coolant and oil arcs | by hand only |
+| ID8 SPORT | a sport version (0.9.0; the plate 1.12 times as large since Dec 7 2026): a wide arrow of blue tiles with the car seen from above (the same car as M's since Dec 6 2026) and its tyre pressures, a red stripe, the gear over the speed on the arrow's dark point, a tall slanted rev bar lit red, the squared numerals beside it | Comfort, Comfort+, Individual, Eco Pro, Adaptive (since Dec 5 2026, the owner's choice) |
+| WHITE RING | five round dials in a row (0.9.0; redrawn Dec 5 2026 after the owner's detailed picture; the rev counter, the speedometer and boost about 1.08 times as large since Dec 7 2026): fuel in percent, the speedometer to 260 with the speed in digits in its middle and the set speed over it (no limit sign since Dec 6 2026, the owner's word), the big rev counter with a wide white band and the gear over an x1000 r/min plate, boost with its value, the coolant and oil arcs | by hand only |
 
 Every look shows the car's own drive mode (COMFORT, INDIVIDUAL, ECO PRO, SPORT PLUS ...) and `· S` / `· M` when the gearbox is in its sport / manual programme (0.7.0).
 The four 0.9.0 looks need a cluster-render that draws text layers (0.8.11+): their numerals and readings are text; without them the app shows M instead.
@@ -39,7 +39,7 @@ The four 0.9.0 looks need a cluster-render that draws text layers (0.8.11+): the
   when nothing plays, the trip. BMW's own widget with this data is taken off screen by the cluster while the panel is up, so the block redraws it from the car's signals,
   with the service's text layers. A dash where there is no data.
 - **Pages on the BC button** (0.9.4): a short press of BC on the left stalk turns the shown look's widget to its next page; a longer hold is BMW's.
-  SPORT and ID8's info block: main / trip (the trip, its time, the average speed and consumption) / tyres (pressures and temperatures round the car) /
+  ID8's info block: main / trip (the trip, its time, the average speed and consumption) / tyres (pressures and temperatures round the car) /
   now playing / nothing. M's right wing: averages / trip / now playing. ID8 SPORT's plate: tyres / trip / range / now playing. WHITE RING's left dial:
   fuel / range / trip / tyres / now playing. Small dots show the page for a moment after a press. Each look keeps its page across restarts; setting
   `bcButton` turns it off. Read only: the press is read from the stalk's switches, not yet seen on the car (every raw value is logged).
@@ -75,7 +75,7 @@ You need cluster-render **0.8.18 or newer** and mgu Store.
 2. Install **Neskuchno**. The Store builds it on the car with the real `oap-sdk`. This machine has no `oap-sdk`, so no package is shipped: the repository
    is the source, in the layout the kit expects (`mgu-repo.json`, `apps/neskuchno/`, `shared/`, `kit/`).
 3. Open the app. It starts **OFF** after every boot. **Show** draws Neskuchno on the cluster, **Hide** gives BMW's own cluster back at once, **Mode** cycles
-   AUTO / SPORT / M / ID8 / ID8M / RING, **All settings** has the rest.
+   AUTO / M / ID8 / ID8M / RING, **All settings** has the rest.
 
 Then follow `docs/PARKED_TEST_PLAN.md`, parked, before using it on the road.
 

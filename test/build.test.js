@@ -84,14 +84,15 @@ test('the built app runs in the stub head unit: starts OFF and draws nothing; Sh
     assert.ok(mock.ops.slice(ops0).every((o) => o.op !== 'layer' && o.op !== 'drop'), 'reading the log draws nothing on the cluster');
     hu.ui.comp('BTN_HIDE').emit('action', {});
     await H.waitFor(() => eng.state === 'off' && mock.liveLayers().length === 0 && mock.conns.length === 0, 2000, 'Hide');
-    // the mode button cycles auto -> SPORT -> M -> ID8 -> ID8 M -> White Ring -> auto (0.9.0: seven looks; Dec 5 2026: six, COMFORT gone; Dec 6 2026: five, FIVE DIAL gone)
+    // the mode button cycles auto -> M -> ID8 -> ID8 M -> White Ring -> auto (0.9.0: seven looks; Dec 5 2026: six, COMFORT gone; Dec 6 2026: five, FIVE DIAL gone;
+    // Dec 7 2026: four, SPORT gone)
     const seen = [];
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 5; i++) {
         hu.ui.comp('BTN_MODE').emit('action', {});
         await H.sleep(30);
         seen.push(hu.settings.get('modeSource') === 'manual' ? hu.settings.get('manualMode') : 'AUTO');
     }
-    assert.deepStrictEqual(seen, ['SPORT', 'M', 'ID8', 'ID8M', 'RING', 'AUTO']);
+    assert.deepStrictEqual(seen, ['M', 'ID8', 'ID8M', 'RING', 'AUTO']);
     assert.ok(!log.has(/^E /), 'no error logged: ' + log.lines.filter((l) => /^E /.test(l)).join(' | '));
     eng.stop();
     await mock.stop();

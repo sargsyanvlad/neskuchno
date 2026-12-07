@@ -32,7 +32,7 @@ void main() {
     float inA = cov(dA), s = p.x + (p.y - u_pb.x) * k, g1 = (s - u_pc.z) * nk, g2 = (s - u_pc.w) * nk;
     float og = cov(-min(abs(g1) - 4.5, abs(g2) - 3.0)), lf = step(g1, 0.0);
     float band = step(u_pd.x, p.y) * step(p.y, u_pd.y) * step(0.0, g1) * step(g2, 0.0);
-    vec2 q = p - u_ic.xy;
+    vec2 q = (p - u_ic.xy) / 1.12;                  // round the car in the picture's px: the plate is 1.12 times as large (IS_K, Dec 7 2026)
     float r = length(q);
     // the panels: deep blue, lighter round the car on the left, in fine lines along the lean on the right, lighter at the top; the band black
     vec3 c = u_c4.rgb * mix(0.9 + 0.16 * sin(s * 1.4), 0.48 + 0.8 * exp(-r / 110.0), lf) * mix(1.08, 0.95, sstep(u_pb.x, u_pb.y, p.y));
@@ -41,7 +41,7 @@ void main() {
     float dr = abs(fract(r / 24.0 + 0.5) - 0.5) * 24.0, da = abs(fract(atan(q.y, q.x) * r / 7.5 + 0.5) - 0.5) * 7.5;
     put(acc, lb, cov(length(vec2(dr, da)) - 1.1) * sstep(70.0, 100.0, r) * sstep(270.0, 120.0, r) * lf * inA * 0.75);
     // the red stripe, finely lined, fading downwards
-    put(acc, u_c1.rgb * (0.7 + 0.3 * sin(s * 1.6)), sstep(46.0, 14.0, abs(s - u_pd.w) * nk) * sstep(600.0, 170.0, p.y) * lf * inA * 0.6);
+    put(acc, u_c1.rgb * (0.7 + 0.3 * sin(s * 1.6)), sstep(51.5, 15.7, abs(s - u_pd.w) * nk) * sstep(602.0, 121.0, p.y) * lf * inA * 0.6);
     // the edges: the plate's (and its glow), each panel's right of a gap, the band's top and bottom
     put(acc, lb, cov(abs(dA + 1.0) - 0.8) * 0.85 + exp(-abs(dA) / 4.0) * 0.12);
     put(acc, lb, cov(min(abs(g1 - 5.2), abs(g2 - 3.6)) - 0.6) * inA * 0.75);
