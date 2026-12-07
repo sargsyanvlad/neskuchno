@@ -9,6 +9,15 @@ ID8 SPORT in the car's Comfort (the tiled arrow with the car, `D1`, 0 km/h, the 
 the tyres 2.0 / 2.4 / 2.7 / 2.2 bar) and BMW's bottom strip whole (580 km, 12:11, COMFORT D, -2.5 °C); the cluster was **not** blanked at that moment.
 The redraw of Dec 6 did not reach the car: it was merged with the version left at 0.9.0, and mgu Store did not bring it. **0.9.1** is the same code with the version raised.
 
+Dec 7 2026 (0.9.7, on the bench only): **a check for navigation under CarPlay** (the owner's route guidance is CarPlay's). No arrows of ours: during a
+CarPlay route BMW's navigation stays inactive (its `Guidance` interface is empty), and the phone's turns reach the head unit only through a method call
+(`GuidanceEventList.queryContent`, seen on another firmware), which the read-only rule (only `watch()`) does not allow. CarPlay does send turn-by-turn to the car,
+and the cluster's own direction list comes from it; others' notes say the cluster draws that list above third-party layers. So BMW's own turn box is
+expected over the panel, not tested. To see it on the car the engine now logs, read-only: the KOMBI's shown slots as their set changes (`KOMBI slots shown`,
+60 lines a Show at most), so the slot the turn box takes can be found, and the panel target's `guide_disabled` as cluster-render sends it (`target panel ...
+guide_disabled 1 / 0 / -`; cluster-render's `guide_hold` can hold BMW's turn box back; Neskuchno does not set it). Nothing gives way to the turn box yet:
+the photo decides whether anything must. `docs/PARKED_TEST_PLAN.md` step 12; `test/engine.test.js` (118 tests).
+
 Dec 7 2026 (0.9.6, on the bench only): **the ribbon layers taken out** (`dial_l`, `dial_r`, `shaders/dial.glsl`), which no look drew after SPORT went.
 - **Checked first:** every look left draws with its own layers (M: mside, mgauge; ID8: hexa; ID8 SPORT: isport, isrev; WHITE RING: rings, wring), and
   on the bench the ribbons had a 1 px rectangle and alpha 0 in every look, every design, every change between two looks (a change of mind half way
@@ -76,7 +85,7 @@ the oil bar) and **a turbo cool-down countdown in P** after hard driving.
 text font), side screens. 0.5.0 brought M in EFFICIENCY's place, drawn as the M cars' own cluster. 0.4.0 (below) brought COMFORT in the manner of
 BMW's M cars' cluster (F95 X5 M), SPORT with MOTORSPORT's arch in harder red / blue colours, the check that nothing sits on anything else in any mode or design, and four
 designs in the settings; **Neon** is the default since 0.6.0 (the owner's pick; Bold before).
-Last full run (Dec 7 2026, 0.9.5): `node test/run_all.js` all green (model 24, bc 13, layout 2 (every look, design and page), engine 45, safety 9, build 4, logbook 4, warmup 9, zones 2, budget 5 = 117 tests), the pixel zone
+Last full run (Dec 7 2026, 0.9.7): `node test/run_all.js` all green (model 24, bc 13, layout 2 (every look, design and page), engine 46, safety 9, build 4, logbook 4, warmup 9, zones 2, budget 5 = 118 tests), the pixel zone
 check 42 scenes and 24 mid-morph scenes (every ordered pair of the four looks at 35 % and 65 %), 0 violations; eslint (ES2017) clean. `test/engine.test.js` has a timing flake that 0.4.0 has too (about one run in four fails one or two Show / Hide timing
 asserts against the mock; checked on the 0.4.0 commit): rerun it.
 
@@ -459,7 +468,7 @@ The owner found the v0.1.0 previews did not correspond to the web prototype. The
 
 ## What still differs from the prototype (honest list)
 Since 0.9.5 (SPORT out) and 0.9.6 (the ribbon layers out) no look draws the prototype's ribbons: every look has layers of its own. The ribbon points below are history.
-Left out on purpose (they are BMW's, or telltale-like, and must not be drawn): the navigation map, turn arrows, distance and street names, the speed-limit sign, remaining range and
+Left out on purpose (they are BMW's, or telltale-like, and must not be drawn): the navigation map, turn arrows, distance and street names (0.9.7: BMW's own turn box is expected above the panel during a CarPlay route, `docs/PARKED_TEST_PLAN.md` step 12), the speed-limit sign, remaining range and
 fuel, odometer / trip / clock / outside temperature, the bottom info bar, turn-signal arrows, light and driving-assist icons. Where the prototype has them, the app leaves the panel dark.
 Differences in the drawn instruments:
 - **Right ribbon**: in the prototype it is a power / fuel / boost gauge with E, 1/2, F, kW, bar numerals and a read-out list (power, torque, boost, consumption). Here it is the

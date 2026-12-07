@@ -785,6 +785,44 @@ test('BMW\'s assisted driving view (0.9.0, slot 0x111 shown): the layers give wa
     await f.done();
 });
 
+test('the CarPlay route check (0.9.7): the KOMBI\'s shown slots are logged as they change (60 lines a Show at most), nothing gives way to them; the panel target\'s guide_disabled is logged as it came', async () => {
+    const f = await setup({ settings: { modeSource: 'manual', manualMode: 'M' } });
+    await f.show();
+    const lines = () => f.log.lines.filter((l) => /KOMBI slots shown:/.test(l));
+    f.mock.slotTable = 'slot 0x203 status 2: 0x10004f8 class 0 map 1\nslot 0x105 status 2: 0x1000200 class 0 map 0';
+    await f.sync(); await f.sync();
+    assert.ok(f.log.has(/KOMBI slots shown: 0x203: 0x10004f8 class 0 map 1$/), 'only the shown rows: ' + lines().join(' | '));
+    const n0 = lines().length;
+    await f.sync(); await f.sync();
+    assert.strictEqual(lines().length, n0, 'the same set is not logged again');
+    // a turn box of BMW's in a slot of its own (the slot is made up here): logged, and our layers stay as they are
+    f.mock.slotTable = 'slot 0x203 status 2: 0x10004f8 class 0 map 1\nslot 0x105 status 2: 0x1000200 class 0 map 1';
+    await f.sync();
+    await f.step(10, 33);
+    assert.ok(f.log.has(/KOMBI slots shown: 0x203: 0x10004f8 class 0 map 1, 0x105: 0x1000200 class 0 map 1/), lines().join(' | '));
+    assert.strictEqual(f.u('bg', 'u_t')[3], 1, 'no give-way to a slot that is not a pop-up');
+    assert.ok(!/giving way/.test(f.eng.status()), f.eng.status());
+    // at most 60 such lines a Show, the last one says so
+    for (let i = 0; i < 70; i++) { f.mock.slotTable = 'slot 0x' + (0x300 + i).toString(16) + ' status 2: 0x1 class 0 map 1'; await f.sync(); }
+    assert.strictEqual(lines().length, 60, 'capped');
+    assert.ok(/the last such line this Show/.test(lines()[59]), lines()[59]);
+    // the panel target's guide_disabled as cluster-render sent it: 1, 0, or '-' when the event has none
+    f.mock.send({ ev: 'target', target: 'panel', state: 'shown', guide_disabled: 1 });
+    f.mock.send({ ev: 'target', target: 'panel', state: 'shown', guide_disabled: 0 });
+    f.mock.send({ ev: 'target', target: 'panel', state: 'shown', holder: 'neskuchno' });
+    await f.sync();
+    assert.ok(f.log.has(/target panel shown guide_disabled 1$/), 'guide_disabled 1');
+    assert.ok(f.log.has(/target panel shown guide_disabled 0$/), 'guide_disabled 0');
+    assert.ok(f.log.has(/target panel shown holder neskuchno guide_disabled -$/), 'not sent');
+    assert.strictEqual(f.eng.state, 'on', 'a target event alone changes nothing');
+    // a new Show logs the slots afresh
+    f.eng.hide();
+    await f.show();
+    await f.sync(); await f.sync();
+    assert.strictEqual(lines().length, 61, 'one more line after the new Show: ' + lines().slice(-2).join(' | '));
+    await f.done();
+});
+
 test('the BC button (0.9.4): a short press turns the shown look\'s widget to its next page, saved in the settings; nothing while off, giving way or turned off', async () => {
     let f = await setup({ hello: { text: 1 }, settings: { modeSource: 'manual', manualMode: 'ID8' } });
     const press = async (ms, field) => { f.sig.stalk(64, field); f.clock.t += ms || 200; f.sig.stalk(0, field); await f.step(3, 33); };
