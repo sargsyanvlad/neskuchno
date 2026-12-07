@@ -55,6 +55,10 @@ const POPUP_SLOTS = ['201', '202'];
 // over it, so while it shows the layers give way as they do to a pop-up (setting assistView). Whether the KOMBI keeps it mapped under the panel
 // is not known: its row is logged as it changes.
 const ASSIST_SLOTS = ['111'];
+// 0.9.7: the KOMBI's shown slots are logged as their set changes (60 lines a Show at most), to find which slot BMW's turn box (the
+// direction list during a CarPlay or BMW route) takes on this car; nothing gives way to it yet. With them the panel target's
+// guide_disabled as cluster-render sends it ('-': not sent), whether the service holds BMW's turn box back.
+const SLOT_LOGS = 60;
 const LAYERS = [                       // draw order = z
     { name: 'bg', shader: 'bg', samplers: { u_grain: 'grain' } },        // (the ribbons dial_l and dial_r came next until 0.9.6: no look drew them after SPORT went)
     { name: 'mside', shader: 'mside', samplers: {} },                // the M look's rev counters (0.6.0; a 1 px rectangle in the other looks)
@@ -119,6 +123,9 @@ class NskEngine {
         this.popup = { last: 0, slot: '', count: 0 };
         this.advRow = '';               // 0.9.0: the assisted driving view's slot row last seen (logged as it changes)
         this.advLogs = 0;
+        this.slotsShown = null;         // 0.9.7: the KOMBI's shown slots last logged, and how many such lines this Show
+        this.slotLogs = 0;
+        this.targetEv = null;           // 0.9.7: cluster-render's last target event as it came (its guide_disabled is logged)
         this.last = 0;
         this.frames = 0;
         this.messages = 0;
@@ -223,6 +230,7 @@ class NskEngine {
             if (typeof orig === 'function') {
                 cr._event = function (ev) {
                     if (ev && ev.ev === 'hello') self.hello = ev;
+                    if (ev && ev.ev === 'target') self.targetEv = ev;
                     return orig.apply(this, arguments);
                 };
             }
@@ -230,7 +238,7 @@ class NskEngine {
             cr.on('disconnected', () => { if (this.cr === cr) this.failSafe('the connection to cluster-render was lost'); });
             cr.on('refused', (op, ref, reason, line) => this._onRefused(cr, op, ref, reason, line));
             cr.on('layer', (ref, st, reason) => this._onLayer(cr, ref, st, reason));
-            cr.on('target', (name, st, holder, reason, guideDisabled, disabled) => this._onTarget(cr, name, st, holder, reason, disabled));
+            cr.on('target', (name, st, holder, reason, guideDisabled, disabled) => this._onTarget(cr, name, st, holder, reason, guideDisabled, disabled));
             cr.on('budget', (cap, max, reason) => this.log.info('cluster-render budget: ' + cap + '/' + max + ' KB/s ' + (reason || '')));
             cr.connect();
             this.connectTimer = setTimeout(() => {
@@ -266,6 +274,8 @@ class NskEngine {
         if (this.statusTimer) clearInterval(this.statusTimer);
         this.timer = this.rearm = this.connectTimer = this.statusTimer = null;
         this.popup = { last: 0, slot: '', count: 0 };
+        this.slotsShown = null;
+        this.slotLogs = 0;
         try { this.model.giveWay(false); } catch (e) { /* the model is plain data */ }
         this.cr = null;
         if (cr) {
@@ -338,9 +348,12 @@ class NskEngine {
         if (st === 'error') this.failSafe('layer ' + (name || ref) + ' error: ' + reason);
     }
 
-    _onTarget(cr, name, st, holder, reason, disabled) {
+    _onTarget(cr, name, st, holder, reason, guideDisabled, disabled) {
         if (this.cr !== cr) return;
-        this.log.info('target ' + name + ' ' + st + (holder ? ' holder ' + holder : '') + (reason ? ' (' + reason + ')' : '') + (disabled ? ' DISABLED' : ''));
+        // guide_disabled as it came (0.9.7, the CarPlay route check): whether cluster-render holds BMW's turn box back
+        const ev = this.targetEv && this.targetEv.target === name ? this.targetEv : null;
+        const guide = ev ? (ev.guide_disabled === undefined ? '-' : String(ev.guide_disabled)) : (guideDisabled ? '1' : '-');
+        this.log.info('target ' + name + ' ' + st + (holder ? ' holder ' + holder : '') + (reason ? ' (' + reason + ')' : '') + ' guide_disabled ' + guide + (disabled ? ' DISABLED' : ''));
         if (name === 'panel' && disabled) this.failSafe('the panel target is disabled by cluster-render');
     }
 
@@ -455,10 +468,12 @@ class NskEngine {
         if (this.cr !== cr || typeof text !== 'string') return;
         const pop = this.settings.get('giveWay') !== false, adv = this.settings.get('assistView') !== false;
         let slot = '', advRow = '';
+        const shownIds = [];
         text.split(/\r?\n/).forEach((line) => {
             const m = /slot 0x0*([0-9a-f]+) status \d+:(.*)$/i.exec(line);
             if (!m) return;
             const id = m[1].toLowerCase(), shown = /map [12]\b/.test(m[2]);
+            if (shown) shownIds.push('0x' + id + ': ' + m[2].trim());
             if (ASSIST_SLOTS.indexOf(id) >= 0) {
                 advRow += m[2].trim();
                 if (adv && shown && !slot) slot = id;
@@ -467,6 +482,13 @@ class NskEngine {
         // the assisted driving view's row as it changes (0.9.0: nobody has logged it under a panel yet), 40 lines at most
         if (advRow !== this.advRow && this.advLogs < 40) { this.advLogs++; this.log.info('BMW assisted driving view (slot 0x111): ' + (advRow ? advRow.slice(0, 200) : 'no row')); }
         this.advRow = advRow;
+        // the shown slots as their set changes (0.9.7: which slot BMW's turn box takes during a route), SLOT_LOGS lines a Show at most
+        const shownKey = shownIds.join(', ');
+        if (shownKey !== this.slotsShown && this.slotLogs < SLOT_LOGS) {
+            this.slotLogs++;
+            this.log.info('KOMBI slots shown: ' + (shownKey ? shownKey.slice(0, 400) : 'none') + (this.slotLogs === SLOT_LOGS ? ' (the last such line this Show)' : ''));
+        }
+        this.slotsShown = shownKey;
         if (!slot) return;
         // a new give-way, or another slot in one (a BMW pop-up while the assisted driving view keeps it going): logged and counted
         if (!this.popup.last || this.now() - this.popup.last >= POPUP_HOLD_MS || slot !== this.popup.slot) {
