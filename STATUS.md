@@ -9,6 +9,20 @@ ID8 SPORT in the car's Comfort (the tiled arrow with the car, `D1`, 0 km/h, the 
 the tyres 2.0 / 2.4 / 2.7 / 2.2 bar) and BMW's bottom strip whole (580 km, 12:11, COMFORT D, -2.5 °C); the cluster was **not** blanked at that moment.
 The redraw of Dec 6 did not reach the car: it was merged with the version left at 0.9.0, and mgu Store did not bring it. **0.9.1** is the same code with the version raised.
 
+Dec 7 2026 (0.9.6, on the bench only): **the ribbon layers taken out** (`dial_l`, `dial_r`, `shaders/dial.glsl`), which no look drew after SPORT went.
+- **Checked first:** every look left draws with its own layers (M: mside, mgauge; ID8: hexa; ID8 SPORT: isport, isrev; WHITE RING: rings, wring), and
+  on the bench the ribbons had a 1 px rectangle and alpha 0 in every look, every design, every change between two looks (a change of mind half way
+  included), the car's drive modes in AUTO, the start-up sweep and on a service without text layers (the 0.9.0 looks show M there): 100,100 frames.
+- **Two layers freed: 62 of the 64** a client may have (14 effect layers and 48 text layers; 6 without text layers). Room for two new pieces.
+- Gone with them: the model's spline knots, the ribbons' styles, colour zones, stagger and rectangles, and the designs' ribbon numbers (plates, halo,
+  glow, width, numeral ink). The glyph atlas stays: the temperatures, speed and gear layers read it.
+- **Nothing on screen changes:** in every preview scene (42, and 24 caught mid-change) every other layer's shader, rectangle and uniforms are the same as
+  in 0.9.5. A mode change still takes 1.1 s: one look's layers fade into the other's, the layout moves. In the middle of a change the layout test's lines
+  are now both looks' own (the ribbons' before; the test checks settled looks).
+- The budget test's guard on the ribbon shader (under 3000 tokens, 8 texture reads, a quarter of 0.2.0's loop load) now holds for every shader; the
+  largest is `wring` (2988 tokens, no texture read).
+- Not run on the car, like 0.9.1 to 0.9.5.
+
 Dec 7 2026 (0.9.5, on the bench only), the owner: "1. remove the SPORT cluster 2. make WHITE RING and ID8 SPORT larger".
 - **SPORT taken out.** The car's Sport and Sport+ show M (the default and the fallback); a choice of SPORT saved on the car shows M; the Mode button
   cycles AUTO, M, ID8, ID8M, RING. Gone with it: its arch, its boost bar (WHITE RING's boost dial keeps the sport display's boost), the info block's
@@ -444,6 +458,7 @@ The owner found the v0.1.0 previews did not correspond to the web prototype. The
   runs the 40 mid-morph scenes. `test/budget.test.js` is unchanged (the traffic worst case had to be brought under its limit by fixed-pitch digit layouts); `docs/BUDGET.md` is regenerated.
 
 ## What still differs from the prototype (honest list)
+Since 0.9.5 (SPORT out) and 0.9.6 (the ribbon layers out) no look draws the prototype's ribbons: every look has layers of its own. The ribbon points below are history.
 Left out on purpose (they are BMW's, or telltale-like, and must not be drawn): the navigation map, turn arrows, distance and street names, the speed-limit sign, remaining range and
 fuel, odometer / trip / clock / outside temperature, the bottom info bar, turn-signal arrows, light and driving-assist icons. Where the prototype has them, the app leaves the panel dark.
 Differences in the drawn instruments:
@@ -479,8 +494,8 @@ Differences in the drawn instruments:
   formula, shift cue rules, standstill-only sweep, the kit's real `build.py` (against a stub SDK in a temporary copy) and the built app in the stub head unit.
 - Zones: every layer of every scene (40) and every sampled mid-morph frame (84, 0.9.0) is rendered alone; no pixel of alpha >= 48 in BMW's bottom strip or belt lamp; the reading layers have no pixel at all in any zone;
   no layer is cut by its own rectangle. Only two points of each morph are sampled (35 % and 65 %): the frames in between are not all rendered.
-- Budgets (`docs/BUDGET.md`, Dec 5 2026): 15 effect layers and 48 text layers (63 of the 64 a client may have; `mgauge`, M's, since Dec 5 2026), 4 assets and 2 fonts, 3.12 MiB pixel memory, every shader under 3000 inlined tokens (margin 7900), 8 texture reads (margin 20), 20 declared uniform vectors (margin 20);
-  steady cruise sends nothing, driving about 117 small messages (7.3 KB) a second, the worst case 389 (23.0 KB), a 1.1 s mode change about 1374 (99.6 KB) (the car's Comfort to Sport, ID8 SPORT to SPORT, as of 0.9.4: SPORT went in 0.9.5; 0.8.0 measured COMFORT: 163, 410, 1310), the start-up 292.
+- Budgets (`docs/BUDGET.md`, Dec 7 2026, 0.9.6): 14 effect layers and 48 text layers (62 of the 64 a client may have; the ribbons out in 0.9.6), 4 assets and 2 fonts, 3.12 MiB pixel memory, every shader under 3000 inlined tokens (margin 7900), 8 texture reads (margin 20), 20 declared uniform vectors (margin 20);
+  steady cruise sends nothing, driving about 117 small messages (7.3 KB) a second, the worst case 389 (23.0 KB), a 1.1 s mode change about 125 (8.6 KB) (the car's Comfort to Sport, ID8 SPORT to M; 1374 / 99.6 KB as of 0.9.4, ID8 SPORT to SPORT, whose ribbons travelled), the start-up 281.
 - The shaders were compiled and run only by Chrome's ANGLE / SwiftShader; `glslangValidator` is not installed here.
 
 ## What is NOT verified (needs the car, `docs/PARKED_TEST_PLAN.md`)
@@ -490,16 +505,16 @@ Differences in the drawn instruments:
 3. **The shaders on the KOMBI's GPU over a long run, and the new pieces of 0.3.0.** 0.2.0 blanked the whole cluster about 1.5 s after the layers appeared (its ribbon shader: 4844
    tokens, loop load 25445). 0.2.1's ribbon shader (about one seventh of that) did not blank it in an 18 s parked run, which is one short run. 0.3.0 lights the right ribbon (the
    same shader), adds the info plates and 11 text layers drawn by the service; none of that has run on the KOMBI. Nothing says where the KOMBI's limit is,
-   and it may be somewhere else (for example the sum over all layers, or something that is not the shader). The marks in `docs/BUDGET.md` are other cars'. It relies on fp32 `highp` for the knot
-   coordinates (0.5 px steps); a driver without it refuses the shader (fail-safe) or, if it computes in lower precision, draws scrambled ribbons (Hide, report). If it blanks again, the next steps
-   are in `docs/PARKED_TEST_PLAN.md` (diagnostics) and, in the shader, cutting the second plate, the numerals, and the refinement steps.
+   and it may be somewhere else (for example the sum over all layers, or something that is not the shader). The marks in `docs/BUDGET.md` are other cars'. The ribbons (and their need of
+   fp32 `highp` for the knot coordinates) went in 0.9.6; every shader left keeps to the guard 0.2.1 put on them (under 3000 tokens, 8 texture reads, a quarter of 0.2.0's loop load).
+   If it blanks again, the next steps are in `docs/PARKED_TEST_PLAN.md` (diagnostics).
 4. The render-side deadman (`u_a` animation) and the cleanup of a client's layers when the socket closes.
 5. The drive-mode wire values and the VehicleCondition values (from other projects' notes); an unknown value falls back to manual / holds Show.
 6. Whether the speed signal equals BMW's own speedometer reading (BMW's own reads a little above true speed).
 7. The cluster-render version on the car (0.8.18+ wanted; an older one drops app layers after ~10 s and allowed 8 layers per client: 6 fits, and such a service has no text layers, so no info block).
 9. The info block's signals on this car: whether TPMS, KombiIF and HmiMediaState answer at all, the pressure unit, which trip computer BC1 is, whether CarPlay / Bluetooth fill now playing.
-10. Whether the speed numeral and the speedometer ribbon move while driving. The owner reported that while driving one ribbon stayed dead whatever the speed (0.2.1's right ribbon
-    carried no reading); whether the speed numeral moved then is not known. 0.3.0 lights that ribbon with the speed and also polls the speed.
+10. Whether the speed numeral and the speedometers (ID8's lit edge, WHITE RING's dial) move while driving. The owner reported that while driving one ribbon stayed dead whatever the
+    speed (0.2.1's right ribbon carried no reading); whether the speed numeral moved then is not known. 0.3.0 lit that ribbon with the speed and also polls the speed (the ribbons went in 0.9.6).
 8. The real `oap-sdk` build by mgu Store (not possible here; no package is shipped, only source).
 11. 0.9.0's driving assistants: whether this car fills `DisplayDataServer` / `DisplayDataServer2` at all (on a G20 the set speed came as plain km/h; nothing from a
     G05), whether the decoding of the cruise control, the limiter, the speed limit sign and the lane keeping is right (the raw values are logged), whether the
@@ -513,12 +528,12 @@ Differences in the drawn instruments:
 - No reconnect and no replay after any failure: only the user's next Show builds a fresh scene.
 - Layer waiting / suspended / stalled is reported on the page but is not a failure (nothing is drawn while a layer waits).
 - The deadman is a setting, default on; if cluster-render refuses it, the engine runs without it and says so. Unverified on a car.
-- Every mode change morphs (1.1 s); the ribbon plates are cut by zone windows so a moving ribbon never paints into BMW's zones (checked at two points of every morph, see above).
+- Every mode change morphs (1.1 s): one look's own layers fade into the other's; nothing paints into BMW's zones (checked at two points of every morph, see above).
 - The kit's `build.py` lists native components (`codings`, `ecu`, ...) for every app it builds; our code never uses them (tested). Trimming `codings` / `ecu` from that
   list is a possible hardening after a first successful install; not done because it could not be built here.
 - Text layers and hosting are not used (so `hello.text` 0 is fine); the numerals and labels come from a baked glyph atlas sampled by the shaders.
 - Hide is unconditional (works in every state). Show is refused while the car is switching on or off, or in a vehicle state we do not know.
-- Reading layers (speed, gear, temperatures) keep zero pixels in every factory zone; the ribbon shader multiplies its alpha by a window mask around every zone, and the zone check finds no soft glow at all.
+- Reading layers (speed, gear, temperatures) keep zero pixels in every factory zone, and the zone check finds no soft glow at all.
 
 ## Open points / caveats
 - Preview colours and glow are those of a software WebGL render; the real panel will differ. Preview PNGs are 160-colour palette pictures to stay small.

@@ -7,13 +7,13 @@ cluster-render (the cluster service of the idrive-apps project) and installed by
 
 > **Unofficial.** An independent hobby project, not affiliated with, endorsed by or connected to BMW AG. BMW and the names of its models are trademarks of their owners and are used here only to say which car this is for.
 
-> **Status: 0.9.5, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
+> **Status: 0.9.6, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
 > a software WebGL renderer that draws the app's real shaders. The pictures in `preview/` are not photos of a car. What must be checked on the car, and in what
 > order, is in [docs/PARKED_TEST_PLAN.md](docs/PARKED_TEST_PLAN.md). Read [docs/SAFETY.md](docs/SAFETY.md) before the first Show.
 >
 > **What the car has shown so far:** 0.2.0 blanked the whole cluster about 1.5 s after its first Show. 0.2.1 (a much lighter ribbon shader) ran once, parked, for about 18 s and
 > did not blank it. 0.3.0 fixed what that run showed (windows with bits of BMW's gauges, a dead right ribbon, an unreadable LIMIT line, BMW's media / tyre / trip widget gone);
-> 0.3.0 to 0.8.0 have not been run on the car; 0.9.0 ran once, standing in D (one photo, the cluster not blanked); 0.9.1 to 0.9.5 not yet.
+> 0.3.0 to 0.8.0 have not been run on the car; 0.9.0 ran once, standing in D (one photo, the cluster not blanked); 0.9.1 to 0.9.6 not yet.
 > If the cluster goes dark, press Hide, wait, and report.
 
 ![M, the default look and the car's Sport: this app's real shaders in a software renderer](preview/m_drive.png)
@@ -33,8 +33,7 @@ ribbons come from is listed in [STATUS.md](STATUS.md).)
 Every look shows the car's own drive mode (COMFORT, INDIVIDUAL, ECO PRO, SPORT PLUS ...) and `· S` / `· M` when the gearbox is in its sport / manual programme (0.7.0).
 The four 0.9.0 looks need a cluster-render that draws text layers (0.8.11+): their numerals and readings are text; without them the app shows M instead.
 
-- Always on screen: speed (large, in a shelf with a thin speed bar, and a ribbon as a speedometer, 0-350 km/h; in M both ribbons are rev counters), rpm on a ribbon (an rpm number and the rpm
-  fill), the gear with the D / M / S selector, coolant and oil temperatures (two rows: number and a thin bar), the mode name.
+- Always on screen: the speed, the rpm on the look's own rev counter, the gear with the D / M / S selector, the coolant and oil temperatures, the car's drive mode.
 - **Info block** (0.3.0) under the speed: range and average consumption, the four tyre pressures in the car's unit, and now playing (title and artist, Latin or Cyrillic) or,
   when nothing plays, the trip. BMW's own widget with this data is taken off screen by the cluster while the panel is up, so the block redraws it from the car's signals,
   with the service's text layers. A dash where there is no data.
@@ -53,8 +52,8 @@ The four 0.9.0 looks need a cluster-render that draws text layers (0.8.11+): the
   for the speed limiter), a round sign with the limit the car shows and the lane keeping (a steering wheel between two lane lines, green or grey as the car's
   own), on every look, from the car's display data (read only; not verified on the car yet; while the car warns, Neskuchno shows nothing of its own). **Gives way to BMW's assisted driving view** (setting
   `assistView`): while BMW shows its lanes, steering wheel and distance view, Neskuchno turns see-through, so lane keeping shows as BMW draws it.
-- The look is the APEX web prototype's: the ribbons, the plates, the lit segments and ticks, the numerals, the mode label under the top cowl, the dark vignetted floor.
-  Between modes the ribbons morph into each other in 1.1 s (no cross-fade; every frame stays out of BMW's zones).
+- The look grew out of the APEX web prototype's (its ribbons, plates, lit segments and ticks, numerals, the dark vignetted floor). Since 0.9.6 there are no ribbons:
+  every look draws with layers of its own, and between modes one look fades into the other in 1.1 s (every frame stays out of BMW's zones).
 - **Mode follows the car's drive mode** where the car sends one; otherwise (or on your choice) the mode you pick with the Mode button.
 - **Predicted redline**: an amber strip on the tach that comes down when the oil is cold or very hot, with a small `LIMIT 4250 COLD OIL` line under the rpm. It is advisory only; BMW's own limiter is untouched.
 - **Shift cue**: a small chevron near the (predicted) redline in a forward gear.
@@ -87,13 +86,13 @@ render-side deadman on / off, wait for the vehicle state on / off, give way to B
 ## How it works
 
 - `shared/nsk_engine.js` connects to the cluster-render socket only when you press Show, checks the service's `hello` (iDrive 7, a 1920x720 panel, protocol 1),
-  then creates 2 small assets and 6 effect layers (background, two ribbon dials, temperatures, speed, gear) and pushes changed uniforms at up to 30 Hz.
+  then creates 4 small assets and 2 fonts, 14 effect layers and 48 text layers (6 effect layers on a service without text layers), and pushes changed uniforms at up to 30 Hz.
   Anything unexpected drops everything and stays off (`failSafe`).
 - `shared/nsk_model.js` is pure: drive mode, readings and clock in, uniforms out. `shared/nsk_signals.js` reads six interfaces through the kit's
   `signals.watch`, nothing else, with an age limit per signal. `shared/vehicle_state.js` keeps the app from starting a layer while the car is switching on or off.
 - `shaders/*.glsl` are GLSL ES 1.00, packed into `shared/nsk_shaders.js` by `tools/pack_shaders.js`; `shared/nsk_atlas.js` is the glyph atlas baked by
   `tools/bake_atlas.py` from Archivo and Jost (SIL OFL 1.1).
-- Budgets (measured on the bench, see [docs/BUDGET.md](docs/BUDGET.md)): 6 layers, 2 assets, 2.1 MiB pixel memory, largest shader 2963 tokens, at most 8 texture reads, at most 20 uniform vectors (the ribbon shader 17). The ribbon shader is still the heaviest piece of GPU work and has never run on the KOMBI.
+- Budgets (measured on the bench, see [docs/BUDGET.md](docs/BUDGET.md)): 62 of the 64 layers a client may have, 4 assets and 2 fonts, 3.12 MiB pixel memory, largest shader 2988 tokens, at most 8 texture reads, at most 20 uniform vectors. The ribbon shader (0.2.1's, the one that ran on the car) went in 0.9.6; the looks' own layers have not run on the KOMBI for long.
 
 ## Develop
 

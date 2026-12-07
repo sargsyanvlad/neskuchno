@@ -12,8 +12,8 @@ const { NskModel } = require('../shared/nsk_model.js');
 const atlas = require('../shared/nsk_atlas.js');
 const shaders = require('../shared/nsk_shaders.js');
 
-const LAYERS = ['bg', 'dial_l', 'dial_r', 'mside', 'mgauge', 'hexa', 'rings', 'wring', 'isport', 'isrev', 'info', 'temps', 'read', 'gear', 'shift', 'assist'];     // draw order (z), as nsk_engine.js; the text layers go on top
-const SHADER = { bg: 'bg', dial_l: 'dial', dial_r: 'dial', mside: 'mside', mgauge: 'mgauge', hexa: 'hexa', rings: 'rings', wring: 'wring', isport: 'isport', isrev: 'isrev', assist: 'assist', temps: 'temps', read: 'read', gear: 'gear', info: 'info', shift: 'shift' };
+const LAYERS = ['bg', 'mside', 'mgauge', 'hexa', 'rings', 'wring', 'isport', 'isrev', 'info', 'temps', 'read', 'gear', 'shift', 'assist'];     // draw order (z), as nsk_engine.js; the text layers go on top
+const SHADER = { bg: 'bg', mside: 'mside', mgauge: 'mgauge', hexa: 'hexa', rings: 'rings', wring: 'wring', isport: 'isport', isrev: 'isrev', assist: 'assist', temps: 'temps', read: 'read', gear: 'gear', info: 'info', shift: 'shift' };
 
 // the info block's inputs (0.3.0): range, consumption, tyres, trip; a scene may add now playing (title / artist)
 const INFO_CAR = { range: 412, cons: 9.8, consUnit: 'l/100km', tyres: { FL: 2.4, FR: 2.4, RL: 2.5, RR: 2.5 }, pUnit: 'bar', tyreTemps: { FL: 34, FR: 34, RL: 24, RR: 25 }, tUnit: 'C', tripKm: 37, tripMin: 44,

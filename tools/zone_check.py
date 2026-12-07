@@ -5,7 +5,7 @@ onto a transparent canvas and measures, per layer, where it has alpha:
 
   - in BMW's bottom strip and belt lamp (shared/visible.js NEVER_PAINT): zero for EVERY layer (a faint brush of glow at most);
   - in every zone (also the top cowl and the right-edge lamps, NO_READING): zero for the reading layers; the background and the
-    ribbons may pass under BMW's lamps, which the KOMBI draws over the panel;
+    looks' scale layers may pass under BMW's lamps, which the KOMBI draws over the panel;
   - outside what the driver can see (hood curve and slanted corners): the reading layers (read, gear, temps) must have none.
 
   python3 -I tools/zone_check.py [--json out.json]     exit 1 on a violation
@@ -152,7 +152,7 @@ def main():
                 for zk, z in r['zones'].items():
                     # rules (0.3.0): in a NEVER_PAINT zone (BMW's bottom strip, the belt lamp) no solid pixel (alpha >= 48/255) of ANY
                     # layer, only a faint brush of soft glow (<= 40/255); in every zone the reading layers have no pixel at all (alpha >= 6).
-                    # The background and the ribbons may pass under a NO_READING zone (BMW's telltales are drawn over the panel).
+                    # The background and the looks' scale layers may pass under a NO_READING zone (BMW's telltales are drawn over the panel).
                     reading = layer in READING_LAYERS and z['n'] > 0
                     if zk not in R.NEVER_PAINT and not reading:
                         continue

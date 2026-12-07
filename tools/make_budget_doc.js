@@ -66,14 +66,14 @@ async function build() {
     P('|---|---|---|---|---|---|');
     b.rows.forEach((r) => P('| ' + r.layer + ' | ' + r.tokens + ' | ' + r.reads + ' | ' + r.uniforms + ' / ' + r.packed + ' | ' + r.load + ' | ' + (r.over.length ? 'OVER: ' + r.over.join('; ') : 'under every Neskuchno margin') + ' |'));
     P();
-    P('`dial_l` and `dial_r` are the same shader with different uniforms. Tokens count every function inlined into `main`, loops once, object-like macros expanded.');
+    P('Tokens count every function inlined into `main`, loops once, object-like macros expanded. The ribbon shader (`dial`, layers `dial_l` and `dial_r`; 2990 tokens at the end) went in 0.9.6: no look drew it after SPORT went.');
     P('The shaders were compiled by Chrome\'s ANGLE (SwiftShader, GLSL ES 1.00) in `tools/render.py`' + (b.compiler ? ' and by glslangValidator.' : '; glslangValidator was not installed here.'));
     P();
     P('## Assets');
     P();
     P('| Asset | Format | Size | Bytes | Used by |');
     P('|---|---|---|---|---|');
-    P('| atlas | R8, bilinear | ' + atlas.atlas.w + ' x ' + atlas.atlas.h + ' | ' + aBytes + ' | the dials, temperatures, speed, gear layers (glyph signed-distance field and the label strips) |');
+    P('| atlas | R8, bilinear | ' + atlas.atlas.w + ' x ' + atlas.atlas.h + ' | ' + aBytes + ' | the temperatures, speed and gear layers (glyph signed-distance field and the label strips) |');
     P('| grain | R8, bilinear | ' + atlas.grain.w + ' x ' + atlas.grain.h + ' | ' + gBytes + ' | the background layer |');
     P('| text font | R8, bilinear (a distance field, range ' + textfont.sdf + ' px) | ' + textfont.w + ' x ' + textfont.h + ' | ' + fBytes + ' | the info block\'s text layers (Jost; cluster-render lays the strings out and draws each glyph itself) |');
     P('| M text font | R8, bilinear (a distance field, range ' + textfontM.sdf + ' px) | ' + textfontM.w + ' x ' + textfontM.h + ' | ' + mBytes + ' | the scales\' numerals and M\'s gear, speed and temperatures (squared Orbitron numerals, Saira words) |');
@@ -90,7 +90,7 @@ async function build() {
     row('Steady cruise (nothing changes)', traffic.steady);
     row('Driving: rpm and speed change every tick', traffic.driving);
     row('Worst case: rpm, speed and both temperatures change every tick', traffic.worstCase);
-    row('A mode change (about 1.1 s, geometry moves)', traffic.modeChange);
+    row('A mode change (about 1.1 s, one look\'s layers fade into the other\'s)', traffic.modeChange);
     row('The first 3 s after Show (start-up animation)', traffic.startup);
     P();
     P('The deadman re-arms its animations every 2.5 s (' + (L.length + nText) + ' small messages with the info block, ' + L.filter((l) => !l.info && !l.text).length + ' without).');

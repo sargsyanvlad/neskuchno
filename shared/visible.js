@@ -10,7 +10,7 @@
  *   - NEVER_PAINT: BMW's bottom strip (range, clock, drive mode, the gear letter) and the belt lamp. No layer paints there, so the
  *     gear letter is never covered and the KOMBI never draws its fallback gear box.
  *   - NO_READING: places where BMW draws over us (telltales) or the driver may not see: no reading of ours there. The background
- *     and the ribbons' plates may pass under them.
+ *     and the looks' scale layers may pass under them.
  * 0.2.x cut three windows into the background (top cowl, "gear bracket", "eDrive box"). Those rectangles were measured by another
  * project on a G05 xDrive45e (a plug-in hybrid); on this car they showed bits of BMW's own gauges and nothing useful, and BMW's
  * media / trip widget cannot be shown through a window at all (the KOMBI takes it off screen while the panel is up). So the
@@ -30,7 +30,7 @@ const ZONES = {
 };
 /** No layer paints here at all. */
 const NEVER_PAINT = ['bottomStrip', 'bottomFull', 'belt'];
-/** No reading layer paints here (the background and the ribbons may). */
+/** No reading layer paints here (the background and the looks' scale layers may). */
 const NO_READING = ['cowl', 'lamps'];
 
 /** The first visible y at x: the hood curve (measured, linear between points). */

@@ -15,8 +15,9 @@ const shaders = require('../shared/nsk_shaders.js');
 
 const REF = process.env.REF_DIR || '/home/claude/ref_shots';
 const meta = JSON.parse(fs.readFileSync(path.join(REF, 'meta.json'), 'utf8'));
-const LAYERS = ['bg', 'dial_l', 'dial_r', 'temps', 'read', 'gear'];
-const SHADER = { bg: 'bg', dial_l: 'dial', dial_r: 'dial', temps: 'temps', read: 'read', gear: 'gear' };
+// the core layers (no text layers); the ribbons (dial_l, dial_r) were here until 0.9.6, M's rev counters (mside) stand in for them
+const LAYERS = ['bg', 'mside', 'temps', 'read', 'gear'];
+const SHADER = { bg: 'bg', mside: 'mside', temps: 'temps', read: 'read', gear: 'gear' };
 const want = process.argv.slice(2);
 const out = [];
 Object.keys(meta).forEach((name) => {

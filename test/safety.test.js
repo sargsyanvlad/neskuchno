@@ -104,7 +104,7 @@ test('no GPL reference material: nothing copied from the read-only GPL project, 
     if (!fs.existsSync(ref)) return;
     // every shipped GLSL line of 40+ characters must not occur in that tree's shader / source files
     const lines = {};
-    rd('shaders/dial.glsl').concat('\n', rd('shaders/read.glsl'), '\n', rd('shaders/gear.glsl'), '\n', rd('shaders/bg.glsl'), '\n', rd('shaders/temps.glsl'), '\n', rd('shaders/font.glsl'))
+    fs.readdirSync(path.join(ROOT, 'shaders')).filter((n) => /\.glsl$/.test(n)).map((n) => rd('shaders/' + n)).join('\n')
         .split('\n').map((l) => l.trim()).filter((l) => l.length >= 40 && !/^\/\//.test(l)).forEach((l) => { lines[l] = 1; });
     const hits = [];
     const walk = (d) => fs.readdirSync(d).forEach((n) => {
