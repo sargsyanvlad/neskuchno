@@ -93,6 +93,7 @@ function makeSignals() {
     // inst, method, params) gives the reply (a value, a promise, or a throw for a failure); every question is kept in s.queries
     s.carplayGuiding = (v) => s.feed(I.CARPLAY, 'projectedGuidanceActive', v);
     s.bmwGuiding = (v) => s.feed(I.GUIDANCE, 'guidanceState', v);
+    s.guidingProvider = (v) => s.feed(I.GUIDANCE, 'guidingProvider', v);       // 0.9.14: whose route the guidance guides
     s.queries = [];
     s.answer = null;
     s.query = (iface, inst, method, params, timeoutMs) => {

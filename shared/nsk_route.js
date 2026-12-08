@@ -16,12 +16,14 @@
  *     turn). A direction the catalogue does not name is the "follow the route" dot, never a guessed arrow.
  *   - a reply asked before the route ended (or began) is dropped.
  *   - the card is `active` once a turn has been read this route: a route whose turns never come (Waze) leaves the widget as it is.
+ *     0.9.14: and only while turns keep coming: END_MS without one (a route ended that no flag said had ended: the guidance's provider stays
+ *     CAR_PLAY after a cancel) and the widgets go back to their pages until a turn comes again.
  *   - the log gets each new turn (what to do, never a street: its length only), the first replies' shape, errors once each.
  * Never throws. Plain Node 8.
  */
 
 const IFACE = 'de.bmw.infotainment.navigation.guiding.GuidanceEventList', INST = 'Main_Instance', METHOD = 'queryContent';
-const QUERY_MS = 1000, TIMEOUT_MS = 900, STALE_MS = 3000;
+const QUERY_MS = 1000, TIMEOUT_MS = 900, STALE_MS = 3000, END_MS = 15000;      // 0.9.14: END_MS without a turn: the card goes
 const WAIT_MS = [0, 0, 2000, 5000, 10000, 30000];       // after 0, 1, 2 ... failures in a row
 const LOG_LINES = 200, LOG_SHAPES = 6;
 
@@ -176,7 +178,7 @@ function shapeOf(reply) {
 class Route {
     /**
      * ctx: { signals (the kit's: only .query is used here, for IFACE.METHOD), log }. opts: { now: () => ms, routing: () => bool (a route runs),
-     * wanted: () => bool (Neskuchno shows and the setting wants the card) }.
+     * wanted: () => bool (Neskuchno shows and the setting wants the card), why: () => string (0.9.14: what says the route runs, for the log) }.
      */
     constructor(ctx, opts) {
         const o = opts || {};
@@ -185,10 +187,12 @@ class Route {
         this.now = o.now || Date.now;
         this.routing = o.routing || (() => false);
         this.wanted = o.wanted || (() => true);
+        this.why = o.why || (() => '');
         this.on = false;              // a route runs
         this.seen = false;            // a turn has been read this route
         this.turn = null;
         this.turnAt = -Infinity;
+        this.turnSeenAt = -Infinity;  // 0.9.14: the last reply that had a turn
         this.resetAt = -Infinity;     // when the route began or ended: replies asked before it are dropped
         this.asking = false;
         this.fails = 0;
@@ -217,8 +221,14 @@ class Route {
         try {
             const now = this.now(), on = this._flag(this.routing);
             if (on !== this.on) {
-                this.on = on; this.seen = false; this.turn = null; this.resetAt = now; this.fails = 0; this.waitUntil = -Infinity;
-                this._note(on ? 'a route runs: asking for its turns while Neskuchno shows' : 'the route ended');
+                this.on = on; this.seen = false; this.turn = null; this.resetAt = now; this.fails = 0; this.waitUntil = -Infinity; this.turnSeenAt = -Infinity;
+                let w = '';
+                try { w = on ? String(this.why() || '') : ''; } catch (e) { w = ''; }
+                this._note(on ? 'a route runs' + (w ? ' (' + w + ')' : '') + ': asking for its turns while Neskuchno shows' : 'the route ended');
+            }
+            if (on && this.seen && now - this.turnSeenAt > END_MS) {
+                this.seen = false;
+                if (this._flag(this.wanted)) this._note('no turn for ' + END_MS / 1000 + ' s: the widgets show their pages until a turn comes');
             }
             if (!on || this.asking || now < this.waitUntil || !this._flag(this.wanted)) return;
             if (!this.signals || typeof this.signals.query !== 'function') {
@@ -259,6 +269,7 @@ class Route {
         if (r.turn) {
             if (!this.seen) this._note('the first turn of this route was read: the widgets show the route card');
             this.seen = true;
+            this.turnSeenAt = now;
         }
         const line = r.turn ? r.turn.say + ' (' + r.turn.raw + ')' + (r.turn.road ? ', street <' + Array.from(r.turn.road).length + ' chars>' : '') : 'no turn ahead';
         if (line !== this.lastLine) { this.lastLine = line; this._note('next: ' + line + (r.turn && r.turn.dist ? ' in ' + r.turn.dist + ' ' + r.turn.unit : '')); }
@@ -275,8 +286,8 @@ class Route {
     /** What the model gets: { active (a route runs and its turns have been read), turn (the next one, null while not known now) }, or null. */
     read() {
         if (!this.on) return null;
-        const age = this.now() - this.turnAt;
-        return { active: this.seen && this._flag(this.wanted), turn: age >= 0 && age <= STALE_MS ? this.turn : null };
+        const now = this.now(), age = now - this.turnAt;
+        return { active: this.seen && now - this.turnSeenAt <= END_MS && this._flag(this.wanted), turn: age >= 0 && age <= STALE_MS ? this.turn : null };
     }
 
     /** For the health line. */
@@ -291,6 +302,7 @@ Route.IFACE = IFACE;
 Route.INST = INST;
 Route.METHOD = METHOD;
 Route.STALE_MS = STALE_MS;
+Route.END_MS = END_MS;
 Route.decode = decode;
 Route.turnOf = turnOf;
 Route.request = request;

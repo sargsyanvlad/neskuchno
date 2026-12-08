@@ -187,6 +187,42 @@ test('Route: the log has what to do and the replies\' shape, never a street (its
     assert.ok(x.lines.every((l) => /^route: /.test(l)));
 });
 
+test('Route (0.9.14): no turn for 15 s and the card goes (a route no flag ended); a turn again brings it back; the start says what said so', async () => {
+    const x = route();
+    x.r.why = () => 'provider CAR_PLAY';
+    x.s.routing = false;
+    await x.tick();
+    x.s.routing = true;
+    await x.tick();
+    assert.ok(x.lines.some((l) => /^route: a route runs \(provider CAR_PLAY\): asking/.test(l)), x.lines.join('\n'));
+    await x.ask(reply(ev('intersection', { direction: 'LEFT' })));
+    assert.strictEqual(x.r.read().active, true);
+    for (let i = 0; i < 15; i++) { await x.tick(); await x.ask(reply()); }
+    assert.strictEqual(x.r.read().active, true, '15 s without a turn: still the card (dashes)');
+    await x.tick(); await x.ask(reply());
+    assert.deepStrictEqual(x.r.read(), { active: false, turn: null }, 'over 15 s: the widgets\' pages');
+    assert.strictEqual(x.lines.filter((l) => /^route: no turn for 15 s/.test(l)).length, 1);
+    await x.tick();
+    await x.ask(reply(ev('intersection', { direction: 'RIGHT' })));
+    assert.strictEqual(x.r.read().active, true, 'a turn again');
+    assert.strictEqual(x.lines.filter((l) => /the first turn of this route was read/.test(l)).length, 2);
+    // hidden (not wanted) for long: no line about turns
+    x.s.wanted = false;
+    for (let i = 0; i < 20; i++) await x.tick();
+    assert.strictEqual(x.lines.filter((l) => /^route: no turn for/.test(l)).length, 1);
+    assert.strictEqual(x.r.read().active, false);
+});
+
+test('the route flags (0.9.14): the guidance\'s provider by name or number; a route runs by CarPlay\'s flag, BMW\'s guidance, or the provider until the flag has said yes', () => {
+    const d = require('../shared/nsk_signals').decode;
+    assert.deepStrictEqual([0, 1, 2, 4, 'CAR_PLAY', 'android_auto', { guidingProvider: 1 }, 5, 1.5, 'X', null, undefined].map(d.providerOf),
+        ['NONE', 'CAR_PLAY', 'ANDROID_AUTO', 'OTHER', 'CAR_PLAY', 'ANDROID_AUTO', 'CAR_PLAY', null, null, null, null, null]);
+    assert.deepStrictEqual([
+        d.routeOf('yes', 'no', 'NONE', true), d.routeOf('no', 'yes', null, false), d.routeOf('no', 'no', 'CAR_PLAY', false), d.routeOf(null, null, 'ANDROID_AUTO', false),
+        d.routeOf('no', 'no', 'CAR_PLAY', true), d.routeOf('no', 'no', 'NONE', false), d.routeOf(null, null, 'none', false), d.routeOf(null, null, null, false),
+    ], ['CarPlay', 'BMW', 'provider CAR_PLAY', 'provider ANDROID_AUTO', null, null, null, null]);
+});
+
 // --- the model's route card -------------------------------------------------------------------------------------------------------
 const CAR = { rpm: 2100, speed: 62, coolant: 91, oil: 98, stage: 'D', gear: 4, program: 'D', driveMode: 4, dayNight: 1, range: 412, tripKm: 37, tripMin: 44 };
 const TURN = T(ev('intersection', Object.assign({ direction: 'RIGHT' }, dist('350', 'METER'), road('Tverskaya St'))));

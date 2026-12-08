@@ -151,7 +151,7 @@ class NskEngine {
             onStalk: (f, v) => this.bc.feed(f, v) });
         // 0.9.10: the route's turns are asked for only while a route runs, Neskuchno shows with its info block and the setting wants the card
         this.route = new Route({ signals: ctx.signals, log: this.log }, { now: this.now, routing: () => this.sig.routing(),
-            wanted: () => this.state === 'on' && this.infoOn && this.settings.get('route') !== false });
+            wanted: () => this.state === 'on' && this.infoOn && this.settings.get('route') !== false, why: () => this.sig.routeWhy() });
         this.stopped = false;
         this.settings.onChange(() => this._settingsChanged());
     }
