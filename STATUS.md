@@ -30,6 +30,27 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 8 2026 (0.9.13, on the bench only): **the app page is a look picker** (the owner: "a menu with previews; I tap one and switch", in place
+of pressing Mode round the looks). The page is a grid of three by two inside the part the car shows (x 12-1588, y 38-520): AUTO, M, ID8 SPORT over ID8,
+WHITE RING and the status card (`shared/nsk_picker.js`):
+- Each look is a **picture of it**, 485 x 182, baked from the bench renderings of its drive scene (`tools/bake_thumbs.py` writes `shared/nsk_thumbs.js`:
+  a 256-colour palette and deflated indices, 177 KB of source, about 1.8 MB as RGBA once the page shows). AUTO's place shows M and ID8 SPORT side by side
+  under SPORT · SPORT+ and ALL OTHER MODES, the one AUTO shows now lit (a green dot) and the other dimmed: what the car's drive mode picks even while a
+  manual look is chosen. The chosen look is framed in blue with a tick by its name; the one on the cluster carries an `ON` mark while Neskuchno shows.
+- **A tap on a picture**, or the iDrive controller turned onto it and pressed, chooses it: the same settings the Mode button set (`modeSource`,
+  `manualMode`), so a look shown morphs to the new one at once; the choice is logged (`look picked on the page: ID8`). Show and Hide are unchanged.
+- Taps reach the page only where the kit runs the screen (the Store's renderer `mgu-render/1`, the full-screen layout, which the car had on Dec 7: the
+  Log view's photos were cut to that part); there the Mode button is left out of the bar. On the HMI's own PNG page (no renderer) the Mode button stays
+  and goes round the looks as before, and the page frames the choice.
+- The status card says what the page said before: SHOWING / OFF / OFF (fail-safe), the choice (`AUTO: now M · follows the car`, or `ID8 · shows M
+  (no text layers)`), the engine's status and the signals, wrapped to two lines each.
+- `test/picker.test.js` (8 tests): the grid inside the part shown, nothing on anything else, the pictures, choosing, the words fitting, the page's pixels;
+  `test/build.test.js` checks the built app's page in the stub head unit. `node tools/make_page_preview.js` draws `preview/page_picker*.png` as the software
+  path does. No new layer, no signal, nothing on the cluster: the pictures are the app page's only.
+- Where the HMI shows the page as a PNG (no renderer) the page now draws 2 frames a second, not 4: with the pictures a frame is about 2.5 times the
+  work (17 against 7 ms on a PC), so the page costs about what it did. Where the renderer shows it nothing changes (a frame's recording: about 0.1 ms).
+- The manifest's words caught up with 0.9.12 (the widget on the right; the BC button's setting named the old places).
+
 Dec 8 2026 (0.9.12, on the bench only): **the widget on the right in every look, as BMW's own G05 cluster** (the owner, after the study of the G05's
 cluster (its owner's manual) and a proposal sheet: "да, делай по G05, виджет справа во всех темах"). BMW keeps the on-board computer's widget
 right of the middle, by the rev counter; so does each look now:
@@ -627,6 +648,9 @@ Differences in the drawn instruments:
     `docs/PARKED_TEST_PLAN.md` step 14.
 14. 0.9.12's widget on the right: how each look's widget reads on the panel at its new place (ID8's card in the right chevron, ID8 SPORT's right of the
     rev bar, WHITE RING's right dial), and whether the pages turn there as on the bench (`docs/PARKED_TEST_PLAN.md` step 6c).
+15. 0.9.13's look picker: whether a tap on a picture reaches the page on the car (the kit's targets need `mgu-render/1` with touch and the full-screen
+    layout), whether the controller goes through the pictures, whether this renderer takes the pictures (pixmaps; without them each place shows the look's
+    name), how sharp they look scaled up 1.165 times, and the app's memory with them (`rss` in the health line); `docs/PARKED_TEST_PLAN.md` step 15.
 
 ## Decisions where the brief was open (safer reading)
 - Copyright holder in LICENSE is "Neskuchno authors" (no personal name in any file).

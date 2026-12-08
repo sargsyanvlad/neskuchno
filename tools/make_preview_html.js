@@ -43,6 +43,10 @@ const SECTIONS = [
         ['ready_ring', 'WHITE RING: READY in the rev counter\'s plate'],
         ['off_m', 'M with the ignition on, the engine off: OFF'],
     ]],
+    ['The app page: the look picker (0.9.13)', 'Not the cluster: the app\'s own page on the head unit, as the software path draws it (1600 x 520; the faint line is the part the car shows in the kit\'s full layout). A picture of each look; a tap (or the iDrive controller) chooses it; the status card bottom right. AUTO\'s place shows the look the car\'s drive mode picks lit and the other dimmed.', [
+        ['page_picker', 'Showing, AUTO chosen and the car in Sport: M on the cluster'],
+        ['page_picker_off', 'Off, WHITE RING chosen by hand; AUTO would show ID8 SPORT'],
+    ]],
     ['The widget on the right (0.9.12)', 'As BMW\'s own G05 cluster puts its on-board computer: the widget sits right of the middle in every look (the owner, Dec 8 2026). ID8: one card in the right chevron, the gear moved beside the speed; ID8 SPORT: right of the rev bar, the car and its tyres on the plate always; WHITE RING: the right dial, boost its first page, fuel and the range always in the far left dial; M: its right wing, as before. The BC button on the left stalk turns the widget to its next page; dots show which (WHITE RING\'s always). No new layer.', [
         ['page_id8_trip', 'ID8: the trip, its time, the average speed and consumption'],
         ['page_id8_tyres', 'ID8: the tyres round the car'],

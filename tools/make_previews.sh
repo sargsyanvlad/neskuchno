@@ -22,4 +22,5 @@ if [ -f "$REF/meta.json" ]; then
 else
   echo "no reference shots in $REF: the compare_*.png sheets are kept as they are"
 fi
+node tools/make_page_preview.js
 node tools/make_preview_html.js
