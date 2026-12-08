@@ -229,4 +229,29 @@ test('the key lines: too many for the screen keep the first of each kind and say
     assert.deepStrictEqual(outside(cv), [], 'drawn outside the part the car shows');
 });
 
+test('the key lines (0.9.14): what the unit lacks and the route\'s lines come first, before the CarPlay turn box', () => {
+    const lines = [
+        at('18:40:00', 'route: no turn for 15 s: the widgets show their pages until a turn comes'),
+        at('18:39:00', 'route: reply events [intersection] first {"intersection":{"direction":"LEFT"}}'),
+        at('18:38:00', 'route: a route runs (provider CAR_PLAY): asking for its turns while Neskuchno shows'),
+        at('18:37:00', 'route flag guiding provider: raw "CAR_PLAY" -> CAR_PLAY'),
+        at('18:36:00', 'route flag CarPlay guiding: raw false -> no'),
+        at('18:35:00', 'this unit has no de.bmw.infotainment.navigation.guiding.GuidanceEventList - running without it: the route\'s next turn', 'WARN'),
+    ].concat(KEYLOG);
+    const k = LogQR.keyLines(lines);
+    const by = {};
+    k.forEach((g) => { by[g.name] = g.items; });
+    assert.deepStrictEqual(by['unit lacks'].map((i) => i.time), ['18:35:00']);
+    assert.deepStrictEqual(by['route flags'].map((i) => i.time), ['18:37:00', '18:36:00']);
+    assert.deepStrictEqual(by.route.map((i) => i.time), ['18:40:00', '18:38:00']);
+    assert.deepStrictEqual(by['route list'].map((i) => i.time), ['18:39:00']);
+    const cv = new Canvas(1600, 520);
+    const L = LogQR.keyRows(cv, k);
+    const text = L.rows.map((r) => r.text).join('');
+    ['this unit has no', 'raw "CAR_PLAY"', 'a route runs (provider CAR_PLAY)', 'reply events [intersection]', 'no turn for 15 s'].forEach((w) =>
+        assert.ok(text.indexOf(w) >= 0, 'on the screen: ' + w));
+    const none = LogQR.keyRows(cv, LogQR.keyLines([]));
+    assert.deepStrictEqual(none.rows.slice(0, 4).map((r) => r.text), ['unit lacks: not in the log', 'route flags: not in the log', 'route: not in the log', 'route list: not in the log']);
+});
+
 run('qr.test.js').then((n) => process.exit(n ? 1 : 0));

@@ -80,7 +80,7 @@ test('subscribes only to the whitelisted fields (read-only), nothing else is cal
         'de.bmw.infotainment.displaydata.DisplayDataServer2': ['functionalLibraryData'],
         'de.bmw.body.Light': ['IndicatorSteeringColumn', 'IndicatorSteeringColumnComplete'],       // 0.9.4: the BC button (subscribed, never polled)
         'de.bmw.infotainment.a4a.carplay.CarPlayManager': ['projectedGuidanceActive'],             // 0.9.10: a route runs (CarPlay)
-        'de.bmw.infotainment.navigation.guiding.Guidance': ['guidanceState'],                     // 0.9.10: a route runs (BMW's navigation)
+        'de.bmw.infotainment.navigation.guiding.Guidance': ['guidanceState', 'guidingProvider'],  // 0.9.10: a route runs (BMW's navigation); 0.9.14: whose route
     });
     const NAMED = { [f.sig.I.MEDIA]: 'HMI_CID', [f.sig.I.CARPLAY]: 'CarPlayManagerInst1', [f.sig.I.GUIDANCE]: 'Main_Instance' };
     f.sig.calls.forEach((c) => assert.strictEqual(c.inst, NAMED[c.iface] || '1', c.iface + ' instance'));
@@ -91,6 +91,7 @@ test('subscribes only to the whitelisted fields (read-only), nothing else is cal
     assert.strictEqual(poll[f.sig.I.TPMS], 10000);
     assert.strictEqual(poll[f.sig.I.KOMBI], 10000);
     assert.strictEqual(poll[f.sig.I.BDS], undefined);
+    assert.deepStrictEqual([poll[f.sig.I.CARPLAY], poll[f.sig.I.GUIDANCE]], [2000, 2000], '0.9.14: the route flags re-read (a firmware may send no change)');
     await f.done();
 });
 
@@ -960,6 +961,42 @@ test('the tachometer\'s word (0.9.11): READY with the car drive-ready and the en
     await f.step(2, 33);
     assert.strictEqual(f.eng.state, 'on');
     assert.strictEqual(f.textOf('bstL'), '1/min x 1000');
+    await f.done();
+});
+
+test('the route card (0.9.14): CarPlay\'s route found by the guidance\'s provider while CarPlay\'s flag says nothing; once the flag has said yes, it alone counts', async () => {
+    const f = await setup({ hello: { text: 1 }, settings: { modeSource: 'manual', manualMode: 'M' } });
+    const flush = () => new Promise((res) => setImmediate(res));
+    const ask = async () => { f.eng.route.tick(); await flush(); await flush(); await f.step(3, 33); };
+    f.sig.answer = () => ({ GuidanceEventListError: 'NO_ERROR', viewContent: [{ eventsInView: [
+        { intersection: { direction: 'LEFT', formattedDistance: { distance: '200', unit: 'METER' } } }] }] });
+    await f.show();
+    await f.step(110, 33);
+    const avg = f.textOf('lbl0');
+    f.sig.carplayGuiding(false);                  // a car whose flag never changes
+    f.sig.guidingProvider('NONE');
+    await ask();
+    assert.strictEqual(f.sig.queries.length, 0, 'no route');
+    f.sig.guidingProvider('CAR_PLAY');
+    await ask();
+    assert.strictEqual(f.sig.queries.length, 1, 'the provider says CarPlay guides: the question is asked');
+    assert.strictEqual(f.textOf('lbl0'), 'TURN LEFT');
+    assert.ok(f.log.has(/route: a route runs \(provider CAR_PLAY\): asking/), f.log.lines.join('\n'));
+    assert.ok(f.log.has(/route flag guiding provider: raw "CAR_PLAY" -> CAR_PLAY/));
+    // the provider stays CAR_PLAY after a cancel: replies without a turn, and after 15 s the page is back
+    f.sig.answer = () => ({ GuidanceEventListError: 'NO_ERROR', viewContent: [{ eventsInView: [] }] });
+    for (let i = 0; i < 16; i++) { f.clock.t += 1000; await ask(); }
+    await f.step(10, 33);
+    assert.strictEqual(f.textOf('lbl0'), avg, 'no turn for 15 s: M\'s averages again');
+    assert.ok(f.log.has(/route: no turn for 15 s/));
+    f.sig.guidingProvider(1);                     // by number: CAR_PLAY
+    assert.strictEqual(f.eng.sig.routeWhy(), 'provider CAR_PLAY');
+    // the flag says yes once: from then on the provider alone is no route
+    f.sig.carplayGuiding(true);
+    assert.strictEqual(f.eng.sig.routeWhy(), 'CarPlay');
+    assert.ok(f.log.has(/route flag CarPlay guiding said yes/));
+    f.sig.carplayGuiding(false);
+    assert.strictEqual(f.eng.sig.routeWhy(), null, 'the flag ends the route though the provider stays CAR_PLAY');
     await f.done();
 });
 

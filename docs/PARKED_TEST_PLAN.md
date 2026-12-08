@@ -118,8 +118,10 @@ with fresh air (engine on in steps 6 to 9), ideally with a second person who can
 спрашивает и ничего не пишет. Стоя в P: маршрут в CarPlay (Apple Maps; Waze машине поворотов не отдаёт, тогда виджет останется как был), **Show**,
 10 секунд. Фото приборки: есть ли карточка, совпадают ли поворот и расстояние с телефоном. **BC**: карточка -> страница, что была до неё -> ... ->
 снова карточка. Маршрут закончен: виджет возвращается на свою страницу. Сделайте это и с картой CarPlay на приборке, и без неё: без карты родная плашка BMW,
-вероятно, встанет поверх панели (фото покажет, не ложится ли она на нашу карточку). Потом **Log** и фото первого экрана: строки `route list` (что ответила
-машина, или ошибка) и `route flags` (видит ли Neskuchno маршрут). Если карточки нет, эти строки скажут почему. Если что-то мигает или приборка
+вероятно, встанет поверх панели (фото покажет, не ложится ли она на нашу карточку). Потом **Log** и фото первого экрана: строки `unit lacks` (чего в этой машине нет),
+`route flags` (сырые флаги маршрута: CarPlay, BMW и с 0.9.14 `guiding provider`), `route` (увидел ли Neskuchno маршрут и по какому признаку) и `route list`
+(что ответила машина, или ошибка). Если карточки нет, эти строки скажут, на каком шаге оборвалось (на 0.9.12 стрелок не было, 8 декабря 2026).
+С 0.9.14 маршрут CarPlay узнаётся и по `guiding provider` = `CAR_PLAY`, флаги перечитываются раз в 2 с, а без поворотов 15 с карточка уходит. Если что-то мигает или приборка
 перезагрузилась: **Hide** и написать. Карточку выключает настройка `Navigation: the next turn`.
 
 **14. READY и OFF в тахометре (новое в 0.9.11; на машине не проверялось).** Как у BMW: вместо подписи тахометра (в M `1/min x 1000` у правого
@@ -261,8 +263,10 @@ turns by asking `GuidanceEventList.queryContent` (once a second, only while a ro
 nothing else and writes nothing. In P: a CarPlay route (Apple Maps; Waze gives the car no turns, then the widget stays as it was), **Show**, 10 seconds.
 A photo of the cluster: is the card there, do the turn and the distance match the phone. **BC**: the card -> the page shown before it -> ... -> the card
 again. The route over: the widget goes back to its page. Do this with CarPlay's map on the cluster and without it: without the map BMW's own turn box will
-probably show over the panel (the photo shows whether it sits on our card). Then **Log** and a photo of the first screen: the lines `route list` (what the
-car answered, or an error) and `route flags` (whether Neskuchno sees the route). If there is no card, those lines say why. If anything flickers or the
+probably show over the panel (the photo shows whether it sits on our card). Then **Log** and a photo of the first screen: the lines `unit lacks` (what this car
+has not got), `route flags` (the route flags raw: CarPlay's, BMW's and since 0.9.14 `guiding provider`), `route` (whether Neskuchno saw the route and by
+what) and `route list` (what the car answered, or an error). If there is no card, those lines say which link broke (0.9.12 drew no arrows, Dec 8 2026).
+Since 0.9.14 a CarPlay route is also found by `guiding provider` = `CAR_PLAY`, the flags are re-read every 2 s, and 15 s without a turn the card goes. If anything flickers or the
 cluster restarts: **Hide** and report it. The setting `Navigation: the next turn` turns the card off.
 
 **14. READY and OFF in the tachometer (new in 0.9.11; not yet tried on the car).** As BMW's own cluster: in place of the rev counter's unit (M:

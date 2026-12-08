@@ -30,6 +30,26 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 8 2026 (0.9.14, on the bench only): **the route card: CarPlay's route found another way; every merge to `main` raises the version.**
+The owner, Dec 8 2026: **with 0.9.12 installed the CarPlay arrows did not show.** No log of it yet. The likely break, from the code and from other
+apps' notes for this unit (facts only): Neskuchno asked for the turns only once CarPlay's `projectedGuidanceActive` said yes (or BMW's own guidance
+was active, which stays INACTIVE during a CarPlay route). An app proven on a G21 with Apple Maps (Nov 2026) logged a whole CarPlay route without
+that flag ever coming, and it counts a route by the guidance's `guidingProvider` (`CAR_PLAY`) too; another one finds units whose flag has a getter
+but no notifier (no change is ever sent, and Neskuchno read it once, at the start). So, in 0.9.14:
+- `Guidance.guidingProvider` is read (`rs`, `_optional` as its interface; `NONE`, `CAR_PLAY`, `ANDROID_AUTO`, `CAR_LIFE`, `OTHER` by name or number):
+  a route runs while it names a phone, until CarPlay's flag has said yes once (a car that sends the flag ends its routes with it).
+- The route flags (CarPlay's, the guidance's) are re-read every 2 s with their getters, as the speed is: a field without a notifier still gets read.
+- The provider can stay `CAR_PLAY` after a route is cancelled, so the card now goes after 15 s without a turn (the widget shows its page, the card
+  comes back with the next turn); the questions go on once a second while the provider says so.
+- The Log view's key lines start with what this matters for: `unit lacks` (what the build left out for this unit: `this unit has no ...`),
+  `route flags` (the raw values, the provider's too), `route` (the route's start, with what said so, its end, the card going) and `route list`.
+  A photo of that screen during a CarPlay route tells which link broke, if the card still does not show.
+- Not on the car yet: whether this car sends `guidingProvider`, the flag, or answers `queryContent` at all (test plan step 13).
+- **Releases**: mgu Store installs a new commit only under a new version (the owner's photo of the Store, Dec 8: a commit under the version
+  installed shows as `<version> -> <commit hash>`; the ID8 SPORT redraw of Dec 6 never reached the car so, and the demo PRs here were merged the
+  same way). `CLAUDE.md` has a Releases section; `test/release.test.js` (3 tests): the version is x.y.z; this entry, `README.md` and `README.ru.md`
+  name it; a branch that differs from `origin/main` in any tracked file has a higher version than main's (skipped without git or `origin/main`).
+
 Dec 8 2026 (0.9.13, on the bench only): **the app page is a look picker** (the owner: "a menu with previews; I tap one and switch", in place
 of pressing Mode round the looks). The page is a grid of three by two inside the part the car shows (x 12-1588, y 38-520): AUTO, M, ID8 SPORT over ID8,
 WHITE RING and the status card (`shared/nsk_picker.js`):

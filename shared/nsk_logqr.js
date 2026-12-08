@@ -168,16 +168,19 @@ function drawScreen(cv, exp, n, cache) {
 }
 
 // 0.9.9: the key lines, each the newest few of its kind in full, for the CarPlay route check (docs/PARKED_TEST_PLAN.md step 12). pri: the
-// order they get room in (the first of each kind first), they are shown grouped as listed
+// order they get room in (the first of each kind first), they are shown grouped as listed. 0.9.14: the route's lines first (the arrows did
+// not show on 0.9.12, the owner, Dec 8 2026: which link of the chain broke), and what this unit lacks (the build leaves it out)
 const KEYS = [
-    { name: 'CarPlay turn box', re: /^CarPlay turn box \(/, pri: [1, 5, 7] },
-    { name: 'route list', re: /^route: (reply|the list says|asking failed|this kit)/, pri: [2.5, 9.5] },     // 0.9.10: what queryContent answered
-    { name: 'route flags', re: /^route flag /, pri: [6.5, 10] },                                             // 0.9.10: a route runs (raw)
-    { name: 'KOMBI slots shown', re: /^KOMBI slots shown: /, pri: [2, 6] },
-    { name: 'cluster-render target', re: /^target \S+ .*guide_disabled /, pri: [3, 9] },
+    { name: 'unit lacks', re: /^this unit has no /, pri: [0.5, 7] },                                          // 0.9.14: interfaces and fields the build left out
+    { name: 'route flags', re: /^route flag /, pri: [1, 4.5, 5.5] },                                          // 0.9.10: a route runs (raw); 0.9.14: the provider
+    { name: 'route', re: /^route: (a route runs|the route ended|the first turn|no turn for)/, pri: [1.5, 6] },  // 0.9.14: the route's start and end, the card
+    { name: 'route list', re: /^route: (reply|the list says|asking failed|this kit)/, pri: [2, 6.5] },        // 0.9.10: what queryContent answered
+    { name: 'CarPlay turn box', re: /^CarPlay turn box \(/, pri: [2.5, 9, 11] },
+    { name: 'KOMBI slots shown', re: /^KOMBI slots shown: /, pri: [3, 9.5] },
+    { name: 'cluster-render target', re: /^target \S+ .*guide_disabled /, pri: [3.5, 10] },
     { name: 'snapshot', re: /^log opened, version /, pri: [4] },
     { name: 'display data', re: /^assist DisplayDataServer2?( members)?: /, pri: [8, 8, 8, 8] },
-    { name: 'tachometer word', re: /^tachometer word: /, pri: [7.5, 11] },                                    // 0.9.11: OFF / READY, with the state and the rpm
+    { name: 'tachometer word', re: /^tachometer word: /, pri: [7.5, 11.5] },                                  // 0.9.11: OFF / READY, with the state and the rpm
 ];
 const LINE = /^\d{4}-\d\d-\d\dT(\d\d:\d\d:\d\d)[.\d]*Z (\w+) ([\s\S]*)$/;
 
