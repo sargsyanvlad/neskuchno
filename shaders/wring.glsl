@@ -7,7 +7,8 @@
 //   temperatures: the coolant's arc over the top (red near H), the oil's round the bottom (blue while cold, red hot), a red pointer on each,
 //     a thermometer in waves;
 //   boost: an arc from -2 to 2 bar, ticks at the ends and at -1, 0, 1, red past 1 bar, dashes outside it lit up to the value, a red pointer, - and +
-//     at the ends, the turbo, a hairline under the value, five dots.
+//     at the ends, the turbo, a hairline under the value (0.9.12: its five dots are the info layer's page dots now: the dial is WHITE RING's
+//     widget, and on its other pages none of boost's scale shows).
 // A pixel belongs to the dial in front (the rev counter, then the speedometer and boost, then fuel and temperatures), as in rings.glsl.
 // The numerals, letters and readings are text layers. Small and without a loop or a texture read; a 1 px rectangle in the other looks.
 // Each colour's coverage is summed and put once (white, then the dial's own colour: the speedometer's green, the rev counter's amber, the
@@ -15,7 +16,7 @@
 uniform vec4 u_wa;   // fuel: x, y of its middle, radius, the level 0..1 (-1: none; -2: another page of the dial, 0.9.4: no scale, no pump)
 uniform vec4 u_wb;   // the speedometer: x, y, radius, the speed 0..1 (-1: none)
 uniform vec4 u_wc;   // the rev counter: x, y, radius, the cruise control's set speed 0..1 on the speedometer (-1: none)
-uniform vec4 u_wd;   // boost: x, y, radius, the boost 0..1 of -2..2 bar (-1: none)
+uniform vec4 u_wd;   // boost: x, y, radius, the boost 0..1 of -2..2 bar (-1: none; -2: another page of the widget, 0.9.12: nothing of boost)
 uniform vec4 u_we;   // temperatures: x, y, radius, the layer's alpha
 uniform vec4 u_wf;   // the coolant 0..1, the oil 0..1 (-1: none), where the coolant's red starts, where the oil's red starts
 uniform vec4 u_wg;   // the rev counter's amber start, its red start (fractions of its scale), its thousands, where the oil's blue ends
@@ -92,16 +93,15 @@ void main() {
             + cov(bx(vec2(v.x - 0.034, mod(v.y + 0.125, 0.034) - 0.017), vec2(0.013, 0.004)) * R + (step(-0.03, v.y) + step(v.y, -0.125)) * 9.0)
             + cov((min(abs(wy - 0.08), abs(wy - 0.12)) - 0.006) * R) * step(abs(v.x), 0.13);
     } else {
-        // boost, -2..2 bar
+        // boost, -2..2 bar (z: its page shown)
+        z = step(-1.5, D.w);
         w = (bd(0.801, 0.006) + tk(4.0, 1.5) * bd(0.8025, 0.0425) + tk(100.0, 0.8) * bd(0.83, 0.018) * step(f, D.w)) * on;
-        rd = bd(0.825, 0.01) * step(0.75, f) * on + mk(D.w, 2.6) * bd(0.82, 0.06);
-        // - and + at the ends, the turbo (two rings and its outlet), the hairline under the value, five dots (the first filled, the rest rings)
-        vec2 m = vec2(abs(u.x) - 0.475, u.y - 0.46), v = u - vec2(-0.13, -0.28), dq = u - vec2(0.0, 0.83);
-        float k = clamp(floor(dq.x / 0.107 + 2.5), 0.0, 4.0), dd = length(dq - vec2((k - 2.0) * 0.107, 0.0)) * R, s = step(0.5, k);
-        w += cov(bx(m, vec2(0.03, 0.005)) * R) + cov(bx(m, vec2(0.005, 0.03)) * R) * step(0.0, q.x)
+        rd = (bd(0.825, 0.01) * step(0.75, f) * on + mk(D.w, 2.6) * bd(0.82, 0.06)) * z;
+        // - and + at the ends, the turbo (two rings and its outlet), the hairline under the value
+        vec2 m = vec2(abs(u.x) - 0.475, u.y - 0.46), v = u - vec2(-0.13, -0.28);
+        w = (w + cov(bx(m, vec2(0.03, 0.005)) * R) + cov(bx(m, vec2(0.005, 0.03)) * R) * step(0.0, q.x)
             + cov(abs(length(v) - 0.042) * R - 0.9) + cov(abs(length(v) - 0.016) * R - 0.8) + cov(bx(v - vec2(0.026, -0.036), vec2(0.022, 0.009)) * R)
-            + cov(bx(u - vec2(0.0, 0.21), vec2(0.075, 0.0035)) * R) * 0.6
-            + mix(cov(dd - R * 0.026), cov(abs(dd - R * 0.023) - 0.7) * 0.6, s);
+            + cov(bx(u - vec2(0.0, 0.21), vec2(0.075, 0.0035)) * R) * 0.6) * z;
     }
     vec4 acc = vec4(0.0);
     put(acc, u_c0.rgb, w);

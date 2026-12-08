@@ -42,13 +42,15 @@ const WORST_IS = { tFL: ['2.4', '240', '35'], lbl0: ['bar', 'kPa', 'psi'], wr0: 
 ['tFR', 'tRL', 'tRR'].forEach((k) => { WORST_IS[k] = WORST_IS.tFL; });
 ['unit0', 'sub0', 'lbl2'].forEach((k) => { WORST_IS[k] = WORST_IS.lbl0; });
 ['wr1', 'wr2', 'wr3'].forEach((k) => { WORST_IS[k] = WORST_IS.wr0; });
-// 0.9.4, the BC button's pages: the keys each page owns and their widest strings (null: a song, its whole rect; a list: each measured)
+// 0.9.4, the BC button's pages: the keys each page owns and their widest strings (null: a song, its whole rect; a list: each measured).
+// 0.9.12 (the widgets on the right): every page of ID8, ID8 SPORT and WHITE RING, their first ones too (M's first: WORST.side)
 const TEMPS = ['-40\u00b0C', '288\u00b0F', '\u2014\u00b0F'], PRES = ['2.4', '240', '35', '\u2014'];
 const TRIP_LONG = '99:59 h  \u00b7  \u00d8 288 km/h', CONS_LONG = ['\u00d8 88.8 l/100km', '\u00d8 88.8 mpg', '\u00d8 88.8 km/l'];
 const PAGE_WORST = {
     info: {
         keys: INFO_KEYS_ALL(),
-        trip: { lbl0: 'TRIP', lbl1: 'TIME', lbl2: '\u00d8 SPEED', sub0: '\u00d8 CONSUMPTION', tFL: '99999', tFR: '99:59', tRL: '288', tRR: '88.8',
+        range: { lbl0: 'RANGE', val0: '4094 km', unit0: '255 l', sub0: CONS_LONG.concat(['\u00d8 \u2014']) },
+        trip: { lbl0: 'TRIP', lbl1: 'TIME', lbl2: '\u00d8 SPEED', sub0: '\u00d8 CONS.', tFL: '99999', tFR: '99:59', tRL: '288', tRR: '88.8',
             val0: 'km', unit0: 'h', ln2a: ['km/h', 'mph'], ln2b: ['l/100km', 'mpg', 'km/l'] },
         tyres: { lbl1: 'TYRES \u00b7 KPA', tFL: PRES, tFR: PRES, tRL: PRES, tRR: PRES, val0: TEMPS, unit0: TEMPS, ln2a: TEMPS, ln2b: TEMPS },
         media: { lbl2: 'NOW PLAYING', ln2a: null, ln2b: null },
@@ -59,18 +61,18 @@ const PAGE_WORST = {
         trip: { lbl0: 'TRIP', val0: '99999 km', lbl2: 'TIME', ln2a: '99:59 h' },
         media: { lbl0: 'NOW PLAYING', ln2a: null, ln2b: null },
     },
-    id8m: {
-        keys: INFO_KEYS_ALL().concat(['wr0', 'wr1', 'wr2', 'wr3']),
+    id8m: {             // the widget on the right (the tyres on the plate are WORST_IS's)
+        keys: ['val0', 'lbl1', 'ln2a', 'ln2b'],
         trip: { lbl1: 'TRIP', val0: '99999 km', ln2a: TRIP_LONG, ln2b: CONS_LONG },
-        range: { lbl1: 'RANGE', val0: '4094 km', ln2a: 'FUEL  255 l' },
+        range: { lbl1: 'RANGE', val0: '4094 km', ln2a: 'FUEL  255 l', ln2b: CONS_LONG },
         media: { lbl1: 'NOW PLAYING', ln2a: null, ln2b: null },
     },
-    ring: {
-        keys: ['val0', 'unit0', 'sub0', 'lbl1', 'tRR'],
-        range: { unit0: 'RANGE', val0: '4094', sub0: 'km' },
-        trip: { unit0: 'TRIP', val0: '99999 km', sub0: TRIP_LONG, lbl1: CONS_LONG },
-        tyres: { unit0: 'TYRES \u00b7 KPA', val0: PRES, lbl1: PRES, sub0: PRES, tRR: PRES },
-        media: { unit0: 'NOW PLAYING', sub0: null, lbl1: null },
+    ring: {             // the right dial (fuel, the range, E / F, the rev counter's plate and the temperatures as they are)
+        keys: ['unit0', 'sub0', 'tFL', 'tFR', 'lbl2', 'bstL', 'bstV'],
+        boost: { tFL: '-1.0', tFR: '0', unit0: '1.0', lbl2: 'PRESS BAR', bstL: 'BOOST', bstV: ['-0.8', '\u2014'] },
+        trip: { tFL: 'TRIP KM', bstV: '99999', sub0: TRIP_LONG, lbl2: CONS_LONG },
+        tyres: { lbl2: 'TYRES \u00b7 KPA', tFL: PRES, tFR: PRES, unit0: PRES, sub0: PRES },
+        media: { lbl2: 'NOW PLAYING', sub0: null, unit0: null },
     },
 };
 function INFO_KEYS_ALL() { return M.INFO_SLOTS.map((sl) => sl.key); }
@@ -82,7 +84,7 @@ const R_BOTH = ['1 500 ft', '12.5 km', '999 yd', '0.25 mi'];
 PAGE_WORST.info.route = { lbl2: R_SAY, val0: R_DIST, unit0: R_UNIT, ln2a: null };
 PAGE_WORST.m.route = { lbl0: R_SAY, val0: R_DIST, lbl2: R_UNIT, ln2a: null };
 PAGE_WORST.id8m.route = { lbl1: R_SAY, val0: R_BOTH, ln2a: null };
-PAGE_WORST.ring.route = { lbl1: R_SAY, val0: R_BOTH, sub0: null };
+PAGE_WORST.ring.route = { lbl2: R_SAY, bstV: R_BOTH, sub0: null };
 const R_CAR = { route: { active: true, turn: { kind: 'turn', angle: 90, other: 0, side: 'right', say: 'TURN RIGHT', dist: '350', unit: 'm', metres: 350, road: 'Street' } } };
 // the assistants (0.9.0): the widest set speed and sign
 const WORST_A = { ccV: '210', slV: '130' };
@@ -92,6 +94,7 @@ const WRM = ['WARM-UP  \u00b7  GEARBOX TO 60 \u00b0C', 'WARM-UP  \u00b7  OIL TO 
 const unsq = (t) => (t === null ? t : String(t).replace(/[\ue000-\ue07f]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xe000)));     // the squared numerals, read back
 const table = (f) => { const t = {}; f.glyphs.split(' ').forEach((g) => { const c = g.split(':'); t[Number(c[0])] = c[1].split(',').map(Number); }); return t; };
 const GL = table(tf), GLM = table(tfm);
+let CUT = [];                                    // 0.9.12: strings wider than their text layer (the service cuts them): a song's (null) may be
 /** The ink box of a text layer's string, laid out as the service does (the font scaled to the rect's height, aligned in it, cut at its edges). */
 function textBox(sl, text) {
     if (text === null) return [sl.x, sl.y + sl.h * 0.12, sl.x + sl.w, sl.y + sl.h * 0.92];       // a song: the whole rect (cut at its edges)
@@ -99,6 +102,7 @@ function textBox(sl, text) {
     const s = sl.h / F.line;
     const g = Array.from(text).map((c) => T[c.charCodeAt(0)] || T[32]);
     const w = g.reduce((a, x) => a + x[6] * s, 0) + sl.spacing * (g.length - 1);
+    if (w > sl.w + 0.5) CUT.push('text ' + sl.key + ' ' + JSON.stringify(text) + ' is ' + Math.round(w) + ' px wide in ' + Math.round(sl.w));
     const x0 = sl.align === 'left' ? sl.x : sl.align === 'center' ? sl.x + (sl.w - w) / 2 : sl.x + sl.w - w;
     let top = 1e9, bot = -1e9;
     g.forEach((x) => { if (x[3] > 0) { top = Math.min(top, x[5] * s); bot = Math.max(bot, (x[5] + x[3]) * s); } });
@@ -124,12 +128,13 @@ function cases() {
 
 function problems(c) {
     const m = new M.NskModel(atlas.meta, { modeSource: 'manual', manualMode: c.mode, design: c.design, bcPage: c.page || '' });
+    CUT = [];
     for (let i = 0; i < 90; i++) m.step(33, c.route ? Object.assign({}, CAR, R_CAR) : CAR);
     const lb = m.layoutBoxes();
     const grp = M.PAGE_GROUP[m.to.key], pg = m._page(m.to.key);
     assert.strictEqual(pg, c.route ? 'route' : c.page ? c.page.split(':')[1] : M.PAGES[grp][0], c.design + ' ' + c.mode + ' ' + c.page);
     if (c.route) ['routeArrow', 'routeBar'].forEach((id) => assert.ok(lb.boxes.some((b) => b.id === id), c.design + ' ' + c.mode + ': a box for ' + id));
-    const PW = pg !== M.PAGES[grp][0] ? PAGE_WORST[grp] : null;          // 0.9.4: a page's own keys at their widest
+    const PW = PAGE_WORST[grp] && PAGE_WORST[grp][pg] ? PAGE_WORST[grp] : null;          // 0.9.4: a page's own keys at their widest
     const items = lb.boxes.slice();
     const mm = m.to.key === 'm';
     const worst = Object.assign({}, WORST, WORST[mm ? 'side' : 'bottom']);
@@ -149,6 +154,10 @@ function problems(c) {
             items.push({ id: 'text ' + sl.key, layer: 'text', box: textBox(sl, WORST_A[sl.key]) });
             return;
         }
+        if (sl.key === 'bstL' && m.to.key === 'id8') {      // 0.9.11: ID8's OFF / READY under its gear, may show at any time: the wider word
+            items.push({ id: 'text bstL', layer: 'text', box: textBox(sl, 'READY') });
+            return;
+        }
         if (sl.key === 'wrm') {                     // always there to be shown: its widest string
             const bs = WRM.map((w) => textBox(sl, w));
             items.push({ id: 'text wrm', layer: 'text', box: bs.reduce((a, b) => (b[2] - b[0] > a[2] - a[0] ? b : a)) });
@@ -156,7 +165,7 @@ function problems(c) {
         }
         const ring = m.to.key === 'ring';
         if (ring && INFO_KEYS.indexOf(sl.key) >= 0) {        // WHITE RING's words: as they are, fuel's share at its widest
-            const t = sl.key === 'val0' ? '100%' : inf[sl.key].text;
+            const t = sl.key === 'val0' ? '100%' : sl.key === 'tRL' ? '9999 km' : inf[sl.key].text;      // 0.9.12: the range under it
             if (t) items.push({ id: 'text ' + sl.key, layer: 'text', box: textBox(sl, t) });
             return;
         }
@@ -176,8 +185,8 @@ function problems(c) {
         if (text === '') return;
         items.push({ id: 'text ' + sl.key, layer: 'text', box: textBox(sl, text) });
     });
-    const bad = [];
     const name = c.design + ' ' + c.mode + (c.page ? ' ' + c.page : '') + (c.route ? ' route' : '');
+    const bad = CUT.map((x) => name + ': ' + x);
     for (let i = 0; i < items.length; i++) {
         const a = items[i];
         for (let j = i + 1; j < items.length; j++) {

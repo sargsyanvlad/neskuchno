@@ -11,8 +11,8 @@ KOMBI's real limits are unknown; the marks below are other people's cars (see th
 | Layers (one connection) | **63**: 15 effect layers and 48 text layers (the info block, the scales' numerals, the readings of M and of the 0.9.0 looks; without text layers (no info plates, no hexa, no rings): 6) | brief: at most 64, aim 24. cluster-render 0.8+: 64 per client / 96 in all. An older cluster-render allowed 8 per client (confirmed on a car, Nov 5 2026, per the tach-styles bench notes); text layers need 0.8.11, and 0.8.18 is wanted anyway |
 | Assets | **4** (glyph atlas, grain tile, the two text fonts' atlases) and 2 fonts | brief: at most 15. cluster-render: 16 per client / 32 in all, 8 fonts per client |
 | Pixel memory | **3.12 MiB** (1024.0 KiB + 64.0 KiB + 186.0 KiB + 322.0 KiB, each asset counted twice) | 16 MiB for every image of every client together |
-| Largest shader source | 5263 bytes | 65 536 bytes per shader (cluster-render) |
-| Largest inlined token count | **2988** | Neskuchno margin 7900 (8748 held on a G01; 8724 crashed another car) |
+| Largest shader source | 5069 bytes | 65 536 bytes per shader (cluster-render) |
+| Largest inlined token count | **2983** | Neskuchno margin 7900 (8748 held on a G01; 8724 crashed another car) |
 | Most texture reads in one shader | **8** | Neskuchno margin 20 (32 held, 38 restarted a KOMBI) |
 | Most uniform vectors in one shader | **20** declared | Neskuchno margin 20; cluster-render: 32 uniforms per layer |
 
@@ -27,10 +27,10 @@ KOMBI's real limits are unknown; the marks below are other people's cars (see th
 | 2 | mgauge | mgauge | 0, 270, 1920, 382 | 53 % | 4444 |
 | 3 | hexa | hexa | 140, 97, 1640, 518 | 61 % | 3595 |
 | 4 | rings | rings | 0, 96, 1920, 556 | 77 % | 2816 |
-| 5 | wring | wring | 0, 108, 1920, 532 | 74 % | 5263 |
+| 5 | wring | wring | 0, 108, 1920, 532 | 74 % | 5069 |
 | 6 | isport | isport | 4, 98, 1316, 544 | 52 % | 4269 |
 | 7 | isrev | isrev | 1140, 104, 700, 546 | 28 % | 3995 |
-| 8 | info | info | 541.4000000000001, 437.6, 837.1999999999999, 202.39999999999998 | 12 % | 3033 |
+| 8 | info | info | 1374, 300, 270.2, 192 | 4 % | 2974 |
 | 9 | route | route | 0, 0, 1, 1 | 0 % | 3365 |
 | 10 | temps | temps | 186, 244, 1734, 317 | 40 % | 3015 |
 | 11 | read | read | 378, 293, 855, 243 | 15 % | 3912 |
@@ -49,10 +49,10 @@ No layer reaches y = 652: the bottom telltale strip is never painted (`test/engi
 | mgauge | 2983 | 0 | 12 / 12 | 1583 | under every Neskuchno margin |
 | hexa | 2088 | 0 | 16 / 16 | 1283 | under every Neskuchno margin |
 | rings | 1300 | 0 | 16 / 16 | 1004 | under every Neskuchno margin |
-| wring | 2988 | 0 | 15 / 15 | 2208 | under every Neskuchno margin |
+| wring | 2893 | 0 | 15 / 15 | 2138 | under every Neskuchno margin |
 | isport | 2722 | 0 | 14 / 14 | 1410 | under every Neskuchno margin |
 | isrev | 2858 | 0 | 11 / 11 | 790 | under every Neskuchno margin |
-| info | 2100 | 0 | 13 / 13 | 257 | under every Neskuchno margin |
+| info | 2017 | 0 | 13 / 13 | 76 | under every Neskuchno margin |
 | route | 1955 | 0 | 8 / 8 | 0 | under every Neskuchno margin |
 | temps | 2156 | 6 | 19 / 18 | 857 | under every Neskuchno margin |
 | read | 2431 | 6 | 18 / 16 | 365 | under every Neskuchno margin |
@@ -80,11 +80,11 @@ Counted at the mock socket with a fake clock at the engine's real tick. A unifor
 
 | Situation | Messages per second | Bytes per second |
 |---|---|---|
-| Steady cruise (nothing changes) | 0 | 7 |
+| Steady cruise (nothing changes) | 0 | 0 |
 | Driving: rpm and speed change every tick | 117 | 7310 |
 | Worst case: rpm, speed and both temperatures change every tick | 389 | 22976 |
-| A mode change (about 1.1 s, one look's layers fade into the other's) | 125 | 8587 |
-| The first 3 s after Show (start-up animation) | 281 | 22802 |
+| A mode change (about 1.1 s, one look's layers fade into the other's) | 126 | 8611 |
+| The first 3 s after Show (start-up animation) | 281 | 22810 |
 
 The deadman re-arms its animations every 2.5 s (63 small messages with the info block, 6 without).
 

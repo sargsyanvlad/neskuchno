@@ -30,6 +30,34 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 8 2026 (0.9.12, on the bench only): **the widget on the right in every look, as BMW's own G05 cluster** (the owner, after the study of the G05's
+cluster (its owner's manual) and a proposal sheet: "да, делай по G05, виджет справа во всех темах"). BMW keeps the on-board computer's widget
+right of the middle, by the rev counter; so does each look now:
+- **ID8**: the info block's three bottom cards became one card in the right chevron (1.15 times the bottom layout's card); the gear moved from the right
+  chevron to beside the speed (READY / OFF under it, the LIMIT chip under the speed). Pages: range (the fuel by its label, the consumption under it) / trip
+  (four rows, each with its unit) / tyres (round the car) / now playing / nothing.
+- **ID8 SPORT**: the widget right of the leaning rev bar, its left edge leaning with the bar, between the hairline (moved to y 266, out of the lamps' zone)
+  and the gauges' tops; the car and its tyres stay on the plate on every page. Pages: trip / range / now playing.
+- **WHITE RING**: the right dial (boost's) is the widget: boost is its first page; off it the boost scale, the turbo and - / + go and the page's words take
+  its keys; boost's five dots are the page dots, always shown, twice the size. Fuel and, new, the range stay in the far left dial. Pages: boost / trip (the
+  length in boost's big numerals) / tyres (round a small car) / now playing.
+- **M**: its right wing already was the widget; nothing moved.
+- The route card (0.9.10) follows the widget in each look. Saved pages of 0.9.11 that are gone (`info:main`, `id8m:tyres`, `ring:fuel`, `ring:range`)
+  read as the first page. No new layer (63 of 64), no new signal; `shaders/info.glsl` scales its page dots (`u_ps`), `shaders/wring.glsl` hides boost off its
+  page (2893 tokens). `test/layout.test.js` now also fails a string wider than its text layer (the service cuts it): it found M's tyre temperatures 3 px
+  too wide and the M route distance 20 px too wide (both from before; fixed). Tests: `test/bc.test.js` and `test/model.test.js` rewritten for the pages;
+  previews `page_*`, `route_*` and `id8_drive`, `id8m_drive`, `ring_drive` show the new places.
+
+Dec 8 2026 (0.9.11, on the bench only): **READY and OFF in the tachometer, as BMW's own cluster** (the owner, after a study of the G05's own
+cluster: "3. это тоже нужно добавить"). The G05 owner's manual: the rev counter shows OFF in standby (ignition on, the engine not running) and
+READY while Auto Start/Stop has the engine stopped and will start it again. Neskuchno shows **READY** at vehicle state 10 (FAHREN, drive-ready) with a valid rpm
+under 300 that has held 0.8 s (the 0 while the engine cranks is not READY), **OFF** at state 7 (PRUEFEN_ANALYSE_DIAGNOSE, ignition on) with a valid rpm under 300;
+no word with a missing or stale rpm, an unknown state, during a mode change or the start-up sweep. The word takes the rev counter's unit text (M: `1/min x 1000`
+at the right rev counter's foot; ID8 SPORT: `RPM x 1000` over the rev bar; WHITE RING: `x1000 r/min` in its plate); ID8, which has none, shows it under its
+gear, over the LIMIT chip (the `bstL` key, empty there before). No new layer (63 of 64), no new signal: the vehicle state was read already (the switch-off
+guard). The engine logs each change: `tachometer word: READY (vehicle state 10, rpm 0)`. Tests: `test/ready.test.js` (4), one engine test, the layout test
+measures ID8's word; previews `ready_m`, `ready_id8`, `ready_id8m`, `ready_ring`, `off_m`.
+
 Dec 8 2026 (0.9.10, on the bench only): **the route card: the next turn in every look's widget** (the owner: BMW's CarPlay turn box does not show over the
 panel, and a see-through window onto it would show one look's layout through another's: "think how to draw them"; then "Да, делай, разрешаю queryContent").
 - **The one method call, by the owner's word:** `GuidanceEventList.queryContent` (instance `Main_Instance`), a question that changes nothing, asked once a
@@ -594,6 +622,11 @@ Differences in the drawn instruments:
 12. 0.9.10's route card: whether this firmware answers `GuidanceEventList.queryContent` at all and in what shape (other projects saw it on a G21 with Apple
     Maps), whether CarPlay's `projectedGuidanceActive` and the guidance state come as read, whether the turn, the distance and the street match the phone,
     the `route` layer on the KOMBI, and whether BMW's own turn box (without CarPlay's map on the cluster) sits on the card. `docs/PARKED_TEST_PLAN.md` step 13.
+13. 0.9.11's READY / OFF: whether the car keeps vehicle state 10 while Auto Start/Stop has the engine stopped (and the rpm at a valid 0), and whether state 7
+    is ignition on without the engine on this car (the states' names were read on the car Dec 7 2026, not while the engine was stopped);
+    `docs/PARKED_TEST_PLAN.md` step 14.
+14. 0.9.12's widget on the right: how each look's widget reads on the panel at its new place (ID8's card in the right chevron, ID8 SPORT's right of the
+    rev bar, WHITE RING's right dial), and whether the pages turn there as on the bench (`docs/PARKED_TEST_PLAN.md` step 6c).
 
 ## Decisions where the brief was open (safer reading)
 - Copyright holder in LICENSE is "Neskuchno authors" (no personal name in any file).

@@ -45,7 +45,7 @@ const SCENES = [
     { name: 'id8_drive', zones: 1, cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 3400, speed: 118, gear: 6, oil: 101, coolant: 92, title: 'Nightcall', artist: 'Kavinsky' } },
     { name: 'id8_cold', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 2600, speed: 64, gear: 4, oil: 58, coolant: 70 } },
     { name: 'id8m_drive', zones: 1, cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 1900, speed: 118, gear: 6, program: 'D', driveMode: 1, oil: 98, coolant: 92, fuel: 60,      // as the owner's ID8 Sport picture
-        tyres: { FL: 2.4, FR: 2.4, RL: 2.6, RR: 2.6 }, tyreTemps: { FL: 24, FR: 25, RL: 24, RR: 25 }, limitSign: 100 } },
+        tyres: { FL: 2.4, FR: 2.4, RL: 2.6, RR: 2.6 }, tyreTemps: { FL: 24, FR: 25, RL: 24, RR: 25 }, limitSign: 100, tripKm: 284, tripMin: 197, avgSpeed: 86, cons: 9.6 } },
     { name: 'id8m_shift', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 6200, speed: 112, gear: 3, program: 'S', driveMode: 4, oil: 104, coolant: 93, fuel: 23 } },
     { name: 'ring_drive', zones: 1, cfg: { modeSource: 'manual', manualMode: 'RING' }, car: { rpm: 2900, speed: 96, gear: 6, oil: 99, coolant: 91, fuel: 52, boost: 0.4 } },
     { name: 'ring_night', cfg: { modeSource: 'manual', manualMode: 'RING', dayNight: 'night' }, car: { rpm: 2300, speed: 74, gear: 5, dayNight: 2, fuel: 9, boost: -0.6, oil: 62, coolant: 74, title: '\u0413\u0440\u0443\u043f\u043f\u0430 \u043a\u0440\u043e\u0432\u0438', artist: '\u041a\u0438\u043d\u043e' } },
@@ -57,16 +57,15 @@ const SCENES = [
     { name: 'assist_ring', cfg: { modeSource: 'manual', manualMode: 'RING' }, car: { rpm: 2900, speed: 118, gear: 6, oil: 99, coolant: 91, fuel: 61, boost: 0.8, cruise: { state: 'on', speed: 120 }, limitSign: 100, lane: { wheel: 'green', left: { green: true, dashed: false }, right: { green: true, dashed: false } } } },
     { name: 'id8m_stale', pv: 0, cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: null, speed: null, coolant: null, oil: null, stage: null, gear: null, range: null, cons: null, tyres: null, tyreTemps: null, pUnit: null, tripKm: null, tripMin: null, avgSpeed: null } },
     // 0.9.4, the BC button's pages: each widget one press past the page before it, so the page dots show too
-    { name: 'page_id8_trip', page: 'info:main', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 2700, speed: 104, gear: 6, driveMode: 1, tripKm: 284, tripMin: 197, avgSpeed: 86, cons: 9.6 } },
+    { name: 'page_id8_trip', page: 'info:range', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 2700, speed: 104, gear: 6, driveMode: 1, tripKm: 284, tripMin: 197, avgSpeed: 86, cons: 9.6 } },
     { name: 'page_id8_media', page: 'info:tyres', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 2700, speed: 104, gear: 6, driveMode: 1, title: 'Midnight City', artist: 'M83' } },
     { name: 'page_id8_tyres', page: 'info:trip', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 2400, speed: 96, gear: 6 } },
     { name: 'page_m_trip', page: 'm:avg', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { rpm: 1850, speed: 118, gear: 6, tripKm: 284, tripMin: 197 } },
     { name: 'page_m_media', page: 'm:trip', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { rpm: 1850, speed: 118, gear: 6, title: '\u0413\u0440\u0443\u043f\u043f\u0430 \u043a\u0440\u043e\u0432\u0438', artist: '\u041a\u0438\u043d\u043e' } },
-    { name: 'page_id8m_trip', page: 'id8m:tyres', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 1900, speed: 118, gear: 6, driveMode: 1, fuel: 60, tripKm: 284, tripMin: 197, avgSpeed: 86, cons: 9.6 } },
+    // 0.9.12: ID8 SPORT's widget on the right (its first page, the trip, is id8m_drive's), WHITE RING's in the right dial (its first, boost, is ring_drive's)
     { name: 'page_id8m_range', page: 'id8m:trip', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 1900, speed: 118, gear: 6, driveMode: 1, fuel: 60 } },
     { name: 'page_id8m_media', page: 'id8m:range', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 1900, speed: 118, gear: 6, driveMode: 1, fuel: 60, title: 'Nightcall', artist: 'Kavinsky' } },
-    { name: 'page_ring_range', page: 'ring:fuel', cfg: { modeSource: 'manual', manualMode: 'RING' }, car: { rpm: 2900, speed: 96, gear: 6, fuel: 52, boost: 0.4 } },
-    { name: 'page_ring_trip', page: 'ring:range', cfg: { modeSource: 'manual', manualMode: 'RING' }, car: { rpm: 2900, speed: 96, gear: 6, fuel: 52, boost: 0.4, tripKm: 284, tripMin: 197, avgSpeed: 86, cons: 9.6 } },
+    { name: 'page_ring_trip', page: 'ring:boost', cfg: { modeSource: 'manual', manualMode: 'RING' }, car: { rpm: 2900, speed: 96, gear: 6, fuel: 52, boost: 0.4, tripKm: 284, tripMin: 197, avgSpeed: 86, cons: 9.6 } },
     { name: 'page_ring_tyres', page: 'ring:trip', cfg: { modeSource: 'manual', manualMode: 'RING' }, car: { rpm: 2900, speed: 96, gear: 6, fuel: 52, boost: 0.4 } },
     { name: 'page_ring_media', page: 'ring:tyres', cfg: { modeSource: 'manual', manualMode: 'RING' }, car: { rpm: 2900, speed: 96, gear: 6, fuel: 52, boost: 0.4, title: 'Midnight City', artist: 'M83' } },
     // 0.9.10: the route card, the next turn as the car's guidance lists it (made by nsk_route.js's own decoder from an event as it comes)
@@ -78,6 +77,12 @@ const SCENES = [
         route: RT({ branch: { branchType: 'HIGHWAY_OUT_RIGHT', formattedDistance: { distance: '800', unit: 'METER' }, description: { elements: [{ text: 'Exit 41' }, { text: 'Moscow-City' }] } } }) } },
     { name: 'route_ring', cfg: { modeSource: 'manual', manualMode: 'RING' }, car: { rpm: 1600, speed: 38, gear: 3, fuel: 52, boost: 0.1,
         route: RT({ destinationManeuver: { isCheckeredFlag: true, formattedDistance: { distance: '150', unit: 'METER' }, description: { elements: [{ text: 'Home' }] } } }) } },
+    // 0.9.11: BMW's words in the tachometer: READY at a light, the engine stopped by Auto Start/Stop (drive-ready, state 10); OFF with the ignition on
+    { name: 'ready_m', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { rpm: 0, speed: 0, gear: 1, vstate: 10, limitSign: 60 } },
+    { name: 'ready_id8', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 0, speed: 0, gear: 1, vstate: 10 } },
+    { name: 'ready_id8m', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 0, speed: 0, gear: 1, vstate: 10, fuel: 60 } },
+    { name: 'ready_ring', cfg: { modeSource: 'manual', manualMode: 'RING' }, car: { rpm: 0, speed: 0, gear: 1, vstate: 10, fuel: 52, boost: -0.9 } },
+    { name: 'off_m', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { rpm: 0, speed: 0, gear: 0, stage: 'P', vstate: 7, coolant: 62, oil: 58 } },
 ];
 /** a route running, its next turn read a moment ago (0.9.10) */
 function RT(e) { return { active: true, turn: Route.turnOf(e) }; }

@@ -144,6 +144,8 @@ class NskEngine {
 
         this.vs = new VehicleState(this.log, () => this._vehicleChanged());
         this.bcLogs = 0;
+        this.wordWas = null;            // 0.9.11: the tachometer's word last logged
+        this.wordLogs = 0;
         this.bc = new BcButton({ log: this.log, now: this.now, onPress: (held, field) => this._bcPress(held, field) });
         this.sig = new Signals({ signals: ctx.signals, log: this.log }, { now: this.now, limits: d.limits, onVehicleCondition: (v) => this.vs.feed(v),
             onStalk: (f, v) => this.bc.feed(f, v) });
@@ -592,8 +594,25 @@ class NskEngine {
         if (s.on && s.sweep && !this._standstill(this.sig.read())) { s.sweep = false; this.log.info('start-up sweep ended early (the car is not parked)'); }
     }
 
-    /** What the model is stepped with: the signals, and the route card's turn (0.9.10). */
-    _input() { const i = this.sig.read(); i.route = this.route.read(); return i; }
+    /** What the model is stepped with: the signals, the route card's turn (0.9.10) and the vehicle state (0.9.11: the last known one as a number,
+     *  null when the state is not known, for the tachometer's OFF / READY). */
+    _input() {
+        const i = this.sig.read(), vs = this.vs;
+        i.route = this.route.read();
+        i.vstate = vs.known !== false && typeof vs.state === 'number' && isFinite(vs.state) ? vs.state : null;
+        return i;
+    }
+
+    /** 0.9.11: each change of the tachometer's word (OFF / READY / none) in the log, with the vehicle state and the rpm it came from. */
+    _logWord() {
+        const w = this.model.engineWord();
+        if (w === this.wordWas) return;
+        this.wordWas = w;
+        if (this.wordLogs >= 200) return;
+        this.wordLogs++;
+        const rpm = this.model.in.rpm;
+        this.log.info('tachometer word: ' + (w || 'none') + ' (vehicle state ' + this.vs.text() + ', rpm ' + (typeof rpm === 'number' ? Math.round(rpm) : 'no data') + ')');
+    }
 
     _tick() {
         if (this.state !== 'on' || !this.cr) return;
@@ -604,6 +623,7 @@ class NskEngine {
             if (this.vs.drop()) return this.failSafe('the car is switching off (vehicle state ' + this.vs.text() + ')');
             this.model.giveWay(this._givingWay());
             this._stepModel(dt);
+            this._logWord();
             this._pushUniforms(false);
             this._pushInfo();
             this.frames++;

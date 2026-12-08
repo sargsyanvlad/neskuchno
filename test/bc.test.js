@@ -90,17 +90,19 @@ const txt = (m, keys) => { const o = m.info(); return keys.map((k) => o[k].text)
 const INFO = ['lbl0', 'val0', 'unit0', 'sub0', 'lbl1', 'tFL', 'tFR', 'tRL', 'tRR', 'lbl2', 'ln2a', 'ln2b'];
 
 test('the pages: each look\'s list, the saved text read back (anything unknown is the first page)', () => {
-    assert.deepStrictEqual(M.PAGES, { info: ['main', 'trip', 'tyres', 'media', 'off'], m: ['avg', 'trip', 'media'], id8m: ['tyres', 'trip', 'range', 'media'],
-        ring: ['fuel', 'range', 'trip', 'tyres', 'media'] });
+    // 0.9.12 (the owner, Dec 8 2026: "do it as the G05 does, the widget on the right in every look"): each look's widget on the right
+    assert.deepStrictEqual(M.PAGES, { info: ['range', 'trip', 'tyres', 'media', 'off'], m: ['avg', 'trip', 'media'], id8m: ['trip', 'range', 'media'],
+        ring: ['boost', 'trip', 'tyres', 'media'] });
     Object.keys(M.PAGES).forEach((g) => assert.ok(M.PAGES[g].indexOf('media') >= 0, g + ': now playing (the owner, Dec 6 2026)'));
     assert.deepStrictEqual(M.PAGE_GROUP, { id8: 'info', m: 'm', id8m: 'id8m', ring: 'ring' });
-    assert.deepStrictEqual(M.parsePages(''), { info: 'main', m: 'avg', id8m: 'tyres', ring: 'fuel' });
+    assert.deepStrictEqual(M.parsePages(''), { info: 'range', m: 'avg', id8m: 'trip', ring: 'boost' });
     assert.deepStrictEqual(M.parsePages('info:trip m:media,id8m:range  ring:tyres'), { info: 'trip', m: 'media', id8m: 'range', ring: 'tyres' });
     assert.deepStrictEqual(M.parsePages('info:fuel m:x foo:avg ring:'), M.parsePages(null));
+    assert.deepStrictEqual(M.parsePages('info:main id8m:tyres ring:fuel'), M.parsePages(''), '0.9.11\'s saved pages that are gone: the first page');
     const m = mk({ manualMode: 'ID8', bcPage: 'info:media ring:trip' });
-    assert.strictEqual(m.pagesText(), 'info:media m:avg id8m:tyres ring:trip');
+    assert.strictEqual(m.pagesText(), 'info:media m:avg id8m:trip ring:trip');
     m.configure(Object.assign({}, m.cfg, { bcPage: 'm:trip' }));
-    assert.strictEqual(m.pagesText(), 'info:main m:trip id8m:tyres ring:fuel', 'a changed setting is read');
+    assert.strictEqual(m.pagesText(), 'info:range m:trip id8m:trip ring:boost', 'a changed setting is read');
 });
 
 test('a press turns the shown look\'s widget to its next page and round; each look keeps its own; the dots show, then fade', () => {
@@ -111,7 +113,7 @@ test('a press turns the shown look\'s widget to its next page and round; each lo
     const u = m.uniforms('info');
     assert.deepStrictEqual(u.u_pg.slice(2), [5, 1], 'five dots, the second lit');
     assert.strictEqual(u.u_i1[3], 1);
-    ['tyres', 'media', 'off', 'main', 'trip'].forEach((p) => assert.strictEqual(m.nextPage().name, p));
+    ['tyres', 'media', 'off', 'range', 'trip'].forEach((p) => assert.strictEqual(m.nextPage().name, p));
     for (let i = 0; i < 80; i++) m.step(33, CAR);                     // 2.64 s: fading
     assert.ok(m._dotsA() > 0 && m._dotsA() < 1 && Math.round(m._dotsA() * 10) === m._dotsA() * 10, String(m._dotsA()));
     for (let i = 0; i < 20; i++) m.step(33, CAR);
@@ -124,7 +126,7 @@ test('a press turns the shown look\'s widget to its next page and round; each lo
     m.configure(Object.assign({}, m.cfg, { manualMode: 'ID8' }));     // back: ID8 kept its page
     for (let i = 0; i < 80; i++) m.step(33, CAR);
     assert.strictEqual(m.nextPage().name, 'tyres');
-    assert.strictEqual(m.pagesText(), 'info:tyres m:trip id8m:tyres ring:fuel');
+    assert.strictEqual(m.pagesText(), 'info:tyres m:trip id8m:trip ring:boost');
 });
 
 test('no pages without the text layers, the info block or the setting: each widget on its first page, whatever was saved', () => {
@@ -140,21 +142,23 @@ test('no pages without the text layers, the info block or the setting: each widg
     const m = mk({ manualMode: 'ID8', bcPage: saved });
     m.textLayers = false; m.step(33, CAR);
     assert.strictEqual(m.nextPage(), null, 'no text layers');
-    assert.deepStrictEqual(txt(mk({ manualMode: 'ID8', bcPage: saved, bcButton: false }), ['val0', 'ln2a']), ['412 km', 'Midnight City'], 'the main page (now playing, as it plays)');
+    assert.deepStrictEqual(txt(mk({ manualMode: 'ID8', bcPage: saved, bcButton: false }), ['lbl0', 'val0', 'ln2a']), ['RANGE', '412 km', ''], 'the first page: the range');
+    assert.deepStrictEqual(txt(mk({ manualMode: 'RING', bcPage: saved, bcButton: false }), ['bstL', 'bstV', 'lbl2']), ['BOOST', '\u2014', 'PRESS BAR'], 'WHITE RING: boost (not sent here: a dash)');
 });
 
-test('the info block\'s pages (ID8; SPORT\'s too until Dec 7 2026): the trip in four columns, the tyres round a larger car, now playing, nothing; dashes for what is not sent', () => {
+test('ID8\'s card on the right (0.9.12): the range, the trip in four rows, the tyres round the car, now playing, nothing; dashes for what is not sent', () => {
     const m = mk({ manualMode: 'ID8' });
+    assert.deepStrictEqual(txt(m, INFO), ['RANGE', '412 km', '41 l', 'Ø 9.8 l/100km', '', '', '', '', '', '', '', ''], 'the range, the fuel, the consumption');
+    assert.strictEqual(m.uniforms('info').u_ik[3], 0, 'no car on the range');
     turn(m);
-    assert.deepStrictEqual(txt(m, INFO), ['TRIP', 'km', 'h', 'Ø CONSUMPTION', 'TIME', '37', '1:04', '51', '9.8', 'Ø SPEED', 'km/h', 'l/100km']);
+    assert.deepStrictEqual(txt(m, INFO), ['TRIP', 'km', 'h', 'Ø CONS.', 'TIME', '37', '1:04', '51', '9.8', 'Ø SPEED', 'km/h', 'l/100km']);
     assert.strictEqual(m.uniforms('info').u_ik[3], 0, 'no car on the trip');
     turn(m);
     assert.deepStrictEqual(txt(m, INFO), ['', '24°C', '—°C', '', 'TYRES · BAR', '2.4', '2.4', '—', '2.5', '', '25°C', '26°C']);
     const ik = m.uniforms('info').u_ik;
-    assert.ok(ik[3] === 1 && Math.abs(ik[2] - 0.72 * 1.15) < 1e-9, 'the larger car (ID8\'s block: 1.15 times) ' + ik);
+    assert.ok(ik[3] === 1 && Math.abs(ik[2] - 0.44 * 1.15) < 1e-9, 'the car in the card (1.15 times) ' + ik);
     turn(m);
     assert.deepStrictEqual(txt(m, ['lbl2', 'ln2a', 'ln2b']), ['NOW PLAYING', 'Midnight City', 'M83']);
-    assert.strictEqual(m.uniforms('info').u_io[3], 1, 'the ring before it');
     turn(m);
     assert.ok(txt(m, INFO).every((s) => s === ''), 'off: nothing');
     for (let i = 0; i < 120; i++) m.step(33, CAR);
@@ -182,42 +186,49 @@ test('M\'s right wing: the averages over their bars, the trip, now playing; the 
     assert.ok(bars().every((x) => x < 1920), 'back');
 });
 
-test('ID8 SPORT\'s plate: the tyres round the car, the trip, the range, now playing; the car and its tyre lines only on the tyres', () => {
+test('ID8 SPORT (0.9.12): the tyres round the car on the plate always; the widget on the right: the trip, the range, now playing', () => {
     const m = mk({ manualMode: 'ID8M' });
     const on = () => { const u = m.uniforms('isport'); return [u.u_ia[1], u.u_ic[3]]; };
+    const tyres = () => txt(m, ['tFL', 'tFR', 'tRL', 'tRR', 'wr0', 'lbl0']);
+    const T = ['2.4', '2.4', '—', '2.5', '24°C', 'bar'];
     assert.deepStrictEqual(on(), [1, 1]);
-    turn(m);
+    assert.deepStrictEqual(tyres(), T);
     assert.deepStrictEqual(txt(m, ['lbl1', 'val0', 'ln2a', 'ln2b']), ['TRIP', '37 km', '1:04 h  ·  Ø 51 km/h', 'Ø 9.8 l/100km']);
-    assert.deepStrictEqual(on(), [0, 0]);
-    assert.deepStrictEqual(txt(m, ['tFL', 'wr0', 'lbl0']), ['', '', ''], 'the tyres\' words gone');
     turn(m);
-    assert.deepStrictEqual(txt(m, ['lbl1', 'val0', 'ln2a']), ['RANGE', '412 km', 'FUEL  41 l']);
+    assert.deepStrictEqual(txt(m, ['lbl1', 'val0', 'ln2a', 'ln2b']), ['RANGE', '412 km', 'FUEL  41 l', 'Ø 9.8 l/100km']);
+    assert.deepStrictEqual([on(), tyres()], [[1, 1], T], 'the car and its tyres stay');
     turn(m);
-    assert.deepStrictEqual(txt(m, ['lbl1', 'ln2a', 'ln2b']), ['NOW PLAYING', 'Midnight City', 'M83']);
+    assert.deepStrictEqual(txt(m, ['lbl1', 'val0', 'ln2a', 'ln2b']), ['NOW PLAYING', '', 'Midnight City', 'M83']);
+    assert.deepStrictEqual([on(), tyres()], [[1, 1], T]);
     turn(m);
-    assert.deepStrictEqual(on(), [1, 1]);
-    assert.deepStrictEqual(txt(m, ['tFL', 'wr0']), ['2.4', '24°C']);
+    assert.strictEqual(txt(m, ['lbl1'])[0], 'TRIP', 'round');
+    const off = mk({ manualMode: 'ID8M', info: false }), oi = off.info();
+    assert.deepStrictEqual(['lbl1', 'val0', 'tFL', 'wr0'].map((k) => oi[k].color[3]), [0, 0, 0, 0], 'no info block: no widget, no tyres');
+    assert.strictEqual(off.uniforms('isport').u_ia[1], 0, 'nor the car');
 });
 
-test('WHITE RING\'s left dial: fuel, the range, the trip, the tyres round a small car, now playing; the fuel scale only on the fuel', () => {
+test('WHITE RING (0.9.12): fuel and the range on the left always; the right dial the widget: boost, the trip, the tyres round a small car, now playing', () => {
     const m = mk({ manualMode: 'RING' });
-    const wa = () => m.uniforms('wring').u_wa[3];
-    assert.ok(wa() >= 0 && wa() <= 1, 'fuel');
-    assert.ok(/^\d+%$/.test(txt(m, ['val0'])[0]));
-    assert.deepStrictEqual(txt(m, ['lbl1', 'tRR']), ['E', 'F']);
+    const w = () => { const u = m.uniforms('wring'); return [u.u_wa[3], u.u_wd[3]]; };
+    const left = () => txt(m, ['val0', 'tRL', 'lbl1', 'tRR']);
+    const L = ['49%', '412 km', 'E', 'F'];
+    assert.ok(w()[0] >= 0 && w()[0] <= 1 && w()[1] === -1, 'fuel, and boost\'s scale (no value sent here: an empty track)');
+    assert.deepStrictEqual(left(), L);
+    assert.deepStrictEqual(txt(m, ['bstL', 'bstV', 'tFL', 'tFR', 'unit0', 'lbl2']), ['BOOST', '\u2014', '-1.0', '0', '1.0', 'PRESS BAR']);
+    assert.deepStrictEqual(m.uniforms('info').u_pg.slice(2), [4, 0], 'its dots, always there (boost\'s five went)');
     turn(m);
-    assert.strictEqual(wa(), -2, 'no fuel scale');
-    assert.deepStrictEqual(txt(m, ['unit0', 'val0', 'sub0', 'lbl1', 'tRR']), ['RANGE', '412', 'km', '', '']);
+    assert.strictEqual(w()[1], -2, 'no boost scale');
+    assert.ok(w()[0] >= 0, 'the fuel scale stays');
+    assert.deepStrictEqual(txt(m, ['tFL', 'bstV', 'sub0', 'lbl2', 'bstL']), ['TRIP KM', '37', '1:04 h  ·  Ø 51 km/h', 'Ø 9.8 l/100km', '']);
     turn(m);
-    assert.deepStrictEqual(txt(m, ['unit0', 'val0', 'sub0', 'lbl1']), ['TRIP', '37 km', '1:04 h  ·  Ø 51 km/h', 'Ø 9.8 l/100km']);
-    turn(m);
-    assert.deepStrictEqual(txt(m, ['unit0', 'val0', 'lbl1', 'sub0', 'tRR']), ['TYRES · BAR', '2.4', '2.4', '—', '2.5']);
+    assert.deepStrictEqual(txt(m, ['lbl2', 'tFL', 'tFR', 'unit0', 'sub0']), ['TYRES · BAR', '2.4', '2.4', '—', '2.5']);
     assert.strictEqual(m.uniforms('info').u_ik[3], 1, 'the car in the dial');
     turn(m);
-    assert.deepStrictEqual(txt(m, ['unit0', 'sub0', 'lbl1']), ['NOW PLAYING', 'Midnight City', 'M83']);
-    assert.deepStrictEqual(txt(m, ['tFL', 'lbl2', 'ln2a']), ['-1.0', 'PRESS BAR', 'H'], 'the other dials\' words stay');
+    assert.deepStrictEqual(txt(m, ['lbl2', 'sub0', 'unit0']), ['NOW PLAYING', 'Midnight City', 'M83']);
+    assert.strictEqual(m.uniforms('info').u_io[3], 1, 'the ring under them');
+    assert.deepStrictEqual(left().concat(txt(m, ['ln2a'])), L.concat(['H']), 'the other dials\' words stay');
     turn(m);
-    assert.ok(wa() >= 0, 'fuel again');
+    assert.strictEqual(w()[1], -1, 'boost again');
 });
 
 test('the info text layers hold the same glyph count in every look and page (a text layer keeps the count it was made with)', () => {
