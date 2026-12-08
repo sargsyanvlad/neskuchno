@@ -83,7 +83,36 @@ async function watch(iface, instance, handlers, log, opts) {
     return res;
 }
 
+/*
+ * Neskuchno 0.9.10 (the owner's OK, Dec 8 2026: "разрешаю queryContent"): ONE method call, and only it. The car's guidance keeps the
+ * route's next turns in a list that is read by asking for it (GuidanceEventList.queryContent: a question, it changes nothing; other apps for
+ * this unit read CarPlay's turns so). QUERIES names the only interface and method that can be asked; anything else is refused before the
+ * native binding is touched. Its proxy is made once and kept (made again after QUERY_FAILS failures in a row).
+ */
+const QUERIES = Object.freeze({ 'de.bmw.infotainment.navigation.guiding.GuidanceEventList': Object.freeze(['queryContent']) });
+const asks = (iface, method) => Object.keys(QUERIES).indexOf(iface) >= 0 && QUERIES[iface].indexOf(method) >= 0;     // own names only
+const QUERY_FAILS = 5;
+const asked = {};               // iface|instance -> { proxy: Promise, fails }
+function query(iface, instance, method, params, timeoutMs) {
+    if (!asks(iface, method)) return Promise.reject(new Error('not a read-only query: ' + iface + '.' + method));
+    if (!someip) return Promise.reject(new Error('someip native module not available'));
+    const key = iface + '|' + instance;
+    let q = asked[key];
+    if (!q) {
+        q = asked[key] = { fails: 0, proxy: null };
+        q.proxy = Promise.resolve().then(() => loadConfig(iface)).then((cfg) => nativeTick(() => someip.buildProxy(cfg, String(instance)).then((px) => px.init().then(() => px))));
+        q.proxy.catch(() => { if (asked[key] === q) delete asked[key]; });
+    }
+    return q.proxy.then((p) => nativeTick(() => p.callMethod(method, params || {}, timeoutMs || 1000))).then((r) => { q.fails = 0; return r; }, (e) => {
+        if (++q.fails >= QUERY_FAILS && asked[key] === q) {
+            delete asked[key];
+            q.proxy.then((p) => { try { if (p.shutdown) p.shutdown(); } catch (x) { /* gone */ } }, () => {});
+        }
+        throw e;
+    });
+}
+
 /* Neskuchno: this copy of the kit's signals.js is READ-ONLY by construction. proxy / call / set / on / onAvailable of the
  * upstream file (method calls and field writes) are removed on purpose, so an app built on this kit has no write path to the
- * car at all. Only watch() (subscribe + getValue) and hasNative() remain. */
-module.exports = { watch, loadConfig, hasNative: () => !!someip };
+ * car at all. Only watch() (subscribe + getValue), query() (the one question above) and hasNative() remain. */
+module.exports = { watch, query, QUERIES, loadConfig, hasNative: () => !!someip };

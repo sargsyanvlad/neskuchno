@@ -7,16 +7,26 @@ const cp = require('child_process');
 const { test, run } = require('./harness');
 const { ROOT, APP } = require('./helpers');
 const Signals = require('../shared/nsk_signals');
+const Route = require('../shared/nsk_route');
 
 const rd = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 /** source without comments and string contents of // and block comments (good enough for token scans) */
 const code = (f) => rd(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"\\])\/\/.*$/gm, '$1');
-const OWN = ['apps/neskuchno/main.js', 'shared/nsk_engine.js', 'shared/nsk_model.js', 'shared/nsk_warmup.js', 'shared/nsk_signals.js', 'shared/nsk_bc.js', 'shared/vehicle_state.js',
+const OWN = ['apps/neskuchno/main.js', 'shared/nsk_engine.js', 'shared/nsk_model.js', 'shared/nsk_warmup.js', 'shared/nsk_signals.js', 'shared/nsk_bc.js', 'shared/nsk_route.js', 'shared/vehicle_state.js',
     'shared/nsk_shaders.js', 'shared/nsk_atlas.js'];
 
-test('app.json signals are exactly the whitelist, read / subscribe flags only', () => {
+// the one question the owner allowed (Dec 8 2026, "разрешаю queryContent"): the route's next turn; nothing else may be asked
+const ASK = { 'de.bmw.infotainment.navigation.guiding.GuidanceEventList': ['queryContent'] };
+
+test('app.json signals are exactly the whitelist, read / subscribe flags only; the one method is the allowed question', () => {
     const got = {};
     Object.keys(APP.signals).forEach((i) => {
+        if (ASK[i]) {         // 0.9.10: GuidanceEventList, asked by nsk_route.js: its instance and the one method, nothing to read or watch
+            assert.deepStrictEqual(APP.signals[i]._methods, ASK[i], i + ' methods');
+            assert.strictEqual(APP.signals[i]._instances, Route.INST);
+            assert.deepStrictEqual(Object.keys(APP.signals[i]).filter((k) => k !== '_optional').sort(), ['_instances', '_methods'], i);
+            return;
+        }
         got[i] = {};
         Object.keys(APP.signals[i]).forEach((k) => {
             if (k === '_optional') return;
@@ -40,10 +50,21 @@ test('nsk_signals refuses a field that is not whitelisted', async () => {
     try { assert.throws(() => s.start(), /not whitelisted/); } finally { S.WHITELIST['de.bmw.infotainment.vehicle.CDS'].statusEngineSpeed2 = saved; }
 });
 
-test('only watch() of the kit signals binding is used; the shipped kit signals.js has no write path', () => {
-    const k = code('kit/runtime/signals.js');
-    const exp = /module\.exports\s*=\s*\{([^}]*)\}/.exec(k)[1].split(',').map((x) => x.trim().split(':')[0]).filter(Boolean).sort();
-    assert.deepStrictEqual(exp, ['hasNative', 'loadConfig', 'watch']);
+test('only watch() and the one question of the kit signals binding are used; the shipped kit signals.js has no write path', () => {
+    const all = code('kit/runtime/signals.js');
+    const exp = /module\.exports\s*=\s*\{([^}]*)\}/.exec(all)[1].split(',').map((x) => x.trim().split(':')[0]).filter(Boolean).sort();
+    assert.deepStrictEqual(exp, ['QUERIES', 'hasNative', 'loadConfig', 'query', 'watch']);
+    // 0.9.10: query() asks only what QUERIES names (its first line refuses anything else), and QUERIES is the one allowed question
+    assert.deepStrictEqual(require('../kit/runtime/signals').QUERIES, ASK);
+    const q = /\nfunction query\(iface, instance, method, params, timeoutMs\) \{\n([\s\S]*?)\n\}\n/.exec(all);
+    assert.ok(q, 'query() as written');
+    assert.ok(/^\s*if \(!asks\(iface, method\)\) return Promise\.reject\(/.test(q[1]), 'query() refuses first');
+    assert.ok(/\nconst asks = \(iface, method\) => Object\.keys\(QUERIES\)\.indexOf\(iface\) >= 0 && QUERIES\[iface\]\.indexOf\(method\) >= 0;/.test(all), 'asks(): own names only');
+    assert.ok(Object.isFrozen(require('../kit/runtime/signals').QUERIES) && Object.isFrozen(require('../kit/runtime/signals').QUERIES[Route.IFACE]), 'QUERIES cannot grow');
+    assert.strictEqual((q[1].match(/callMethod/g) || []).length, 1, 'one method call');
+    assert.ok(/p\.callMethod\(method, /.test(q[1]), 'the method asked is the one checked');
+    const k = all.replace(q[0], '\n');           // everything else: as strict as before
+    assert.ok(!/callMethod/.test(k), 'no method call outside query()');
     const methods = {};
     k.replace(/\bp\.(\w+)\s*\(/g, (m, n) => { methods[n] = 1; return m; });
     k.replace(/\bproxy\.(\w+)\s*\(/g, (m, n) => { methods[n] = 1; return m; });
@@ -54,11 +75,30 @@ test('only watch() of the kit signals binding is used; the shipped kit signals.j
     const uses = {};
     sg.replace(/ctx\.signals\.(\w+)/g, (m, n) => { uses[n] = 1; return m; });
     assert.deepStrictEqual(Object.keys(uses), ['watch']);
+    // nsk_route.js asks the one question and nothing else of the binding
+    const rt = code('shared/nsk_route.js');
+    const ru = {};
+    rt.replace(/signals\.(\w+)/g, (m, n) => { ru[n] = 1; return m; });
+    assert.deepStrictEqual(Object.keys(ru), ['query']);
+    assert.deepStrictEqual(rt.match(/signals\.query\([^,]*,[^,]*,[^,]*,/g), ['signals.query(IFACE, INST, METHOD,']);
+    assert.deepStrictEqual([Route.IFACE, Route.METHOD], ['de.bmw.infotainment.navigation.guiding.GuidanceEventList', 'queryContent']);
+    OWN.filter((f) => f !== 'shared/nsk_route.js').forEach((f) => assert.ok(!/\.query\(/.test(code(f)), f + ' asks the car something'));
     OWN.forEach((f) => {
         const c = code(f);
         assert.ok(!/signals\.(proxy|call|set|on|onAvailable)\b/.test(c), f + ' reaches a method of the signals binding');
         assert.ok(!/\bsetValue\b|\bcallMethod\b|\bsendRequest\b|buildProxy|require\(['"]someip['"]\)/.test(c.replace(/ui\.setValue/g, '')), f);
     });
+});
+
+test('the kit refuses any other question before the native binding is touched (0.9.10)', async () => {
+    const S = require('../kit/runtime/signals');
+    const no = (p) => p.then(() => { throw new Error('answered'); }, (e) => String(e));
+    assert.ok(/not a read-only query/.test(await no(S.query('de.bmw.infotainment.navigation.guiding.GuidanceEventList', 'Main_Instance', 'cancelGuidance', {}))));
+    assert.ok(/not a read-only query/.test(await no(S.query('de.bmw.infotainment.vehicle.CDS', '1', 'queryContent', {}))));
+    assert.ok(/not a read-only query/.test(await no(S.query('de.bmw.infotainment.navigation.guiding.GuidanceEventList', 'Main_Instance', 'constructor', {}))));
+    assert.ok(/not a read-only query/.test(await no(S.query('toString', '1', 'indexOf', {}))));
+    // the allowed one goes on to the binding (none on the bench)
+    assert.ok(/native module not available/.test(await no(S.query('de.bmw.infotainment.navigation.guiding.GuidanceEventList', 'Main_Instance', 'queryContent', {}))));
 });
 
 test('nothing in what ships can reach diagnostics, coding, mileage or the car\'s native modules', () => {

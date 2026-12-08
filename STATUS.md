@@ -30,6 +30,27 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 8 2026 (0.9.10, on the bench only): **the route card: the next turn in every look's widget** (the owner: BMW's CarPlay turn box does not show over the
+panel, and a see-through window onto it would show one look's layout through another's: "think how to draw them"; then "Да, делай, разрешаю queryContent").
+- **The one method call, by the owner's word:** `GuidanceEventList.queryContent` (instance `Main_Instance`), a question that changes nothing, asked once a
+  second only while a route runs (CarPlay's `projectedGuidanceActive`, or BMW's own `guidanceState` ACTIVE; both read-only, `_optional`), Neskuchno shows and the
+  setting `route` (default on) wants it. The kit's `query()` asks only what its frozen `QUERIES` names; anything else is refused before the native binding is
+  touched (a test asks for another method, another interface and inherited names). `shared/nsk_route.js`: the first event that is a manoeuvre is the next
+  turn (turns, U-turns, roundabouts with their exit and angle, forks and motorway exits, keep / move, the destination and a stop, ferries; a direction the
+  catalogue does not name is a "follow the route" dot, never a guessed arrow); the distance as the car writes it with its unit; the street. A turn counts for
+  3 s after its reply, then dashes; a reply asked before the route ended is dropped; failures wait 2 s to 30 s. The log has what to do and the replies' shape,
+  never a street (its length only); the Log view's key lines have `route list` and `route flags`.
+- **The card**, in each look's widget, in its own manner: M's right wing, ID8's bottom card, ID8 SPORT's plate, WHITE RING's left dial. The words, the arrow
+  (a new small layer `route`, `shaders/route.glsl`: no texture, no loop, 1955 tokens; a 1 px rectangle and alpha 0 while no card shows), the distance, a bar
+  that empties over the last kilometre (the look's accent; WHITE RING: white), the street. The widget turns to it when the route's first turn is read (a
+  route whose turns never come, Waze, leaves the widget alone) and back when the route ends; BC goes from the card to the page shown before it and on, after
+  the last page back to the card (its dot the first); the card is never saved. Needs the text layers and the info block.
+- **63 of the 64 layers** (15 effect layers and 48 text layers; 6 without text layers): room for one more.
+- **Not seen on this car (firmware 07/2020):** whether it answers queryContent, the replies' shape (seen on a G21 with Apple Maps by other projects' notes;
+  logged here), CarPlay's flag and the guidance state's values (logged raw), the arrow on the KOMBI. Waze sends the car no turns.
+- Tests: `test/route.test.js` 13 (the decoder, the question's timing, staleness, failures, the log; the card in every look, BC, the setting), the engine (the
+  route card end to end), safety (the one question), build (the manifest's one method), layout (the card in every look and design): 141.
+
 Dec 7 2026 (0.9.9, on the bench only): **the Log view's key lines in full, its codes inside the part of the page the car shows.**
 - **Key lines first**: Log's first press shows, large (22 px) and wrapped, the newest CarPlay turn box lines (3), `KOMBI slots shown` (2), cluster-render's
   target event (2), the snapshot (`log opened ...`) and the display data lines (4), each in full; what does not fit is left out by priority and the screen says
@@ -127,8 +148,8 @@ the oil bar) and **a turbo cool-down countdown in P** after hard driving.
 text font), side screens. 0.5.0 brought M in EFFICIENCY's place, drawn as the M cars' own cluster. 0.4.0 (below) brought COMFORT in the manner of
 BMW's M cars' cluster (F95 X5 M), SPORT with MOTORSPORT's arch in harder red / blue colours, the check that nothing sits on anything else in any mode or design, and four
 designs in the settings; **Neon** is the default since 0.6.0 (the owner's pick; Bold before).
-Last full run (Dec 7 2026, 0.9.9): `node test/run_all.js` all green (model 24, bc 13, layout 2 (every look, design and page), engine 46, safety 9, build 4, logbook 4, qr 8, warmup 9, zones 2, budget 5 = 126 tests), the pixel zone
-check 42 scenes and 24 mid-morph scenes (every ordered pair of the four looks at 35 % and 65 %), 0 violations; eslint (ES2017) clean. `test/engine.test.js` has a timing flake that 0.4.0 has too (about one run in four fails one or two Show / Hide timing
+Last full run (Dec 8 2026, 0.9.10): `node test/run_all.js` green but for engine timing asserts (model 24, bc 13, route 13, layout 2 (every look, design and page, the route card), engine 47, safety 10, build 4, logbook 4, qr 8, warmup 9, zones 2, budget 5 = 141 tests; the machine was loaded (load average about 60) and engine.test.js failed 1 to 12 Show / Hide timing asserts a run, as 0.9.9's own commit did on the same machine at the same time; the route card's engine test passed every run), the pixel zone
+check 46 scenes and 24 mid-morph scenes (every ordered pair of the four looks at 35 % and 65 %), 0 violations; eslint (ES2017) clean. `test/engine.test.js` has a timing flake that 0.4.0 has too (about one run in four fails one or two Show / Hide timing
 asserts against the mock; checked on the 0.4.0 commit): rerun it.
 
 ## ID8 SPORT redrawn (Dec 6 2026, on the bench only)
@@ -570,6 +591,9 @@ Differences in the drawn instruments:
 11. 0.9.0's driving assistants: whether this car fills `DisplayDataServer` / `DisplayDataServer2` at all (on a G20 the set speed came as plain km/h; nothing from a
     G05), whether the decoding of the cruise control, the limiter, the speed limit sign and the lane keeping is right (the raw values are logged), whether the
     KOMBI shows BMW's assisted driving view in slot 0x111 on this car and whether the give-way to it works, and whether the marks' places suit the owner.
+12. 0.9.10's route card: whether this firmware answers `GuidanceEventList.queryContent` at all and in what shape (other projects saw it on a G21 with Apple
+    Maps), whether CarPlay's `projectedGuidanceActive` and the guidance state come as read, whether the turn, the distance and the street match the phone,
+    the `route` layer on the KOMBI, and whether BMW's own turn box (without CarPlay's map on the cluster) sits on the card. `docs/PARKED_TEST_PLAN.md` step 13.
 
 ## Decisions where the brief was open (safer reading)
 - Copyright holder in LICENSE is "Neskuchno authors" (no personal name in any file).

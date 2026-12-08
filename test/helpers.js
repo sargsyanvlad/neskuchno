@@ -62,6 +62,7 @@ function makeSignals() {
         BDS: 'de.bmw.infrastructure.analytics.BasicDataSet',
         DDS: 'de.bmw.infotainment.displaydataserver.DisplayDataServer', DDS2: 'de.bmw.infotainment.displaydata.DisplayDataServer2',      // 0.9.0
         LIGHT: 'de.bmw.body.Light',                                                                                                    // 0.9.4
+        CARPLAY: 'de.bmw.infotainment.a4a.carplay.CarPlayManager', GUIDANCE: 'de.bmw.infotainment.navigation.guiding.Guidance',          // 0.9.10
     };
     s.I = I;
     s.rpm = (v) => s.feed(I.CDS, 'statusEngineSpeed2', { actualValueRPMEngineCrankshaft: Math.round(v * 4) });
@@ -88,6 +89,16 @@ function makeSignals() {
     s.torque = (nm) => s.feed(I.FES, 'statusActualValueTorque2', { actualValueTorqueCrankshaft: Math.round((nm + 1023.5) * 2) });     // 0.8.0
     s.gearboxOil = (c) => s.feed(I.BDS, 'basicDataSet', { valueTemperatureTransmissionOil: c + 48 });
     s.stalk = (n, field) => s.feed(I.LIGHT, field || 'IndicatorSteeringColumn', { operationColumnStalks: n });     // 0.9.4: 64 while BC is held
+    // 0.9.10, a route: CarPlay's flag, BMW's guidance state; query() is the kit's one question (GuidanceEventList.queryContent): s.answer(iface,
+    // inst, method, params) gives the reply (a value, a promise, or a throw for a failure); every question is kept in s.queries
+    s.carplayGuiding = (v) => s.feed(I.CARPLAY, 'projectedGuidanceActive', v);
+    s.bmwGuiding = (v) => s.feed(I.GUIDANCE, 'guidanceState', v);
+    s.queries = [];
+    s.answer = null;
+    s.query = (iface, inst, method, params, timeoutMs) => {
+        s.queries.push({ iface: iface, inst: inst, method: method, params: params, timeoutMs: timeoutMs });
+        return Promise.resolve().then(() => { if (!s.answer) throw new Error('no reply'); return s.answer(iface, inst, method, params); });
+    };
     s.media = (title, artist) => s.feed(I.MEDIA, 'playerMetadata', { sink: 0, firstLineText: artist, firstLineType: 1, secondLineText: title, secondLineType: 3 });
     return s;
 }

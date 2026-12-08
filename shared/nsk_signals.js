@@ -4,10 +4,10 @@
  *
  *   - A fixed whitelist (WHITELIST below) of SOME/IP fields. Every field is only SUBSCRIBED to (plus the one initial read
  *     the kit's watch() does when the provider appears; `pollMs` repeats that same read for a few slow, state-like
- *     fields). Nothing is ever written, no method is called, no diagnostic or CAN traffic of ours exists.
- *   - It uses `ctx.signals.watch` ONLY. The kit's signals.js that ships with this app is itself cut down to watch() +
- *     hasNative() (kit/runtime/signals.js), so there is no setter or method call to reach even by mistake. test/safety.test.js
- *     scans the shipped sources for anything else.
+ *     fields). Nothing is ever written, no method is called here, no diagnostic or CAN traffic of ours exists.
+ *   - It uses `ctx.signals.watch` ONLY. The kit's signals.js that ships with this app is itself cut down to watch(), hasNative() and
+ *     (0.9.10, the owner's OK) query() for ONE question, the route's turns (GuidanceEventList.queryContent, asked by shared/nsk_route.js),
+ *     so there is no setter or other method call to reach even by mistake. test/safety.test.js scans the shipped sources for anything else.
  *   - Per signal: { value, valid, age }. A value that is out of range is not valid. A cyclic signal (rpm, speed) older than
  *     its limit is not valid, EXCEPT that a standstill value of 0 stands while its provider is up (the car notifies on
  *     change, so a parked car says nothing): the moment it moves, a notification arrives; and if the provider goes away the
@@ -48,6 +48,11 @@ const DDS2 = 'de.bmw.infotainment.displaydata.DisplayDataServer2';
 // 0.9.4, the BC button at the end of the left stalk (shared/nsk_bc.js): the stalk's switches, a bit field (64 while BC is held). Notify only
 // (subscribed, never read or polled); other apps for this unit read it on an X3 G01 LCI and an iDrive 7 5 Series (their notes, facts only).
 const LIGHT = 'de.bmw.body.Light';
+// 0.9.10, whether a route runs (shared/nsk_route.js asks for its turns only then): CarPlay's guiding flag (BMW's own guidance state stays
+// INACTIVE during a CarPlay route) and BMW's own guidance state. Other apps for this unit read both so (their notes, facts only); neither has
+// been read on this car: their raw values are logged as they change.
+const GUIDANCE = 'de.bmw.infotainment.navigation.guiding.Guidance';
+const CARPLAY = 'de.bmw.infotainment.a4a.carplay.CarPlayManager';
 
 /** The only fields this app reads. app.json "signals" must say the same (test/safety.test.js compares them). */
 const WHITELIST = {
@@ -65,10 +70,12 @@ const WHITELIST = {
     [DDS]: { functionalLibraryData: 'rs' },        // 0.9.0: the cruise control and the speed limit sign
     [DDS2]: { functionalLibraryData: 'rs' },
     [LIGHT]: { IndicatorSteeringColumn: 's', IndicatorSteeringColumnComplete: 's' },     // 0.9.4: the BC button (its presses turn the widgets' pages)
+    [GUIDANCE]: { guidanceState: 'rs' },             // 0.9.10: BMW's own navigation guides
+    [CARPLAY]: { projectedGuidanceActive: 'rs' },    // 0.9.10: CarPlay guides
 };
 /** The instance an interface is watched on: '1' unless named here (the head unit names HmiMediaState's instances; asking for "1"
  *  makes BMW's installer refuse the whole app, bimmer-lab/apps issue #29). app.json "_instances" says the same. */
-const INSTANCES = { [MEDIA]: 'HMI_CID' };
+const INSTANCES = { [MEDIA]: 'HMI_CID', [GUIDANCE]: 'Main_Instance', [CARPLAY]: 'CarPlayManagerInst1' };       // 0.9.10: the guidance's, CarPlay's
 // fields re-read now and then (the same read as the initial one, a getter, never a write). The car sends a value only when it
 // changes, so a steady speed or temperature would otherwise go quiet; 0.3.0 polls the speed every 2 s and the engine values every
 // 5 s, as the other apps for this unit do (their notes: a parked or cruising car sends no speed samples).
@@ -82,13 +89,15 @@ const LIMITS = { rpm: 2000, speed: 2000, coolant: 60000, oil: 60000, stage: 0, g
     tripKm: 120000, tripMin: 120000, pUnit: 0, consUnit: 0, speedUnit: 0, title: 0, artist: 0,
     tyreTFL: 600000, tyreTFR: 600000, tyreTRL: 600000, tyreTRR: 600000, tUnit: 0,          // Dec 5 2026: the tyres' temperatures, as their pressures
     // the assistants (0.9.0): state-like (sent on change), their provider must be up
-    ccState: 0, ccSpeed: 0, ccKind: 0, cc2State: 0, cc2Speed: 0, limitSign: 0, laneW: 0, laneL: 0, laneR: 0 };
+    ccState: 0, ccSpeed: 0, ccKind: 0, cc2State: 0, cc2Speed: 0, limitSign: 0, laneW: 0, laneL: 0, laneR: 0,
+    navCarPlay: 0, navBmw: 0 };       // 0.9.10: a route runs (state-like: sent on change, their provider must be up)
 const HOLD_ZERO = { rpm: true, speed: true };       // a 0 stands (the car notifies on change) while the provider is up
 const PROVIDER = { rpm: CDS, speed: VEHICLE2, coolant: CDS, oil: CDS, stage: VINFO, gear: VINFO, driveMode: FES, boost: FES, torque: FES, gearbox: BDS, dayNight: VEHICLE,
     tyreFL: TPMS, tyreFR: TPMS, tyreRL: TPMS, tyreRR: TPMS, pUnit: VEHICLE, range: KOMBI, fuel: KOMBI, cons: KOMBI, consUnit: KOMBI,
     avgSpeed: KOMBI, speedUnit: KOMBI, tripKm: KOMBI, tripMin: KOMBI, title: MEDIA, artist: MEDIA,
     tyreTFL: TPMS, tyreTFR: TPMS, tyreTRL: TPMS, tyreTRR: TPMS, tUnit: VEHICLE,
-    ccState: DDS, ccSpeed: DDS, ccKind: DDS, limitSign: DDS, laneW: DDS, laneL: DDS, laneR: DDS, cc2State: DDS2, cc2Speed: DDS2 };
+    ccState: DDS, ccSpeed: DDS, ccKind: DDS, limitSign: DDS, laneW: DDS, laneL: DDS, laneR: DDS, cc2State: DDS2, cc2Speed: DDS2,
+    navCarPlay: CARPLAY, navBmw: GUIDANCE };
 
 // ---- decoding (raw SOME/IP values: the kit's binding hands over raw numbers and enum names or wire numbers)
 const raw = (v, f, o, invalid) => (isNum(v) && v !== invalid ? v * f + o : null);
@@ -228,6 +237,19 @@ function cruiseOf(st, sp, kind, st2, sp2) {
     const one = kind === 'cc' || kind === 'lim' || (kind === 'assist' && pos(sp) !== null);
     if ((st === 'on' || st === 'standby') && one) return { state: st, speed: pos(sp), lim: kind === 'lim' };
     return st2 === 'on' || st2 === 'standby' ? { state: st2, speed: pos(sp2), lim: false } : null;
+}
+/** 0.9.10: CarPlay's guiding flag (a Bool; a struct with it on some bindings) -> 'yes' | 'no' | null. */
+function yesNo(v) {
+    const x = v && typeof v === 'object' ? v.projectedGuidanceActive : v;
+    return x === true || x === 1 || x === 'true' || x === 'TRUE' ? 'yes' : x === false || x === 0 || x === 'false' || x === 'FALSE' ? 'no' : null;
+}
+/** 0.9.10: BMW's guidance state (GuidanceState: ACTIVE is 2 by the catalogue other apps read) -> 'yes' while it guides, 'no' otherwise, null unknown. */
+function guidingOf(v) {
+    const x = v && typeof v === 'object' ? v.guidanceState : v;
+    if (typeof x === 'number') return x === 2 ? 'yes' : 'no';
+    if (typeof x !== 'string') return null;
+    const t = x.toUpperCase();
+    return t === 'ACTIVE' || (/(^|_)ACTIVE$/.test(t) && !/INACTIVE$/.test(t)) ? 'yes' : 'no';
 }
 function cleanText(v) {
     const t = String(v === undefined || v === null ? '' : v).replace(/[\u0000-\u001f\u007f-\u009f\ufffd]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -428,6 +450,10 @@ class Signals {
             IndicatorSteeringColumn: (v) => this.onStalk('IndicatorSteeringColumn', v),
             IndicatorSteeringColumnComplete: (v) => this.onStalk('IndicatorSteeringColumnComplete', v),
         };
+        // 0.9.10: whether a route runs (nsk_route.js asks for its turns only then); the raw values in the log as they change (20 lines at most)
+        const navLog = (name, v, got) => { const k = 'nav ' + name + ' ' + JSON.stringify(v); if (Object.keys(this.seenRaw).filter((x) => /^nav /.test(x)).length < 20) this._once(k, 'route flag ' + name + ': raw ' + JSON.stringify(v).slice(0, 120) + ' -> ' + got); };
+        handlers[CARPLAY] = { projectedGuidanceActive: (v) => { const x = yesNo(v); navLog('CarPlay guiding', v, x); this._put('navCarPlay', x || 'none'); } };
+        handlers[GUIDANCE] = { guidanceState: (v) => { const x = guidingOf(v); navLog('BMW guidance', v, x); this._put('navBmw', x || 'none'); } };
         handlers[MEDIA] = { playerMetadata: (v) => {
             const md = mediaOf(v);
             this._once('media', 'now playing (first value): ' + JSON.stringify(v).slice(0, 240));
@@ -509,8 +535,12 @@ class Signals {
             // the assistants (0.9.0): DisplayDataServer2 where the car fills it, the older display data otherwise
             cruise: warn ? null : cruiseOf(g('ccState'), g('ccSpeed'), g('ccKind'), g('cc2State'), g('cc2Speed')),
             limitSign: warn ? null : pos(g('limitSign')), lane: warn ? null : laneOf(g('laneW'), g('laneL'), g('laneR')),
+            routing: g('navCarPlay') === 'yes' || g('navBmw') === 'yes',     // 0.9.10
         };
     }
+
+    /** 0.9.10: a route runs: CarPlay guides, or BMW's own navigation does. */
+    routing() { const g = (k) => { const r = this.sig(k); return r.valid ? r.value : null; }; return g('navCarPlay') === 'yes' || g('navBmw') === 'yes'; }
 
     /** True when the key readings the driver needs are all valid (speed and rpm). Used for the status line. */
     healthy() { return this.sig('speed').valid && this.sig('rpm').valid; }
@@ -522,6 +552,6 @@ Signals.LIMITS = LIMITS;
 Signals.POLL_MS = POLL_MS;
 Signals.decode = { gearOf: gearOf, selectionOf: selectionOf, programOf: programOf, raw: raw, pressureUnitOf: pressureUnitOf, consUnitOf: consUnitOf, boostOf: boostOf,
     torqueOf: torqueOf, gearboxOf: gearboxOf, ldmStateOf: ldmStateOf, ldmKindOf: ldmKindOf, setColourOf: setColourOf, setSpeedOf: setSpeedOf, limitOf: limitOf, cruiseOf: cruiseOf,
-    wheelOf: wheelOf, lineOf: lineOf, laneOf: laneOf,
+    wheelOf: wheelOf, lineOf: lineOf, laneOf: laneOf, yesNo: yesNo, guidingOf: guidingOf,
     speedUnitOf: speedUnitOf, tyreOf: tyreOf, tyreTempOf: tyreTempOf, tempUnitOf: tempUnitOf, mediaOf: mediaOf, cleanText: cleanText };
 module.exports = Signals;

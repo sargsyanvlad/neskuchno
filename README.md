@@ -7,7 +7,7 @@ cluster-render (the cluster service of the idrive-apps project) and installed by
 
 > **Unofficial.** An independent hobby project, not affiliated with, endorsed by or connected to BMW AG. BMW and the names of its models are trademarks of their owners and are used here only to say which car this is for.
 
-> **Status: 0.9.9, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
+> **Status: 0.9.10, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
 > a software WebGL renderer that draws the app's real shaders. The pictures in `preview/` are not photos of a car. What must be checked on the car, and in what
 > order, is in [docs/PARKED_TEST_PLAN.md](docs/PARKED_TEST_PLAN.md). Read [docs/SAFETY.md](docs/SAFETY.md) before the first Show.
 >
@@ -42,6 +42,9 @@ The four 0.9.0 looks need a cluster-render that draws text layers (0.8.11+): the
   now playing / nothing. M's right wing: averages / trip / now playing. ID8 SPORT's plate: tyres / trip / range / now playing. WHITE RING's left dial:
   fuel / range / trip / tyres / now playing. Small dots show the page for a moment after a press. Each look keeps its page across restarts; setting
   `bcButton` turns it off. Read only: the press is read from the stalk's switches (the car sent it on Dec 7 2026; every raw value is logged).
+- **The route card** (0.9.10): during a CarPlay route (or BMW's own) each look's widget turns to the next turn: an arrow, what to do, the distance as the
+  car writes it, a bar over the last kilometre, the street; BC turns from it to the pages and back. The turn is read by one question to the car's guidance list
+  (`GuidanceEventList.queryContent`, a read that changes nothing, allowed by the owner); not yet seen on this car. Setting `route`.
 - **The log as QR codes** (0.9.8; 0.9.9: the key lines in full first, one photo read by eye): Log on the app page then shows the app's log, newest first, as QR codes, two a screen; photos of the screens are read back
   with `tools/read_log_qr.py` (`pip install pillow zxing-cpp`; `python3 -I tools/read_log_qr.py photos/ -o log.txt`). Each code is plain text.
 - **Warm-up line** (0.8.0) under the LIMIT chip: `WARM-UP · 12 MIN LEFT` while the oil (and the gearbox oil, when the car
@@ -88,13 +91,13 @@ render-side deadman on / off, wait for the vehicle state on / off, give way to B
 ## How it works
 
 - `shared/nsk_engine.js` connects to the cluster-render socket only when you press Show, checks the service's `hello` (iDrive 7, a 1920x720 panel, protocol 1),
-  then creates 4 small assets and 2 fonts, 14 effect layers and 48 text layers (6 effect layers on a service without text layers), and pushes changed uniforms at up to 30 Hz.
+  then creates 4 small assets and 2 fonts, 15 effect layers and 48 text layers (6 effect layers on a service without text layers), and pushes changed uniforms at up to 30 Hz.
   Anything unexpected drops everything and stays off (`failSafe`).
 - `shared/nsk_model.js` is pure: drive mode, readings and clock in, uniforms out. `shared/nsk_signals.js` reads six interfaces through the kit's
   `signals.watch`, nothing else, with an age limit per signal. `shared/vehicle_state.js` keeps the app from starting a layer while the car is switching on or off.
 - `shaders/*.glsl` are GLSL ES 1.00, packed into `shared/nsk_shaders.js` by `tools/pack_shaders.js`; `shared/nsk_atlas.js` is the glyph atlas baked by
   `tools/bake_atlas.py` from Archivo and Jost (SIL OFL 1.1).
-- Budgets (measured on the bench, see [docs/BUDGET.md](docs/BUDGET.md)): 62 of the 64 layers a client may have, 4 assets and 2 fonts, 3.12 MiB pixel memory, largest shader 2988 tokens, at most 8 texture reads, at most 20 uniform vectors. The ribbon shader (0.2.1's, the one that ran on the car) went in 0.9.6; the looks' own layers have not run on the KOMBI for long.
+- Budgets (measured on the bench, see [docs/BUDGET.md](docs/BUDGET.md)): 63 of the 64 layers a client may have, 4 assets and 2 fonts, 3.12 MiB pixel memory, largest shader 2988 tokens, at most 8 texture reads, at most 20 uniform vectors. The ribbon shader (0.2.1's, the one that ran on the car) went in 0.9.6; the looks' own layers have not run on the KOMBI for long.
 
 ## Develop
 

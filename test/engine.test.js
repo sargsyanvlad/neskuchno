@@ -79,8 +79,12 @@ test('subscribes only to the whitelisted fields (read-only), nothing else is cal
         'de.bmw.infotainment.displaydataserver.DisplayDataServer': ['functionalLibraryData'],      // 0.9.0: the cruise control, the speed limit sign
         'de.bmw.infotainment.displaydata.DisplayDataServer2': ['functionalLibraryData'],
         'de.bmw.body.Light': ['IndicatorSteeringColumn', 'IndicatorSteeringColumnComplete'],       // 0.9.4: the BC button (subscribed, never polled)
+        'de.bmw.infotainment.a4a.carplay.CarPlayManager': ['projectedGuidanceActive'],             // 0.9.10: a route runs (CarPlay)
+        'de.bmw.infotainment.navigation.guiding.Guidance': ['guidanceState'],                     // 0.9.10: a route runs (BMW's navigation)
     });
-    f.sig.calls.forEach((c) => assert.strictEqual(c.inst, c.iface === f.sig.I.MEDIA ? 'HMI_CID' : '1', c.iface + ' instance'));
+    const NAMED = { [f.sig.I.MEDIA]: 'HMI_CID', [f.sig.I.CARPLAY]: 'CarPlayManagerInst1', [f.sig.I.GUIDANCE]: 'Main_Instance' };
+    f.sig.calls.forEach((c) => assert.strictEqual(c.inst, NAMED[c.iface] || '1', c.iface + ' instance'));
+    assert.strictEqual(f.sig.queries.length, 0, 'no question asked without a route');
     // polled (a getter read, never a write): the speed every 2 s, the engine values 5 s, the tyres and the trip computer 10 s
     const poll = {}; f.sig.calls.forEach((c) => { poll[c.iface] = c.opts && c.opts.pollMs; });
     assert.strictEqual(poll[f.sig.I.V2], 2000);
@@ -582,7 +586,7 @@ test('info block: a service that draws text (hello text 1) gets the plates, one 
         assert.ok(t.y >= V.visibleFromY(t.x) + 40 && t.y >= V.visibleFromY(t.x + t.w) + 40, 'well under the hood');
     });
     assert.ok(f.layer('info'), 'the plates');
-    assert.strictEqual(m.liveLayers().length, NAMES.length + 1 + NskEngine.LAYERS.filter((l) => l.text).length + NTEXT);     // + the plates, hexa and rings (0.9.0)
+    assert.strictEqual(m.liveLayers().length, NAMES.length + NskEngine.LAYERS.filter((l) => l.info || l.text).length + NTEXT);     // + the plates and the route card (0.9.10), hexa, rings ... (0.9.0)
     // the deadman: the effect layers fade (u_a), the text layers shrink away (their colour is the client's)
     const sc = m.opsOf('animate').filter((a) => a.property === 'scale');
     assert.strictEqual(sc.length, NTEXT);
@@ -884,6 +888,54 @@ test('the BC button (0.9.4): a short press turns the shown look\'s widget to its
     await f.show();
     await f.step(110, 33, () => f.sig.media('Song', 'Singer'));
     assert.deepStrictEqual(['lbl2', 'ln2a', 'ln2b'].map(f.textOf), ['NOW PLAYING', 'Song', 'Singer']);
+    await f.done();
+});
+
+test('the route card (0.9.10): a route runs, the one question is asked, the widget shows the next turn; nothing asked while hidden; the route over, the page is back', async () => {
+    const f = await setup({ hello: { text: 1 }, settings: { modeSource: 'manual', manualMode: 'M' } });
+    const flush = () => new Promise((res) => setImmediate(res));
+    const ask = async () => { f.eng.route.tick(); await flush(); await flush(); await f.step(3, 33); };
+    f.sig.answer = (iface, inst, method) => ({ GuidanceEventListError: 'NO_ERROR', viewContent: [{ eventsInView: [
+        { intersection: { direction: 'RIGHT', formattedDistance: { distance: '350', unit: 'METER' }, description: { elements: [{ text: 'Tverskaya St' }] } } }] }] });
+    f.sig.carplayGuiding(true);
+    await ask();
+    assert.strictEqual(f.sig.queries.length, 0, 'nothing asked before Show');
+    await f.show();
+    await f.step(110, 33);
+    const avg = f.textOf('lbl0');
+    assert.ok(/l\/100 km/.test(avg), 'no turn read yet (none asked before Show): M\'s averages as they were: ' + avg);
+    await ask();
+    assert.strictEqual(f.sig.queries.length, 1);
+    assert.deepStrictEqual(f.sig.queries.map((q) => [q.iface, q.inst, q.method]), [['de.bmw.infotainment.navigation.guiding.GuidanceEventList', 'Main_Instance', 'queryContent']]);
+    assert.deepStrictEqual(['lbl0', 'val0', 'lbl2', 'ln2a'].map(f.textOf), ['TURN RIGHT', '350', 'm', 'Tverskaya St']);
+    assert.strictEqual(f.u('route', 'u_ra')[3], 1, 'the arrow');
+    assert.ok(f.log.has(/route flag CarPlay guiding: raw true -> yes/), f.log.lines.join('\n'));
+    assert.ok(f.log.has(/route: next: TURN RIGHT \(intersection RIGHT\), street <12 chars> in 350 m/));
+    assert.ok(!f.log.has(/Tverskaya/), 'no street in the log');
+    assert.ok(/route TURN RIGHT 350 m, asked 1, replies 1/.test(f.eng.health()), f.eng.health());
+    // the turn not read again for over 3 s: dashes, no arrow
+    f.sig.answer = null;
+    f.clock.t += 3500;
+    await ask();
+    assert.deepStrictEqual(['lbl0', 'val0'].map(f.textOf), ['ROUTE', '\u2014']);
+    assert.strictEqual(f.u('route', 'u_ra')[3], 0);
+    // the setting off: the page is back and nothing more is asked
+    const n = f.sig.queries.length;
+    f.settings.set('route', false);
+    f.clock.t += 40000;
+    await ask(); await f.step(10, 33);
+    assert.strictEqual(f.textOf('lbl0'), avg);
+    assert.strictEqual(f.sig.queries.length, n);
+    f.settings.set('route', true);
+    f.sig.carplayGuiding(false);
+    await ask(); await f.step(10, 33);
+    assert.strictEqual(f.textOf('lbl0'), avg, 'the route over');
+    assert.strictEqual(f.sig.queries.length, n);
+    // Hide: no question, whatever the car says
+    f.sig.bmwGuiding('GUIDANCE_STATE_ACTIVE');
+    f.eng.hide();
+    await ask();
+    assert.strictEqual(f.sig.queries.length, n, 'nothing asked while hidden');
     await f.done();
 });
 

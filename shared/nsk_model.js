@@ -472,6 +472,7 @@ function scaleInfo(IL, s, cx, cy) {
     return Object.assign({}, IL, {
         slots: IL.slots.map((sl) => Object.assign({}, sl, { x: Math.round(px(sl.x)), y: Math.round(py(sl.y)), w: Math.round(sl.w * s), h: Math.round(sl.h * s), spacing: sl.spacing * s })),
         cards: IL.cards.map(box), car: pt(IL.car, s), ring: pt(IL.ring, s), line: pt(IL.line, s), rect: box(IL.rect), dots: [px(IL.dots[0]), py(IL.dots[1])],
+        arrow: IL.arrow ? [px(IL.arrow[0]), py(IL.arrow[1]), IL.arrow[2] * s] : null, bar: IL.bar ? [px(IL.bar[0]), py(IL.bar[1]), IL.bar[2] * s] : null,      // 0.9.10: the route card's
     });
 }
 // ID8 (Dec 6 2026, as big as the screen allows): the bottom layout 1.15 times as large, its foot where it was
@@ -535,6 +536,12 @@ const INFO_PAGES = {
     }),
     // nothing: the dots alone, for a moment
     off: onPage(INFO_LAYOUTS.bottom, { cards: [NO_CARD, NO_CARD, NO_CARD], car: [0, 0, 1, 0], rect: [0, 0, 1, 1] }),
+    // 0.9.10, the route card: what to do over the card; the arrow, the distance (its unit after it) and the bar on the left; the street on the right
+    route: onPage(INFO_LAYOUTS.bottom, {
+        slots: [SL('lbl2', 618, 480, 400, 22, 'left', 3, 24, 'label'), SLJ('val0', 778, 554, 136, 40, 'right', 'ink'),
+            SLJ('unit0', 878, 564.5, 56, 19, 'left', 'inkDim'), SLJ('ln2a', 1110, 554, 400, 24, 'left', 'ink')],
+        cards: [WIDE, NO_CARD, NO_CARD], car: [0, 0, 1, 0], arrow: [662, 556, 38], bar: [712, 604, 186],
+    }),
 };
 const INFO_PAGES_ID8 = {};
 Object.keys(INFO_PAGES).forEach((k) => { INFO_PAGES_ID8[k] = scaleInfo(INFO_PAGES[k], 1.15, 960, 640); });
@@ -544,6 +551,12 @@ const M_PAGES = {
         slots: [SLJ('val0', 1611, 304, 240, 30, 'left', 'ink'), SLJ('lbl2', 1576, 368, 170, 13.5, 'left', 'label'), SLJ('ln2a', 1611, 410, 240, 30, 'left', 'ink')],
     }),
     media: onPage(INFO_LAYOUTS.side, { slots: [SLJ('ln2a', 1611, 304, 240, 24, 'left', 'ink'), SLJ('ln2b', 1611, 346, 240, 16.5, 'left', 'inkDim')] }),
+    // 0.9.10, the route card: what to do over it, the arrow left of the distance (its unit after it), the bar where the averages' are, the street
+    route: onPage(INFO_LAYOUTS.side, {
+        slots: [SLJ('lbl0', 1611, 262, 250, 13.5, 'left', 'label'), SLJ('val0', 1640, 322, 104, 34, 'right', 'ink'),
+            SLJ('lbl2', 1720, 330, 44, 16, 'left', 'label'), SLJ('ln2a', 1611, 410, 240, 17, 'left', 'inkDim')],
+        arrow: [1528, 320, 40], bar: [1503.2, 372, 217.8],
+    }),
 };
 // ID8 SPORT's plate (the car and its tyres' lines hidden off the tyres): round the car's place, in the dotted rings
 const isC = (key, y, w, cap, tone) => SLJ(key, IS.car[0], isPy(y), Math.round(w * IS_K), cap * IS_K, 'center', tone);      // y, w, cap: the picture's (Dec 7 2026)
@@ -551,6 +564,11 @@ const IS_PAGES = {
     trip: onPage(INFO_LAYOUTS.isport, { slots: [isC('lbl1', 272, 300, 15, 'label'), isC('val0', 322, 380, 42, 'ink'), isC('ln2a', 390, 440, 19, 'ink'), isC('ln2b', 430, 440, 19, 'inkDim')] }),
     range: onPage(INFO_LAYOUTS.isport, { slots: [isC('lbl1', 282, 300, 15, 'label'), isC('val0', 340, 400, 52, 'ink'), isC('ln2a', 412, 440, 19, 'inkDim')] }),
     media: onPage(INFO_LAYOUTS.isport, { slots: [isC('lbl1', 292, 300, 15, 'label'), isC('ln2a', 342, 440, 28, 'ink'), isC('ln2b', 392, 440, 19, 'inkDim')] }),
+    // 0.9.10, the route card, down the car's place: what to do, the arrow, the distance with its unit, the bar, the street
+    route: onPage(INFO_LAYOUTS.isport, {
+        slots: [isC('lbl1', 262, 320, 15, 'label'), isC('val0', 431, 380, 46, 'ink'), isC('ln2a', 506, 340, 19, 'inkDim')],
+        arrow: [IS.car[0], isPy(341), 54 * IS_K], bar: [IS.car[0] - 100 * IS_K, isPy(477), 200 * IS_K],
+    }),
 };
 // WHITE RING's left dial (its fuel scale and pump hidden off the fuel): its five words, in fractions of its radius
 const rg0 = (key, fx, fy, fw, fc, tone) => rgSlot(key, 0, fx, fy, fw, fc, tone, 'j');
@@ -567,8 +585,30 @@ const RING_PAGES = {
         slots: [rg0('unit0', 0, -0.37, 1.0, 0.064, 'label'), rg0('sub0', 0, -0.08, 1.46, 0.11, 'ink'), rg0('lbl1', 0, 0.18, 1.3, 0.08, 'inkDim')],
         ring: rgAtF(0, 0, 0.47).concat([15, 1]), rect: [RG.ring[0][0] - 22, RG.ring[0][1] + 0.47 * RG.ring[0][2] - 22, 44, 44],
     }),
+    // 0.9.10, the route card, down the dial: what to do, the arrow, the distance with its unit, the bar, the street
+    route: onPage(INFO_LAYOUTS.ring, {
+        slots: [rg0('lbl1', 0, -0.6, 1.2, 0.06, 'label'), rg0('val0', 0, 0.1, 1.3, 0.16, 'ink'), rg0('sub0', 0, 0.43, 1.5, 0.075, 'inkDim')],
+        arrow: rgAtF(0, 0, -0.29).concat([0.21 * RG.ring[0][2]]), bar: [RG.ring[0][0] - 0.4 * RG.ring[0][2], RG.ring[0][1] + 0.27 * RG.ring[0][2], 0.8 * RG.ring[0][2]],
+    }),
 };
 const PAGE_LAYOUTS = { m: M_PAGES, id8m: IS_PAGES, ring: RING_PAGES };
+// 0.9.10, the route card (the owner, Dec 8 2026: BMW's CarPlay turn box does not show over the panel, and a see-through window onto it would show
+// one look's layout through another's): while a route runs and its turns can be read (shared/nsk_route.js), each look's widget shows the next
+// turn in its own manner (the layouts' `route` pages above): the arrow (layer route, shaders/route.glsl), what to do in words, the distance as the
+// car writes it with its unit, a bar that empties over the last ROUTE_M, the street. The widget turns to it by itself when the route's first turn
+// is read and back to its page when the route ends; BC goes from it to the page shown before and on through the pages, after the last back to it
+// (its dot the first). Not a page of PAGES and never saved: it shows only while a route runs. The keys each widget gives it: the words, the
+// distance, its unit (null: with the distance), the street; and every key its pages own (cleared first).
+const ROUTE_KEYS = { info: ['lbl2', 'val0', 'unit0', 'ln2a'], m: ['lbl0', 'val0', 'lbl2', 'ln2a'], id8m: ['lbl1', 'val0', null, 'ln2a'], ring: ['lbl1', 'val0', null, 'sub0'] };
+const PAGE_KEYS = { m: ['lbl0', 'val0', 'lbl2', 'ln2a', 'ln2b'], ring: ['val0', 'unit0', 'sub0', 'lbl1', 'tRR'] };       // info, id8m: every info key (id8m: and wr0..wr3)
+const ROUTE_M = 1000;
+const ROUTE_KIND = { turn: 1, uturn: 2, roundabout: 3, fork: 4, flag: 5, follow: 6 };
+/** What the route layer draws for a turn (shared/nsk_route.js's): [kind, angle (rad), the other angle (rad; a flag: 1 checkered), side]. */
+function routeDraw(t) {
+    const k = t ? ROUTE_KIND[t.kind] || 6 : 0, a = t && isNum(t.angle) ? t.angle : 0;
+    const r3 = (v) => Math.round(v * 1000) / 1000;
+    return [k, r3(rad(a)), k === 5 ? (t.checkered === false ? 0 : 1) : r3(rad(t && isNum(t.other) ? t.other : 0)), t && t.side === 'left' ? -1 : 1];
+}
 // a look that has an info layout of its own, whatever the design (0.9.0: the own-layer looks keep their places in every design)
 const LOOK_INFO = { m: 'side', id8: 'id8', id8m: 'isport', ring: 'ring' };
 const INFO_SLOTS = INFO_LAYOUTS.bottom.slots;
@@ -902,7 +942,7 @@ class NskModel {
         this.rpmDisp = 0;
         this.in = { rpm: null, speed: null, coolant: null, oil: null, stage: null, gear: null, program: 'D', driveMode: null, dayNight: null,
             boost: null, torque: null, gearbox: null, tyres: null, tyreTemps: null, tUnit: null, pUnit: null, range: null, fuel: null, cons: null, consUnit: null, avgSpeed: null, speedUnit: null, tripKm: null, tripMin: null,
-            title: null, artist: null, cruise: null, limitSign: null, lane: null };
+            title: null, artist: null, cruise: null, limitSign: null, lane: null, route: null };      // route (0.9.10): { active, turn } from shared/nsk_route.js
         this.dayLevel = 1;
         this.shiftPhase = 0;
         this.giving = false;            // a BMW pop-up is showing: every layer of ours turns transparent (the engine decides, giveWay())
@@ -914,6 +954,8 @@ class NskModel {
         this.warmState = { phase: 'none', text: '', tone: 'ink' };
         this.pages = parsePages(this.cfg.bcPage);       // 0.9.4: each widget's page (the BC button), as saved
         this.pageAge = 1e9;                             // ms since the last page change: the page dots show a moment after it
+        this.routeHidden = {};                          // 0.9.10: the widgets BC turned away from the route card, this route
+        this.routeWas = false;
         this._pickMode(true);
     }
 
@@ -999,6 +1041,10 @@ class NskModel {
         this.rpmDisp = clamp(this.rpmDisp, 0, this.cfg.rpmMax);
         this.shiftPhase = (this.shiftPhase + dt / 1000 * 6) % 1;
         this.pageAge = Math.min(1e9, this.pageAge + dt);
+        const ra = this._routeActive();                // 0.9.10: the route card comes by itself (its dots a moment); the route over, the pages are back
+        if (ra && !this.routeWas) this.pageAge = 0;
+        if (!ra) this.routeHidden = {};
+        this.routeWas = ra;
         this.vis = clamp(this.vis + (this.giving ? -1 : 1) * dt / 120, 0, 1);
         const ws = this.warm.step(dt, this.in, this.oilReady());          // tracked even with the line off, so turning it on shows the truth
         this.warmState = this._warmOn() ? ws : { phase: 'none', text: '', tone: 'ink' };
@@ -1056,6 +1102,7 @@ class NskModel {
         case 'isport': return this._settledOff('is') ? [0, 0, 1, 1] : IS_RECT.slice();
         case 'isrev': return this._settledOff('is') ? [0, 0, 1, 1] : IR_RECT.slice();
         case 'assist': return this._assistRect();
+        case 'route': return this._routeRect();
         case 'read': return this._layerRect('read', 16);           // the numeral's weight, shadow and glow, the labels' soft edges
         case 'gear': return this._layerRect('gear', 12);
         case 'temps': return this._layerRect('temps', 10);
@@ -1344,7 +1391,18 @@ class NskModel {
             u.u_r0 = IL.cards[0].slice(); u.u_r1 = IL.cards[1].slice(); u.u_r2 = IL.cards[2].slice();
             u.u_ik = IL.car.slice(); u.u_io = IL.ring.slice(); u.u_il = IL.line.slice();
             u.u_i1 = [10, this._infoShown() ? 1 : 0, D.rim, dA];
-            u.u_pg = g ? [IL.dots[0], IL.dots[1], PAGES[g].length, PAGES[g].indexOf(this.pages[g])] : [0, 0, 1, 0];
+            const dk = g ? this._dotsOf(g) : null;
+            u.u_pg = g ? [IL.dots[0], IL.dots[1], dk.n, dk.k] : [0, 0, 1, 0];
+        } else if (layer === 'route') {
+            // 0.9.10, the route card's arrow and bar (shaders/route.glsl): white, the dim parts faint; the bar in the look's accent (WHITE RING: its white)
+            const R = this._routeShown();
+            if (!R) return { u_box: u.u_box, u_t: [0, 0, 0, 0], u_ra: [0, 0, 1, 0] };      // nothing to draw: nothing that changes is sent
+            const A = R.at.arrow, B = R.at.bar, t = R.turn;
+            u.u_ra = [A[0], A[1], A[2], t ? 1 : 0];
+            u.u_rk = routeDraw(t);
+            u.u_rc = c4(th.ink, 0.38);
+            u.u_rh = c4(this.to.key === 'ring' ? th.ink : th.accent, 0.95);
+            u.u_rb = [B[0], B[1], B[2], t && isNum(t.metres) ? Math.round(clamp(t.metres / ROUTE_M, 0, 1) * 100) / 100 : 0];
         } else if (layer === 'temps') {
             const keep = 1 - this._mt(L);                       // in M (with text layers) the left screen's rows instead
             const a = Object.assign({}, lay.cool, { a: lay.cool.a * keep }), b = Object.assign({}, lay.oil, { a: lay.oil.a * keep });
@@ -1380,18 +1438,54 @@ class NskModel {
     /** The widget group whose pages the look shows (info, m, id8m, ring), or null: no pages without the info block, the text layers or the
      *  BC button's setting (each widget then shows its first page). */
     _pageGroup(key) { return this.textLayers && this._infoShown() && this.cfg.bcButton !== false ? PAGE_GROUP[key] || null : null; }
-    /** The page a look's widget shows: its name, or null (no pages: the look's own layout). */
-    _page(key) { const g = this._pageGroup(key); return g ? this.pages[g] : null; }
+    /** 0.9.10: the widget group a look has (info, m, id8m, ring), whatever the BC button's setting: the route card needs the text layers and the
+     *  info block only. */
+    _widgetGroup(key) { return this.textLayers && this._infoShown() ? PAGE_GROUP[key] || null : null; }
+    /** 0.9.10: a route runs and its turns can be read (shared/nsk_route.js), the setting wants the card and the widgets can show it. */
+    _routeActive() { return this.cfg.route !== false && !!(this.in.route && this.in.route.active) && this.textLayers && this._infoShown(); }
+    /** 0.9.10: a widget group shows the route card (unless BC turned it away this route). */
+    _routeOn(g) { return !!g && this._routeActive() && !this.routeHidden[g]; }
+    /** The page a look's widget shows: its name ('route' for the route card, 0.9.10), or null (no pages: the look's own layout). */
+    _page(key) {
+        const w = this._widgetGroup(key);
+        if (this._routeOn(w)) return 'route';
+        const g = this._pageGroup(key);
+        return g ? this.pages[g] : null;
+    }
+    /** 0.9.10: the route card shown now: { at (its layout), turn (null: not known now, dashes) }, or null. */
+    _routeShown() {
+        const k = this.to.key;
+        return this._page(k) === 'route' ? { at: this._infoLayout(k), turn: this.in.route.turn || null } : null;
+    }
+    /** The route layer's rectangle: round the arrow (its shadow) and the bar; a 1 px rectangle without the card. */
+    _routeRect() {
+        const R = this._routeShown();
+        if (!R) return [0, 0, 1, 1];
+        const A = R.at.arrow, B = R.at.bar, r = A[2] * 1.05 + 20;
+        const b = unionOf([A[0] - r, A[1] - r, A[0] + r, A[1] + r], [B[0] - 2, B[1] - 4, B[0] + B[2] + 2, B[1] + 4]);
+        return rect4(b[0], b[1], b[2], b[3]);
+    }
+    /** The page dots of a widget group: how many, and the one lit (0.9.10: during a route the route card's dot comes first). */
+    _dotsOf(g) {
+        const r = this._routeActive() ? 1 : 0;
+        return { n: PAGES[g].length + r, k: this._routeOn(g) ? 0 : PAGES[g].indexOf(this.pages[g]) + r };
+    }
     /** The info layout of a look on its page. */
     _infoLayout(key) { return infoLayout(this.cfg, key, this._page(key)); }
     /** A short BC press: the widget of the look shown turns to its next page. { group, index, n, name }, or null when the look has none. */
     nextPage() {
         const g = this._pageGroup(this.to.key);
         if (!g) return null;
-        const n = PAGES[g].length, k = (PAGES[g].indexOf(this.pages[g]) + 1) % n;
-        this.pages[g] = PAGES[g][k];
+        const P = PAGES[g], n = P.length, k = P.indexOf(this.pages[g]);
         this.pageAge = 0;
-        return { group: g, index: k, n: n, name: PAGES[g][k] };
+        if (this._routeActive()) {       // 0.9.10: from the route card to the page shown before it; past the last page back to the card
+            if (this._routeOn(g)) { this.routeHidden[g] = true; return { group: g, index: k + 1, n: n + 1, name: P[k] }; }
+            if (k + 1 >= n) { this.routeHidden[g] = false; this.pages[g] = P[0]; return { group: g, index: 0, n: n + 1, name: 'route' }; }
+            this.pages[g] = P[k + 1];
+            return { group: g, index: k + 2, n: n + 1, name: P[k + 1] };
+        }
+        this.pages[g] = P[(k + 1) % n];
+        return { group: g, index: (k + 1) % n, n: n, name: P[(k + 1) % n] };
     }
     /** The pages as the settings keep them. */
     pagesText() { return Object.keys(PAGES).map((g) => g + ':' + this.pages[g]).join(' '); }
@@ -1401,7 +1495,7 @@ class NskModel {
     _dotsBox(key) {
         const g = this._pageGroup(key);
         if (!g) return null;
-        const d = this._infoLayout(key).dots, hw = (PAGES[g].length - 1) / 2 * DOTS.gap + 3.6;
+        const d = this._infoLayout(key).dots, hw = (this._dotsOf(g).n - 1) / 2 * DOTS.gap + 3.6;
         return [d[0] - hw, d[1] - 3.6, d[0] + hw, d[1] + 3.6];
     }
 
@@ -1674,6 +1768,16 @@ class NskModel {
                 else { t.lbl1 = 'NOW PLAYING'; t.ln2a = song; t.ln2b = singer; }
             }
         }
+        if (pg === 'route') {                         // 0.9.10, the route card: the widget's keys cleared, then the turn in its four
+            const wg = this._widgetGroup(this.to.key), rk = ROUTE_KEYS[wg], tn = (i.route && i.route.turn) || null;
+            clear(PAGE_KEYS[wg] || (wg === 'id8m' ? INFO_KEYS.concat(['wr0', 'wr1', 'wr2', 'wr3']) : INFO_KEYS));
+            const cut = (k, x) => Array.from(String(x || '')).slice(0, KEY_MAX[k] || 16).join('');
+            const dist = tn && tn.dist ? tn.dist : null;
+            t[rk[0]] = cut(rk[0], tn ? tn.say : 'ROUTE');
+            t[rk[1]] = cut(rk[1], dist ? dist + (rk[2] ? '' : ' ' + tn.unit) : DASH);
+            if (rk[2]) t[rk[2]] = dist ? cut(rk[2], tn.unit) : '';
+            t[rk[3]] = cut(rk[3], tn ? tn.road : '');
+        }
         const ma = q(this.reveal * this.vis * this._mt(V.L));
         this.slots().forEach((sl) => {
             const n = SCALE_KEYS.indexOf(sl.key);
@@ -1820,6 +1924,11 @@ class NskModel {
         if (ca[3] > 0) add('infoCar', 'info', [ca[0] - 43.75 * ca[2], ca[1] - 86 * ca[2], ca[0] + 43.75 * ca[2], ca[1] + 86 * ca[2]], !this.textLayers);
         if (io[3] > 0) add('infoRing', 'info', [io[0] - io[2] - 2, io[1] - io[2] - 2, io[0] + io[2] + 2, io[1] + io[2] + 2], !this.textLayers);     // the ring before now playing
         if (dots) add('pageDots', 'info', dots);                       // 0.9.4: the page dots (a moment after a BC press)
+        if (this._page(L.key) === 'route' && IL.arrow) {               // 0.9.10: the route card's arrow (its widest turn) and bar
+            const a = IL.arrow, r = a[2] * 1.05, b = IL.bar;
+            add('routeArrow', 'route', [a[0] - r, a[1] - r, a[0] + r, a[1] + r]);
+            add('routeBar', 'route', [b[0], b[1] - 2, b[0] + b[2], b[1] + 2]);
+        }
         // the assistants (0.9.0): the sign (its red ring) and the cruise control's symbol, wherever they may show (text layers only)
         const A = assistAt(L.key);
         if (A.sl) add('assistSign', 'assist', [A.sl[0] - A.sl[2] - 1, A.sl[1] - A.sl[2] - 1, A.sl[0] + A.sl[2] + 1, A.sl[1] + A.sl[2] + 1], !this.textLayers);
@@ -1964,7 +2073,7 @@ class NskModel {
 }
 
 module.exports = {
-    PAGES, PAGE_GROUP, parsePages, KEY_MAX,
+    PAGES, PAGE_GROUP, parsePages, KEY_MAX, ROUTE_KEYS, PAGE_KEYS, ROUTE_M, routeDraw,
     NskModel, MODES, DEFAULTS, MORPH_MS, STARTUP_MS, LAY, THEMES, INFO, INFO_SLOTS, INFO_LAYOUTS, DESIGNS,
     SCALE, SCALE_KEYS, M_KEYS, X_KEYS, A_KEYS, WR_KEYS, WR, ASSIST_AT, BOOST, M_SIDE, M_F, MFONT, sq, mY,
     modeFromDrive, driveName, predictRedline, oilReadyAt, layoutText, layoutTab, layoutTemp, layoutNum, layoutSlots, numStyle, lerpTree, look, GLYPH, blendLook,

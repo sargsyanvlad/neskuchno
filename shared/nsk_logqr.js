@@ -171,6 +171,8 @@ function drawScreen(cv, exp, n, cache) {
 // order they get room in (the first of each kind first), they are shown grouped as listed
 const KEYS = [
     { name: 'CarPlay turn box', re: /^CarPlay turn box \(/, pri: [1, 5, 7] },
+    { name: 'route list', re: /^route: (reply|the list says|asking failed|this kit)/, pri: [2.5, 9.5] },     // 0.9.10: what queryContent answered
+    { name: 'route flags', re: /^route flag /, pri: [6.5, 10] },                                             // 0.9.10: a route runs (raw)
     { name: 'KOMBI slots shown', re: /^KOMBI slots shown: /, pri: [2, 6] },
     { name: 'cluster-render target', re: /^target \S+ .*guide_disabled /, pri: [3, 9] },
     { name: 'snapshot', re: /^log opened, version /, pri: [4] },

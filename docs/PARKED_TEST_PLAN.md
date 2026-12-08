@@ -93,7 +93,7 @@ with fresh air (engine on in steps 6 to 9), ideally with a second person who can
 перезагружается, головное устройство не тормозит. Периодически смотрите на строку состояния. Если есть SSH: одна строка `top` для процесса приложения (CPU и память).
 
 **10. Что прислать.** Версии (шаг 1); фото/видео шагов 3-9; таблицу «режим -> N» (шаг 7); строки лога (если доступен: ищите `NSK1`; важны `hello`,
-`vehicle state`, `layer ... shown/waiting/stalled`, `FAIL-SAFE`, `deadman`, `info block`, `now playing (first value)`, `pressure unit`, `BMW pop-up shows`, `assist DisplayDataServer`, `BMW assisted driving view`, `target panel`, `KOMBI slots shown`); заметки, что отличалось от ожидаемого.
+`vehicle state`, `layer ... shown/waiting/stalled`, `FAIL-SAFE`, `deadman`, `info block`, `now playing (first value)`, `pressure unit`, `BMW pop-up shows`, `assist DisplayDataServer`, `BMW assisted driving view`, `target panel`, `KOMBI slots shown`, `route`); заметки, что отличалось от ожидаемого.
 
 **11. Позже, отдельно (только если шаги 1-10 прошли чисто).** Скорость. Приложение показывает значение сигнала скорости как есть (целые км/ч): крупной цифрой, а в ID8 (левая шкала), WHITE RING (круглый спидометр) ещё и шкалой; в M и ID8 SPORT только цифра. Цифра и шкала должны меняться при езде; если стоят на 0 - Hide и написать (в 0.3.0 скорость дополнительно опрашивается каждые 2 с).
 Неизвестно, равно ли оно показанию родного спидометра (родной спидометр показывает чуть больше реальной). Сравните при 50 и при 100 км/ч
@@ -110,6 +110,17 @@ with fresh air (engine on in steps 6 to 9), ideally with a second person who can
 С 0.9.8 в логе есть строка `CarPlay turn box (slots 0x103 / 0x105 ...)`: она пишется, даже когда приборка сняла плашку с экрана, и есть в строке `health:`
 (`turn box ...`). **Вечером 7 декабря (0.9.8)** нужные строки на фото оказались обрезаны до 46 знаков, а коды не прочитать (см. «Лог»). Повторите шаг на 0.9.9:
 маршрут в CarPlay, **Hide** (стрелка на родной приборке есть?), **Show**, 10 секунд, **Log** и фото первого экрана, ключевых строк.
+
+**13. Карточка поворота (новое в 0.9.10; на машине не проверялась).** Пока идёт маршрут, виджет приборки сам переходит на следующий поворот: стрелка,
+что сделать (`TURN RIGHT`, `ROUNDABOUT · EXIT 2`, `EXIT RIGHT`, `DESTINATION` ...), расстояние так, как его пишет машина, полоска под ним (пустеет за
+последний километр) и улица. В M это правое крыло, в ID8 нижняя карточка, в ID8 SPORT плашка, в WHITE RING левый круг. Повороты Neskuchno узнаёт вопросом
+`GuidanceEventList.queryContent` (раз в секунду, только пока идёт маршрут и Neskuchno показан; разрешено владельцем 8 декабря 2026), больше ничего не
+спрашивает и ничего не пишет. Стоя в P: маршрут в CarPlay (Apple Maps; Waze машине поворотов не отдаёт, тогда виджет останется как был), **Show**,
+10 секунд. Фото приборки: есть ли карточка, совпадают ли поворот и расстояние с телефоном. **BC**: карточка -> страница, что была до неё -> ... ->
+снова карточка. Маршрут закончен: виджет возвращается на свою страницу. Сделайте это и с картой CarPlay на приборке, и без неё: без карты родная плашка BMW,
+вероятно, встанет поверх панели (фото покажет, не ложится ли она на нашу карточку). Потом **Log** и фото первого экрана: строки `route list` (что ответила
+машина, или ошибка) и `route flags` (видит ли Neskuchno маршрут). Если карточки нет, эти строки скажут почему. Если что-то мигает или приборка
+перезагрузилась: **Hide** и написать. Карточку выключает настройка `Navigation: the next turn`.
 
 ## Условия остановки (STOP)
 Остановиться, нажать Hide, не ездить с Neskuchno, прислать фото, если:
@@ -211,7 +222,7 @@ restart, the head unit does not slow down. Glance at the status line now and the
 
 **10. What to send.** The versions (step 1); photos / video of steps 3-9; the table mode -> N (step 7); the log lines if you can reach the log (look for
 `NSK1`; the important ones are `hello`, `vehicle state`, `layer ... shown/waiting/stalled`, `FAIL-SAFE`, `deadman`, `info block`, `now playing (first value)`,
-`pressure unit`, `BMW pop-up shows`, `assist DisplayDataServer`, `BMW assisted driving view`, `target panel`, `KOMBI slots shown`); notes on anything that differed from what is written here.
+`pressure unit`, `BMW pop-up shows`, `assist DisplayDataServer`, `BMW assisted driving view`, `target panel`, `KOMBI slots shown`, `route`); notes on anything that differed from what is written here.
 
 **11. Later and separately (only if steps 1-10 were clean).** Speed. The app shows the speed signal as it is (whole km/h): the big numeral, and in ID8 (the left scale), WHITE RING (the round speedometer) a scale too; M and ID8 SPORT show the numeral only. Both must move while driving; if they stay at 0, Hide and report it (0.3.0 also reads the speed every 2 s). It is not known whether
 that equals BMW's own speedometer reading (BMW's own speedometer reads a little above true speed). Compare at 50 and at 100 km/h (a passenger watches
@@ -228,6 +239,17 @@ photos). From the log send the lines `target panel ... guide_disabled` (`1` mean
 Since 0.9.8 the log has `CarPlay turn box (slots 0x103 / 0x105 ...)`: written even when the cluster took the box off screen, and in the `health:` line
 (`turn box ...`). **On the evening of Dec 7 (0.9.8)** the lines needed were cut at 46 characters in the photos and the codes could not be read (see "Log").
 Repeat the step on 0.9.9: a CarPlay route, **Hide** (is the arrow on the factory cluster?), **Show**, 10 seconds, **Log** and a photo of the first screen, the key lines.
+
+**13. The route card (new in 0.9.10; not yet tried on the car).** While a route runs, the look's widget turns by itself to the next turn: the arrow, what
+to do (`TURN RIGHT`, `ROUNDABOUT · EXIT 2`, `EXIT RIGHT`, `DESTINATION` ...), the distance as the car writes it, a bar under it (it empties over the last
+kilometre) and the street. In M that is the right wing, in ID8 the bottom card, in ID8 SPORT the plate, in WHITE RING the left dial. Neskuchno learns the
+turns by asking `GuidanceEventList.queryContent` (once a second, only while a route runs and Neskuchno shows; allowed by the owner on Dec 8 2026), asks
+nothing else and writes nothing. In P: a CarPlay route (Apple Maps; Waze gives the car no turns, then the widget stays as it was), **Show**, 10 seconds.
+A photo of the cluster: is the card there, do the turn and the distance match the phone. **BC**: the card -> the page shown before it -> ... -> the card
+again. The route over: the widget goes back to its page. Do this with CarPlay's map on the cluster and without it: without the map BMW's own turn box will
+probably show over the panel (the photo shows whether it sits on our card). Then **Log** and a photo of the first screen: the lines `route list` (what the
+car answered, or an error) and `route flags` (whether Neskuchno sees the route). If there is no card, those lines say why. If anything flickers or the
+cluster restarts: **Hide** and report it. The setting `Navigation: the next turn` turns the card off.
 
 ## STOP conditions
 Stop, press Hide, do not drive with Neskuchno, send photos, if:
