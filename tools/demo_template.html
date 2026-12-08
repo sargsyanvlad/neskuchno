@@ -99,6 +99,8 @@ footer { color: var(--muted); font-size: 12.5px; }
         <button class="chip hot" id="drive" aria-pressed="false">Поехать</button>
         <button class="chip" id="park" aria-pressed="false">Стоянка</button>
         <button class="chip" id="cold" aria-pressed="false">Холодный старт</button>
+        <button class="chip" id="light" aria-pressed="false">Светофор</button>
+        <button class="chip" id="ign" aria-pressed="false">Зажигание</button>
         <button class="chip" id="popup" aria-pressed="false">Окно BMW</button>
         <button class="chip" id="night" aria-pressed="false">Ночь</button>
         <button class="chip" id="stale" aria-pressed="false">Нет данных</button>
@@ -121,7 +123,7 @@ footer { color: var(--muted); font-size: 12.5px; }
         <select id="track" aria-label="Что играет"></select>
       </div>
       <p class="hint" id="bcHint" aria-live="polite"></p>
-      <p class="hint">Короткое нажатие BC на левом рычаге листает виджет текущего вида (0.9.4). Музыка, шины и поездка берутся из сигналов машины.</p>
+      <p class="hint">Короткое нажатие BC на левом рычаге листает виджет текущего вида (0.9.4); с 0.9.12 виджет справа во всех видах, как у G05. Музыка, шины и поездка берутся из сигналов машины.</p>
     </div>
     <div class="sec">
       <h2>Маршрут</h2>
@@ -134,16 +136,18 @@ footer { color: var(--muted); font-size: 12.5px; }
 
   <section aria-label="Что умеет @@VERSION@@" class="facts">
     <div><h3>M</h3><p>Два зеркальных «бумеранга» оборотов 0–8 с квадратными цифрами, 6D над скоростью. В нижних углах дуги ОЖ и масла, слева машина сверху с давлением и температурой шин, справа полоски среднего расхода и средней скорости. Сам в Sport и Sport+ (с 7 декабря 2026, когда убран SPORT), он же по умолчанию.</p></div>
-    <div><h3>Четыре вида</h3><p>M: бумеранги. ID8: шевроны изогнутого дисплея. ID8 SPORT: синяя плашка с машиной и шинами, косой столбик оборотов, шкалы ОЖ и топлива; сам в Comfort, Individual и Eco Pro. White Ring: большой белый тахометр в ряду шкал, турбо справа. На каждом подписан настоящий режим машины.</p></div>
+    <div><h3>Четыре вида</h3><p>M: бумеранги. ID8: шевроны изогнутого дисплея. ID8 SPORT: синяя плашка с машиной и шинами, косой столбик оборотов, шкалы ОЖ и топлива; сам в Comfort, Individual и Eco Pro. White Ring: большой белый тахометр в ряду шкал, справа круг-виджет с наддувом. На каждом подписан настоящий режим машины.</p></div>
     <div><h3>Крупнее (0.9.5)</h3><p>SPORT убран. Плашка ID8 SPORT в 1,12 раза больше: машина, шины, передача и скорость вместе с ней, режим движения и знак под ней. В White Ring тахометр, спидометр и турбо примерно в 1,08 раза больше, их верх на одной линии. В 0.9.6 убраны два опустевших слоя лент; с поворотом маршрута (0.9.10) занято 63 слоя из 64.</p></div>
+    <div><h3>Виджет справа, как у G05 (0.9.12)</h3><p>У родной приборки G05 бортовой компьютер справа, у тахометра; теперь так во всех видах. ID8: одна карточка в правом шевроне, передача рядом со скоростью. ID8 SPORT: справа от столбика оборотов, машина с шинами остаётся на плашке. White Ring: правый круг, наддув — его первая страница, топливо и запас хода всегда слева. M: правое крыло, как было.</p></div>
+    <div><h3>READY и OFF (0.9.11)</h3><p>Как у BMW: READY в тахометре, пока Auto Start/Stop заглушил двигатель, OFF при включённом зажигании без двигателя. Слово встаёт вместо подписи тахометра, в ID8 под передачей. Кнопки «Светофор» и «Зажигание». На машине ещё не проверено.</p></div>
     <div><h3>Поворот маршрута (0.9.10)</h3><p>Во время маршрута CarPlay или навигации BMW виджет сам переходит на следующий поворот: стрелка, что сделать, расстояние так, как его пишет машина, полоска на последнем километре, улица. Кольцо, съезд, развилка, разворот, финиш. Маршрут закончен, виджет вернулся. Поворот узнаётся одним вопросом-чтением к навигации машины. На машине ещё не проверено.</p></div>
-    <div><h3>Кнопка BC</h3><p>Короткое нажатие BC на левом рычаге листает виджет: блок BC в ID8, правое крыло M, плашку ID8 SPORT, левый круг White Ring. Поездка, шины, запас хода, музыка; в White Ring и топливо. Долгое нажатие остаётся за BMW. На машине ещё не проверено.</p></div>
-    <div><h3>Блок BC</h3><p>Запас хода и расход, давление шин, музыка или поездка. Штатный виджет BMW приборка сама прячет, поэтому блок рисует их сам.</p></div>
+    <div><h3>Кнопка BC</h3><p>Короткое нажатие BC на левом рычаге листает виджет справа: карточку ID8, правое крыло M, виджет ID8 SPORT, правый круг White Ring. Поездка, шины, запас хода, музыка; в White Ring и наддув. Долгое нажатие остаётся за BMW. На машине ещё не проверено.</p></div>
+    <div><h3>Блок BC</h3><p>Запас хода и расход, поездка, давление и температура шин, музыка. Штатный виджет BMW приборка сама прячет, поэтому Neskuchno рисует их сам.</p></div>
     <div><h3>Окна BMW поверх</h3><p>Пока BMW показывает всплывающее окно, все слои Neskuchno становятся прозрачными и возвращаются через 1,5 с.</p></div>
     <div><h3>Ничего не налезает</h3><p>Тест проверяет каждый режим и каждый дизайн: цифры, подписи и ленты не задевают друг друга и зоны BMW.</p></div>
     <div><h3>Только чтение</h3><p>Приложение ничего не пишет в машину; единственный вопрос к ней, о поворотах маршрута, ничего не меняет. При любой ошибке слои убираются и остаётся родная приборка.</p></div>
   </section>
-  <footer>Неофициальный любительский проект, не связан с BMW AG. Проверено только на стенде, не в машине: 141 тест и попиксельная проверка зон.</footer>
+  <footer>Неофициальный любительский проект, не связан с BMW AG. Проверено только на стенде, не в машине: 146 тестов и попиксельная проверка зон.</footer>
 </div>
 
 <script>
@@ -221,7 +225,7 @@ return module.exports; })();
 
   // ---- the car (a simulation of what the signals would say)
   const TRACKS = [['Группа крови', 'Кино'], ['Midnight City', 'M83'], ['Нас не догонят', 't.A.T.u.'], ['Nightcall', 'Kavinsky']];
-  const car = { rpm: 2100, speed: 87, coolant: 91, oil: 98, stage: 'D', gear: 6, program: 'D', driveMode: 4, dayNight: 1, boost: 0.4,
+  const car = { rpm: 2100, speed: 87, coolant: 91, oil: 98, stage: 'D', gear: 6, program: 'D', driveMode: 4, dayNight: 1, boost: 0.4, vstate: 10,
     range: 412, fuel: 38, cons: 9.8, consUnit: 'l/100km', tyres: { FL: 2.4, FR: 2.4, RL: 2.5, RR: 2.5 }, pUnit: 'bar', tripKm: 37, tripMin: 44,
     tyreTemps: { FL: 34, FR: 34, RL: 24, RR: 25 }, tUnit: 'C',
     avgSpeed: 51, speedUnit: 'km/h', title: TRACKS[0][0], artist: TRACKS[0][1] };
@@ -272,17 +276,23 @@ return module.exports; })();
   $('drive').addEventListener('click', () => {
     sim.drive = !sim.drive; press('drive', sim.drive);
     if (sim.drive) {
-      Object.assign(car, { stage: 'D', gear: 1, speed: 0, rpm: 800 }); sim.phase = 'accel';
+      Object.assign(car, { stage: 'D', gear: 1, speed: 0, rpm: 800, vstate: 10 }); sim.phase = 'accel';
       hint('Машина разгоняется по передачам. В M смотрите тахометры-бумеранги, в White Ring стрелку и турбо.');
     }
   });
-  $('park').addEventListener('click', () => { stopDrive(); Object.assign(car, { stage: 'P', gear: 0, speed: 0, rpm: 720, boost: 0 }); showSliders(); showGear(); flash('park');
+  $('park').addEventListener('click', () => { stopDrive(); Object.assign(car, { stage: 'P', gear: 0, speed: 0, rpm: 720, boost: 0, vstate: 10 }); showSliders(); showGear(); flash('park');
     hint('Стоянка: P, холостые обороты.'); });
   $('cold').addEventListener('click', () => {
-    stopDrive(); Object.assign(car, { stage: 'P', gear: 0, speed: 0, rpm: 760, oil: 34, coolant: 30 }); showSliders(); showGear();
+    stopDrive(); Object.assign(car, { stage: 'P', gear: 0, speed: 0, rpm: 760, oil: 34, coolant: 30, vstate: 10 }); showSliders(); showGear();
     model.startupStart(true); flash('cold');
     hint('Холодный старт: заставка проходит по шкалам, красная зона опущена до 4000, пока масло холодное. Подвиньте «Масло», и она поднимется.');
   });
+  // 0.9.11: BMW's words in the tachometer: READY while Auto Start/Stop has the engine stopped (drive-ready, vehicle state 10, a valid rpm under 300
+  //         for 0.8 s), OFF with the ignition on and the engine off (state 7); the engine runs again with any other scenario or the rpm slider
+  $('light').addEventListener('click', () => { stopDrive(); Object.assign(car, { stage: 'D', gear: 1, speed: 0, rpm: 0, boost: 0, vstate: 10 }); showSliders(); showGear(); flash('light');
+    hint('У светофора Auto Start/Stop заглушил двигатель: через 0,8 с в тахометре READY, как у BMW (в ID8 под передачей). Сдвиньте «Обороты», и слово уйдёт.'); });
+  $('ign').addEventListener('click', () => { stopDrive(); Object.assign(car, { stage: 'P', gear: 0, speed: 0, rpm: 0, boost: 0, vstate: 7 }); showSliders(); showGear(); flash('ign');
+    hint('Зажигание включено, двигатель не заведён: в тахометре OFF. «Стоянка» или «Поехать» заводят его снова.'); });
   $('popup').addEventListener('click', () => { sim.popupUntil = performance.now() + 3000; flash('popup', 4500);
     hint('BMW показывает своё окно: слои Neskuchno становятся прозрачными и возвращаются через 1,5 с после того, как окно ушло.'); });
   $('night').addEventListener('click', (e) => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; press('night', on); model.configure({ dayNight: on ? 'night' : 'day' }); });
@@ -291,8 +301,8 @@ return module.exports; })();
   function flash(id, ms) { press(id, true); setTimeout(() => press(id, false), ms || 900); }
 
   // ---- the BC button (0.9.4): a short press turns the shown look's widget to its next page; the line under it lists the pages
-  const PAGE_RU = { main: 'основная', trip: 'поездка', tyres: 'шины', media: 'музыка', off: 'пусто', avg: 'средние', range: 'запас хода', fuel: 'топливо', route: 'поворот' };
-  const WIDGET_RU = { info: 'Блок BC', m: 'Правое крыло M', id8m: 'Плашка ID8 SPORT', ring: 'Левый круг White Ring' };
+  const PAGE_RU = { trip: 'поездка', tyres: 'шины', media: 'музыка', off: 'пусто', avg: 'средние', range: 'запас хода', boost: 'наддув', route: 'поворот' };
+  const WIDGET_RU = { info: 'Карточка ID8 справа', m: 'Правое крыло M', id8m: 'Виджет ID8 SPORT справа', ring: 'Правый круг White Ring' };      // 0.9.12: on the right, as the G05
   let pageShown = '';
   function showPage() {
     const g = M.PAGE_GROUP[model.to.key], p = g ? model._page(model.to.key) || model.pages[g] : '', ra = model._routeActive();
