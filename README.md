@@ -7,7 +7,7 @@ cluster-render (the cluster service of the idrive-apps project) and installed by
 
 > **Unofficial.** An independent hobby project, not affiliated with, endorsed by or connected to BMW AG. BMW and the names of its models are trademarks of their owners and are used here only to say which car this is for.
 
-> **Status: 0.9.14, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
+> **Status: 0.9.15, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
 > a software WebGL renderer that draws the app's real shaders. The pictures in `preview/` are not photos of a car. What must be checked on the car, and in what
 > order, is in [docs/PARKED_TEST_PLAN.md](docs/PARKED_TEST_PLAN.md). Read [docs/SAFETY.md](docs/SAFETY.md) before the first Show.
 >
@@ -47,8 +47,9 @@ The four 0.9.0 looks need a cluster-render that draws text layers (0.8.11+): the
   `bcButton` turns it off. Read only: the press is read from the stalk's switches (the car sent it on Dec 7 2026; every raw value is logged).
 - **The route card** (0.9.10): during a CarPlay route (or BMW's own) each look's widget turns to the next turn: an arrow, what to do, the distance as the
   car writes it, a bar over the last kilometre, the street; BC turns from it to the pages and back. The turn is read by one question to the car's guidance list
-  (`GuidanceEventList.queryContent`, a read that changes nothing, allowed by the owner); not yet seen on this car: 0.9.12 drew no arrows there (Dec 8 2026), and 0.9.14 also finds a CarPlay route by the guidance's
-  provider and re-reads the route flags (the Log view's key lines show each step). Setting `route`.
+  (`GuidanceEventList.queryContent`, a read that changes nothing, allowed by the owner); not yet seen on this car: 0.9.12 and 0.9.13 drew no arrows there (Dec 8 2026): the Log view showed the car refusing
+  the question for one kind of event its firmware does not know (`INCLUDE_ALONG_MAIN_ROAD`); 0.9.15 asks without a kind the car refuses
+  (the Log view's key lines show each step). Setting `route`.
 - **READY and OFF in the tachometer** (0.9.11), as BMW's own cluster: READY while Auto Start/Stop has the engine stopped, OFF with the ignition on and the
   engine off, in place of the rev counter's unit (ID8: under the gear). From the vehicle state and the rpm the app reads already; not yet seen on this car.
 - **The log as QR codes** (0.9.8; 0.9.9: the key lines in full first, one photo read by eye): Log on the app page then shows the app's log, newest first, as QR codes, two a screen; photos of the screens are read back

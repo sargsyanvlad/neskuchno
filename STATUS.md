@@ -30,6 +30,26 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 8 2026 (0.9.15, on the bench only): **the route card: the question asks only for the kinds of events this car knows.**
+**What the car showed** (the owner's two photos of the Log view's key lines, Dec 8 2026, 0.9.12 and 0.9.13, parked, a CarPlay route running; times UTC):
+- **CarPlay's flag comes**: `route flag CarPlay guiding: raw true -> yes`. 0.9.14's guess (that the flag never comes) was wrong; its changes stay: they do
+  no harm here and cover cars without the flag.
+- **Every question was refused**: `route: asking failed: viewConfigs: [0]: viewport: includedTypes: [2]: Enum 'INCLUDE_ALONG_MAIN_ROAD' not found`; the
+  health line `route no turn now (none read yet), asked 6, replies 0, failed 6` (0.9.12; 4 and 4 on 0.9.13). This firmware's (07/2020) event list does not
+  know the third kind of event the question names, and the binding refuses the whole question for it: no turn was ever read, so no card.
+- Also: slot 0x103 (BMW's CarPlay turn box) holds content 0x1000310 (class 0, map 1) and 0x1000314 (class 1024, map 3) while the panel shows
+  (`guide_disabled 0`), 0x105 nothing; 15 layers + 48 text, fail-safes 0, pop-ups 0, rss 115 / 135 MB.
+
+In 0.9.15 (`shared/nsk_route.js`):
+- A kind of event the refusal names is left out of every later question, which is asked again at once (no wait). The log says
+  `route: asking without INCLUDE_ALONG_MAIN_ROAD: this unit's list does not know it; asking for ...` (a `route list` key line on the Log view) and the
+  health line ends `without <kinds>`. Should the list then refuse another kind, it goes the same way; with none left nothing more is asked and the log says so.
+- The unit's own list of kinds is not read ahead: its interface config is in BMW's format, not known here, and the refusal names the kind exactly.
+- Without `INCLUDE_ALONG_MAIN_ROAD` the list gives no "keep left / right along the main road" events; turns, forks, exits, roundabouts and the
+  destination are other kinds.
+- Not on the car yet: whether this firmware answers the question without that kind, its replies' shape (the first replies are logged), the turns and
+  distances against the phone, the `route` layer on the KOMBI (test plan step 13).
+
 Dec 8 2026 (0.9.14, on the bench only): **the route card: CarPlay's route found another way; every merge to `main` raises the version.**
 The owner, Dec 8 2026: **with 0.9.12 installed the CarPlay arrows did not show.** No log of it yet. The likely break, from the code and from other
 apps' notes for this unit (facts only): Neskuchno asked for the turns only once CarPlay's `projectedGuidanceActive` said yes (or BMW's own guidance
