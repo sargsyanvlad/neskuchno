@@ -123,19 +123,27 @@ footer { color: var(--muted); font-size: 12.5px; }
       <p class="hint" id="bcHint" aria-live="polite"></p>
       <p class="hint">Короткое нажатие BC на левом рычаге листает виджет текущего вида (0.9.4). Музыка, шины и поездка берутся из сигналов машины.</p>
     </div>
+    <div class="sec">
+      <h2>Маршрут</h2>
+      <div class="row">
+        <button class="chip hot" id="route" aria-pressed="false">Маршрут CarPlay</button>
+      </div>
+      <p class="hint" id="routeHint" aria-live="polite">Пока идёт маршрут, виджет каждого вида сам показывает следующий поворот (0.9.10): стрелка, что сделать, расстояние с полоской на последнем километре, улица. Расстояние тает со скоростью машины (здесь время ускорено вдвое); BC листает от поворота к страницам и обратно.</p>
+    </div>
   </section>
 
   <section aria-label="Что умеет @@VERSION@@" class="facts">
     <div><h3>M</h3><p>Два зеркальных «бумеранга» оборотов 0–8 с квадратными цифрами, 6D над скоростью. В нижних углах дуги ОЖ и масла, слева машина сверху с давлением и температурой шин, справа полоски среднего расхода и средней скорости. Сам в Sport и Sport+ (с 7 декабря 2026, когда убран SPORT), он же по умолчанию.</p></div>
     <div><h3>Четыре вида</h3><p>M: бумеранги. ID8: шевроны изогнутого дисплея. ID8 SPORT: синяя плашка с машиной и шинами, косой столбик оборотов, шкалы ОЖ и топлива; сам в Comfort, Individual и Eco Pro. White Ring: большой белый тахометр в ряду шкал, турбо справа. На каждом подписан настоящий режим машины.</p></div>
-    <div><h3>Крупнее (0.9.5)</h3><p>SPORT убран. Плашка ID8 SPORT в 1,12 раза больше: машина, шины, передача и скорость вместе с ней, режим движения и знак под ней. В White Ring тахометр, спидометр и турбо примерно в 1,08 раза больше, их верх на одной линии. В 0.9.6 убраны два опустевших слоя лент: занято 62 слоя из 64.</p></div>
+    <div><h3>Крупнее (0.9.5)</h3><p>SPORT убран. Плашка ID8 SPORT в 1,12 раза больше: машина, шины, передача и скорость вместе с ней, режим движения и знак под ней. В White Ring тахометр, спидометр и турбо примерно в 1,08 раза больше, их верх на одной линии. В 0.9.6 убраны два опустевших слоя лент; с поворотом маршрута (0.9.10) занято 63 слоя из 64.</p></div>
+    <div><h3>Поворот маршрута (0.9.10)</h3><p>Во время маршрута CarPlay или навигации BMW виджет сам переходит на следующий поворот: стрелка, что сделать, расстояние так, как его пишет машина, полоска на последнем километре, улица. Кольцо, съезд, развилка, разворот, финиш. Маршрут закончен, виджет вернулся. Поворот узнаётся одним вопросом-чтением к навигации машины. На машине ещё не проверено.</p></div>
     <div><h3>Кнопка BC</h3><p>Короткое нажатие BC на левом рычаге листает виджет: блок BC в ID8, правое крыло M, плашку ID8 SPORT, левый круг White Ring. Поездка, шины, запас хода, музыка; в White Ring и топливо. Долгое нажатие остаётся за BMW. На машине ещё не проверено.</p></div>
     <div><h3>Блок BC</h3><p>Запас хода и расход, давление шин, музыка или поездка. Штатный виджет BMW приборка сама прячет, поэтому блок рисует их сам.</p></div>
     <div><h3>Окна BMW поверх</h3><p>Пока BMW показывает всплывающее окно, все слои Neskuchno становятся прозрачными и возвращаются через 1,5 с.</p></div>
     <div><h3>Ничего не налезает</h3><p>Тест проверяет каждый режим и каждый дизайн: цифры, подписи и ленты не задевают друг друга и зоны BMW.</p></div>
-    <div><h3>Только чтение</h3><p>Приложение ничего не пишет в машину. При любой ошибке слои убираются и остаётся родная приборка.</p></div>
+    <div><h3>Только чтение</h3><p>Приложение ничего не пишет в машину; единственный вопрос к ней, о поворотах маршрута, ничего не меняет. При любой ошибке слои убираются и остаётся родная приборка.</p></div>
   </section>
-  <footer>Неофициальный любительский проект, не связан с BMW AG. Проверено только на стенде, не в машине: 117 тестов и попиксельная проверка зон.</footer>
+  <footer>Неофициальный любительский проект, не связан с BMW AG. Проверено только на стенде, не в машине: 141 тест и попиксельная проверка зон.</footer>
 </div>
 
 <script>
@@ -283,17 +291,57 @@ return module.exports; })();
   function flash(id, ms) { press(id, true); setTimeout(() => press(id, false), ms || 900); }
 
   // ---- the BC button (0.9.4): a short press turns the shown look's widget to its next page; the line under it lists the pages
-  const PAGE_RU = { main: 'основная', trip: 'поездка', tyres: 'шины', media: 'музыка', off: 'пусто', avg: 'средние', range: 'запас хода', fuel: 'топливо' };
+  const PAGE_RU = { main: 'основная', trip: 'поездка', tyres: 'шины', media: 'музыка', off: 'пусто', avg: 'средние', range: 'запас хода', fuel: 'топливо', route: 'поворот' };
   const WIDGET_RU = { info: 'Блок BC', m: 'Правое крыло M', id8m: 'Плашка ID8 SPORT', ring: 'Левый круг White Ring' };
   let pageShown = '';
   function showPage() {
-    const g = M.PAGE_GROUP[model.to.key], p = g ? model.pages[g] : '', k = model.to.key + ' ' + p;
+    const g = M.PAGE_GROUP[model.to.key], p = g ? model._page(model.to.key) || model.pages[g] : '', ra = model._routeActive();
+    const k = model.to.key + ' ' + p + ' ' + ra;
     if (k === pageShown) return;
     pageShown = k;
-    $('bcHint').textContent = g ? WIDGET_RU[g] + ': ' + M.PAGES[g].map((x) => (x === p ? '[ ' + PAGE_RU[x] + ' ]' : PAGE_RU[x])).join(' · ') : '';
+    const list = g ? (ra ? ['route'] : []).concat(M.PAGES[g]) : [];          // 0.9.10: during a route the turn comes first
+    $('bcHint').textContent = g ? WIDGET_RU[g] + ': ' + list.map((x) => (x === p ? '[ ' + PAGE_RU[x] + ' ]' : PAGE_RU[x])).join(' · ') : '';
   }
   $('bc').addEventListener('click', () => { model.nextPage(); flash('bc', 400); showPage(); });
   setInterval(showPage, 250);
+
+  // ---- a CarPlay route (0.9.10): the turns one after another, each as shared/nsk_route.js gives it to the model; the distance shrinks with the
+  //      car's speed (time twice as fast), and the destination ends the route
+  const ROUTE = [
+    { kind: 'turn', angle: 90, say: 'TURN RIGHT', road: 'Тверская ул.', m: 600 },
+    { kind: 'roundabout', angle: -90, say: 'ROUNDABOUT · EXIT 3', road: 'Ленинградское ш.', m: 1400 },
+    { kind: 'fork', angle: 36, say: 'EXIT RIGHT', road: 'Exit 41 Moscow-City', m: 2200 },
+    { kind: 'fork', angle: -25, say: 'KEEP LEFT', road: '3-е транспортное кольцо', m: 900 },
+    { kind: 'turn', angle: -90, say: 'TURN LEFT', road: 'Пресненская наб.', m: 500 },
+    { kind: 'uturn', angle: 180, say: 'U-TURN', road: 'Пресненская наб.', m: 300 },
+    { kind: 'flag', angle: 0, say: 'DESTINATION', road: 'Дом', m: 400 },
+  ];
+  const route = { on: false, i: 0, left: 0 };
+  /** The distance as a navigation app writes it: tenths of a km from 1 km, 50 m steps from 100 m, 10 m steps below. */
+  function routeDist(m) {
+    if (m >= 1000) return [(m / 1000).toFixed(1), 'km'];
+    return [String(m >= 100 ? Math.round(m / 50) * 50 : Math.max(10, Math.round(m / 10) * 10)), 'm'];
+  }
+  function routeTurn() {
+    const r = ROUTE[route.i], d = routeDist(route.left);
+    return { kind: r.kind, angle: r.angle, other: 0, side: 'right', checkered: true, exit: null, say: r.say, dist: d[0], unit: d[1], metres: route.left, road: r.road };
+  }
+  function routeStep(dt) {
+    if (!route.on) return;
+    route.left -= Math.max(0, car.speed || 0) / 3.6 * dt / 1000 * 2;
+    if (route.left > 0) return;
+    route.i++;
+    if (route.i < ROUTE.length) { route.left = ROUTE[route.i].m; return; }
+    route.on = false; press('route', false);
+    $('routeHint').textContent = 'Приехали: маршрут закончен, виджет вернулся на свою страницу.';
+  }
+  $('route').addEventListener('click', () => {
+    route.on = !route.on; press('route', route.on);
+    if (!route.on) { $('routeHint').textContent = 'Маршрут отменён: виджет вернулся на свою страницу.'; return; }
+    route.i = 0; route.left = ROUTE[0].m;
+    if (!sim.drive && !(car.speed >= 20)) { Object.assign(car, { stage: 'D', gear: 4, speed: 60, rpm: 1700 }); showSliders(); showGear(); }
+    $('routeHint').textContent = 'Маршрут идёт: поворот направо, кольцо, съезд, развилка, разворот, финиш. Скорость задаёт ползунок или «Поехать»; «Нет данных» даёт прочерки вместо поворота.';
+  });
 
   // ---- the drive cycle: away in first, up the gears near the shift point, a cruise, a brake, again
   function driveStep(dt) {
@@ -379,11 +427,13 @@ return module.exports; })();
   function frame(now) {
     const dt = last ? Math.min(100, now - last) : 16; last = now;
     if (sim.drive) { driveStep(dt); if (now - lastUi > 150) { lastUi = now; showSliders(); showGear(); } }
+    routeStep(dt);
     const popup = now < sim.popupUntil;
     model.giveWay(now < sim.popupUntil + 1500);           // the engine holds the give-way 1.5 s after BMW's pop-up has gone
     const input = Object.assign({}, car);
     if (sim.stale) Object.assign(input, { rpm: null, speed: null, coolant: null, oil: null, stage: null, gear: null, range: null, fuel: null, cons: null,
       tyres: null, tyreTemps: null, tripKm: null, tripMin: null, avgSpeed: null });
+    input.route = route.on ? { active: true, turn: sim.stale ? null : routeTurn() } : null;       // stale: the card stays, dashes, no arrow
     model.step(dt, input);
     gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
