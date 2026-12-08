@@ -74,6 +74,16 @@ const PAGE_WORST = {
     },
 };
 function INFO_KEYS_ALL() { return M.INFO_SLOTS.map((sl) => sl.key); }
+// 0.9.10, the route card: the widest words, distances (as the car may write them) and units; the street (null) at its whole rect
+const R_SAY = ['ROUNDABOUT \u00b7 EXIT 12', 'FOLLOW THE ROUTE', 'KEEP STRAIGHT', 'DESTINATION', 'SHARP RIGHT'];
+const R_DIST = ['1 500', '12.5', '999', '0.25'];
+const R_UNIT = ['km', 'mi', 'm', 'yd', 'ft'];
+const R_BOTH = ['1 500 ft', '12.5 km', '999 yd', '0.25 mi'];
+PAGE_WORST.info.route = { lbl2: R_SAY, val0: R_DIST, unit0: R_UNIT, ln2a: null };
+PAGE_WORST.m.route = { lbl0: R_SAY, val0: R_DIST, lbl2: R_UNIT, ln2a: null };
+PAGE_WORST.id8m.route = { lbl1: R_SAY, val0: R_BOTH, ln2a: null };
+PAGE_WORST.ring.route = { lbl1: R_SAY, val0: R_BOTH, sub0: null };
+const R_CAR = { route: { active: true, turn: { kind: 'turn', angle: 90, other: 0, side: 'right', say: 'TURN RIGHT', dist: '350', unit: 'm', metres: 350, road: 'Street' } } };
 // the assistants (0.9.0): the widest set speed and sign
 const WORST_A = { ccV: '210', slV: '130' };
 // the warm-up / turbo cool-down line's strings (0.8.0): the widest is measured
@@ -106,6 +116,7 @@ function cases() {
             out.push({ design: design, mode: mode, base: mode });
             const g = M.PAGE_GROUP[mode === 'RING' ? 'ring' : mode.toLowerCase()];
             M.PAGES[g].slice(1).forEach((pg) => out.push({ design: design, mode: mode, base: mode, page: g + ':' + pg }));      // 0.9.4: every page
+            out.push({ design: design, mode: mode, base: mode, route: true });            // 0.9.10: the route card
         });
     });
     return out;
@@ -113,10 +124,11 @@ function cases() {
 
 function problems(c) {
     const m = new M.NskModel(atlas.meta, { modeSource: 'manual', manualMode: c.mode, design: c.design, bcPage: c.page || '' });
-    for (let i = 0; i < 90; i++) m.step(33, CAR);
+    for (let i = 0; i < 90; i++) m.step(33, c.route ? Object.assign({}, CAR, R_CAR) : CAR);
     const lb = m.layoutBoxes();
     const grp = M.PAGE_GROUP[m.to.key], pg = m._page(m.to.key);
-    assert.strictEqual(pg, c.page ? c.page.split(':')[1] : M.PAGES[grp][0], c.design + ' ' + c.mode + ' ' + c.page);
+    assert.strictEqual(pg, c.route ? 'route' : c.page ? c.page.split(':')[1] : M.PAGES[grp][0], c.design + ' ' + c.mode + ' ' + c.page);
+    if (c.route) ['routeArrow', 'routeBar'].forEach((id) => assert.ok(lb.boxes.some((b) => b.id === id), c.design + ' ' + c.mode + ': a box for ' + id));
     const PW = pg !== M.PAGES[grp][0] ? PAGE_WORST[grp] : null;          // 0.9.4: a page's own keys at their widest
     const items = lb.boxes.slice();
     const mm = m.to.key === 'm';
@@ -165,7 +177,7 @@ function problems(c) {
         items.push({ id: 'text ' + sl.key, layer: 'text', box: textBox(sl, text) });
     });
     const bad = [];
-    const name = c.design + ' ' + c.mode + (c.page ? ' ' + c.page : '');
+    const name = c.design + ' ' + c.mode + (c.page ? ' ' + c.page : '') + (c.route ? ' route' : '');
     for (let i = 0; i < items.length; i++) {
         const a = items[i];
         for (let j = i + 1; j < items.length; j++) {

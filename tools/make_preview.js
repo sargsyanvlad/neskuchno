@@ -11,9 +11,10 @@ const path = require('path');
 const { NskModel } = require('../shared/nsk_model.js');
 const atlas = require('../shared/nsk_atlas.js');
 const shaders = require('../shared/nsk_shaders.js');
+const Route = require('../shared/nsk_route.js');
 
-const LAYERS = ['bg', 'mside', 'mgauge', 'hexa', 'rings', 'wring', 'isport', 'isrev', 'info', 'temps', 'read', 'gear', 'shift', 'assist'];     // draw order (z), as nsk_engine.js; the text layers go on top
-const SHADER = { bg: 'bg', mside: 'mside', mgauge: 'mgauge', hexa: 'hexa', rings: 'rings', wring: 'wring', isport: 'isport', isrev: 'isrev', assist: 'assist', temps: 'temps', read: 'read', gear: 'gear', info: 'info', shift: 'shift' };
+const LAYERS = ['bg', 'mside', 'mgauge', 'hexa', 'rings', 'wring', 'isport', 'isrev', 'info', 'route', 'temps', 'read', 'gear', 'shift', 'assist'];     // draw order (z), as nsk_engine.js; the text layers go on top
+const SHADER = { bg: 'bg', mside: 'mside', mgauge: 'mgauge', hexa: 'hexa', rings: 'rings', wring: 'wring', isport: 'isport', isrev: 'isrev', assist: 'assist', temps: 'temps', read: 'read', gear: 'gear', info: 'info', route: 'route', shift: 'shift' };
 
 // the info block's inputs (0.3.0): range, consumption, tyres, trip; a scene may add now playing (title / artist)
 const INFO_CAR = { range: 412, cons: 9.8, consUnit: 'l/100km', tyres: { FL: 2.4, FR: 2.4, RL: 2.5, RR: 2.5 }, pUnit: 'bar', tyreTemps: { FL: 34, FR: 34, RL: 24, RR: 25 }, tUnit: 'C', tripKm: 37, tripMin: 44,
@@ -68,7 +69,18 @@ const SCENES = [
     { name: 'page_ring_trip', page: 'ring:range', cfg: { modeSource: 'manual', manualMode: 'RING' }, car: { rpm: 2900, speed: 96, gear: 6, fuel: 52, boost: 0.4, tripKm: 284, tripMin: 197, avgSpeed: 86, cons: 9.6 } },
     { name: 'page_ring_tyres', page: 'ring:trip', cfg: { modeSource: 'manual', manualMode: 'RING' }, car: { rpm: 2900, speed: 96, gear: 6, fuel: 52, boost: 0.4 } },
     { name: 'page_ring_media', page: 'ring:tyres', cfg: { modeSource: 'manual', manualMode: 'RING' }, car: { rpm: 2900, speed: 96, gear: 6, fuel: 52, boost: 0.4, title: 'Midnight City', artist: 'M83' } },
+    // 0.9.10: the route card, the next turn as the car's guidance lists it (made by nsk_route.js's own decoder from an event as it comes)
+    { name: 'route_m', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { rpm: 1850, speed: 62, gear: 4,
+        route: RT({ intersection: { direction: 'RIGHT', formattedDistance: { distance: '350', unit: 'METER' }, description: { elements: [{ text: '\u0422\u0432\u0435\u0440\u0441\u043a\u0430\u044f \u0443\u043b\u0438\u0446\u0430' }] } } }) } },
+    { name: 'route_id8', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 2100, speed: 74, gear: 5, driveMode: 1,
+        route: RT({ roundabout: { exitNumber: 3, exitAngle: 270, driveDirection: 'RIGHT', formattedDistance: { distance: '1.2', unit: 'KM' }, description: { elements: [{ text: 'Leningradskoye Sh' }] } } }) } },
+    { name: 'route_id8m', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 2300, speed: 108, gear: 7, driveMode: 1, fuel: 60,
+        route: RT({ branch: { branchType: 'HIGHWAY_OUT_RIGHT', formattedDistance: { distance: '800', unit: 'METER' }, description: { elements: [{ text: 'Exit 41' }, { text: 'Moscow-City' }] } } }) } },
+    { name: 'route_ring', cfg: { modeSource: 'manual', manualMode: 'RING' }, car: { rpm: 1600, speed: 38, gear: 3, fuel: 52, boost: 0.1,
+        route: RT({ destinationManeuver: { isCheckeredFlag: true, formattedDistance: { distance: '150', unit: 'METER' }, description: { elements: [{ text: 'Home' }] } } }) } },
 ];
+/** a route running, its next turn read a moment ago (0.9.10) */
+function RT(e) { return { active: true, turn: Route.turnOf(e) }; }
 const STARTUP = [
     { name: 'startup_a', t: 0.16 }, { name: 'startup_b', t: 0.34 }, { name: 'startup_c', t: 0.52 }, { name: 'startup_d', t: 0.68 },
 ];

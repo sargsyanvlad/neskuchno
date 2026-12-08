@@ -30,6 +30,12 @@ const SECTIONS = [
         ['assist_id8m', 'ID8 SPORT: at the bottom left, beside the drive mode\'s box'],
         ['assist_ring', 'WHITE RING'],
     ]],
+    ['The route card (0.9.10)', 'During a route (CarPlay\'s or BMW\'s own) each look\'s widget turns by itself to the next turn, read by one question to the car\'s guidance list (queryContent, a read that changes nothing; not yet seen on this car): what to do, an arrow, the distance as the car writes it with a bar that empties over the last kilometre, the street. BC turns from it to the pages and back; the route over, the page is back. One small layer of its own (route: no texture read, no loop).', [
+        ['route_m', 'M: turn right in 350 m, in the right wing'],
+        ['route_id8', 'ID8: the roundabout, third exit, in the bottom card (the way round lit, the rest of the ring dim)'],
+        ['route_id8m', 'ID8 SPORT: a motorway exit on the right, on the plate (the road not taken dim)'],
+        ['route_ring', 'WHITE RING: the destination in 150 m, in the left dial'],
+    ]],
     ['Intelligence', 'The predicted redline comes from the oil temperature (advisory only: BMW\'s own rev limiter is untouched). The shift cue is a chevron that appears near that limit in a forward gear.', [
         ['redline_cold_oil', 'Cold oil (55 C): the amber strip shows the lowered, predicted limit; the chip says LIMIT and why'],
         ['hot_oil_redline', 'Hot oil (138 C), M: the limit comes down again'],

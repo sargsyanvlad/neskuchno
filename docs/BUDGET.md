@@ -8,7 +8,7 @@ KOMBI's real limits are unknown; the marks below are other people's cars (see th
 
 | Resource | Neskuchno | Limit it is measured against |
 |---|---|---|
-| Layers (one connection) | **62**: 14 effect layers and 48 text layers (the info block, the scales' numerals, the readings of M and of the 0.9.0 looks; without text layers (no info plates, no hexa, no rings): 6) | brief: at most 64, aim 24. cluster-render 0.8+: 64 per client / 96 in all. An older cluster-render allowed 8 per client (confirmed on a car, Nov 5 2026, per the tach-styles bench notes); text layers need 0.8.11, and 0.8.18 is wanted anyway |
+| Layers (one connection) | **63**: 15 effect layers and 48 text layers (the info block, the scales' numerals, the readings of M and of the 0.9.0 looks; without text layers (no info plates, no hexa, no rings): 6) | brief: at most 64, aim 24. cluster-render 0.8+: 64 per client / 96 in all. An older cluster-render allowed 8 per client (confirmed on a car, Nov 5 2026, per the tach-styles bench notes); text layers need 0.8.11, and 0.8.18 is wanted anyway |
 | Assets | **4** (glyph atlas, grain tile, the two text fonts' atlases) and 2 fonts | brief: at most 15. cluster-render: 16 per client / 32 in all, 8 fonts per client |
 | Pixel memory | **3.12 MiB** (1024.0 KiB + 64.0 KiB + 186.0 KiB + 322.0 KiB, each asset counted twice) | 16 MiB for every image of every client together |
 | Largest shader source | 5263 bytes | 65 536 bytes per shader (cluster-render) |
@@ -31,11 +31,12 @@ KOMBI's real limits are unknown; the marks below are other people's cars (see th
 | 6 | isport | isport | 4, 98, 1316, 544 | 52 % | 4269 |
 | 7 | isrev | isrev | 1140, 104, 700, 546 | 28 % | 3995 |
 | 8 | info | info | 541.4000000000001, 437.6, 837.1999999999999, 202.39999999999998 | 12 % | 3033 |
-| 9 | temps | temps | 186, 244, 1734, 317 | 40 % | 3015 |
-| 10 | read | read | 378, 293, 855, 243 | 15 % | 3912 |
-| 11 | gear | gear | 803, 242, 910, 384 | 25 % | 4081 |
-| 12 | shift | shift | 696, 322, 528, 117 | 4 % | 2091 |
-| 13 | assist | assist | 0, 0, 1, 1 | 0 % | 2239 |
+| 9 | route | route | 0, 0, 1, 1 | 0 % | 3365 |
+| 10 | temps | temps | 186, 244, 1734, 317 | 40 % | 3015 |
+| 11 | read | read | 378, 293, 855, 243 | 15 % | 3912 |
+| 12 | gear | gear | 803, 242, 910, 384 | 25 % | 4081 |
+| 13 | shift | shift | 696, 322, 528, 117 | 4 % | 2091 |
+| 14 | assist | assist | 0, 0, 1, 1 | 0 % | 2239 |
 
 No layer reaches y = 652: the bottom telltale strip is never painted (`test/engine.test.js`, `test/model.test.js`, `test/zones.test.js`).
 
@@ -52,6 +53,7 @@ No layer reaches y = 652: the bottom telltale strip is never painted (`test/engi
 | isport | 2722 | 0 | 14 / 14 | 1410 | under every Neskuchno margin |
 | isrev | 2858 | 0 | 11 / 11 | 790 | under every Neskuchno margin |
 | info | 2100 | 0 | 13 / 13 | 257 | under every Neskuchno margin |
+| route | 1955 | 0 | 8 / 8 | 0 | under every Neskuchno margin |
 | temps | 2156 | 6 | 19 / 18 | 857 | under every Neskuchno margin |
 | read | 2431 | 6 | 18 / 16 | 365 | under every Neskuchno margin |
 | gear | 2429 | 8 | 20 / 19 | 614 | under every Neskuchno margin |
@@ -78,13 +80,13 @@ Counted at the mock socket with a fake clock at the engine's real tick. A unifor
 
 | Situation | Messages per second | Bytes per second |
 |---|---|---|
-| Steady cruise (nothing changes) | 0 | 0 |
+| Steady cruise (nothing changes) | 0 | 7 |
 | Driving: rpm and speed change every tick | 117 | 7310 |
 | Worst case: rpm, speed and both temperatures change every tick | 389 | 22976 |
-| A mode change (about 1.1 s, one look's layers fade into the other's) | 125 | 8573 |
-| The first 3 s after Show (start-up animation) | 281 | 22796 |
+| A mode change (about 1.1 s, one look's layers fade into the other's) | 125 | 8587 |
+| The first 3 s after Show (start-up animation) | 281 | 22802 |
 
-The deadman re-arms its animations every 2.5 s (62 small messages with the info block, 6 without).
+The deadman re-arms its animations every 2.5 s (63 small messages with the info block, 6 without).
 
 ## Memory and CPU of the app (not measured)
 

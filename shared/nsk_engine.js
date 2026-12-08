@@ -37,6 +37,7 @@ const atlas = require('./nsk_atlas');
 const textfont = require('./nsk_textfont');
 const textfontM = require('./nsk_textfont_m');      // 0.6.0: the M look's squared numerals and words
 const BcButton = require('./nsk_bc');                // 0.9.4: the BC button's presses turn the widgets' pages
+const Route = require('./nsk_route');                // 0.9.10: the route's next turn (the one question the owner allowed), for the widgets' route card
 
 const TICK_MS = 33;
 const CONNECT_TIMEOUT_MS = 5000;
@@ -75,6 +76,7 @@ const LAYERS = [                       // draw order = z
     { name: 'isport', shader: 'isport', samplers: {}, text: true },  // 0.9.0: ID8 SPORT's plate, its car and tyres' lines, the drive box (likewise)
     { name: 'isrev', shader: 'isrev', samplers: {}, text: true },    // ID8 SPORT's rev bar and gauges (Dec 6 2026; likewise)
     { name: 'info', shader: 'info', samplers: {}, info: true },      // the info block's plates (0.3.0), only with its text layers; under the readings since 0.5.0 (M's left card holds the temperatures)
+    { name: 'route', shader: 'route', samplers: {}, info: true },    // 0.9.10: the route card's arrow and bar, in the widget (only with the info block: its words are its text layers)
     { name: 'temps', shader: 'temps', samplers: { u_font: 'atlas' } },
     { name: 'read', shader: 'read', samplers: { u_font: 'atlas' } },
     { name: 'gear', shader: 'gear', samplers: { u_font: 'atlas' } },
@@ -145,6 +147,9 @@ class NskEngine {
         this.bc = new BcButton({ log: this.log, now: this.now, onPress: (held, field) => this._bcPress(held, field) });
         this.sig = new Signals({ signals: ctx.signals, log: this.log }, { now: this.now, limits: d.limits, onVehicleCondition: (v) => this.vs.feed(v),
             onStalk: (f, v) => this.bc.feed(f, v) });
+        // 0.9.10: the route's turns are asked for only while a route runs, Neskuchno shows with its info block and the setting wants the card
+        this.route = new Route({ signals: ctx.signals, log: this.log }, { now: this.now, routing: () => this.sig.routing(),
+            wanted: () => this.state === 'on' && this.infoOn && this.settings.get('route') !== false });
         this.stopped = false;
         this.settings.onChange(() => this._settingsChanged());
     }
@@ -153,6 +158,7 @@ class NskEngine {
     /** Start reading signals (read-only). Draws nothing: the state stays 'off' until show(). */
     start() {
         this.log.info('Neskuchno started: state off, nothing is drawn until Show');
+        this.route.start();
         return this.sig.start().then(() => undefined, (e) => this.log.warn('signals: ' + (e && e.message || e)));
     }
 
@@ -160,6 +166,7 @@ class NskEngine {
         this.stopped = true;
         try { this._teardown('off', 'engine stopped'); } catch (e) { /* exiting */ }
         this.sig.stop();
+        this.route.stop();
         this.vs.stop();
     }
 
@@ -183,6 +190,7 @@ class NskEngine {
             design: s.get('design') || 'bold',
             bcButton: s.get('bcButton') !== false,          // 0.9.4: the BC button turns the widgets' pages
             bcPage: String(s.get('bcPage') || ''),          // each widget's page, as the last press left it (not a setting of the settings screen)
+            route: s.get('route') !== false,                // 0.9.10: the route card in the widgets during a route
         };
     }
 
@@ -578,11 +586,14 @@ class NskEngine {
     }
 
     _stepModel(dt) {
-        this.model.step(dt, this.sig.read());
+        this.model.step(dt, this._input());
         // a sweep is only ever at a standstill in P: if the car moves or leaves P during it, it ends at once
         const s = this.model.startup;
         if (s.on && s.sweep && !this._standstill(this.sig.read())) { s.sweep = false; this.log.info('start-up sweep ended early (the car is not parked)'); }
     }
+
+    /** What the model is stepped with: the signals, and the route card's turn (0.9.10). */
+    _input() { const i = this.sig.read(); i.route = this.route.read(); return i; }
 
     _tick() {
         if (this.state !== 'on' || !this.cr) return;
@@ -657,7 +668,7 @@ class NskEngine {
             ', messages ' + this.messages + ', pop-ups ' + this.popup.count + ', fail-safes ' + this.failCount + ', deadman ' + (this.deadman.ok ? 'on' : 'off') +
             ', text layers ' + (this.textOn ? 'yes' : 'no') + ', rss ' + rss + ' MB, BC presses ' + this.bc.presses + (this.bc.longs ? ' (+' + this.bc.longs + ' long)' : '') +
             ' [' + this.model.pagesText() + '] | ' + this.signalsLine() + ' | ' + this.warmLine() +
-            ' | turn box ' + (this.turnRow === null ? 'not read' : this.turnRow ? this.turnRow.slice(0, 160) : 'no row');
+            ' | turn box ' + (this.turnRow === null ? 'not read' : this.turnRow ? this.turnRow.slice(0, 160) : 'no row') + ' | ' + this.route.status();
     }
 
     signalsLine() {

@@ -1,0 +1,270 @@
+'use strict';
+// 0.9.10, the route card: shared/nsk_route.js (the route's next turn, asked of the car's guidance list) and the model's route card in every look.
+const assert = require('assert');
+const { test, run } = require('./harness');
+const Route = require('../shared/nsk_route');
+const M = require('../shared/nsk_model');
+const atlas = require('../shared/nsk_atlas');
+
+const ev = (kind, body) => ({ [kind]: body });
+const dist = (d, u) => ({ formattedDistance: { distance: d, unit: u } });
+const road = (...t) => ({ description: { elements: t.map((x) => ({ text: x })) } });
+const reply = (...events) => ({ GuidanceEventListError: 'NO_ERROR', viewContent: [{ eventsInView: events }] });
+const T = (e) => Route.turnOf(e);
+
+test('turnOf: a turn, its words, the distance as the car writes it with its unit, the street; enums by name or number; wrapped in maneuver', () => {
+    const t = T(ev('intersection', Object.assign({ direction: 'RIGHT' }, dist('350', 'METER'), road('Tverskaya', 'St'))));
+    assert.deepStrictEqual([t.kind, t.angle, t.say, t.dist, t.unit, t.metres, t.road], ['turn', 90, 'TURN RIGHT', '350', 'm', 350, 'Tverskaya St']);
+    const n = T({ maneuver: ev('intersection', Object.assign({ direction: 2 }, dist(1.2, 1))) });         // LEFT, KM
+    assert.deepStrictEqual([n.kind, n.angle, n.say, n.dist, n.unit, n.metres], ['turn', -90, 'TURN LEFT', '1.2', 'km', 1200]);
+    assert.deepStrictEqual(['SLIGHT_LEFT', 'HARD_RIGHT', 'STRAIGHT_ON'].map((d) => T(ev('intersection', { direction: d })).angle), [-45, 135, 0]);
+    const u = T(ev('intersection', { direction: 'UTURN_LEFT' }));
+    assert.deepStrictEqual([u.kind, u.angle, u.say], ['uturn', -180, 'U-TURN']);
+    // a direction the catalogue does not name: the dot, never a guessed arrow
+    ['NONE', 'SIDEWAYS', 99, null].forEach((d) => assert.strictEqual(T(ev('intersection', { direction: d })).kind, 'follow', String(d)));
+});
+
+test('turnOf: roundabouts (the exit, its angle -180..180, the traffic side), forks and exits, keep / move, the destination and a stop, ferries', () => {
+    const r = T(ev('roundabout', Object.assign({ exitNumber: 3, exitAngle: 270, driveDirection: 'RIGHT' }, dist('1.2', 'KM'))));
+    assert.deepStrictEqual([r.kind, r.angle, r.side, r.exit, r.say], ['roundabout', -90, 'right', 3, 'ROUNDABOUT · EXIT 3']);
+    assert.strictEqual(T(ev('roundabout', { exitNumber: 1, exitAngle: 90, driveDirection: 2 })).angle, 90);
+    // all the way round: drawn beside the entry, away from the traffic
+    assert.strictEqual(T(ev('roundabout', { exitNumber: 4, exitAngle: 180, driveDirection: 'RIGHT' })).angle, -160);
+    assert.strictEqual(T(ev('roundabout', { exitNumber: 4, exitAngle: 180, driveDirection: 'LEFT' })).angle, 160);
+    const l = T(ev('roundabout', { exitNumber: 255, exitAngle: 45, driveDirection: 'LEFT' }));
+    assert.deepStrictEqual([l.side, l.exit, l.say], ['left', null, 'ROUNDABOUT']);
+    assert.strictEqual(T(ev('roundabout', { exitNumber: 2 })).kind, 'follow', 'no angle: the dot');
+    assert.deepStrictEqual(['FORK_LEFT', 'HIGHWAY_OUT_RIGHT', 'BRANCH_LEFT', 'HIGHWAY_IN_RIGHT'].map((b) => { const x = T(ev('branch', { branchType: b })); return [x.kind, x.angle, x.say]; }),
+        [['fork', -30, 'FORK LEFT'], ['fork', 36, 'EXIT RIGHT'], ['fork', -32, 'KEEP LEFT'], ['turn', 0, 'MERGE']]);
+    assert.deepStrictEqual([T(ev('alongMainRoad', { mainRoadDirection: 'RIGHT' })).say, T(ev('laneChange', { changeSide: 'LEFT' })).say], ['KEEP RIGHT', 'MOVE LEFT']);
+    const f = T(ev('destinationManeuver', dist('150', 'METER')));
+    assert.deepStrictEqual([f.kind, f.checkered, f.say], ['flag', true, 'DESTINATION']);
+    const s = T(ev('destinationManeuver', { isCheckeredFlag: false, stopOverNumber: 2 }));
+    assert.deepStrictEqual([s.kind, s.checkered, s.say], ['flag', false, 'STOP 2']);
+    assert.strictEqual(T(ev('vehicleTransportation', { type: 'CAR_TRAIN' })).say, 'CAR TRAIN');
+});
+
+test('distances: as the car writes them (comma decimals, fractions, thousands, the unit inside), never a guess', () => {
+    const d = (x, u) => { const t = T(ev('intersection', Object.assign({ direction: 'LEFT' }, dist(x, u)))); return [t.dist, t.unit, t.metres === null ? null : Math.round(t.metres)]; };
+    assert.deepStrictEqual(d('1,2', 'KM'), ['1,2', 'km', 1200]);
+    assert.deepStrictEqual(d('½', 'MILE_US'), ['0.5', 'mi', 805]);
+    assert.deepStrictEqual(d('1 500', 'METER'), ['1 500', 'm', 1500]);
+    assert.deepStrictEqual(d('350 m', 'METER'), ['350', 'm', 350]);
+    assert.deepStrictEqual(d('900', 'FEET'), ['900', 'ft', 274]);
+    [['soon', 'METER'], ['350', 'NONE'], ['350', 'PARSEC'], ['123456789', 'METER'], ['', 'KM']].forEach((x) => assert.deepStrictEqual(d(x[0], x[1]), [null, null, null], x.join(' ')));
+    const t = T(ev('intersection', { direction: 'LEFT', description: { elements: [{ text: 'a\u0000b\nc' }, { text: 'x'.repeat(90) }] } }));
+    assert.strictEqual(t.road.length, 64, 'a street is cut to 64');
+    assert.ok(/^a b c x+$/.test(t.road), t.road);
+});
+
+test('decode: the first manoeuvre is the next turn (lanes, cameras and other events skipped); errors and odd replies are no turn', () => {
+    const r = Route.decode(reply(ev('laneGuiding', {}), ev('speedCamera', dist('100', 'METER')), ev('intersection', Object.assign({ direction: 'RIGHT' }, dist('80', 'METER'))),
+        ev('destinationManeuver', {})));
+    assert.ok(r.ok);
+    assert.deepStrictEqual(r.kinds, ['laneGuiding', 'speedCamera', 'intersection', 'destinationManeuver']);
+    assert.strictEqual(r.turn.say, 'TURN RIGHT');
+    assert.strictEqual(Route.decode(reply()).turn, null, 'nothing ahead');
+    assert.strictEqual(Route.decode(reply(ev('somethingNew', {}))).turn, null, 'an unknown kind without a distance: no turn');
+    assert.strictEqual(Route.decode(reply(ev('somethingNew', dist('5', 'KM')))).turn.kind, 'follow', 'with a distance: the dot');
+    assert.ok(Route.decode(Object.assign(reply(), { GuidanceEventListError: 0 })).ok);
+    assert.deepStrictEqual([Route.decode({ GuidanceEventListError: 'NOT_AVAILABLE', viewContent: [] }).error, Route.decode({}).error, Route.decode(null).error,
+        Route.decode('x').error], ['error NOT_AVAILABLE', 'no view', 'no reply', 'no reply']);
+    const q = Route.request().viewConfigs[0];
+    assert.strictEqual(q.viewport.anchorPoint, undefined);
+    assert.deepStrictEqual([q.viewport.startPoint.anchorPoint.standardReferencePoint, q.viewport.maxElementCount, q.minimumUpdateIntervalMs], ['CCP', 6, 1000]);
+});
+
+/** A Route on a fake clock with fake signals: x.ask() resolves the open question with a reply (or x.fail()). */
+function route(o) {
+    const clock = { t: 500000 }, lines = [], asked = [];
+    const s = { routing: true, wanted: true };
+    let open = null;
+    const signals = (o && o.noQuery) ? {} : {
+        query: (iface, inst, method, params, ms) => { asked.push([iface, inst, method, params, ms]); return new Promise((res, rej) => { open = { res, rej }; }); },
+    };
+    const r = new Route({ signals: signals, log: { info: (m) => lines.push(m) } }, { now: () => clock.t, routing: () => s.routing, wanted: () => s.wanted });
+    const flush = () => new Promise((res) => setImmediate(res));
+    return {
+        r, clock, lines, asked, s,
+        tick: async (dt) => { clock.t += dt || 1000; r.tick(); await flush(); },
+        ask: async (x) => { const o2 = open; open = null; o2.res(x); await flush(); await flush(); },
+        fail: async (e) => { const o2 = open; open = null; o2.rej(e || new Error('timeout')); await flush(); await flush(); },
+    };
+}
+
+test('Route: asks only while a route runs and the card is wanted, one question at a time, the one question', async () => {
+    const x = route();
+    x.s.routing = false;
+    await x.tick();
+    assert.strictEqual(x.asked.length, 0);
+    assert.strictEqual(x.r.read(), null, 'no route: nothing');
+    x.s.routing = true; x.s.wanted = false;
+    await x.tick();
+    assert.strictEqual(x.asked.length, 0, 'not wanted (Neskuchno hidden, the setting off)');
+    x.s.wanted = true;
+    await x.tick();
+    assert.strictEqual(x.asked.length, 1);
+    assert.deepStrictEqual(x.asked[0].slice(0, 3), ['de.bmw.infotainment.navigation.guiding.GuidanceEventList', 'Main_Instance', 'queryContent']);
+    assert.deepStrictEqual(x.asked[0][3], Route.request());
+    assert.ok(x.asked[0][4] < 1000, 'answered within the second');
+    await x.tick(); await x.tick();
+    assert.strictEqual(x.asked.length, 1, 'no second question while one is open');
+    assert.deepStrictEqual(x.r.read(), { active: false, turn: null }, 'no turn read yet: the widget stays as it is');
+    await x.ask(reply(ev('intersection', Object.assign({ direction: 'RIGHT' }, dist('350', 'METER')))));
+    assert.strictEqual(x.r.read().active, true);
+    assert.strictEqual(x.r.read().turn.say, 'TURN RIGHT');
+    await x.tick();
+    assert.strictEqual(x.asked.length, 2, 'the next second, the next question');
+    assert.ok(/route TURN RIGHT 350 m, asked 2, replies 1, failed 0/.test(x.r.status()), x.r.status());
+});
+
+test('Route: a turn counts for 3 s, then dashes (never a last turn); an error reply is no turn at once; the card stays for the route', async () => {
+    const x = route();
+    await x.tick();
+    await x.ask(reply(ev('intersection', { direction: 'LEFT' })));
+    x.clock.t += Route.STALE_MS;
+    assert.strictEqual(x.r.read().turn.say, 'TURN LEFT');
+    x.clock.t += 1;
+    assert.deepStrictEqual(x.r.read(), { active: true, turn: null });
+    await x.tick();
+    await x.ask(reply(ev('intersection', { direction: 'LEFT' })));
+    assert.ok(x.r.read().turn);
+    await x.tick();
+    await x.ask({ GuidanceEventListError: 'NOT_AVAILABLE' });
+    assert.deepStrictEqual(x.r.read(), { active: true, turn: null });
+    await x.tick();
+    await x.ask({ GuidanceEventListError: 'NOT_AVAILABLE' });
+    assert.strictEqual(x.lines.filter((l) => /the list says: error NOT_AVAILABLE/.test(l)).length, 1, 'an error logged once');
+});
+
+test('Route: the route ends: nothing; a reply asked before it ended (or began) is dropped; a new route starts unseen', async () => {
+    const x = route();
+    await x.tick();
+    x.s.routing = false;
+    await x.tick();
+    await x.ask(reply(ev('intersection', { direction: 'RIGHT' })));
+    assert.strictEqual(x.r.read(), null);
+    x.s.routing = true;
+    await x.tick();
+    assert.deepStrictEqual(x.r.read(), { active: false, turn: null }, 'the old reply did not count');
+    assert.ok(x.lines.some((l) => /route ended/.test(l)) && x.lines.filter((l) => /a route runs/.test(l)).length === 2);
+});
+
+test('Route: failures wait longer (2 s, 5 s ... 30 s), a reply resets it; a kit without query() is said once, never thrown', async () => {
+    const x = route();
+    await x.tick();
+    await x.fail(new Error('timeout'));
+    await x.tick(1000);
+    assert.strictEqual(x.asked.length, 2, 'after one failure: at once');
+    await x.fail(new Error('timeout'));
+    await x.tick(1000);
+    assert.strictEqual(x.asked.length, 2, 'after two: 2 s');
+    await x.tick(1000);
+    assert.strictEqual(x.asked.length, 3);
+    await x.fail(new Error('timeout'));
+    await x.tick(4000);
+    assert.strictEqual(x.asked.length, 3, 'after three: 5 s');
+    await x.tick(1000);
+    assert.strictEqual(x.asked.length, 4);
+    await x.ask(reply());
+    await x.tick(1000);
+    assert.strictEqual(x.asked.length, 5, 'a reply: once a second again');
+    assert.strictEqual(x.lines.filter((l) => /asking failed: timeout/.test(l)).length, 1);
+    const y = route({ noQuery: true });
+    await y.tick(); await y.tick();
+    assert.strictEqual(y.lines.filter((l) => /no query/.test(l)).length, 1);
+    assert.deepStrictEqual(y.r.read(), { active: false, turn: null });
+});
+
+test('Route: the log has what to do and the replies\' shape, never a street (its length only)', async () => {
+    const x = route();
+    await x.tick();
+    await x.ask(reply(ev('intersection', Object.assign({ direction: 'RIGHT' }, dist('350', 'METER'), road('Secret Lane 5')))));
+    const all = x.lines.join('\n');
+    assert.ok(!/Secret/.test(all), all);
+    assert.ok(/next: TURN RIGHT \(intersection RIGHT\), street <13 chars> in 350 m/.test(all), all);
+    assert.ok(/reply events \[intersection\] first \{"intersection":\{"direction":"RIGHT".*"text":"<13 chars>"/.test(all), all);
+    assert.ok(x.lines.every((l) => /^route: /.test(l)));
+});
+
+// --- the model's route card -------------------------------------------------------------------------------------------------------
+const CAR = { rpm: 2100, speed: 62, coolant: 91, oil: 98, stage: 'D', gear: 4, program: 'D', driveMode: 4, dayNight: 1, range: 412, tripKm: 37, tripMin: 44 };
+const TURN = T(ev('intersection', Object.assign({ direction: 'RIGHT' }, dist('350', 'METER'), road('Tverskaya St'))));
+const mk = (mode, cfg) => new M.NskModel(atlas.meta, Object.assign({ modeSource: 'manual', manualMode: mode }, cfg || {}));
+const run80 = (m, car) => { for (let i = 0; i < 80; i++) m.step(33, car); return m; };
+const withRoute = (r) => Object.assign({}, CAR, { route: r });
+const GROUP = { ID8: 'info', M: 'm', ID8M: 'id8m', RING: 'ring' };
+
+test('model: in every look the widget turns to the route card by itself: the words, the distance and its unit, the street, the arrow and the bar', () => {
+    ['ID8', 'M', 'ID8M', 'RING'].forEach((mode) => {
+        const m = run80(mk(mode), withRoute({ active: true, turn: TURN }));
+        const g = GROUP[mode], k = M.ROUTE_KEYS[g], inf = m.info();
+        assert.strictEqual(m._page(m.to.key), 'route', mode);
+        assert.strictEqual(inf[k[0]].text, 'TURN RIGHT', mode);
+        assert.strictEqual(inf[k[1]].text, k[2] ? '350' : '350 m', mode);
+        if (k[2]) assert.strictEqual(inf[k[2]].text, 'm', mode);
+        assert.strictEqual(inf[k[3]].text, 'Tverskaya St', mode);
+        const u = m.uniforms('route');
+        assert.strictEqual(u.u_ra[3], 1, mode + ': the arrow');
+        assert.deepStrictEqual(u.u_rk, [1, 1.571, 0, 1], mode);
+        assert.strictEqual(u.u_rb[3], 0.35, mode + ': 350 m of the last kilometre');
+        assert.ok(m.rect('route')[2] > 100 && m.rect('route')[3] > 60, mode + ' ' + m.rect('route'));
+        const used = Object.keys(inf).filter((key) => inf[key].text && M.ROUTE_KEYS[g].indexOf(key) < 0 && (M.PAGE_KEYS[g] || []).indexOf(key) >= 0);
+        assert.deepStrictEqual(used, [], mode + ': nothing of the page under the card');
+        assert.ok(Object.keys(inf).every((key) => !inf[key].text || Array.from(inf[key].text).length <= (M.KEY_MAX[key] || 99)), mode + ': every text within its key');
+    });
+});
+
+test('model: no card without a route, before its first turn, with the setting or the info block off, or without text layers; a stale turn: dashes, no arrow', () => {
+    const page = (mode, r, cfg, noText) => { const m = mk(mode, cfg); if (noText) m.textLayers = false; run80(m, withRoute(r)); return m; };
+    assert.strictEqual(page('M', null)._page('m'), 'avg');
+    assert.deepStrictEqual(page('M', null).rect('route'), [0, 0, 1, 1]);
+    assert.deepStrictEqual(page('M', null).uniforms('route').u_t, [0, 0, 0, 0], 'a hidden layer sends nothing that changes');
+    assert.strictEqual(page('M', { active: false, turn: null })._page('m'), 'avg');
+    assert.strictEqual(page('M', { active: true, turn: TURN }, { route: false })._page('m'), 'avg');
+    assert.strictEqual(page('M', { active: true, turn: TURN }, { info: false })._page('m'), null);
+    assert.deepStrictEqual(page('M', { active: true, turn: TURN }, { info: false }).rect('route'), [0, 0, 1, 1]);
+    assert.strictEqual(page('ID8', { active: true, turn: TURN }, null, true)._page('m'), null, 'no text layers: M, no card');
+    const s = page('ID8', { active: true, turn: null }), inf = s.info();
+    assert.deepStrictEqual(['lbl2', 'val0', 'unit0', 'ln2a'].map((k) => inf[k].text), ['ROUTE', '—', '', '']);
+    assert.strictEqual(s.uniforms('route').u_ra[3], 0, 'no arrow for a turn not known now');
+    assert.strictEqual(s.uniforms('route').u_rb[3], 0);
+    // the BC button off in the settings: the card still comes (it needs no button), it just cannot be turned away
+    const b = page('ID8M', { active: true, turn: TURN }, { bcButton: false });
+    assert.strictEqual(b._page('id8m'), 'route');
+    assert.strictEqual(b.nextPage(), null);
+});
+
+test('model: BC from the card to the page shown before, on through the pages, after the last back to the card (its dot first); the route over, the page is back', () => {
+    const m = run80(mk('M', { bcPage: 'm:trip' }), withRoute({ active: true, turn: TURN }));
+    assert.deepStrictEqual(m._dotsOf('m'), { n: 4, k: 0 });
+    assert.deepStrictEqual(m.nextPage(), { group: 'm', index: 2, n: 4, name: 'trip' });
+    m.step(33, withRoute({ active: true, turn: TURN }));
+    assert.strictEqual(m._page('m'), 'trip');
+    assert.deepStrictEqual(m._dotsOf('m'), { n: 4, k: 2 });
+    assert.deepStrictEqual(m.nextPage(), { group: 'm', index: 3, n: 4, name: 'media' });
+    assert.deepStrictEqual(m.nextPage(), { group: 'm', index: 0, n: 4, name: 'route' });
+    assert.strictEqual(m._page('m'), 'route');
+    assert.strictEqual(m.pagesText().split(' ')[1], 'm:avg', 'the card is never saved: the first page after it');
+    m.nextPage();
+    assert.strictEqual(m._page('m'), 'avg');
+    m.step(33, withRoute(null));
+    assert.strictEqual(m._page('m'), 'avg');
+    assert.deepStrictEqual(m._dotsOf('m'), { n: 3, k: 0 });
+    m.step(33, withRoute({ active: true, turn: TURN }));
+    assert.strictEqual(m._page('m'), 'route', 'a new route: the card again');
+    assert.strictEqual(m.pageAge, 0, 'its dots show a moment');
+    assert.strictEqual(m._dotsA(), 1);
+});
+
+test('routeDraw: what the arrow layer gets for each kind (the angle in radians, a flag\'s checkers, the traffic side)', () => {
+    assert.deepStrictEqual(M.routeDraw(null), [0, 0, 0, 1]);
+    assert.deepStrictEqual(M.routeDraw(T(ev('roundabout', { exitNumber: 3, exitAngle: 270, driveDirection: 'LEFT' }))), [3, -1.571, 0, -1]);
+    assert.deepStrictEqual(M.routeDraw(T(ev('branch', { branchType: 'FORK_LEFT' }))), [4, -0.524, 0.524, 1]);
+    assert.deepStrictEqual(M.routeDraw(T(ev('destinationManeuver', { isCheckeredFlag: false }))), [5, 0, 0, 1]);
+    assert.deepStrictEqual(M.routeDraw(T(ev('destinationManeuver', {}))), [5, 0, 1, 1]);
+    assert.deepStrictEqual(M.routeDraw(T(ev('intersection', { direction: 'UTURN_RIGHT' }))), [2, 3.142, 0, 1]);
+    assert.deepStrictEqual(M.routeDraw(T(ev('vehicleTransportation', {}))), [6, 0, 0, 1]);
+});
+
+run('route.test.js').then((n) => process.exit(n ? 1 : 0));
