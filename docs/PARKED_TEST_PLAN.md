@@ -79,7 +79,7 @@ with fresh air (engine on in steps 6 to 9), ideally with a second person who can
 Сравните с родными данными BMW: запас хода и расход - с бортовым компьютером (на миг Hide), давление шин - с экраном iDrive (Мой автомобиль -> Состояние -> Давление в шинах). Включите песню с латинским и с русским названием: оба должны быть читаемы. Фото.
 Где данных нет, должен быть прочерк, а не старое число. Запишите, совпадает ли расход (BMW показывает два бортовых компьютера; какой из них мы читаем, неизвестно).
 
-**6в. Кнопка BC (новое в 0.9.4; на этой машине ещё не проверялась).** Пока Neskuchno показан, коротко нажмите BC на конце левого рычага. Ожидается: виджет текущего вида переходит на следующую страницу (ID8: блок BC; M: правое крыло; ID8 SPORT: плашка слева; WHITE RING: левый круг), под ним на ~3 с появляются точки страниц. Нажмите столько раз, чтобы пройти все страницы и вернуться к первой; видео.
+**6в. Кнопка BC (новое в 0.9.4; на этой машине ещё не проверялась).** Пока Neskuchno показан, коротко нажмите BC на конце левого рычага. Ожидается: виджет текущего вида переходит на следующую страницу (с 0.9.12 виджет справа во всех видах: ID8 - карточка в правом шевроне; M - правое крыло; ID8 SPORT - справа от шкалы оборотов; WHITE RING - правый круг), под ним на ~3 с появляются точки страниц. Нажмите столько раз, чтобы пройти все страницы и вернуться к первой; видео.
 Подержите BC дольше секунды: Neskuchno не должен листать (долгое нажатие - BMW). Запишите, меняется ли при нажатии что-то у самой BMW (страница бортового компьютера), и не мешает ли это. Если ничего не листается: в логе (кнопка Log) нужны строки `BC stalk ...` (сырые значения рычага) и `BC press ...`; пришлите их. Если строк `BC stalk` нет совсем, машина не отдаёт этот сигнал. Выключить: настройка `BC button`.
 
 **8. Пропадание данных.** Это нельзя вызвать по желанию, поэтому смотрим на естественные случаи:
@@ -113,7 +113,7 @@ with fresh air (engine on in steps 6 to 9), ideally with a second person who can
 
 **13. Карточка поворота (новое в 0.9.10; на машине не проверялась).** Пока идёт маршрут, виджет приборки сам переходит на следующий поворот: стрелка,
 что сделать (`TURN RIGHT`, `ROUNDABOUT · EXIT 2`, `EXIT RIGHT`, `DESTINATION` ...), расстояние так, как его пишет машина, полоска под ним (пустеет за
-последний километр) и улица. В M это правое крыло, в ID8 нижняя карточка, в ID8 SPORT плашка, в WHITE RING левый круг. Повороты Neskuchno узнаёт вопросом
+последний километр) и улица. В M это правое крыло, в ID8 карточка в правом шевроне, в ID8 SPORT справа от шкалы оборотов, в WHITE RING правый круг (с 0.9.12). Повороты Neskuchno узнаёт вопросом
 `GuidanceEventList.queryContent` (раз в секунду, только пока идёт маршрут и Neskuchno показан; разрешено владельцем 8 декабря 2026), больше ничего не
 спрашивает и ничего не пишет. Стоя в P: маршрут в CarPlay (Apple Maps; Waze машине поворотов не отдаёт, тогда виджет останется как был), **Show**,
 10 секунд. Фото приборки: есть ли карточка, совпадают ли поворот и расстояние с телефоном. **BC**: карточка -> страница, что была до неё -> ... ->
@@ -121,6 +121,13 @@ with fresh air (engine on in steps 6 to 9), ideally with a second person who can
 вероятно, встанет поверх панели (фото покажет, не ложится ли она на нашу карточку). Потом **Log** и фото первого экрана: строки `route list` (что ответила
 машина, или ошибка) и `route flags` (видит ли Neskuchno маршрут). Если карточки нет, эти строки скажут почему. Если что-то мигает или приборка
 перезагрузилась: **Hide** и написать. Карточку выключает настройка `Navigation: the next turn`.
+
+**14. READY и OFF в тахометре (новое в 0.9.11; на машине не проверялось).** Как у BMW: вместо подписи тахометра (в M `1/min x 1000` у правого
+тахометра, в ID8 SPORT `RPM x 1000` над полосой оборотов, в WHITE RING `x1000 r/min` в его табличке, в ID8 под передачей) Neskuchno пишет **READY**, пока
+Auto Start/Stop заглушил двигатель, и **OFF** при включённом зажигании без двигателя. (а) Зажигание без двигателя (кнопка Start/Stop без тормоза),
+**Show**: фото, есть ли OFF. (б) Двигатель, D, тормоз до остановки, чтобы Auto Start/Stop заглушил двигатель: фото, есть ли READY; отпустить тормоз:
+двигатель заводится, READY уходит, подпись тахометра на месте. Потом **Log**: строки `tachometer word` (слово, состояние машины и обороты). Если слова
+нет, эти строки скажут, какое состояние и обороты прислала машина.
 
 ## Условия остановки (STOP)
 Остановиться, нажать Hide, не ездить с Neskuchno, прислать фото, если:
@@ -207,7 +214,7 @@ everything dims, BMW's own elements stay readable.
 Compare with BMW's own: range and consumption with the on-board computer (a moment of Hide), the tyres with iDrive (My Vehicle -> Vehicle status -> Tyre Pressure Monitor). Play a song with a Latin and one with a Russian title: both must be readable. Photo.
 Where there is no data there must be a dash, not an old number. Note whether the consumption matches (BMW has two trip computers; which one we read is not known).
 
-**6c. The BC button (new in 0.9.4; not yet tried on this car).** While Neskuchno shows, press BC at the end of the left stalk briefly. Expected: the shown look's widget turns to its next page (ID8: the info block; M: the right wing; ID8 SPORT: the plate on the left; WHITE RING: the left dial), with page dots under it for about 3 s. Press until every page has shown and the first is back; video.
+**6c. The BC button (new in 0.9.4; not yet tried on this car).** While Neskuchno shows, press BC at the end of the left stalk briefly. Expected: the shown look's widget turns to its next page (since 0.9.12 the widget is on the right in every look: ID8 the card in the right chevron; M the right wing; ID8 SPORT right of the rev bar; WHITE RING the right dial), with page dots under it for about 3 s. Press until every page has shown and the first is back; video.
 Hold BC longer than a second: Neskuchno must not turn a page (a long press is BMW's). Note whether BMW's own display changes with a press (its trip computer page) and whether that is in the way. If nothing turns: the log (Log button) should have `BC stalk ...` lines (the stalk's raw values) and `BC press ...` lines; send them. No `BC stalk` line at all means the car does not send this signal. To turn it off: the `BC button` setting.
 
 **8. Data loss.** This cannot be provoked at will, so look at the natural cases:
@@ -242,7 +249,7 @@ Repeat the step on 0.9.9: a CarPlay route, **Hide** (is the arrow on the factory
 
 **13. The route card (new in 0.9.10; not yet tried on the car).** While a route runs, the look's widget turns by itself to the next turn: the arrow, what
 to do (`TURN RIGHT`, `ROUNDABOUT · EXIT 2`, `EXIT RIGHT`, `DESTINATION` ...), the distance as the car writes it, a bar under it (it empties over the last
-kilometre) and the street. In M that is the right wing, in ID8 the bottom card, in ID8 SPORT the plate, in WHITE RING the left dial. Neskuchno learns the
+kilometre) and the street. In M that is the right wing, in ID8 the card in the right chevron, in ID8 SPORT right of the rev bar, in WHITE RING the right dial (since 0.9.12). Neskuchno learns the
 turns by asking `GuidanceEventList.queryContent` (once a second, only while a route runs and Neskuchno shows; allowed by the owner on Dec 8 2026), asks
 nothing else and writes nothing. In P: a CarPlay route (Apple Maps; Waze gives the car no turns, then the widget stays as it was), **Show**, 10 seconds.
 A photo of the cluster: is the card there, do the turn and the distance match the phone. **BC**: the card -> the page shown before it -> ... -> the card
@@ -250,6 +257,13 @@ again. The route over: the widget goes back to its page. Do this with CarPlay's 
 probably show over the panel (the photo shows whether it sits on our card). Then **Log** and a photo of the first screen: the lines `route list` (what the
 car answered, or an error) and `route flags` (whether Neskuchno sees the route). If there is no card, those lines say why. If anything flickers or the
 cluster restarts: **Hide** and report it. The setting `Navigation: the next turn` turns the card off.
+
+**14. READY and OFF in the tachometer (new in 0.9.11; not yet tried on the car).** As BMW's own cluster: in place of the rev counter's unit (M:
+`1/min x 1000` at the right rev counter; ID8 SPORT: `RPM x 1000` over the rev bar; WHITE RING: `x1000 r/min` in its plate; ID8: under the gear) Neskuchno
+writes **READY** while Auto Start/Stop has the engine stopped, and **OFF** with the ignition on and the engine off. (a) Ignition on without the engine (the
+Start/Stop button without the brake), **Show**: a photo, is OFF there. (b) The engine on, D, brake to a stop until Auto Start/Stop stops the engine: a photo,
+is READY there; let the brake go: the engine starts, READY goes, the unit is back. Then **Log**: the lines `tachometer word` (the word, the car's state and
+the rpm). If there is no word, those lines say what state and rpm the car sent.
 
 ## STOP conditions
 Stop, press Hide, do not drive with Neskuchno, send photos, if:

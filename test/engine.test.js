@@ -273,7 +273,7 @@ test('the log (0.6.0): a health line every minute while showing (state, mode, tr
     await f.step(2, 31000, () => { f.sig.rpm(2400); f.sig.speed(70); });
     const h = f.log.lines.filter((l) => /health:/.test(l));
     assert.strictEqual(h.length, n0 + 1, 'one a minute: ' + h.join(' / '));
-    assert.ok(/health: on, mode M, \d+ layers \+ \d+ text, frames \d+, messages \d+, pop-ups 0, fail-safes 0, deadman (on|off), text layers no, rss \d+ MB, BC presses 0 \[info:main m:avg id8m:tyres ring:fuel\] \| rpm .* speed /.test(h[h.length - 1]), h[h.length - 1]);
+    assert.ok(/health: on, mode M, \d+ layers \+ \d+ text, frames \d+, messages \d+, pop-ups 0, fail-safes 0, deadman (on|off), text layers no, rss \d+ MB, BC presses 0 \[info:range m:avg id8m:trip ring:boost\] \| rpm .* speed /.test(h[h.length - 1]), h[h.length - 1]);
     assert.ok(/^health: on/.test(f.eng.health()));
     await f.done();
 });
@@ -600,22 +600,26 @@ test('info block: the car\'s values reach the text layers in the car\'s units; w
     await f.show();
     f.sig.units(1); f.sig.tyres(2.4, 2.4, 2.5, 2.6); f.sig.range(412, 38); f.sig.average(9.8, 51); f.sig.travel(0, 44, 37);
     await f.step(110, 33);                                         // past the start-up reveal
-    assert.strictEqual(f.textOf('lbl0'), 'RANGE');
+    assert.strictEqual(f.textOf('lbl0'), 'RANGE');                // 0.9.12: ID8's card on the right, its first page the range
     assert.strictEqual(f.textOf('val0'), '412 km');
     assert.strictEqual(f.textOf('sub0'), 'Ø 9.8 l/100km');
-    assert.strictEqual(f.textOf('lbl1'), 'TYRES · BAR');
-    assert.deepStrictEqual(['tFL', 'tFR', 'tRL', 'tRR'].map(f.textOf), ['2.4', '2.4', '2.5', '2.6']);
-    assert.strictEqual(f.textOf('lbl2'), 'TRIP');
-    assert.strictEqual(f.textOf('ln2a'), '37 km  ·  0:44');
-    assert.strictEqual(f.textOf('ln2b'), 'Ø 51 km/h');
     const t = f.eng.texts.filter((x) => x.key === 'val0')[0];
     const col = f.mock.layers.get(t.ref).opts.color;                // on the wire as 'r g b a'
     assert.strictEqual(Number(String(col).split(/[ ,]/).pop()), 1, 'fully shown after the start-up: ' + col);
+    const page = async () => { f.sig.stalk(64); f.clock.t += 200; f.sig.stalk(0); await f.step(3, 33); };       // BC: the next page
+    f.sig.stalk(0);
+    await page();
+    assert.deepStrictEqual(['lbl0', 'tFL', 'tFR', 'tRL', 'tRR'].map(f.textOf), ['TRIP', '37', '0:44', '51', '9.8']);
+    await page();
+    assert.strictEqual(f.textOf('lbl1'), 'TYRES · BAR');
+    assert.deepStrictEqual(['tFL', 'tFR', 'tRL', 'tRR'].map(f.textOf), ['2.4', '2.4', '2.5', '2.6']);
     f.sig.media('Группа крови', 'Кино');
-    await f.step(2);
+    await page();
     assert.strictEqual(f.textOf('lbl2'), 'NOW PLAYING');
     assert.strictEqual(f.textOf('ln2a'), 'Группа крови');
     assert.strictEqual(f.textOf('ln2b'), 'Кино');
+    f.clock.t += 300;
+    await page(); await page();                                     // nothing, then the range again
     // the trip computer's provider goes away: dashes at once
     f.sig.setAvailable(f.sig.I.KOMBI, false);
     await f.step(2);
@@ -854,7 +858,7 @@ test('the BC button (0.9.4): a short press turns the shown look\'s widget to its
     assert.strictEqual(f.textOf('lbl0'), 'RANGE');
     await press(180);
     assert.ok(f.log.has(/BC press \(180 ms, IndicatorSteeringColumn\): info page 2 of 5: trip/), f.log.lines.join('\n'));
-    assert.strictEqual(f.settings.get('bcPage'), 'info:trip m:avg id8m:tyres ring:fuel');
+    assert.strictEqual(f.settings.get('bcPage'), 'info:trip m:avg id8m:trip ring:boost');
     await f.step(3, 33);
     assert.deepStrictEqual(['lbl0', 'tFL', 'val0'].map(f.textOf), ['TRIP', '\u2014', 'km'], 'the trip page on the panel (no trip sent: a dash)');
     f.clock.t += 300;
@@ -865,7 +869,7 @@ test('the BC button (0.9.4): a short press turns the shown look\'s widget to its
     await press(1500);
     assert.ok(f.log.has(/BC held 1500 ms \(IndicatorSteeringColumn\): a long press, left to BMW/));
     assert.strictEqual(f.settings.get('bcPage').split(' ')[0], 'info:tyres', 'a long press: BMW\'s');
-    assert.ok(/BC presses 3 \(\+1 long\) \[info:tyres m:avg id8m:tyres ring:fuel\]/.test(f.eng.health()), f.eng.health());
+    assert.ok(/BC presses 3 \(\+1 long\) \[info:tyres m:avg id8m:trip ring:boost\]/.test(f.eng.health()), f.eng.health());
     f.mock.slotTable = 'slot 0x202 status 2: 0x1000351 class 0 map 1';
     await f.sync(); await f.step(10, 33);
     await press();
@@ -876,11 +880,11 @@ test('the BC button (0.9.4): a short press turns the shown look\'s widget to its
     f.settings.set('manualMode', 'M');
     await f.step(60, 33);
     await press();
-    assert.strictEqual(f.settings.get('bcPage'), 'info:tyres m:trip id8m:tyres ring:fuel', 'M\'s own page');
+    assert.strictEqual(f.settings.get('bcPage'), 'info:tyres m:trip id8m:trip ring:boost', 'M\'s own page');
     f.settings.set('bcButton', false);
     await press();
     assert.ok(f.log.has(/the BC button is off in the settings/));
-    assert.strictEqual(f.settings.get('bcPage'), 'info:tyres m:trip id8m:tyres ring:fuel');
+    assert.strictEqual(f.settings.get('bcPage'), 'info:tyres m:trip id8m:trip ring:boost');
     await f.done();
     // the saved pages come back after a restart
     f = await setup({ hello: { text: 1 }, settings: { modeSource: 'manual', manualMode: 'ID8', bcPage: 'info:media' } });
@@ -936,6 +940,26 @@ test('the route card (0.9.10): a route runs, the one question is asked, the widg
     f.eng.hide();
     await ask();
     assert.strictEqual(f.sig.queries.length, n, 'nothing asked while hidden');
+    await f.done();
+});
+
+test('the tachometer\'s word (0.9.11): READY with the car drive-ready and the engine stopped, OFF at ignition on, the unit while it runs; each change logged with the state and the rpm', async () => {
+    const f = await setup({ hello: { text: 1 } });                 // M: the word in the rev counters' unit text (bstL)
+    await f.show();                                                 // drive-ready (FAHREN), rpm 0, parked
+    await f.step(110, 33);                                          // past the start-up and the hold
+    assert.strictEqual(f.textOf('bstL'), 'READY');
+    assert.ok(f.log.has(/tachometer word: READY \(vehicle state 10, rpm 0\)/), 'logged');
+    f.sig.rpm(720);
+    await f.step(2, 33);
+    assert.strictEqual(f.textOf('bstL'), '1/min x 1000', 'the engine runs');
+    assert.ok(f.log.has(/tachometer word: none \(vehicle state 10, rpm 720\)/));
+    f.sig.rpm(0); f.sig.condition('PRUEFEN_ANALYSE_DIAGNOSE');
+    await f.step(2, 33);
+    assert.strictEqual(f.textOf('bstL'), 'OFF', 'ignition on, the engine off');
+    f.sig.condition('SOMETHING_NEW');                               // a state we do not know: no word (the layers stay)
+    await f.step(2, 33);
+    assert.strictEqual(f.eng.state, 'on');
+    assert.strictEqual(f.textOf('bstL'), '1/min x 1000');
     await f.done();
 });
 

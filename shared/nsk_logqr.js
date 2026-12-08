@@ -177,6 +177,7 @@ const KEYS = [
     { name: 'cluster-render target', re: /^target \S+ .*guide_disabled /, pri: [3, 9] },
     { name: 'snapshot', re: /^log opened, version /, pri: [4] },
     { name: 'display data', re: /^assist DisplayDataServer2?( members)?: /, pri: [8, 8, 8, 8] },
+    { name: 'tachometer word', re: /^tachometer word: /, pri: [7.5, 11] },                                    // 0.9.11: OFF / READY, with the state and the rpm
 ];
 const LINE = /^\d{4}-\d\d-\d\dT(\d\d:\d\d:\d\d)[.\d]*Z (\w+) ([\s\S]*)$/;
 

@@ -7,7 +7,7 @@ cluster-render (the cluster service of the idrive-apps project) and installed by
 
 > **Unofficial.** An independent hobby project, not affiliated with, endorsed by or connected to BMW AG. BMW and the names of its models are trademarks of their owners and are used here only to say which car this is for.
 
-> **Status: 0.9.10, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
+> **Status: 0.9.12, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
 > a software WebGL renderer that draws the app's real shaders. The pictures in `preview/` are not photos of a car. What must be checked on the car, and in what
 > order, is in [docs/PARKED_TEST_PLAN.md](docs/PARKED_TEST_PLAN.md). Read [docs/SAFETY.md](docs/SAFETY.md) before the first Show.
 >
@@ -37,14 +37,19 @@ The four 0.9.0 looks need a cluster-render that draws text layers (0.8.11+): the
 - **Info block** (0.3.0) under the speed: range and average consumption, the four tyre pressures in the car's unit, and now playing (title and artist, Latin or Cyrillic) or,
   when nothing plays, the trip. BMW's own widget with this data is taken off screen by the cluster while the panel is up, so the block redraws it from the car's signals,
   with the service's text layers. A dash where there is no data.
-- **Pages on the BC button** (0.9.4): a short press of BC on the left stalk turns the shown look's widget to its next page; a longer hold is BMW's.
-  ID8's info block: main / trip (the trip, its time, the average speed and consumption) / tyres (pressures and temperatures round the car) /
-  now playing / nothing. M's right wing: averages / trip / now playing. ID8 SPORT's plate: tyres / trip / range / now playing. WHITE RING's left dial:
-  fuel / range / trip / tyres / now playing. Small dots show the page for a moment after a press. Each look keeps its page across restarts; setting
+- **The widget on the right, as the G05's own cluster** (0.9.12): every look keeps its on-board computer widget right of the middle, where BMW puts it.
+  ID8: one card in the right chevron (the gear moved beside the speed); ID8 SPORT: right of the rev bar (the car and its tyres stay on the plate);
+  WHITE RING: the right dial (boost is its first page; fuel and the range always in the far left dial); M: its right wing, as before.
+- **Pages on the BC button** (0.9.4; the lists since 0.9.12): a short press of BC on the left stalk turns the shown look's widget to its next page; a longer hold is BMW's.
+  ID8: range / trip (the trip, its time, the average speed and consumption) / tyres (pressures and temperatures round the car) /
+  now playing / nothing. M: averages / trip / now playing. ID8 SPORT: trip / range / now playing. WHITE RING: boost / trip / tyres / now playing.
+  Small dots show the page for a moment after a press (WHITE RING's always). Each look keeps its page across restarts; setting
   `bcButton` turns it off. Read only: the press is read from the stalk's switches (the car sent it on Dec 7 2026; every raw value is logged).
 - **The route card** (0.9.10): during a CarPlay route (or BMW's own) each look's widget turns to the next turn: an arrow, what to do, the distance as the
   car writes it, a bar over the last kilometre, the street; BC turns from it to the pages and back. The turn is read by one question to the car's guidance list
   (`GuidanceEventList.queryContent`, a read that changes nothing, allowed by the owner); not yet seen on this car. Setting `route`.
+- **READY and OFF in the tachometer** (0.9.11), as BMW's own cluster: READY while Auto Start/Stop has the engine stopped, OFF with the ignition on and the
+  engine off, in place of the rev counter's unit (ID8: under the gear). From the vehicle state and the rpm the app reads already; not yet seen on this car.
 - **The log as QR codes** (0.9.8; 0.9.9: the key lines in full first, one photo read by eye): Log on the app page then shows the app's log, newest first, as QR codes, two a screen; photos of the screens are read back
   with `tools/read_log_qr.py` (`pip install pillow zxing-cpp`; `python3 -I tools/read_log_qr.py photos/ -o log.txt`). Each code is plain text.
 - **Warm-up line** (0.8.0) under the LIMIT chip: `WARM-UP · 12 MIN LEFT` while the oil (and the gearbox oil, when the car
