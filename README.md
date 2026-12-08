@@ -7,7 +7,7 @@ cluster-render (the cluster service of the idrive-apps project) and installed by
 
 > **Unofficial.** An independent hobby project, not affiliated with, endorsed by or connected to BMW AG. BMW and the names of its models are trademarks of their owners and are used here only to say which car this is for.
 
-> **Status: 0.9.12, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
+> **Status: 0.9.13, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
 > a software WebGL renderer that draws the app's real shaders. The pictures in `preview/` are not photos of a car. What must be checked on the car, and in what
 > order, is in [docs/PARKED_TEST_PLAN.md](docs/PARKED_TEST_PLAN.md). Read [docs/SAFETY.md](docs/SAFETY.md) before the first Show.
 >
@@ -64,7 +64,9 @@ The four 0.9.0 looks need a cluster-render that draws text layers (0.8.11+): the
   `assistView`): while BMW shows its lanes, steering wheel and distance view, Neskuchno turns see-through, so lane keeping shows as BMW draws it.
 - The look grew out of the APEX web prototype's (its ribbons, plates, lit segments and ticks, numerals, the dark vignetted floor). Since 0.9.6 there are no ribbons:
   every look draws with layers of its own, and between modes one look fades into the other in 1.1 s (every frame stays out of BMW's zones).
-- **Mode follows the car's drive mode** where the car sends one; otherwise (or on your choice) the mode you pick with the Mode button.
+- **Mode follows the car's drive mode** where the car sends one; otherwise (or on your choice) the look you pick on the app page.
+- **A look picker on the app page** (0.9.13): a picture of each look (AUTO, M, ID8 SPORT, ID8, WHITE RING) and the status card; a tap on a picture, or the
+  iDrive controller, chooses it, and a look shown morphs to it at once. Where taps do not reach the page (no renderer) the **Mode** button goes round them.
 - **Predicted redline**: an amber strip on the tach that comes down when the oil is cold or very hot, with a small `LIMIT 4250 COLD OIL` line under the rpm. It is advisory only; BMW's own limiter is untouched.
 - **Shift cue**: a small chevron near the (predicted) redline in a forward gear.
 - **Start-up animation**: a light sweep, the dials draw in; the needle sweeps once, only when the car is verified parked (speed 0, P).
@@ -83,8 +85,8 @@ You need cluster-render **0.8.18 or newer** and mgu Store.
 1. In mgu Store add a source with this repository (or put the folder in a repository of your own and add that).
 2. Install **Neskuchno**. The Store builds it on the car with the real `oap-sdk`. This machine has no `oap-sdk`, so no package is shipped: the repository
    is the source, in the layout the kit expects (`mgu-repo.json`, `apps/neskuchno/`, `shared/`, `kit/`).
-3. Open the app. It starts **OFF** after every boot. **Show** draws Neskuchno on the cluster, **Hide** gives BMW's own cluster back at once, **Mode** cycles
-   AUTO / M / ID8 / ID8M / RING, **All settings** has the rest.
+3. Open the app. It starts **OFF** after every boot. **Show** draws Neskuchno on the cluster, **Hide** gives BMW's own cluster back at once, a tap on a look's
+   picture chooses it (AUTO / M / ID8 SPORT / ID8 / WHITE RING; **Mode** goes round them where taps do not reach the page), **All settings** has the rest.
 
 Then follow `docs/PARKED_TEST_PLAN.md`, parked, before using it on the road.
 

@@ -82,6 +82,13 @@ test('the built app runs in the stub head unit: starts OFF and draws nothing; Sh
     const want = NE.LAYERS.length + SM.INFO_SLOTS.length + SM.SCALE_KEYS.length + SM.M_KEYS.length + SM.X_KEYS.length + SM.A_KEYS.length + SM.WR_KEYS.length;      // 0.9.0: the assistants, WHITE RING's numerals
     await H.waitFor(() => mock.liveLayers().length === want, 2000, want + ' layers at the service');
     assert.strictEqual(mock.fonts.size, 2, 'the info block\'s font and the M font');
+    // the page is the look picker (0.9.13): AUTO framed (the settings' default), each look's picture drawn
+    const PK = require(path.join(stage, 'source/javascript/nsk_picker.js'));
+    const rgb = (x, y) => [0, 1, 2].map((k) => lastFrame.d[(y * 1600 + x) * 4 + k]);
+    const framed = (i) => { const c = PK.cell(i), p = rgb(c.x - 4, c.y + Math.round(c.h / 2)); return p[0] === 0x4a && p[1] === 0xa8 && p[2] === 0xff; };
+    const pictured = (i) => { const c = PK.cell(i); let n = 0; for (let x = c.x; x < c.x + c.w; x += 4) { const p = rgb(x, c.y + 120); if (p[0] + p[1] + p[2] > 200) n++; } return n > 3; };
+    await H.waitFor(() => lastFrame && lastFrame.w === 1600 && framed(0) && [1, 2, 3, 4].every((i) => !framed(i)), 3000, 'the look picker, AUTO chosen');
+    assert.ok([1, 2, 3, 4].every(pictured), 'the looks\' pictures on the page');
     // Log (0.6.0): a snapshot line first, then the log a screen per press (0.9.8: as QR codes, two a screen; 0.9.9: the key lines first),
     // back to the status after the last; the page draws them (the loop runs 4 times a second); nothing reaches cluster-render
     const ops0 = mock.ops.length;
@@ -104,13 +111,15 @@ test('the built app runs in the stub head unit: starts OFF and draws nothing; Sh
     assert.ok(mock.ops.slice(ops0).every((o) => o.op !== 'layer' && o.op !== 'drop'), 'reading the log draws nothing on the cluster');
     hu.ui.comp('BTN_HIDE').emit('action', {});
     await H.waitFor(() => eng.state === 'off' && mock.liveLayers().length === 0 && mock.conns.length === 0, 2000, 'Hide');
-    // the mode button cycles auto -> M -> ID8 -> ID8 M -> White Ring -> auto (0.9.0: seven looks; Dec 5 2026: six, COMFORT gone; Dec 6 2026: five, FIVE DIAL gone;
+    // the mode button cycles auto -> M -> ID8 -> ID8 M -> White Ring -> auto (0.9.13: shared/nsk_picker.js CYCLE; 0.9.0: seven looks; Dec 5 2026: six, COMFORT gone; Dec 6 2026: five, FIVE DIAL gone;
     // Dec 7 2026: four, SPORT gone)
     const seen = [];
     for (let i = 0; i < 5; i++) {
         hu.ui.comp('BTN_MODE').emit('action', {});
         await H.sleep(30);
         seen.push(hu.settings.get('modeSource') === 'manual' ? hu.settings.get('manualMode') : 'AUTO');
+        // the page frames the look chosen (here, the HMI's own PNG page, taps do not reach it: the Mode button stays)
+        if (i === 0) await H.waitFor(() => framed(1) && !framed(0), 3000, 'M framed after Mode');
     }
     assert.deepStrictEqual(seen, ['M', 'ID8', 'ID8M', 'RING', 'AUTO']);
     assert.ok(!log.has(/^E /), 'no error logged: ' + log.lines.filter((l) => /^E /.test(l)).join(' | '));

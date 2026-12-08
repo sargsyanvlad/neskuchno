@@ -10,14 +10,17 @@
  * photos are read back with tools/read_log_qr.py. The left column says which screen it is and shows its newest lines.
  * 0.9.9: the first press shows the key lines in full (the CarPlay turn box, the KOMBI's slots, ...) for one photo read by eye; the QR
  * screens follow, inside the part of the page the car shows.
+ * 0.9.13: the page is the look picker (shared/nsk_picker.js): a picture of each look, a tap (or the iDrive controller) chooses it, and
+ * the status in the last place of the grid. Where taps do not reach the page (the HMI's own PNG page) the Mode button goes round them.
  */
 const mgu = require('./kit/mgu');
 const NskEngine = require('./nsk_engine');
 const { LogBook } = require('./nsk_logbook');
 const LogQR = require('./nsk_logqr');
+const Picker = require('./nsk_picker');
+const { setImage } = require('./kit/record');
 
 const W = 1600, H = 520;
-const MODE_CYCLE = ['AUTO', 'M', 'ID8', 'ID8M', 'RING'];     // 0.9.0: seven looks; Dec 5 2026: six (COMFORT gone); Dec 6 2026: five (FIVE DIAL gone); Dec 7 2026: four (SPORT gone)
 
 // one log book for the background engine and the page: the log the engine writes to keeps its lines here too
 let book = null;
@@ -39,14 +42,6 @@ function startEngine(ctx) {
     }
 }
 
-function nextMode(settings) {
-    const cur = settings.get('modeSource') === 'manual' ? settings.get('manualMode') : 'AUTO';
-    const i = MODE_CYCLE.indexOf(cur);
-    const n = MODE_CYCLE[(i + 1) % MODE_CYCLE.length];
-    if (n === 'AUTO') settings.set('modeSource', 'auto');
-    else { settings.set('manualMode', n); settings.set('modeSource', 'manual'); }
-}
-
 mgu.run({
     // the platform starts the app at boot ("autostart"): the engine is made and reads signals, it draws NOTHING until Show
     background(bg) { return startEngine(bg); },
@@ -58,10 +53,15 @@ mgu.run({
         // the Log view: 0 = the status page; 1 = the key lines (0.9.9); n > 1 = screen n - 1 of the log as QR codes (read once when the view
         // opens, newest first)
         let logPage = 0, exp = null, keys = null, codes = {};
+        let pickerFailed = false;
         const screens = () => (exp ? LogQR.screens(exp) : 0);
         ctx.ui.onClick('BTN_SHOW', () => { logPage = 0; note = eng ? eng.show().msg : 'The engine did not start (see the log)'; });
         ctx.ui.onClick('BTN_HIDE', () => { if (eng) eng.hide(); logPage = 0; note = ''; });
-        ctx.ui.onClick('BTN_MODE', () => { logPage = 0; nextMode(ctx.settings); });
+        // the Mode button goes round the looks (Picker.CYCLE) where taps do not reach the page; where the kit runs the screen the
+        // picker's pictures do its job, so it is left out of the bar there
+        ctx.ui.onClick('BTN_MODE', () => { logPage = 0; ctx.log.info('look by the Mode button: ' + Picker.next(ctx.settings)); });
+        if (ctx.hideButton) ctx.hideButton('BTN_MODE');
+        const choose = (id) => { logPage = 0; if (Picker.choose(ctx.settings, id)) ctx.log.info('look picked on the page: ' + id); };
         ctx.ui.onClick('BTN_LOG', () => {
             if (logPage === 0) {
                 // a snapshot first, so the newest line says how things are now
@@ -88,7 +88,10 @@ mgu.run({
                 logPage = exp && logPage < screens() + 1 ? logPage + 1 : 0;
             }
         });
-        ctx.loop('MAIN', 4, () => {
+        // 2 frames a second where the HMI shows the page as a PNG (0.9.13: with the looks' pictures a frame is about 2.5 times the work of the
+        // words alone, 17 against 7 ms on a PC, so the page costs about what it did at 4); where the renderer shows the page the loop goes at
+        // its pace (recording a frame: about 0.1 ms on a PC)
+        ctx.loop('MAIN', 2, () => {
             const cv = ctx.canvas(W, H);
             cv.clear('#05070b');
             if (logPage > 0) {
@@ -101,22 +104,15 @@ mgu.run({
                 }
                 return ctx.ui.image('MAIN_GFX', cv);
             }
-            const on = !!eng && eng.state === 'on';
-            const failed = !!eng && eng.state === 'failed';
-            const head = !eng ? 'NOT RUNNING' : on ? 'SHOWING' : eng.state === 'connecting' ? 'CONNECTING' : failed ? 'OFF (fail-safe)' : 'OFF';
-            const col = on ? '#4fe08a' : failed ? '#ff9a3c' : '#9aa7b8';
-            const src = ctx.settings.get('modeSource') === 'manual' ? 'my choice' : 'follows the car';
-            cv.text('Neskuchno', 80, 56, 52, '#ffffff', { literal: true });
-            cv.text(head, 80, 150, 104, col, { literal: true });
-            // the Mode button's choice is always visible here, shown or not (AUTO = the look follows the car's drive mode)
-            const sel = ctx.settings.get('modeSource') === 'manual' ? String(ctx.settings.get('manualMode')) : 'AUTO';
-            let follows = '';
-            try { if (sel === 'AUTO' && eng) follows = ' -> ' + eng.model.chosenMode(); } catch (x) { follows = ''; }
-            cv.text('Mode: ' + sel + follows + '   (press Mode to change)', 80, 232, 36, '#e8eefc', { literal: true });
-            cv.text(eng ? (on ? eng.model.mode + ' (' + src + ')' : 'BMW\'s own cluster is showing') : 'Engine failed to start (see the log)', 80, 290, 40, '#c8d0dc', { literal: true });
-            cv.text(eng ? (note && !on ? note : eng.status()).slice(0, 78) : '', 80, 350, 28, '#9aa7b8', { literal: true });
-            cv.text(eng ? eng.signalsLine().slice(0, 96) : '', 80, 404, 26, '#6f7b8c', { literal: true });
-            cv.text('Show draws Neskuchno.  Hide gives BMW\'s own cluster back at once.', 80, 466, 26, '#6f7b8c', { literal: true });
+            // the look picker and the status (0.9.13); should it fail, the status in words (logged once)
+            try {
+                Picker.draw(cv, Picker.state(eng, ctx.settings, note), { choose, setImage });
+            } catch (e) {
+                if (!pickerFailed) { pickerFailed = true; ctx.log.warn('look picker failed: ' + (e && e.stack || e)); }
+                cv.clear('#05070b');
+                cv.text('Neskuchno', 80, 90, 52, '#ffffff', { literal: true });
+                cv.text(eng ? eng.state.toUpperCase() + ' \u00b7 ' + Picker.current(ctx.settings) + ' (Mode changes it)' : 'Engine failed to start (see the log)', 80, 180, 40, '#c8d0dc', { literal: true });
+            }
             return ctx.ui.image('MAIN_GFX', cv);
         });
     },

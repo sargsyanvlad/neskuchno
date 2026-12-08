@@ -13,7 +13,7 @@ const rd = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 /** source without comments and string contents of // and block comments (good enough for token scans) */
 const code = (f) => rd(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"\\])\/\/.*$/gm, '$1');
 const OWN = ['apps/neskuchno/main.js', 'shared/nsk_engine.js', 'shared/nsk_model.js', 'shared/nsk_warmup.js', 'shared/nsk_signals.js', 'shared/nsk_bc.js', 'shared/nsk_route.js', 'shared/vehicle_state.js',
-    'shared/nsk_shaders.js', 'shared/nsk_atlas.js'];
+    'shared/nsk_shaders.js', 'shared/nsk_atlas.js', 'shared/nsk_picker.js', 'shared/nsk_thumbs.js'];
 
 // the one question the owner allowed (Dec 8 2026, "разрешаю queryContent"): the route's next turn; nothing else may be asked
 const ASK = { 'de.bmw.infotainment.navigation.guiding.GuidanceEventList': ['queryContent'] };
@@ -103,7 +103,7 @@ test('the kit refuses any other question before the native binding is touched (0
 
 test('nothing in what ships can reach diagnostics, coding, mileage or the car\'s native modules', () => {
     const bad = /readDataByIdentifier|writeDataByIdentifier|\bUDS\b|\bDTC\b|diagnos|\bcoding|certmgr|necemapaths|personalization|wscpp|smrf-native|\becu\b|\bodometer\b|\bmileage\b|checkcontrol|CheckControl|telltale\.(set|show)/i;
-    const files = OWN.filter((f) => !/nsk_atlas|nsk_shaders/.test(f)).concat(fs.readdirSync(path.join(ROOT, 'kit/runtime')).filter((f) => /\.js$/.test(f)).map((f) => 'kit/runtime/' + f));
+    const files = OWN.filter((f) => !/nsk_atlas|nsk_shaders|nsk_thumbs/.test(f)).concat(fs.readdirSync(path.join(ROOT, 'kit/runtime')).filter((f) => /\.js$/.test(f)).map((f) => 'kit/runtime/' + f));
     files.forEach((f) => {
         const m = bad.exec(code(f).replace(/PRUEFEN_ANALYSE_DIAGNOSE/g, ''));   // a BMW vehicle-state name, read only
         assert.ok(!m, f + ' mentions ' + (m && m[0]));
@@ -112,7 +112,7 @@ test('nothing in what ships can reach diagnostics, coding, mileage or the car\'s
 });
 
 test('our code writes no files and opens no sockets other than the cluster-render unix socket', () => {
-    OWN.filter((f) => !/nsk_atlas|nsk_shaders/.test(f)).forEach((f) => {
+    OWN.filter((f) => !/nsk_atlas|nsk_shaders|nsk_thumbs/.test(f)).forEach((f) => {
         const c = code(f);
         assert.ok(!/child_process|writeFile|appendFile|createWriteStream|http\.|https\.|dgram|\bnet\.(connect|createServer)/.test(c), f);
     });
@@ -169,7 +169,7 @@ test('Node 8 syntax (eslint ecmaVersion 2017) and runtime APIs', () => {
     assert.strictEqual(out, '');
     // APIs newer than Node 8.16.2, in the code that runs on the head unit
     const newer = /\.flat\(|\.flatMap\(|Object\.fromEntries|\.trimStart|\.trimEnd|\.matchAll\(|allSettled|\.replaceAll\(|\bBigInt\b|\.at\(-?\d|structuredClone|globalThis|fs\.promises|\.finally\(|for await|\bqueueMicrotask\b|\bURL\b|\.\?\.|\?\?|\bAbortController\b/;
-    OWN.concat(['shared/cluster_render_client.js', 'kit/runtime/mgu.js', 'kit/runtime/signals.js']).forEach((f) => {
+    OWN.filter((f) => !/nsk_thumbs/.test(f)).concat(['shared/cluster_render_client.js', 'kit/runtime/mgu.js', 'kit/runtime/signals.js']).forEach((f) => {
         const m = newer.exec(code(f));
         assert.ok(!m, f + ' uses ' + (m && m[0]) + ' (not in Node 8.16.2)');
     });
