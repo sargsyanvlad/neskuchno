@@ -18,6 +18,10 @@
  *   - the card is `active` once a turn has been read this route: a route whose turns never come (Waze) leaves the widget as it is.
  *     0.9.14: and only while turns keep coming: END_MS without one (a route ended that no flag said had ended: the guidance's provider stays
  *     CAR_PLAY after a cancel) and the widgets go back to their pages until a turn comes again.
+ *   - 0.9.15: the question names the kinds of events it wants (TYPES). This car (firmware 07/2020) refused the whole question for one kind its
+ *     list does not know ("includedTypes: [2]: Enum 'INCLUDE_ALONG_MAIN_ROAD' not found", the owner's photos of the Log view, Dec 8 2026:
+ *     6 asked, 0 replies). A kind the refusal names is left out of every later question, which is asked again at once (no wait); the log
+ *     says which. The unit's own list of kinds is not read: its config's format is BMW's and not known here, the refusal names it exactly.
  *   - the log gets each new turn (what to do, never a street: its length only), the first replies' shape, errors once each.
  * Never throws. Plain Node 8.
  */
@@ -25,6 +29,10 @@
 const IFACE = 'de.bmw.infotainment.navigation.guiding.GuidanceEventList', INST = 'Main_Instance', METHOD = 'queryContent';
 const QUERY_MS = 1000, TIMEOUT_MS = 900, STALE_MS = 3000, END_MS = 15000;      // 0.9.14: END_MS without a turn: the card goes
 const WAIT_MS = [0, 0, 2000, 5000, 10000, 30000];       // after 0, 1, 2 ... failures in a row
+// the kinds of events asked for, as other apps for this unit ask (0.9.15: a kind the unit refuses is left out, see above)
+const TYPES = Object.freeze(['INCLUDE_ACTIVE_MANEUVERS', 'INCLUDE_LANE_GUIDINGS', 'INCLUDE_ALONG_MAIN_ROAD', 'INCLUDE_DESTINATIONS']);
+// the refusal of a kind, as this car's binding words it: "viewConfigs: [0]: viewport: includedTypes: [2]: Enum 'X' not found"
+const UNKNOWN_TYPE = /includedTypes: \[\d+\]: Enum ['"]?([A-Za-z0-9_]+)['"]? not found/;
 const LOG_LINES = 200, LOG_SHAPES = 6;
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -160,11 +168,12 @@ function decode(reply) {
     return out;
 }
 
-/** The question: one view from the car's position, six events (turns, lanes, keep left / right, destinations), as other apps for this unit ask it. */
-function request() {
+/** The question: one view from the car's position, six events (turns, lanes, keep left / right, destinations), as other apps for this unit ask it;
+ *  types: the kinds asked for (0.9.15: TYPES without those the unit refused). */
+function request(types) {
     return { viewConfigs: [{
         viewport: { startPoint: { anchorPoint: { standardReferencePoint: 'CCP' }, offsets: [] }, maxElementCount: 6, endPoints: [],
-            includedTypes: ['INCLUDE_ACTIVE_MANEUVERS', 'INCLUDE_LANE_GUIDINGS', 'INCLUDE_ALONG_MAIN_ROAD', 'INCLUDE_DESTINATIONS'] },
+            includedTypes: (types || TYPES).slice() },
         options: [], minimumUpdateIntervalMs: 1000, segmentItemRasterLength: 100,
     }] };
 }
@@ -203,6 +212,7 @@ class Route {
         this.lastLine = '';
         this.lastKinds = '';
         this.errs = {};
+        this.types = TYPES.slice();   // 0.9.15: the kinds of events asked for (those the unit refused left out)
         this.timer = null;
     }
 
@@ -235,10 +245,11 @@ class Route {
                 if (!this.errs['no query']) { this.errs['no query'] = 1; this._note('this kit cannot ask the route list (no query): no route card'); }
                 return;
             }
+            if (!this.types.length) return;         // 0.9.15: the unit refused every kind (said once, in _failed)
             this.asking = true;
             this.counts.asked++;
-            const askedAt = now;
-            Promise.resolve().then(() => this.signals.query(IFACE, INST, METHOD, request(), TIMEOUT_MS))
+            const askedAt = now, types = this.types.slice();
+            Promise.resolve().then(() => this.signals.query(IFACE, INST, METHOD, request(types), TIMEOUT_MS))
                 .then((r) => this._reply(r, askedAt), (e) => this._failed(e))
                 .then(() => { this.asking = false; }, () => { this.asking = false; });
         } catch (e) {
@@ -277,10 +288,20 @@ class Route {
 
     _failed(e) {
         this.counts.errors++;
+        const full = String(e && e.message || e), m = full.slice(0, 160);
+        if (!this.errs[m]) { this.errs[m] = 1; this._note('asking failed: ' + m); }
+        // 0.9.15: a kind of event the unit does not know: left out of every later question, asked again at once
+        const k = UNKNOWN_TYPE.exec(full), kind = k ? k[1] : null;
+        if (kind && this.types.indexOf(kind) >= 0) {
+            this.types = this.types.filter((t) => t !== kind);
+            this.fails = 0;
+            this.waitUntil = -Infinity;
+            this._note('asking without ' + kind + ': this unit\'s list does not know it; ' + (this.types.length ? 'asking for ' + this.types.join(', ') :
+                'nothing left to ask: no route card'));
+            return;
+        }
         this.fails++;
         this.waitUntil = this.now() + WAIT_MS[Math.min(this.fails, WAIT_MS.length - 1)];
-        const m = String(e && e.message || e).slice(0, 160);
-        if (!this.errs[m]) { this.errs[m] = 1; this._note('asking failed: ' + m); }
     }
 
     /** What the model gets: { active (a route runs and its turns have been read), turn (the next one, null while not known now) }, or null. */
@@ -294,7 +315,8 @@ class Route {
     status() {
         const r = this.read();
         return 'route ' + (!this.on ? 'none' : (r && r.turn ? r.turn.say + ' ' + (r.turn.dist || '-') + ' ' + (r.turn.unit || '') : 'no turn now') + (this.seen ? '' : ' (none read yet)')) +
-            ', asked ' + this.counts.asked + ', replies ' + this.counts.replies + ', failed ' + this.counts.errors;
+            ', asked ' + this.counts.asked + ', replies ' + this.counts.replies + ', failed ' + this.counts.errors +
+            (this.types.length < TYPES.length ? ', without ' + TYPES.filter((t) => this.types.indexOf(t) < 0).join(', ') : '');
     }
 }
 
@@ -306,4 +328,5 @@ Route.END_MS = END_MS;
 Route.decode = decode;
 Route.turnOf = turnOf;
 Route.request = request;
+Route.TYPES = TYPES;
 module.exports = Route;

@@ -187,6 +187,44 @@ test('Route: the log has what to do and the replies\' shape, never a street (its
     assert.ok(x.lines.every((l) => /^route: /.test(l)));
 });
 
+test('Route (0.9.15): a kind of event the unit refuses (this car: INCLUDE_ALONG_MAIN_ROAD) is left out and asked again at once; the card comes', async () => {
+    const x = route();
+    const refuse = (k, i) => new Error('viewConfigs: [0]: viewport: includedTypes: [' + i + ']: Enum \'' + k + '\' not found');
+    const types = (n) => x.asked[n][3].viewConfigs[0].viewport.includedTypes;
+    await x.tick();
+    assert.deepStrictEqual(types(0), Route.TYPES.slice(), 'the first question asks for every kind');
+    await x.fail(refuse('INCLUDE_ALONG_MAIN_ROAD', 2));           // the error on the owner's photos of the Log view, Dec 8 2026
+    await x.tick(1000);
+    assert.strictEqual(x.asked.length, 2, 'asked again at once, no wait');
+    assert.deepStrictEqual(types(1), ['INCLUDE_ACTIVE_MANEUVERS', 'INCLUDE_LANE_GUIDINGS', 'INCLUDE_DESTINATIONS']);
+    assert.ok(x.lines.some((l) => /^route: asking without INCLUDE_ALONG_MAIN_ROAD: this unit's list does not know it; asking for INCLUDE_ACTIVE_MANEUVERS, INCLUDE_LANE_GUIDINGS, INCLUDE_DESTINATIONS$/.test(l)), x.lines.join('\n'));
+    // a second kind it lacks: left out too, still no wait
+    await x.fail(refuse('INCLUDE_DESTINATIONS', 2));
+    await x.tick(1000);
+    assert.deepStrictEqual(types(2), ['INCLUDE_ACTIVE_MANEUVERS', 'INCLUDE_LANE_GUIDINGS']);
+    await x.ask(reply(ev('intersection', Object.assign({ direction: 'LEFT' }, dist('300', 'METER')))));
+    assert.deepStrictEqual([x.r.read().active, x.r.read().turn.say], [true, 'TURN LEFT'], 'the card comes');
+    await x.tick(1000);
+    assert.deepStrictEqual(types(3), ['INCLUDE_ACTIVE_MANEUVERS', 'INCLUDE_LANE_GUIDINGS'], 'every later question without them');
+    assert.ok(/failed 2, without INCLUDE_ALONG_MAIN_ROAD, INCLUDE_DESTINATIONS$/.test(x.r.status()), x.r.status());
+    // the same refusal again (a kind already left out) is an ordinary failure, and failures wait as before
+    await x.fail(refuse('INCLUDE_ALONG_MAIN_ROAD', 2));
+    await x.tick(1000);
+    assert.strictEqual(x.asked.length, 5, 'one failure: at once');
+    await x.fail(new Error('timeout'));
+    await x.tick(1000);
+    assert.strictEqual(x.asked.length, 5, 'two in a row: 2 s');
+    await x.tick(1000);
+    assert.strictEqual(x.asked.length, 6);
+    // a unit that knows none of them: said once, then nothing is asked
+    const y = route();
+    for (let i = 0; i < Route.TYPES.length; i++) { await y.tick(1000); await y.fail(refuse(y.asked[i][3].viewConfigs[0].viewport.includedTypes[0], 0)); }
+    await y.tick(1000); await y.tick(1000);
+    assert.strictEqual(y.asked.length, Route.TYPES.length, 'nothing left: no more questions');
+    assert.ok(y.lines.some((l) => /nothing left to ask: no route card$/.test(l)));
+    assert.deepStrictEqual(Route.request().viewConfigs[0].viewport.includedTypes, Route.TYPES.slice(), 'the default question is unchanged');
+});
+
 test('Route (0.9.14): no turn for 15 s and the card goes (a route no flag ended); a turn again brings it back; the start says what said so', async () => {
     const x = route();
     x.r.why = () => 'provider CAR_PLAY';
