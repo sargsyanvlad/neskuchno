@@ -309,10 +309,10 @@ const CV = {
     top: cvY(108.6), bot: cvY(323),
     speed: [0, 30, 60, 90, 120, 150, 180, 220], sy: [316.5, 288.5, 256.5, 225, 194.5, 166, 139, 116.5].map(cvY),
     ry: [270, 234, 197.5, 157.5, 116.5].map(cvY),
-    num: { cap: 23, dl: [21.5, 20.5, 22.5, 30, 35, 31, 31, 28], dr: [34, 29, 42, 34, 25], w: 70 },     // the numerals: cap, inner ends, the slot's width
+    num: { cap: 29, dl: [21.5, 20.5, 22.5, 32, 35, 31, 31, 30], dr: [34, 29, 42, 34, 27], w: 86 },     // the numerals: cap, inner ends, the slot's width
     cover: [845, 198, 230],                     // the song's cover: its left, top, size (the picture's square under the cowl)
-    speed0: 413, gearR: cvX(599), mid: cvY(203.5), scap: 102, gcap: 95, ucap: 21,      // the speed's left end, the gear's right end, both their middles, caps; the unit's
-    box: 17, dcap: 11.5,                        // the drive box: from this far under the rpm scale's 0 to the bottom line; its name's cap
+    speed0: 423, gearR: cvX(599), mid: cvY(203.5), scap: 130, gcap: 120, ucap: 25, ncap: 20,      // the speed's left end, the gear's right end, both their middles, caps; the unit's
+    box: 20, dcap: 11.5,                        // the drive box: from this far under the rpm scale's 0 to the bottom line; its name's cap
     wrm: [1330, 412], lim: [1330, 446],         // the warm-up line and the LIMIT chip under the gear
 };
 const CV_RECT = [0, 60, 1920, 592];            // the chevrons (y 88..616) and their flare, the haze to y 652
@@ -340,6 +340,8 @@ const cvBox = (name) => {
 // the M font's light digits' advances (shared/nsk_textfont_m.js; test/model.test.js checks them): CURVE's speed unit follows the number
 const LT_ADV = { '0': 33, '1': 19, '2': 31, '3': 32, '4': 34, '5': 31, '6': 32, '7': 29, '8': 32, '9': 32, '-': 23 };
 const cvSpeedW = (str) => Array.from(str).reduce((a, c) => a + (LT_ADV[c] || 34), 0) * CV.scap / MFONT.lt.cap;
+/** A CURVE numeral's middle height (the k-th knot's, kept clear of the top and bottom lines; 0.10.1: the larger numerals' top ones too). */
+const cvNy = (k, right) => clamp(right ? CV.ry[k] : CV.sy[k], CV.top + 9 + CV.num.cap / 2, CV.bot - 7 - CV.num.cap / 2);
 /** A CURVE numeral's inner end's x (the k-th knot; right: the rpm scale's, mirrored). */
 const cvNx = (k, right) => (right ? cvAt(CV.inner, CV.ry[k]) + CV.num.dr[k] : cvAt(CV.inner, CV.sy[k]) + CV.num.dl[k]);
 const RG_RECT = [0, 96, 1920, 556];           // the dials with their shadow rings (to y 652; Dec 7 2026: larger, the small ones to the panel's edges)
@@ -773,11 +775,11 @@ const CV_PARK = (key) => SLM(key, 40, 180, 20, 10, 'left', 'tx', 'ink');
 const cvScaleSlots = () => SCALE_KEYS.map((key, n) => {
     const k = n % SCALE.n, right = n >= SCALE.n, N = CV.num;
     if (right && k > 4) return CV_PARK(key);
-    const y = Math.min(right ? CV.ry[k] : CV.sy[k], CV.bot - 7 - N.cap / 2), x = cvNx(k, right);      // the 0 clear of the bottom line
+    const y = cvNy(k, right), x = cvNx(k, right);
     return right ? SLM(key, 1920 - x - N.w, y, N.w, N.cap, 'right', 'lt', 'ink') : SLM(key, x, y, N.w, N.cap, 'left', 'lt', 'ink');
 });
 // km/h after the 220 (its foot on the numeral's), as the picture's: a little smaller
-const CV_WR = [SLM('wr0', cvNx(7) + (31 + 31 + 33) / MFONT.lt.cap * CV.num.cap + 8, CV.sy[7] + (CV.num.cap - 19) / 2, 80, 19, 'left', 'lt', 'inkDim')]
+const CV_WR = [SLM('wr0', cvNx(7) + (31 + 31 + 33) / MFONT.lt.cap * CV.num.cap + 8, cvNy(7) + (CV.num.cap - CV.ncap) / 2, 80, CV.ncap, 'left', 'lt', 'inkDim')]
     .concat([1, 2, 3, 4, 5, 6].map((j) => CV_PARK('wr' + j)));
 const M_KEYS = M_SLOTS.map((sl) => sl.key);
 // 0.9.0: the same keys in the own-layer looks (their numerals: tx plain, sq squared). The temperature rows: the word left, the value right, over
@@ -824,7 +826,7 @@ const X_AT = {
     // CURVE (0.10.0): the drive mode in its box (slots() sizes the box to the name), the warm-up line under the gear, the rev counter's unit
     // (OFF / READY) left of the right scale's top numeral where the picture has "ePower %" (ul: its right end, middle, cap)
     curve: { drv: cvBox('').slice(0, 2), dcap: CV.dcap, dtone: 'zoneC', dw: CV_BAND - 14, wrm: CV.wrm, wcap: 13,
-        ul: [1920 - cvNx(4, true) - 32 / MFONT.lt.cap * CV.num.cap - 8, CV.ry[4] + (CV.num.cap - 19) / 2, 19] },
+        ul: [1920 - cvNx(4, true) - 32 / MFONT.lt.cap * CV.num.cap - 8, cvNy(4, true) + (CV.num.cap - CV.ncap) / 2, CV.ncap] },
 };
 const BOOST = { max: 2.0, x: 1746, label: 566, value: 598 };       // the bar's top in bar; the word and the value end at x, their middles at y
 function xSlots(key) {
@@ -859,7 +861,7 @@ const ASSIST_AT = {
     // owner, Dec 6 2026, "the speed limit is not needed", so the speed sits in the middle); in fractions of the speedometer's radius
     ring: { sl: null, cc: rgAtF(1, -0.1354, 0.3854).concat([0.1354 * RG.ring[1][2]]), lk: rgAtF(1, 0.1354, 0.3854).concat([0.0677 * RG.ring[1][2]]),
         cv: rgAtF(1, 0, -0.2396).concat([0.0677 * RG.ring[1][2]]), g: WR_GREEN },
-    curve: { sl: [514, 424, 34], cc: [580, 424, 24], lk: [704, 424, 19] },       // 0.10.0: under the speed (the picture's sign is in BMW's bottom strip)
+    curve: { sl: [514, 434, 34], cc: [580, 434, 24], lk: [704, 434, 19] },       // 0.10.0: under the speed (the picture's sign is in BMW's bottom strip)
 };
 const CC_GREEN = [0.24, 0.86, 0.36], CC_GREY = [0.62, 0.64, 0.68], CC_LIM = [0.93, 0.94, 0.96], SIGN_INK = [0.06, 0.06, 0.07];
 const ccColour = (cc, g) => (cc && cc.state === 'on' ? (cc.lim ? CC_LIM : g || CC_GREEN) : CC_GREY);     // g: a look's own green
@@ -2190,9 +2192,11 @@ class NskModel {
         const flat = (y, ny) => { const x0 = cvAt(CV.outer, y), x1 = cvAt(CV.edge, y), pts = []; for (let i = 0; i <= 40; i++) pts.push([mix(x0, x1, i / 40), y, 0, ny, i]); return pts; };
         const mir = (P) => P.map((p) => [1920 - p[0], p[1], -p[2], p[3], p[4]]);
         const R = (path, inner, outer) => out.push({ name: 'curve', path: path, inner: inner, outer: outer, numerals: [] });
-        // the glass's outer edge from 40 px under the top: over the cut the glass is dark, a corner the scale's units sit over; the cut's dark
-        // line from the edge's vertex down along the upper arm, until it is 60 px off the inner line (the shader fades it in from there)
-        const ge = CV.top + 40, cy = (CV.edge[0] - CV.inner[0] + CV_KL * CV.inner[1] - CV_KU * CV.edge[1] - 60 / CV_NL) / (CV_KL - CV_KU);
+        // the glass's outer edge from 48 px under the top (0.10.1: 40, the units grew with the numerals): over the cut the glass is dark, a corner
+        // the scale's units sit over (the picture's km/h crosses the edge there); the cut's dark
+        // line from the edge's vertex down along the upper arm, until it is 72 px off the inner line (the shader fades it in from there; 0.10.1:
+        // 60 before, the larger numerals' 90 reached it)
+        const ge = CV.top + 48, cy = (CV.edge[0] - CV.inner[0] + CV_KL * CV.inner[1] - CV_KU * CV.edge[1] - 72 / CV_NL) / (CV_KL - CV_KU);
         const cut = []; for (let i = 0; i <= 20; i++) { const y = mix(CV.edge[1], cy, i / 20); cut.push([CV.edge[0] + CV_KU * (y - CV.edge[1]), y, -CV_NU, CV_KU * CV_NU, i]); }
         R(line(CV.outer, CV.top, ov), bandU, 4); R(line(CV.outer, ov, CV.bot), bandL, 4); R(line(CV.inner, CV.top, CV.bot), 3, 3); R(line(CV.edge, ge, CV.bot), 2, 2); R(cut, 2, 2);
         R(mir(line(CV.outer, CV.top, ov)), bandU, 4); R(mir(line(CV.outer, ov, yb)), bandL, 4); R(mir(line(CV.outer, yb, CV.bot)), 4, 4); R(mir(line(CV.inner, CV.top, yb)), 3, 3); R(mir(line(CV.edge, ge, CV.bot)), 2, 2); R(mir(cut), 2, 2);

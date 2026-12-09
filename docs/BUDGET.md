@@ -34,7 +34,7 @@ KOMBI's real limits are unknown; the marks below are other people's cars (see th
 | 9 | info | info | 1374, 300, 270.2, 192 | 4 % | 2974 |
 | 10 | route | route | 0, 0, 1, 1 | 0 % | 3365 |
 | 11 | temps | temps | 186, 244, 1734, 317 | 40 % | 3015 |
-| 12 | read | read | 413, 252, 820, 284 | 17 % | 3912 |
+| 12 | read | read | 388, 237, 845, 299 | 18 % | 3912 |
 | 13 | gear | gear | 803, 242, 910, 384 | 25 % | 4081 |
 | 14 | shift | shift | 696, 322, 528, 117 | 4 % | 2091 |
 | 15 | assist | assist | 0, 0, 1, 1 | 0 % | 2239 |
@@ -57,7 +57,7 @@ No layer reaches y = 652: the bottom telltale strip is never painted (`test/engi
 | info | 2017 | 0 | 13 / 13 | 76 | under every Neskuchno margin |
 | route | 1955 | 0 | 8 / 8 | 0 | under every Neskuchno margin |
 | temps | 2156 | 6 | 19 / 18 | 857 | under every Neskuchno margin |
-| read | 2431 | 6 | 18 / 16 | 410 | under every Neskuchno margin |
+| read | 2431 | 6 | 18 / 16 | 444 | under every Neskuchno margin |
 | gear | 2429 | 8 | 20 / 19 | 614 | under every Neskuchno margin |
 | shift | 1127 | 0 | 8 / 8 | 50 | under every Neskuchno margin |
 | assist | 996 | 0 | 10 / 10 | 0 | under every Neskuchno margin |
@@ -83,10 +83,10 @@ Counted at the mock socket with a fake clock at the engine's real tick. A unifor
 | Situation | Messages per second | Bytes per second |
 |---|---|---|
 | Steady cruise (nothing changes) | 0 | 0 |
-| Driving: rpm and speed change every tick | 118 | 7317 |
-| Worst case: rpm, speed and both temperatures change every tick | 389 | 22982 |
+| Driving: rpm and speed change every tick | 117 | 7310 |
+| Worst case: rpm, speed and both temperatures change every tick | 389 | 22976 |
 | A mode change (about 1.1 s, one look's layers fade into the other's) | 125 | 8598 |
-| The first 3 s after Show (start-up animation) | 281 | 22816 |
+| The first 3 s after Show (start-up animation) | 281 | 22810 |
 
 The deadman re-arms its animations every 2.5 s (64 small messages with the info block, 6 without).
 

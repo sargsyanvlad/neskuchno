@@ -57,7 +57,7 @@ void main() {
     vec3 lit = mix(vec3(0.48, 0.36, 0.42) * mix(1.0, 0.5, sstep(380.0, 640.0, p.y)), vec3(1.0, 0.92, 0.78), min(bm, 1.0)) * mix(0.12, 1.0, sstep(20.0, 95.0, ai));
     vec3 pl = mix(vec3(0.05, 0.045, 0.045) + vec3(0.5, 0.4, 0.3) * exp(min(dc, 0.0) / 34.0 - abs(ai - 70.0) / 70.0), lit, step(0.0, dc));
     put(acc, pl * (0.85 + 0.25 * exp(ar / 70.0)), glass);
-    put(acc, vec3(0.01), cov(abs(dc) - 1.8) * glass * sstep(60.0, 80.0, ai));
+    put(acc, vec3(0.01), cov(abs(dc) - 1.8) * glass * sstep(72.0, 92.0, ai));
     // the edges: the inner line dark with a silver lip, the top and bottom lines (the bottom one's end lit); the outer one silver (brightest outside) over the box
     put(acc, vec3(0.02), cov(abs(ai + 1.2) - 1.3) * inY);
     put(acc, vec3(0.72, 0.75, 0.8), cov(abs(ai - 0.9) - 0.7) * inY * 0.8);

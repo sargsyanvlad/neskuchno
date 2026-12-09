@@ -149,6 +149,12 @@ picked on the page` и в строке здоровья `rss` (память пр
 (в) **BC**: сейчас играет -> поездка -> запас хода -> шины -> снова. (г) Позже, в поездке: скорость цифрой и полоса совпадают с родным спидометром
 (фото родного после Hide). Если приборка мигнула или погасла: **Hide** и написать (тогда слой `curve` для этой приборки тяжёлый).
 
+**17. S / M у передачи и Lane Assist (новое в 0.10.1; на машине не проверялось).** (а) В D переключить коробку влево в S, потом лепестком
+в M: у передачи в любой теме должно стать `S4` / `M4` (в M и ID8 SPORT буква рядом с цифрой). Если осталось D: фото экрана журнала (Log), строки
+`gearbox programme shown` в кодах. (б) Включить Lane Assist (кнопка на руле) и проехать немного с размеченными полосами: появился ли у Neskuchno значок
+руля между линиями (серый / зелёный). Если нет: открыть Log и сфотографировать первый экран (ключевые строки): строки `assist DisplayDataServer: lane
+keeping ...` покажут, что машина присылает.
+
 ## Условия остановки (STOP)
 Остановиться, нажать Hide, не ездить с Neskuchno, прислать фото, если:
 - хоть одна родная лампа или сообщение закрыты или затемнены нашими слоями;
@@ -304,6 +310,12 @@ only: CURVE's picture on the app page or the Mode button. It is the 64th layer o
 cluster; does anything flicker, does the cluster go dark; can the thin numerals and the speed be read (the picture's type, Inter Light). (b) The drive modes Sport / Comfort / Eco Pro: the name in the blue box changes. (c) **BC**: now
 playing -> trip -> range -> tyres -> back. (d) Later, driving: the speed's number and its band match the factory speedometer (a photo of it after Hide).
 If the cluster flickers or goes dark: **Hide** and report it (then the `curve` layer is too heavy for this cluster).
+
+**17. S / M by the gear and the lane assistant (new in 0.10.1; not yet tried on the car).** (a) In D, move the selector left to S, then pull a paddle
+for M: by the gear every look should say `S4` / `M4` (in M and ID8 SPORT the letter beside the number). If it stays D: a photo of the Log view, the
+`gearbox programme shown` lines in the codes. (b) Switch the lane assistant on (the button on the steering wheel) and drive a little where the lanes are
+marked: does Neskuchno show its steering wheel between two lines (grey / green)? If not: open Log and photograph its first screen (the key lines): the
+`assist DisplayDataServer: lane keeping ...` lines show what the car sends.
 
 ## STOP conditions
 Stop, press Hide, do not drive with Neskuchno, send photos, if:

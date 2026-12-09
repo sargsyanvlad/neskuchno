@@ -55,6 +55,11 @@ const LIGHT = 'de.bmw.body.Light';
 // other apps for this unit fall back on (proven on a G21, Nov 2026: CarPlay's own flag did not come there); it counts until CarPlay's flag
 // has said yes once (that car sends it). And both are re-read every 2 s: a firmware without the flag's notifier sends no change.
 const GUIDANCE = 'de.bmw.infotainment.navigation.guiding.Guidance';
+// 0.10.1, the gearbox programme (the owner, Dec 9 2026: in S or M the cluster still said D): the programme BMW's cluster shows by the gear,
+// MDrive.dataDisplayGearbox.displayProgramGearbox (S_MINUS_PROGRAMM 1 = S, M_MINUS_PROGRAMM 2 = M, DUNKELSCHALTUNG 0 = none shown, D). Other
+// apps for this unit read it so on their owners' cars, which, like this one, send no programme with the gearbox status (their notes, MIT, facts
+// only). Subscribed only. Not read on this car yet: its raw values are logged.
+const MDRIVE = 'de.bmw.infotainment.misc.MDrive';
 const CARPLAY = 'de.bmw.infotainment.a4a.carplay.CarPlayManager';
 
 /** The only fields this app reads. app.json "signals" must say the same (test/safety.test.js compares them). */
@@ -75,6 +80,7 @@ const WHITELIST = {
     [LIGHT]: { IndicatorSteeringColumn: 's', IndicatorSteeringColumnComplete: 's' },     // 0.9.4: the BC button (its presses turn the widgets' pages)
     [GUIDANCE]: { guidanceState: 'rs', guidingProvider: 'rs' },     // 0.9.10: BMW's own navigation guides; 0.9.14: whose route it guides (CAR_PLAY ...)
     [CARPLAY]: { projectedGuidanceActive: 'rs' },    // 0.9.10: CarPlay guides
+    [MDRIVE]: { dataDisplayGearbox: 's' },            // 0.10.1: the gearbox programme the cluster shows (S / M)
 };
 /** The instance an interface is watched on: '1' unless named here (the head unit names HmiMediaState's instances; asking for "1"
  *  makes BMW's installer refuse the whole app, bimmer-lab/apps issue #29). app.json "_instances" says the same. */
@@ -94,14 +100,15 @@ const LIMITS = { rpm: 2000, speed: 2000, coolant: 60000, oil: 60000, stage: 0, g
     tyreTFL: 600000, tyreTFR: 600000, tyreTRL: 600000, tyreTRR: 600000, tUnit: 0,          // Dec 5 2026: the tyres' temperatures, as their pressures
     // the assistants (0.9.0): state-like (sent on change), their provider must be up
     ccState: 0, ccSpeed: 0, ccKind: 0, cc2State: 0, cc2Speed: 0, limitSign: 0, laneW: 0, laneL: 0, laneR: 0,
-    navCarPlay: 0, navBmw: 0, navProvider: 0 };       // 0.9.10: a route runs (state-like: sent on change, their provider must be up); 0.9.14: the provider
+    navCarPlay: 0, navBmw: 0, navProvider: 0,
+    program: 0 };       // 0.10.1: the cluster's gearbox programme (state-like: sent on change, its provider must be up)       // 0.9.10: a route runs (state-like: sent on change, their provider must be up); 0.9.14: the provider
 const HOLD_ZERO = { rpm: true, speed: true };       // a 0 stands (the car notifies on change) while the provider is up
 const PROVIDER = { rpm: CDS, speed: VEHICLE2, coolant: CDS, oil: CDS, stage: VINFO, gear: VINFO, driveMode: FES, boost: FES, torque: FES, gearbox: BDS, dayNight: VEHICLE,
     tyreFL: TPMS, tyreFR: TPMS, tyreRL: TPMS, tyreRR: TPMS, pUnit: VEHICLE, range: KOMBI, fuel: KOMBI, cons: KOMBI, consUnit: KOMBI,
     avgSpeed: KOMBI, speedUnit: KOMBI, tripKm: KOMBI, tripMin: KOMBI, title: MEDIA, artist: MEDIA,
     tyreTFL: TPMS, tyreTFR: TPMS, tyreTRL: TPMS, tyreTRR: TPMS, tUnit: VEHICLE,
     ccState: DDS, ccSpeed: DDS, ccKind: DDS, limitSign: DDS, laneW: DDS, laneL: DDS, laneR: DDS, cc2State: DDS2, cc2Speed: DDS2,
-    navCarPlay: CARPLAY, navBmw: GUIDANCE, navProvider: GUIDANCE };
+    navCarPlay: CARPLAY, navBmw: GUIDANCE, navProvider: GUIDANCE, program: MDRIVE };
 
 // ---- decoding (raw SOME/IP values: the kit's binding hands over raw numbers and enum names or wire numbers)
 const raw = (v, f, o, invalid) => (isNum(v) && v !== invalid ? v * f + o : null);
@@ -131,6 +138,12 @@ function programOf(o) {
         if (/SPORT|^S$|_S$|^DS$/.test(x)) return 'S';
     }
     return 'D';
+}
+/** The programme BMW's cluster shows by the gear (MDrive.dataDisplayGearbox.displayProgramGearbox: DUNKELSCHALTUNG 0, S_MINUS_PROGRAMM 1,
+ *  M_MINUS_PROGRAMM 2; names or wire numbers) -> 'D' (none shown), 'S', 'M' | null (anything else: unknown, the gearbox status decides). */
+function displayProgramOf(x) {
+    const n = typeof x === 'number' ? x : { DUNKELSCHALTUNG: 0, S_MINUS_PROGRAMM: 1, M_MINUS_PROGRAMM: 2 }[String(x)];
+    return n === 0 ? 'D' : n === 1 ? 'S' : n === 2 ? 'M' : null;
 }
 const DAY_NIGHT = { KEINE_AENDERUNG: 0, TAG: 1, NACHT: 2, SIGNAL_UNGUELTIG: 3 };
 // ---- the info block's decoding (0.3.0)
@@ -320,6 +333,7 @@ class Signals {
         this.seenRaw = {};            // things logged once
         this.cpFlagSeen = false;      // 0.9.14: CarPlay's guiding flag has said yes (then the provider alone no longer means a route)
         this.assistLog = { n: 0, last: {}, t: 0, keys: {} };     // 0.9.0: the assistants' raw values, logged as they change (a few dozen lines at most)
+        this.laneSeen = [];           // 0.10.1: the lane keeping's raw values logged, each once (16 at most)
         this.timers = [];
     }
 
@@ -382,6 +396,13 @@ class Signals {
                 this._put('gear', sel.gear);
             },
         };
+        // 0.10.1: the programme the cluster shows by the gear (each new raw value logged, a dozen at most)
+        handlers[MDRIVE] = { dataDisplayGearbox: (v) => {
+            const rawP = v && v.displayProgramGearbox, p = displayProgramOf(rawP);
+            this._once('prog ' + rawP, 'gearbox programme shown: raw ' + JSON.stringify(rawP) + ' -> ' + (p || 'unknown'));
+            this._once('prog fields', 'gearbox display fields: ' + Object.keys(v || {}).join(','));
+            this._put('program', p || '');        // unknown: '' (the gearbox status's own fields decide), never the last one
+        } };
         handlers[FES] = {
             statusFESVehicleDynamicSwitchHMI: (v) => {
                 const m = v && v.actualValueModeDrivingExperience;
@@ -462,6 +483,13 @@ class Signals {
                 limitSign: limitOf(sla && sla.vSLISpeedValue, sla && sla.vSLISymbol),
                 laneW: wheelOf(tj.steeringWheel, tj.staESA) || 'off', laneL: lineOf(tj.laneMarkingLeft), laneR: lineOf(tj.laneMarkingRight) };
             this._logAssist('DisplayDataServer', v, ['ldmSym', 'ldmSymColor', 'cruiseCtrlSpeedHUD', 'xSpeedLimitAssist', 'trafficJamAssist'], d);
+            // 0.10.1 (the owner, Dec 9 2026: with the lane assistant on nothing of it showed): each new value of the lane keeping logged once,
+            // apart from the 5 s and 60 lines the other display data lines keep to, in the Log view's display data key lines
+            const lk = JSON.stringify(tja === undefined ? null : tja);
+            if (this.laneSeen.indexOf(lk) < 0 && this.laneSeen.length < 16) {
+                this.laneSeen.push(lk);
+                this.log.info('assist DisplayDataServer: lane keeping ' + lk + ' -> ' + JSON.stringify({ wheel: d.laneW, left: d.laneL, right: d.laneR }));
+            }
             Object.keys(d).forEach((k) => this._put(k, d[k]));       // every member each time, unknown ones as none: never a last value
         } };
         handlers[DDS2] = { functionalLibraryData: (v) => {
@@ -558,7 +586,7 @@ class Signals {
         const warn = g('ccState') === 'warn' || g('laneW') === 'warn';
         return {
             rpm: g('rpm'), speed: g('speed'), coolant: g('coolant'), oil: g('oil'),
-            stage: stage, gear: gear, program: this.program, driveMode: g('driveMode'), dayNight: g('dayNight'), boost: g('boost'),
+            stage: stage, gear: gear, program: g('program') || this.program, driveMode: g('driveMode'), dayNight: g('dayNight'), boost: g('boost'),
             torque: g('torque'), gearbox: g('gearbox'),       // 0.8.0: the warm-up line
             // the info block
             tyres: { FL: n('tyreFL'), FR: n('tyreFR'), RL: n('tyreRL'), RR: n('tyreRR') }, pUnit: g('pUnit'),
@@ -586,7 +614,7 @@ Signals.WHITELIST = WHITELIST;
 Signals.INSTANCES = INSTANCES;
 Signals.LIMITS = LIMITS;
 Signals.POLL_MS = POLL_MS;
-Signals.decode = { gearOf: gearOf, selectionOf: selectionOf, programOf: programOf, raw: raw, pressureUnitOf: pressureUnitOf, consUnitOf: consUnitOf, boostOf: boostOf,
+Signals.decode = { gearOf: gearOf, selectionOf: selectionOf, programOf: programOf, displayProgramOf: displayProgramOf, raw: raw, pressureUnitOf: pressureUnitOf, consUnitOf: consUnitOf, boostOf: boostOf,
     torqueOf: torqueOf, gearboxOf: gearboxOf, ldmStateOf: ldmStateOf, ldmKindOf: ldmKindOf, setColourOf: setColourOf, setSpeedOf: setSpeedOf, limitOf: limitOf, cruiseOf: cruiseOf,
     wheelOf: wheelOf, lineOf: lineOf, laneOf: laneOf, yesNo: yesNo, guidingOf: guidingOf, providerOf: providerOf, routeOf: routeOf,
     speedUnitOf: speedUnitOf, tyreOf: tyreOf, tyreTempOf: tyreTempOf, tempUnitOf: tempUnitOf, mediaOf: mediaOf, cleanText: cleanText };
