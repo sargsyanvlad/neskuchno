@@ -30,6 +30,33 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 9 2026 (0.12.0, on the bench only): **AMBER, a new look after the owner's second picture of the lens-shaped cluster** (warm; the owner
+sent it and, asked, chose "a separate new look", LENS stays as it is). Mode `AMBER`, by hand only (the picker, **Mode**, the setting), with
+text layers (M without them).
+- **No new layer** (64 of 64): AMBER draws in LENS's two layers, `shift` (the dials, the bezel, the horizon, the row: 2965 tokens with
+  LENS's, under 3000) and `isport` (the road and the car, LENS's); one new uniform, `u_lc` (ticks per knot left, ticks per long tick right,
+  the bezel's width, amber). A change between LENS and AMBER blends the outline, the knots and the light (`L.la`).
+- **Its own geometry from the picture** (`LNA` in the model): the glass line (inside a dark bezel) traced by hand from the picture and
+  fitted with the same Fourier series round (430, 328) (within 4.6 px; its top and bottom held to LENS's lines, so the notch and the box
+  under the road join it). The speed 0, 30, 60, 90 ... 180, 220, 260 (a knot each; the 120 where the picture's tick is, the 260 at the lobe's
+  end, 120 degrees), the rpm 0-7 linear up to the top (the 7 at knot 7.75). The numerals (the rpm's larger) where the picture has them.
+- **The drawing:** finer ticks (each 5 km/h, the 10s middling, the knots long; each 250 rpm, the 1000s long), the long ones shorter in the
+  upper part (clear of the numerals; the model's `lnTick`); a dark bezel outside the glass line on the sides, narrower upwards as measured,
+  polished at its outer edge in the upper part (`lnBezel`), the glass line under it dim; the glass lit amber only near the value (it fades
+  away a knot below it, as the picture's), a flare and a thin cream beam inwards; a warm glow over the hills, lower and centred; cream bars.
+  The ends of both scales' ticks are thinner now in LENS too (the 0's tick was 6 px wide on one side). The dials' layer starts at y 14
+  (28 before): AMBER's rpm runs up to the top, and its flare there was cut by the layer's edge (the zone check).
+- **The readings and the widget:** LENS's (the speed and km/h, the gear and the drive mode, the range over the fuel bar, the coolant, the
+  tyres / now playing / the trip, the route card, the assistants), at AMBER's places; its own BC page (`amber:`). The fuel bar's 0, 1/2 and 1:
+  the picture has them under the bar, where BMW's strip is on this panel, so the 0 left of the bar's start and the 1/2 and the 1 over it.
+- **Not drawn:** the picture's clock, outside temperature and BMW logo (the cowl; BMW's mark), its photo of an X5, its assistants' icon row.
+- **The picker:** eight looks, five by two; the pictures 296 x 111 (368 x 138 before), the labels 22 / 16 px, the status card two places
+  wide; re-baked.
+- Where it differs from the picture: the light sits where the value is (the picture's flare for 82 km/h sits at its 90); the bezel's
+  shading is simpler; a generic car; the row sits higher (BMW's strip).
+- Tests: 170 (`model`: AMBER's uniforms, its blend with LENS, the shader's tick and bezel formulas as the layout's; `bc`, `route`,
+  `layout`, `picker`, `build`: the eighth look).
+
 Dec 9 2026 (0.11.0, on the bench only): **LENS, a new look after the owner's picture of a lens-shaped BMW cluster** (with 0.10.2 below,
 which was never merged on its own). The owner sent the picture and, asked, chose "a new look after it". Mode `LENS`, by hand only (the picker,
 **Mode**, the setting), with text layers (M without them).

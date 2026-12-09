@@ -21,7 +21,7 @@ test('drive mode mapping (0.7.0; COMFORT gone Dec 5 2026, SPORT Dec 7 2026): Spo
     const want = { 1: 'M', SPORT_DYNAMIC: 'M', 2: 'M', SPORT_EXPERT: 'M', 3: 'ID8M', 4: 'ID8M', 5: 'ID8M', 6: 'ID8M', 7: 'ID8M', ECO_PRO_EFFICIENT: 'ID8M', 8: 'ID8M', 9: 'ID8M', 10: 'ID8M' };
     Object.keys(want).forEach((k) => assert.strictEqual(M.modeFromDrive(isNaN(k) ? k : Number(k)), want[k], 'drive mode ' + k));
     [null, undefined, 0, 11, 99, 'NOPE'].forEach((v) => assert.strictEqual(M.modeFromDrive(v), null, String(v)));
-    assert.deepStrictEqual(M.MODES, ['M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS']);     // 0.9.0: four more, by hand only; Dec 5 2026: COMFORT gone; Dec 6 2026: FIVE DIAL gone; Dec 7 2026: SPORT gone; 0.10.0: CURVE; 0.11.0: LENS
+    assert.deepStrictEqual(M.MODES, ['M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS', 'AMBER']);     // 0.9.0: four more, by hand only; Dec 5 2026: COMFORT gone; Dec 6 2026: FIVE DIAL gone; Dec 7 2026: SPORT gone; 0.10.0: CURVE; 0.11.0: LENS; 0.12.0: AMBER
     for (let v = 0; v <= 12; v++) assert.ok([null, 'M', 'ID8M'].indexOf(M.modeFromDrive(v)) >= 0, 'drive mode ' + v + ': ID8, RING, CURVE and LENS only by hand');
     assert.strictEqual(M.DEFAULTS.manualMode, 'M');
     const names = { 1: 'SPORT', 2: 'SPORT PLUS', 3: 'INDIVIDUAL', 4: 'COMFORT', 5: 'COMFORT PLUS', 6: 'INDIVIDUAL', 7: 'ECO PRO', 8: 'ECO PRO PLUS', 9: 'INDIVIDUAL', 10: 'ADAPTIVE', SPORT_EXPERT: 'SPORT PLUS' };
@@ -416,6 +416,34 @@ test('LENS (0.11.0): the shaders draw the model\'s outline (LN: its middle, seri
     assert.ok(Math.abs(at({ speed: 40 }).u_la[0] - 2) < 1e-9 && Math.abs(at({ speed: 999 }).u_la[0] - 8) < 1e-9, '40 at the second knot; past 260 at the end');
     assert.deepStrictEqual(at({ speed: null, rpm: null }).u_la.slice(0, 2), [-1, -1], 'no speed, no rpm: nothing lit');
     assert.deepStrictEqual(mk({ modeSource: 'manual', manualMode: 'M' }, CAR).uniforms('shift').u_la, [-1, -1, 0, 0], 'M: no LENS');
+});
+
+test('AMBER (0.12.0): its own outline, knots, scales, ticks, bezel and light in the shift layer; LENS unchanged; a change between them blends', () => {
+    const A = M.LNA, L = M.LN;
+    const at = (mode, car) => { const m = mk({ modeSource: 'manual', manualMode: mode }, Object.assign({}, CAR, car)); return m.uniforms('shift'); };
+    const u = at('AMBER', { speed: 260, rpm: 7000 });
+    assert.deepStrictEqual([u.u_lf, u.u_lg, u.u_lh], [A.cs.slice(0, 4), A.sn.slice(0, 4), [A.c0, A.cs[4], A.cs[5], A.sn[4]]], 'the second picture\'s outline');
+    assert.deepStrictEqual(u.u_k0.concat(u.u_k1), A.K.slice(0, 8), 'its knots');
+    A.K.forEach((x, i) => { if (i) assert.ok(x > A.K[i - 1], 'the knots in order'); });
+    assert.ok(Math.abs(A.K[8] - Math.PI * 120 / 180) < 1e-9 && Math.abs(A.K[4] - Math.PI * 23.8 / 180) < 1e-9, 'the 260 at the lobe\'s end, the 120 where the picture has it');
+    assert.ok(Math.abs(u.u_la[0] - 8) < 1e-9 && Math.abs(u.u_la[1] - A.rpmU) < 1e-9, '260 at the end, 7000 rpm at the scale\'s 7: ' + u.u_la);
+    assert.ok(Math.abs(at('AMBER', { speed: 82 }).u_la[0] - (2 + 22 / 30)) < 1e-9 && Math.abs(at('AMBER', { speed: 200 }).u_la[0] - 6.5) < 1e-9, '30 km/h a knot to 180, then 40');
+    assert.deepStrictEqual(u.u_lc, [6, 4, 40, 1], 'six ticks a knot, four a 1000 rpm, the bezel, amber');
+    assert.ok(Math.abs(u.u_lb[2] - 4 * 7 / A.rpmU) < 1e-9, 'four ticks a 1000 rpm');
+    const l = at('LENS', { speed: 82, rpm: 1800 });
+    assert.deepStrictEqual(l.u_lc, [2, 2, 0, 0], 'LENS: as 0.11.0');
+    assert.ok(Math.abs(l.u_lb[2] - 14 / L.rpmU) < 1e-9 && Math.abs(l.u_la[0] - 3.55) < 1e-9, 'LENS\'s ticks and scale as 0.11.0');
+    // LENS -> AMBER: the outline, knots and light blend, every uniform a number
+    const m = mk({ modeSource: 'manual', manualMode: 'LENS' }, CAR);
+    m.configure({ modeSource: 'manual', manualMode: 'AMBER' });
+    for (let i = 0; i < 300 && m.morphT < 0.5; i++) m.step(10, CAR);
+    const h = m.uniforms('shift');
+    assert.ok(h.u_lc[3] > 0 && h.u_lc[3] < 1 && h.u_lh[0] > Math.min(L.c0, A.c0) && h.u_lh[0] < Math.max(L.c0, A.c0), JSON.stringify(h.u_lc) + ' ' + h.u_lh);
+    Object.keys(h).forEach((k) => (Array.isArray(h[k]) ? h[k] : [h[k]]).forEach((x) => assert.ok(isFinite(x), k)));
+    // the shader draws the long ticks and the bezel as the layout's ribbons have them (lnTick, lnBezel)
+    const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'shaders', 'shift.glsl'), 'utf8');
+    assert.ok(src.indexOf('8.0 + wm * (6.5 - 7.0 * smoothstep(0.5, 1.45, a))') >= 0 && src.indexOf('t0 = 7.0 - 4.0 * wm') >= 0, 'the long ticks: 3 + 2 (14.5 - 7 s)');
+    assert.ok(src.indexOf('u_lc.z * smoothstep(-1.08, -0.68, a) * min(1.05 - 0.45 * a, 1.0) * smoothstep(1.8, 1.3, a)') >= 0, 'the bezel\'s width');
 });
 
 test('the shift cue needs a valid rpm, a forward gear in D, and the (predicted) redline within the margin', () => {

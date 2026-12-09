@@ -267,10 +267,10 @@ const TURN = T(ev('intersection', Object.assign({ direction: 'RIGHT' }, dist('35
 const mk = (mode, cfg) => new M.NskModel(atlas.meta, Object.assign({ modeSource: 'manual', manualMode: mode }, cfg || {}));
 const run80 = (m, car) => { for (let i = 0; i < 80; i++) m.step(33, car); return m; };
 const withRoute = (r) => Object.assign({}, CAR, { route: r });
-const GROUP = { ID8: 'info', M: 'm', ID8M: 'id8m', RING: 'ring', CURVE: 'curve', LENS: 'lens' };
+const GROUP = { ID8: 'info', M: 'm', ID8M: 'id8m', RING: 'ring', CURVE: 'curve', LENS: 'lens', AMBER: 'amber' };
 
 test('model: in every look the widget turns to the route card by itself: the words, the distance and its unit, the street, the arrow and the bar', () => {
-    ['ID8', 'M', 'ID8M', 'RING', 'CURVE', 'LENS'].forEach((mode) => {
+    ['ID8', 'M', 'ID8M', 'RING', 'CURVE', 'LENS', 'AMBER'].forEach((mode) => {
         const m = run80(mk(mode), withRoute({ active: true, turn: TURN }));
         const g = GROUP[mode], k = M.ROUTE_KEYS[g], inf = m.info();
         assert.strictEqual(m._page(m.to.key), 'route', mode);
