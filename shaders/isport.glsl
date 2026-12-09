@@ -9,7 +9,7 @@
 //   drawing (its shadow, tyres, body and cabin, the rear window, the tail lights, the bumper, the exhausts), in the picture's px pressed to
 //   0.97 of its height about its top (as the dials).
 // Small and without a loop or a texture read, as cluster-render's author advises; every look without either gives it a 1 px rectangle.
-uniform vec4 u_lv;   // LENS: alpha, -, -, -
+uniform vec4 u_lv;   // LENS: alpha, amber (0..1: AMBER, 0.12.0; the horizon's warm glow), -, -
 uniform vec4 u_ia;   // the layer's alpha, the tyres shown (0 / 1; 0.10.2: not drawn here any more), the drive box's half width (0: none), its middle x
 uniform vec4 u_pa;   // the plate's left point x, y, its right point x, y
 uniform vec4 u_pb;   // the plate's top y, bottom y, its top left corner's x, its bottom left corner's x
@@ -57,9 +57,13 @@ void main() {
     }
     if (u_lv.x > 0.0) {
         vec2 h = vec2(abs(p.x - 960.0), 52.0 + (p.y - 52.0) / 0.97), c = vec2(h.x, h.y - 460.0);     // about the middle; the car's
-        float dy = h.y - 252.0, w = 72.0 + 0.34 * (c.y + 95.0);       // (w: the cabin's half width, narrower at the roof)
+        float dy = h.y - 252.0, w = 72.0 + 0.34 * (c.y + 95.0), wm = u_lv.y, fx = smoothstep(560.0, 380.0, h.x);       // (w: the cabin's half width, narrower at the roof)
+        // the horizon over the road (0.12.1: here from the shift layer): a blue haze (AMBER: a warm glow, taller, in the middle), the hills dark
+        // against it
+        put(l, mix(vec3(0.18, 0.25, 0.34), vec3(0.5, 0.41, 0.43), wm), exp((h.y - 296.0) / (36.0 + 4.0 * wm) - h.x * h.x * wm / 70000.0) * step(h.y, 298.0) * fx);
+        put(l, vec3(0.03, 0.045, 0.065), cov(300.0 - 32.0 * exp(-(h.x - 280.0) * (h.x - 280.0) / 14000.0) - h.y) * step(h.y, 298.0) * fx);
         // the road under the horizon, darker nearer; its lane lines in perspective, dashed (shorter far away), fading out at the dials' foot
-        put(l, vec3(0.07, 0.1, 0.135), smoothstep(560.0, 380.0, h.x) * step(298.0, h.y) * exp((298.0 - h.y) / 160.0) * smoothstep(600.0, 560.0, h.y));
+        put(l, vec3(0.07, 0.1, 0.135), fx * step(298.0, h.y) * exp((298.0 - h.y) / 160.0) * smoothstep(600.0, 560.0, h.y));
         put(l, vec3(0.86, 0.89, 0.93), cov(abs(h.x - 0.95 * dy) - 0.6 - dy * 0.016) * step(fract(620.0 / max(dy, 1.0)), 0.45)
             * smoothstep(300.0, 345.0, h.y) * smoothstep(595.0, 555.0, h.y) * 0.85);
         // the car from behind: its shadow, the tyres, the body and the cabin (the mirrors), lit along its top edges and the roof's

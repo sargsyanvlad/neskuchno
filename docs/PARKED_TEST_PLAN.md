@@ -170,6 +170,13 @@ ID8, WHITE RING и CURVE: кнопка BC до страницы шин): фот�
 родным спидометром (фото после Hide). (в) Читаются ли мелкие риски и цифры 0, 1/2, 1 у полосы топлива. (г) Переключить LENS -> AMBER и
 обратно: переход плавный. Если приборка мигнула или погасла: **Hide** и написать.
 
+**21. AMBER и LENS 1:1 по картинкам (новое в 0.12.1; на машине не проверялось).** AMBER и LENS, каждая в P и в D. (а) Фото приборки
+целиком: контур стекла, у AMBER тёмная рамка, выемка сверху как на картинке; не срезаны ли они козырьком и краями экрана. (б) Строка под циферблатами (запас хода,
+топливо, ОЖ) и виджет справа (шины, музыка, поездка: кнопка BC) читаются и не залезают на полосу BMW внизу. (в) Скорость и обороты по
+шкалам совпадают с заводскими. (г) Новый шрифт (Montserrat у LENS, широкий у скорости и режима AMBER) читается, буквы не рваные. (д) Линии
+ровные: углы внизу плавные, у выемки сверху нет ступеньки, край подсветки без зубцов (фото вблизи); подсветка LENS тонким свечением вдоль линии, шире к скорости, а не ровной серой полосой. Если
+приборка мигнула или погасла: **Hide** и написать.
+
 ## Условия остановки (STOP)
 Остановиться, нажать Hide, не ездить с Neskuchno, прислать фото, если:
 - хоть одна родная лампа или сообщение закрыты или затемнены нашими слоями;
@@ -348,6 +355,14 @@ cluster: is the whole outline with its dark bezel on the sides seen (its top und
 flicker (AMBER draws in LENS's `shift` and `isport` layers, no new layer). (b) The glass lit amber at the speed and at the rpm, the beam
 inwards; the speed against the factory speedometer (a photo after Hide). (c) Do the fine ticks and the fuel bar's 0, 1/2 and 1 read.
 (d) Switch LENS -> AMBER and back: a smooth change. If the cluster flickers or goes dark: **Hide** and report.
+
+**21. AMBER and LENS 1:1 after their pictures (new in 0.12.1; not yet tried on the car).** AMBER and LENS, each in P and in D. (a) A
+photo of the whole cluster: the glass's outline, AMBER's dark bezel, the notch at the top as in the picture; are they cut by the hood or the
+screen's edges. (b) Are the
+row under the dials (range, fuel, coolant) and the widget on the right (tyres, media, trip: the BC button) readable and clear of BMW's strip
+at the bottom. (c) Do the speed and the rpm on the scales match the factory ones. (d) Does the new type (LENS's Montserrat, AMBER's wide
+speed and drive mode) read well, its letters clean. (e) Are the lines smooth: the bottom corners round, no step at the notch on top, the
+lit edge without teeth (a close photo); LENS's lit glass a thin glow along the line, wider toward the speed, not an even grey band. If the cluster flickers or goes dark: **Hide** and report.
 
 ## STOP conditions
 Stop, press Hide, do not drive with Neskuchno, send photos, if:

@@ -384,6 +384,39 @@ test('CURVE (0.10.0): its numerals, speed, gear and units in the light set (Inte
     assert.strictEqual(inf.bstL.text, '', '0.10.2 (the owner): no km/h after the scale\'s 220, no 1/min x 1000 (READY / OFF still show there)');
 });
 
+test('LENS and AMBER (0.12.1, "check that no line is crooked"): each glass line convex, no hollow; joined to the bottom\'s line by the fillet, no step', () => {
+    [['LENS', M.LN], ['AMBER', M.LNA]].forEach((e) => {
+        const G = e[1], k = (a) => { const h = 1e-3, r = M.lnR(a, G), r1 = (M.lnR(a + h, G) - M.lnR(a - h, G)) / (2 * h), r2 = (M.lnR(a + h, G) - 2 * r + M.lnR(a - h, G)) / (h * h); return (r * r + 2 * r1 * r1 - r * r2) / Math.pow(r * r + r1 * r1, 1.5); };
+        for (let d = -95; d <= 113; d += 0.5) assert.ok(k(d * Math.PI / 180) >= -1e-5, e[0] + ': the glass line bends inwards (a hollow) at ' + d + ' degrees');
+        // the line drawn: on the series away from the bottom, on the bottom's line past the corner, and no jump between
+        let last = null;
+        for (let d = -125; d <= -40; d += 0.25) {
+            const a = d * Math.PI / 180, r = M.lnRo(a, G), y = M.LN.c[1] - Math.sin(a) * r;
+            assert.ok(r <= M.lnR(a, G) + 1e-6 && y <= G.bot + 1e-6, e[0] + ': the drawn line outside the series or under the bottom\'s line at ' + d);
+            if (last !== null) assert.ok(Math.abs(r - last) < 1.5, e[0] + ': the drawn line jumps at ' + d + ' degrees');
+            last = r;
+        }
+        assert.ok(Math.abs(M.LN.c[1] - Math.sin(-120 * Math.PI / 180) * M.lnRo(-120 * Math.PI / 180, G) - G.bot) < 0.01, e[0] + ': past the corner the line is the bottom\'s');
+        assert.ok(Math.abs(M.lnRo(-40 * Math.PI / 180, G) - M.lnR(-40 * Math.PI / 180, G)) < 0.01, e[0] + ': away from the corner the line is the series');
+    });
+});
+
+test('LENS and AMBER (0.12.1): their type in their own sets (Montserrat at U+E100, Saira Expanded at U+E180): every glyph they write is in the M font, the digits\' advances are the font\'s', () => {
+    const f = require('../shared/nsk_textfont_m'), g = {};
+    f.glyphs.split(' ').forEach((x) => { const c = x.split(':'); g[Number(c[0])] = c[1].split(',').map(Number); });
+    assert.deepStrictEqual([f.mtBase, f.axBase], [0xE100, 0xE180]);
+    assert.deepStrictEqual(M.MFONT.mt, f.mt); assert.deepStrictEqual(M.MFONT.ax, f.ax);
+    const words = ['0123456789', '-- 1/2', 'km/h', 'km', '\u00b0C', '1/min x 1000', 'READY', 'OFF', 'D S1 S8 M1 M8 P R N',
+        'COMFORT', 'COMFORT+', 'SPORT', 'SPORT+', 'ECO PRO', 'ECO PRO+', 'INDIVIDUAL', 'ADAPTIVE'];
+    [[M.mt, 0xE100], [M.ax, 0xE180]].forEach((s) => words.forEach((w) => Array.from(s[0](w)).forEach((c) => assert.ok(c.charCodeAt(0) >= s[1] && g[c.charCodeAt(0)], JSON.stringify(w) + ': ' + c.charCodeAt(0).toString(16)))));
+    [[M.MT_ADV, 0xE100], [M.AX_ADV, 0xE180]].forEach((s) => Object.keys(s[0]).forEach((c) => assert.strictEqual(s[0][c], g[s[1] + c.charCodeAt(0)][6], 'the advance of ' + c)));
+    const at = (mode) => mk({ modeSource: 'manual', manualMode: mode }, Object.assign({}, CAR, { speed: 98, stage: 'D', program: 'D', driveMode: 'COMFORT' })).info();
+    const l = at('LENS'), a = at('AMBER');
+    assert.deepStrictEqual([l.mSpeed.text, l.mUnit.text, l.mGear.text, l.sn7.text, l.wr0.text], [M.mt('98'), M.mt('km/h'), M.mt('D'), M.mt('220'), M.mt('260')], 'LENS: Montserrat');
+    assert.deepStrictEqual([a.mSpeed.text, a.mUnit.text, a.mGear.text, a.sn7.text, a.wr0.text], [M.ax('98'), M.ax('km/h'), M.ax('D'), M.mt('220'), M.mt('260')], 'AMBER: its speed, gear and words wide, its numerals Montserrat');
+    assert.deepStrictEqual([l.bstL.text, a.bstL.text, l.drv.text, a.drv.text], [M.mt('1/min x 1000'), M.mt('1/min x 1000'), M.mt('COMFORT'), M.ax('COMFORT')], 'the rpm\'s unit Montserrat in both; the drive mode in each look\'s own');
+});
+
 test('CURVE (0.10.2): the chevrons 1.07 times as large; the shader scales them round the model\'s point by the model\'s factor, its uniforms at the picture\'s size', () => {
     const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'shaders', 'curve.glsl'), 'utf8');
     const a = /const vec2 CA = vec2\(([-\d.]+), ([-\d.]+)\);/.exec(src), k = /const float CK = ([\d.]+);/.exec(src);
@@ -418,21 +451,30 @@ test('LENS (0.11.0): the shaders draw the model\'s outline (LN: its middle, seri
     assert.deepStrictEqual(mk({ modeSource: 'manual', manualMode: 'M' }, CAR).uniforms('shift').u_la, [-1, -1, 0, 0], 'M: no LENS');
 });
 
-test('AMBER (0.12.0): its own outline, knots, scales, ticks, bezel and light in the shift layer; LENS unchanged; a change between them blends', () => {
+test('AMBER (0.12.0, 0.12.1 1:1, LENS too): their own outlines, knots (the rpm its own), scales, ticks, notches, bottoms, boxes, bezel and light in the shift layer; a change between them blends', () => {
     const A = M.LNA, L = M.LN;
     const at = (mode, car) => { const m = mk({ modeSource: 'manual', manualMode: mode }, Object.assign({}, CAR, car)); return m.uniforms('shift'); };
     const u = at('AMBER', { speed: 260, rpm: 7000 });
     assert.deepStrictEqual([u.u_lf, u.u_lg, u.u_lh], [A.cs.slice(0, 4), A.sn.slice(0, 4), [A.c0, A.cs[4], A.cs[5], A.sn[4]]], 'the second picture\'s outline');
     assert.deepStrictEqual(u.u_k0.concat(u.u_k1), A.K.slice(0, 8), 'its knots');
-    A.K.forEach((x, i) => { if (i) assert.ok(x > A.K[i - 1], 'the knots in order'); });
-    assert.ok(Math.abs(A.K[8] - Math.PI * 120 / 180) < 1e-9 && Math.abs(A.K[4] - Math.PI * 23.8 / 180) < 1e-9, 'the 260 at the lobe\'s end, the 120 where the picture has it');
-    assert.ok(Math.abs(u.u_la[0] - 8) < 1e-9 && Math.abs(u.u_la[1] - A.rpmU) < 1e-9, '260 at the end, 7000 rpm at the scale\'s 7: ' + u.u_la);
+    A.K.forEach((x, i) => { assert.ok(Math.abs(x - Math.PI * A.ka[i] / 180) < 1e-12, 'the picture\'s long ticks'); if (i) assert.ok(x > A.K[i - 1], 'the knots in order'); });
+    // 0.12.1: the rpm on its own knots (a 1000 rpm a knot, the picture's ticks), the scale's end at its 7
+    assert.deepStrictEqual(u.u_r0.concat(u.u_r1), A.RK.slice(0, 8), 'the right dial\'s knots');
+    A.RK.forEach((x, i) => { if (i < 8) assert.ok(Math.abs(x - Math.PI * A.rk[i] / 180) < 1e-12); if (i) assert.ok(x > A.RK[i - 1], 'in order'); });
+    u.u_q0.concat(u.u_q1).forEach((v, j) => assert.ok(Math.abs(v - 1 / (A.RK[j + 1] - A.RK[j])) < 1e-9, 'their spans'));
+    assert.ok(Math.abs(u.u_lb[3] - A.RK[7]) < 1e-12, 'the rpm scale ends at its 7');
+    assert.ok(Math.abs(u.u_la[0] - 8) < 1e-9 && Math.abs(u.u_la[1] - 7) < 1e-9 && A.rpmU === 7, '260 at the end, 7000 rpm at the right\'s seventh knot: ' + u.u_la);
     assert.ok(Math.abs(at('AMBER', { speed: 82 }).u_la[0] - (2 + 22 / 30)) < 1e-9 && Math.abs(at('AMBER', { speed: 200 }).u_la[0] - 6.5) < 1e-9, '30 km/h a knot to 180, then 40');
     assert.deepStrictEqual(u.u_lc, [6, 4, 40, 1], 'six ticks a knot, four a 1000 rpm, the bezel, amber');
     assert.ok(Math.abs(u.u_lb[2] - 4 * 7 / A.rpmU) < 1e-9, 'four ticks a 1000 rpm');
     const l = at('LENS', { speed: 82, rpm: 1800 });
     assert.deepStrictEqual(l.u_lc, [2, 2, 0, 0], 'LENS: as 0.11.0');
-    assert.ok(Math.abs(l.u_lb[2] - 14 / L.rpmU) < 1e-9 && Math.abs(l.u_la[0] - 3.55) < 1e-9, 'LENS\'s ticks and scale as 0.11.0');
+    // 0.12.1: LENS's knots at its picture's long ticks too, its rpm on its own
+    assert.deepStrictEqual(l.u_k0.concat(l.u_k1), L.K.slice(0, 8)); assert.deepStrictEqual(l.u_r0.concat(l.u_r1), L.RK.slice(0, 8));
+    L.K.forEach((x, i) => assert.ok(Math.abs(x - Math.PI * L.ka[i] / 180) < 1e-12 && (!i || x > L.K[i - 1]), 'LENS\'s speed knots'));
+    L.RK.forEach((x, i) => assert.ok((i === 8 || Math.abs(x - Math.PI * L.rk[i] / 180) < 1e-12) && (!i || x > L.RK[i - 1]), 'LENS\'s rpm knots'));
+    assert.ok(L.rpmU === 7 && Math.abs(at('LENS', { rpm: 7000 }).u_la[1] - 7) < 1e-9, 'LENS: 7000 rpm at its seventh knot');
+    assert.ok(Math.abs(l.u_lb[2] - 2) < 1e-9 && Math.abs(l.u_la[0] - 3.55) < 1e-9, 'LENS: two ticks a 1000 rpm, 82 km/h between 60 and 100');
     // LENS -> AMBER: the outline, knots and light blend, every uniform a number
     const m = mk({ modeSource: 'manual', manualMode: 'LENS' }, CAR);
     m.configure({ modeSource: 'manual', manualMode: 'AMBER' });
@@ -443,7 +485,28 @@ test('AMBER (0.12.0): its own outline, knots, scales, ticks, bezel and light in 
     // the shader draws the long ticks and the bezel as the layout's ribbons have them (lnTick, lnBezel)
     const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'shaders', 'shift.glsl'), 'utf8');
     assert.ok(src.indexOf('8.0 + wm * (6.5 - 7.0 * smoothstep(0.5, 1.45, a))') >= 0 && src.indexOf('t0 = 7.0 - 4.0 * wm') >= 0, 'the long ticks: 3 + 2 (14.5 - 7 s)');
-    assert.ok(src.indexOf('u_lc.z * smoothstep(-1.08, -0.68, a) * min(1.05 - 0.45 * a, 1.0) * smoothstep(1.8, 1.3, a)') >= 0, 'the bezel\'s width');
+    assert.ok(src.indexOf('u_lc.z * smoothstep(-1.15, -0.79, a) * (0.34 + 0.66 * exp(-max(a, 0.0) / 0.42))') >= 0, 'the bezel\'s width');
+    [-1.2, -1, -0.5, 0, 0.5, 1.5, 3].forEach((a) => {
+        const s = (e0, e1, x) => { const t = Math.min(Math.max((x - e0) / (e1 - e0), 0), 1); return t * t * (3 - 2 * t); };
+        assert.ok(Math.abs(M.lnBezel(a, A) - 40 * s(-1.15, -0.79, a) * (0.34 + 0.66 * Math.exp(-Math.max(a, 0) / 0.42))) < 1e-9, 'lnBezel as the shader at ' + a);
+    });
+    // 0.12.1: AMBER's notch, bottom and box (the model's, for the layout) as the shader draws them: LENS's numbers and AMBER's - LENS's
+    const f = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(Math.round(v * 100) / 100)), sl = (d) => Math.pow(6 * d / 145, 2);
+    const has = (str, what) => assert.ok(src.indexOf(str) >= 0, what + ': ' + str);
+    has('(q.x - ' + f(L.notch[1]) + ' - ' + f(A.notch[1] - L.notch[1]) + ' * wm) / 145.0', 'the notch\'s start');
+    has('(' + f(L.notch[0]) + ' - ' + f(L.notch[0] - A.notch[0]) + ' * wm) * w * w', 'its depth');
+    has('inversesqrt(1.0 + (' + f(sl(L.notch[0])) + ' - ' + f(sl(L.notch[0]) - sl(A.notch[0])) + ' * wm) * w * w', 'its slope\'s normalisation');
+    has('tl = ' + f(L.bot) + ' + ' + f(A.bot - L.bot) + ' * wm - q.y', 'the bottom\'s line'); has('cov(abs(tl - 0.6) - 0.7)', 'drawn past the lobe, where the lobe\'s is');
+    has('hs = clamp(0.5 + ' + f(0.5 / L.fil) + ' * (tl - R + r), 0.0, 1.0)', 'the fillet'); has('mix(tl, R - r, hs) - ' + f(L.fil) + ' * hs * (1.0 - hs)', 'the fillet\'s smooth minimum');
+    has('yb = ' + f(L.box[0]) + ' + ' + f(A.box[0] - L.box[0]) + ' * wm + (' + f(L.box[1]) + ' + ' + f(A.box[1] - L.box[1]) + ' * wm) * smoothstep(' + f(L.box[2]) + ' + '
+        + f(A.box[2] - L.box[2]) + ' * wm, ' + f(L.box[3]) + ' + ' + f(A.box[3] - L.box[3]) + ' * wm, X)', 'the box');
+    // the row: 8 px lower in both (0.12.1; the shader's bars and icons at 641 and 622 before it), AMBER's bars the picture's
+    has('p.y -= 8.0;', 'the row'); assert.ok(L.bar === 641 + 8 && A.bar === L.bar && L.icons[0][1] === 622 + 8, 'the row\'s bars and icons');
+    has('hw = mix(' + f((L.fuel[1] - L.fuel[0]) / 2) + ' + ' + f((A.fuel[1] - A.fuel[0]) / 2 - (L.fuel[1] - L.fuel[0]) / 2) + ' * wm, ' + f((L.cool[1] - L.cool[0]) / 2) + ' + '
+        + f((A.cool[1] - A.cool[0]) / 2 - (L.cool[1] - L.cool[0]) / 2) + ' * wm, rt)', 'the bars\' half widths');
+    has('vec2(' + f((L.fuel[0] + L.fuel[1]) / 2) + ' + ' + f((A.fuel[0] + A.fuel[1]) / 2 - (L.fuel[0] + L.fuel[1]) / 2) + ' * wm, ' + f(L.bar - 8) + '), vec2('
+        + f((L.cool[0] + L.cool[1]) / 2) + ' - ' + f((L.cool[0] + L.cool[1]) / 2 - (A.cool[0] + A.cool[1]) / 2) + ' * wm, ' + f(L.bar - 8) + ')', 'the bars\' middles');
+    assert.deepStrictEqual(A.icons, L.icons, 'the icons with the bars');
 });
 
 test('the shift cue needs a valid rpm, a forward gear in D, and the (predicted) redline within the margin', () => {
