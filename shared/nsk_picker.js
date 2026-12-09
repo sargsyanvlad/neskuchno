@@ -3,9 +3,9 @@
  * nsk_picker.js - the app page's look picker (0.9.13). MIT.
  *
  * The owner (Dec 8 2026): "a menu with previews; I tap one and the cluster switches", in place of pressing Mode round the looks.
- * The page (1600 x 520, the part the car shows x 12-1588, y 38-520) is a grid of four by two (three by two until 0.10.0 brought
- * CURVE): AUTO, M, ID8 SPORT, CURVE over ID8, WHITE RING, LENS (0.11.0) and the status card, one place wide since LENS (two
- * before; what the page said before: SHOWING / OFF, the choice, the engine's status, the signals).
+ * The page (1600 x 520, the part the car shows x 12-1588, y 38-520) is a grid of five by two since 0.12.0's AMBER (three by two
+ * until 0.10.0 brought CURVE, four by two until 0.12.0): AUTO, M, ID8 SPORT, CURVE, LENS over ID8, WHITE RING, AMBER and the
+ * status card, two places wide (one in 0.11.0; what the page said before: SHOWING / OFF, the choice, the engine's status, the signals).
  * Each look is a picture of it baked from the bench renderings (shared/nsk_thumbs.js, tools/bake_thumbs.py); AUTO's shows M and
  * ID8 SPORT side by side (it picks between them by the car's drive mode) and dims the one it does not show now.
  *
@@ -25,12 +25,14 @@ const LOOKS = [
     { id: 'M', name: 'M', note: 'AUTO: Sport, Sport+' },
     { id: 'ID8M', name: 'ID8 SPORT', note: 'AUTO: the other modes' },
     { id: 'CURVE', name: 'CURVE', note: 'by hand' },
+    { id: 'LENS', name: 'LENS', note: 'by hand' },
     { id: 'ID8', name: 'ID8', note: 'by hand' },
     { id: 'RING', name: 'WHITE RING', note: 'by hand' },
-    { id: 'LENS', name: 'LENS', note: 'by hand' },
+    { id: 'AMBER', name: 'AMBER', note: 'by hand' },
 ];
-/** The Mode button's round (as since 0.9.5; CURVE last since 0.10.0, LENS after it since 0.11.0), where taps do not reach the page. */
-const CYCLE = ['AUTO', 'M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS'];
+/** The Mode button's round (as since 0.9.5; CURVE last since 0.10.0, LENS after it since 0.11.0, AMBER after LENS since 0.12.0), where
+ *  taps do not reach the page. */
+const CYCLE = ['AUTO', 'M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS', 'AMBER'];
 const NAMES = {};
 LOOKS.forEach((l) => { NAMES[l.id] = l.name; });
 
@@ -38,8 +40,8 @@ LOOKS.forEach((l) => { NAMES[l.id] = l.name; });
 const SHOWN = { x: 12, y: 38, w: 1576, h: 482 };          // the part of the page the car shows (the kit's full-screen layout)
 const TW = T.W, TH = T.H;                                 // a picture
 const LABEL_H = 40;                                       // the name and the note under it
-const GAP_X = 24, GAP_Y = 18;
-const COLS = 4;                                           // four by two: seven looks and the status card (one place wide since 0.11.0)
+const GAP_X = 16, GAP_Y = 18;                          // (GAP_X 24 until 0.12.0's fifth column)
+const COLS = 5;                                           // five by two (0.12.0): eight looks and the status card, two places wide
 // the grid in the middle of the part shown
 const X0 = Math.round((1600 - (COLS * TW + (COLS - 1) * GAP_X)) / 2), Y0 = Math.round(SHOWN.y + (SHOWN.h - 2 * (TH + LABEL_H) - GAP_Y) / 2);
 const IMG0 = 9101;                                        // the kit's pixel image ids: 9101 + the look's place in LOOKS
@@ -49,7 +51,7 @@ const C = {
     name: '#c8d0dc', nameSel: '#ffffff', note: '#6f7b8c', noteSel: '#8fc3ff', text: '#e8eefc', dim: '#9aa7b8',
 };
 
-/** The cell of grid place i (0-7): its picture's rect; the label row is under it. */
+/** The cell of grid place i (0-9): its picture's rect; the label row is under it. */
 function cell(i) {
     const col = i % COLS, row = Math.floor(i / COLS);
     return { x: X0 + col * (TW + GAP_X), y: Y0 + row * (TH + LABEL_H + GAP_Y), w: TW, h: TH };
@@ -169,7 +171,7 @@ function wrap(cv, s, size, maxW, n, font) {
 /** AUTO's picture: the drive modes over its two halves; the one AUTO does not show now dimmed. */
 function drawAuto(cv, c, st) {
     const P = T.AUTO_PARTS;
-    cv.text('Follows the car\'s drive mode', c.x + 12, c.y + 25, 18, C.text, { literal: true });
+    cv.text('Follows the car\'s drive mode', c.x + 10, c.y + 22, 16, C.text, { literal: true });
     [['M', 'SPORT · SPORT+'], ['ID8M', 'ALL OTHER MODES']].forEach((h, k) => {
         const p = P[k], x = c.x + p[0], y = c.y + p[1];
         const now = st.autoPick === h[0], other = st.autoPick === 'M' || st.autoPick === 'ID8M';
@@ -179,10 +181,12 @@ function drawAuto(cv, c, st) {
     });
     // AUTO chosen and the drive mode not known yet: it shows the manual look meanwhile (the model's chosenMode)
     if (st.sel === 'AUTO' && st.autoPick && st.autoPick !== 'M' && st.autoPick !== 'ID8M') {
-        cv.text(fit(cv, 'now ' + (NAMES[st.autoPick] || st.autoPick) + ': the drive mode is not known yet', 14, TH - 24, 'label'), c.x + 12, c.y + TH - 6, 14, C.dim, { literal: true });
+        cv.text(fit(cv, 'now ' + (NAMES[st.autoPick] || st.autoPick) + ': the drive mode is not known yet', 13, TW - 20, 'label'), c.x + 10, c.y + TH - 3, 13, C.dim, { literal: true });
     }
 }
 
+/** The label's sizes: the name and the note (0.12.0: 22 and 16, the pictures 296 px wide; 26 and 18 before). */
+const LBL = { name: 22, note: 16 };
 /** One look's place: the picture (its name under it where the picture can't be drawn), the frame when chosen, the label, the target. */
 function drawLook(cv, i, st, choose) {
     const l = LOOKS[i], c = cell(i), sel = st.sel === l.id;
@@ -199,23 +203,24 @@ function drawLook(cv, i, st, choose) {
         cv.text('ON', c.x + c.w - 60, c.y + 29, 20, C.on, { literal: true, font: 'bold' });
     }
     const by = c.y + c.h + 30;
-    const nw = cv.text((sel ? '✓ ' : '') + l.name, c.x + 2, by, 26, sel ? C.nameSel : C.name, { literal: true, font: 'bold' });
-    cv.text(fit(cv, l.note, 18, c.w - nw - 20, 'label'), c.x + c.w - 2, by, 18, sel ? C.noteSel : C.note, { literal: true, align: 'right' });
+    const nw = cv.text((sel ? '✓ ' : '') + l.name, c.x + 2, by, LBL.name, sel ? C.nameSel : C.name, { literal: true, font: 'bold' });
+    cv.text(fit(cv, l.note, LBL.note, c.w - nw - 20, 'label'), c.x + c.w - 2, by, LBL.note, sel ? C.noteSel : C.note, { literal: true, align: 'right' });
     if (choose && cv.target) cv.target(c.x - 6, c.y - 6, c.w + 12, c.h + LABEL_H + 8, () => choose(l.id), 'look:' + l.id, 12);
 }
 
-/** The status card: the state, the choice, the engine's status and the signals (what the page said before 0.9.13); one place wide
- *  since 0.11.0, so the choice and the status take two lines each and the signals one. */
-const ST = { word: 38, choice: 18, status: 16, signals: 15 };
+/** The status card: the state, the choice, the engine's status and the signals (what the page said before 0.9.13); two places wide
+ *  and lower since 0.12.0 (one place in 0.11.0): the choice and the status in up to two lines each, the signals in one, the
+ *  baselines y0 + dc per choice line + 2 + ds per status line. */
+const ST = { word: 32, choice: 17, status: 15, signals: 14, wy: 38, y0: 62, dc: 21, ds: 18 };
 function drawStatus(cv, st) {
     const b = statusCard(), x = b.x + 16, w = b.w - 32;
     cv.roundRect(b.x, b.y, b.w, b.h, 12, C.card);
     cv.strokeRoundRect(b.x, b.y, b.w, b.h, 12, 1, C.edge);
-    cv.text(fit(cv, st.word, ST.word, w, 'bold'), x, b.y + 44, ST.word, st.wordCol, { literal: true, font: 'bold' });
-    let y = b.y + 72;
-    wrap(cv, st.choice, ST.choice, w, 2, 'label').forEach((l) => { cv.text(l, x, y, ST.choice, C.text, { literal: true }); y += 22; });
-    y += 4;
-    wrap(cv, st.status, ST.status, w, 2, 'label').forEach((l) => { cv.text(l, x, y, ST.status, C.dim, { literal: true }); y += 20; });
+    cv.text(fit(cv, st.word, ST.word, w, 'bold'), x, b.y + ST.wy, ST.word, st.wordCol, { literal: true, font: 'bold' });
+    let y = b.y + ST.y0;
+    wrap(cv, st.choice, ST.choice, w, 2, 'label').forEach((l) => { cv.text(l, x, y, ST.choice, C.text, { literal: true }); y += ST.dc; });
+    y += 2;
+    wrap(cv, st.status, ST.status, w, 2, 'label').forEach((l) => { cv.text(l, x, y, ST.status, C.dim, { literal: true }); y += ST.ds; });
     wrap(cv, st.signals, ST.signals, w, 1, 'label').forEach((l) => { if (y < b.y + b.h - 4) cv.text(l, x, y, ST.signals, C.note, { literal: true }); });
 }
 
@@ -232,4 +237,4 @@ function draw(cv, st, opts) {
     return cv;
 }
 
-module.exports = { LOOKS, CYCLE, SHOWN, LABEL_H, IMG0, ST, cell, statusCard, current, choose, next, state, draw, pictures, wrap, fit };
+module.exports = { LOOKS, CYCLE, SHOWN, LABEL_H, IMG0, ST, LBL, cell, statusCard, current, choose, next, state, draw, pictures, wrap, fit };

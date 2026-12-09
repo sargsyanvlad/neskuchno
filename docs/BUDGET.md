@@ -11,8 +11,8 @@ KOMBI's real limits are unknown; the marks below are other people's cars (see th
 | Layers (one connection) | **64**: 16 effect layers and 48 text layers (the info block, the scales' numerals, the readings of M and of the 0.9.0 looks; without text layers (no info plates, no hexa, no rings): 6) | brief: at most 64, aim 24. cluster-render 0.8+: 64 per client / 96 in all. An older cluster-render allowed 8 per client (confirmed on a car, Nov 5 2026, per the tach-styles bench notes); text layers need 0.8.11, and 0.8.18 is wanted anyway |
 | Assets | **4** (glyph atlas, grain tile, the two text fonts' atlases) and 2 fonts | brief: at most 15. cluster-render: 16 per client / 32 in all, 8 fonts per client |
 | Pixel memory | **3.27 MiB** (1024.0 KiB + 64.0 KiB + 186.0 KiB + 402.0 KiB, each asset counted twice) | 16 MiB for every image of every client together |
-| Largest shader source | 5364 bytes | 65 536 bytes per shader (cluster-render) |
-| Largest inlined token count | **2893** | Neskuchno margin 7900 (8748 held on a G01; 8724 crashed another car) |
+| Largest shader source | 6395 bytes | 65 536 bytes per shader (cluster-render) |
+| Largest inlined token count | **2965** | Neskuchno margin 7900 (8748 held on a G01; 8724 crashed another car) |
 | Most texture reads in one shader | **8** | Neskuchno margin 20 (32 held, 38 restarted a KOMBI) |
 | Most uniform vectors in one shader | **20** declared | Neskuchno margin 20; cluster-render: 32 uniforms per layer |
 
@@ -36,7 +36,7 @@ KOMBI's real limits are unknown; the marks below are other people's cars (see th
 | 11 | temps | temps | 186, 244, 1734, 317 | 40 % | 3015 |
 | 12 | read | read | 302, 266, 931, 270 | 18 % | 3912 |
 | 13 | gear | gear | 803, 242, 910, 384 | 25 % | 4081 |
-| 14 | shift | shift | 0, 28, 1920, 624 | 87 % | 5364 |
+| 14 | shift | shift | 0, 14, 1920, 638 | 89 % | 6395 |
 | 15 | assist | assist | 0, 0, 1, 1 | 0 % | 2239 |
 
 No layer reaches y = 652: the bottom telltale strip is never painted (`test/engine.test.js`, `test/model.test.js`, `test/zones.test.js`).
@@ -59,7 +59,7 @@ No layer reaches y = 652: the bottom telltale strip is never painted (`test/engi
 | temps | 2156 | 6 | 19 / 18 | 857 | under every Neskuchno margin |
 | read | 2431 | 6 | 18 / 16 | 442 | under every Neskuchno margin |
 | gear | 2429 | 8 | 20 / 19 | 614 | under every Neskuchno margin |
-| shift | 2566 | 0 | 15 / 15 | 2224 | under every Neskuchno margin |
+| shift | 2965 | 0 | 16 / 16 | 2627 | under every Neskuchno margin |
 | assist | 996 | 0 | 10 / 10 | 0 | under every Neskuchno margin |
 
 Tokens count every function inlined into `main`, loops once, object-like macros expanded. The ribbon shader (`dial`, layers `dial_l` and `dial_r`; 2990 tokens at the end) went in 0.9.6: no look drew it after SPORT went.

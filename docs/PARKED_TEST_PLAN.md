@@ -164,6 +164,12 @@ ID8, WHITE RING и CURVE: кнопка BC до страницы шин): фот�
 (б) Подсветка стекла слева идёт от 0 до скорости и совпадает с родным спидометром (фото после Hide), справа до оборотов; красный конец у предела.
 (в) Строка под приборами: запас хода и ОЖ с полосами, справа шины; кнопка BC: сейчас играет, поездка. Если приборка мигнула или погасла: **Hide** и написать.
 
+**20. AMBER (новое в 0.12.0; на машине не проверялось).** На странице приложения выбрать AMBER (стоя в P, потом в D). (а) Фото приборки
+целиком: виден ли весь контур с тёмной рамкой по бокам (верх под козырьком, низ над полосой BMW), не мигнула ли приборка (AMBER рисуется в
+слоях LENS `shift` и `isport`, нового слоя нет). (б) Стекло горит янтарём у значения скорости и оборотов, луч внутрь; значение сверить с
+родным спидометром (фото после Hide). (в) Читаются ли мелкие риски и цифры 0, 1/2, 1 у полосы топлива. (г) Переключить LENS -> AMBER и
+обратно: переход плавный. Если приборка мигнула или погасла: **Hide** и написать.
+
 ## Условия остановки (STOP)
 Остановиться, нажать Hide, не ездить с Neskuchno, прислать фото, если:
 - хоть одна родная лампа или сообщение закрыты или затемнены нашими слоями;
@@ -336,6 +342,12 @@ cluster: is the whole outline seen (its top under the hood, its foot over BMW's 
 `isport` layers, no new layer). (b) The glass on the left lit from 0 to the speed, against the factory speedometer (a photo after Hide); on
 the right to the rpm; the red end at the limit. (c) The row under the dials: the range and the coolant over their bars, the tyres on the
 right; BC: now playing, the trip. If the cluster flickers or goes dark: **Hide** and report.
+
+**20. AMBER (new in 0.12.0; not yet tried on the car).** Choose AMBER on the app page (parked in P, then in D). (a) A photo of the whole
+cluster: is the whole outline with its dark bezel on the sides seen (its top under the hood, its foot over BMW's strip), did the cluster
+flicker (AMBER draws in LENS's `shift` and `isport` layers, no new layer). (b) The glass lit amber at the speed and at the rpm, the beam
+inwards; the speed against the factory speedometer (a photo after Hide). (c) Do the fine ticks and the fuel bar's 0, 1/2 and 1 read.
+(d) Switch LENS -> AMBER and back: a smooth change. If the cluster flickers or goes dark: **Hide** and report.
 
 ## STOP conditions
 Stop, press Hide, do not drive with Neskuchno, send photos, if:

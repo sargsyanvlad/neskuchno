@@ -39,7 +39,7 @@ test('the looks are the model\'s and the settings\' (and AUTO); the Mode button\
     assert.deepStrictEqual(ids.slice(1).sort(), Model.MODES.slice().sort());
     const opt = APP.settings.find((s) => s.key === 'manualMode').options.map((o) => o[0]);
     assert.deepStrictEqual(opt.slice().sort(), Model.MODES.slice().sort());
-    assert.deepStrictEqual(Picker.CYCLE, ['AUTO', 'M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS']);     // 0.10.0: CURVE last; 0.11.0: LENS after it
+    assert.deepStrictEqual(Picker.CYCLE, ['AUTO', 'M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS', 'AMBER']);     // 0.10.0: CURVE last; 0.11.0: LENS after it; 0.12.0: AMBER after LENS
     assert.ok(APP.shared.indexOf('nsk_picker.js') >= 0 && APP.shared.indexOf('nsk_thumbs.js') >= 0, 'both ship');
 });
 
@@ -85,8 +85,8 @@ test('choosing: AUTO follows the car, any other look is the manual choice (the m
     assert.ok(!Picker.choose(s, 'COMFORT') && !Picker.choose(s, 'FIVE'), 'no look that went');
     assert.strictEqual(Picker.current(settings({ modeSource: 'manual', manualMode: 'SPORT' })), 'M');
     const seen = [];
-    for (let i = 0; i < 7; i++) seen.push(Picker.next(s));
-    assert.deepStrictEqual(seen, ['M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS', 'AUTO'], 'the Mode button');
+    for (let i = 0; i < 8; i++) seen.push(Picker.next(s));
+    assert.deepStrictEqual(seen, ['M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS', 'AMBER', 'AUTO'], 'the Mode button');
 });
 
 test('the state: the words of the status card, the look on the cluster, what AUTO picks', () => {
@@ -126,7 +126,7 @@ test('the page: a target per look (a tap chooses it), the chosen look framed, th
     for (let i = 1; i < Picker.LOOKS.length; i++) assert.notDeepStrictEqual(frameAt(i), SEL, Picker.LOOKS[i].id + ' not framed');
     // M's picture as decoded, pixel for pixel (the software path draws it at its size)
     const c = Picker.cell(1), pic = Picker.pictures().M;
-    for (const q of [[60, 60], [240, 120], [330, 40]]) {
+    for (const q of [[60, 60], [240, 100], [280, 40]]) {          // inside the 296 x 111 picture (0.12.0)
         const k = (q[1] * T.W + q[0]) * 4;
         assert.deepStrictEqual(d.px(c.x + q[0], c.y + q[1]), [pic[k], pic[k + 1], pic[k + 2]], 'M\'s picture at ' + q);
     }
@@ -151,7 +151,7 @@ test('the page: a target per look (a tap chooses it), the chosen look framed, th
 test('the words fit: each name with its note in its place, the status card\'s lines in the card', () => {
     const r = new rec.Recorder(1600, 520);
     Picker.LOOKS.forEach((l) => {
-        const w = r.textWidth('✓ ' + l.name, 26, { literal: true, font: 'bold' }) + 20 + r.textWidth(l.note, 18, { literal: true });
+        const w = r.textWidth('✓ ' + l.name, Picker.LBL.name, { literal: true, font: 'bold' }) + 20 + r.textWidth(l.note, Picker.LBL.note, { literal: true });
         assert.ok(w <= T.W - 4, l.id + ': ' + Math.round(w) + ' px');
     });
     const long = 'cluster-render 0.8.18, text 1: 64 layers live, 2 fonts; give-way on; KOMBI slots read twice a second; assisted view in slot 0x111 shown; ' +
@@ -161,14 +161,15 @@ test('the words fit: each name with its note in its place, the status card\'s li
     assert.strictEqual(lines.length, 2);
     lines.forEach((l) => assert.ok(r.textWidth(l, S.status, { literal: true }) <= w, l));
     assert.ok(/…$/.test(lines[1]), 'cut with an ellipsis');
-    // 0.11.0, the card one place wide: the longest choice in two lines, the card's lines (word, choice, status, signals) inside it
+    // the longest choice in two lines, the card's lines (word, choice, status, signals) inside it (0.12.0: two places wide, lower)
     const choice = Picker.wrap(r, 'WHITE RING · shows M (no text layers)', S.choice, w, 2, 'label');
     assert.ok(choice.length <= 2 && !/…$/.test(choice[choice.length - 1]), JSON.stringify(choice));
-    assert.ok(44 + 22 + 4 + 2 * 22 + 2 * 20 + 6 <= Picker.statusCard().h, 'the lines fit the card\'s height');
+    assert.ok(S.y0 + 2 * S.dc + 2 + 2 * S.ds + 4 <= Picker.statusCard().h, 'the lines fit the card\'s height');
+    assert.ok(S.wy + 8 <= S.y0 && S.wy >= S.word, 'the word in the card, over the choice');
     assert.strictEqual(Picker.fit(r, 'OFF', 44, 400, 'bold'), 'OFF');
 });
 
-test('the pictures go to the kit\'s pixel images once (ids 9101-9107) and every frame draws them by id', () => {
+test('the pictures go to the kit\'s pixel images once (ids 9101-9108) and every frame draws them by id', () => {
     const calls = [];
     const spy = (id, w, h, d) => { calls.push(id + ':' + w + 'x' + h); return rec.setImage(id, w, h, d); };
     const st = Picker.state(null, settings());

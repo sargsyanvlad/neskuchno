@@ -87,6 +87,7 @@ const PAGE_WORST = {
         trip: { lbl2: 'TRIP', val0: '99999 km', ln2a: TRIP_LONG },
     },
 };
+PAGE_WORST.amber = PAGE_WORST.lens;     // 0.12.0: AMBER's widget is LENS's (its own pages, the same places)
 function INFO_KEYS_ALL() { return M.INFO_SLOTS.map((sl) => sl.key); }
 // 0.9.10, the route card: the widest words, distances (as the car may write them) and units; the street (null) at its whole rect
 const R_SAY = ['ROUNDABOUT \u00b7 EXIT 12', 'FOLLOW THE ROUTE', 'KEEP STRAIGHT', 'DESTINATION', 'SHARP RIGHT'];
@@ -98,7 +99,7 @@ PAGE_WORST.m.route = { lbl0: R_SAY, val0: R_DIST, lbl2: R_UNIT, ln2a: null };
 PAGE_WORST.id8m.route = { lbl1: R_SAY, val0: R_BOTH, ln2a: null };
 PAGE_WORST.ring.route = { lbl2: R_SAY, bstV: R_BOTH, sub0: null };
 PAGE_WORST.curve.route = { lbl2: R_SAY, val0: R_DIST, unit0: R_UNIT, ln2a: null };
-PAGE_WORST.lens.route = { lbl2: R_SAY, val0: R_DIST, unit0: R_UNIT, ln2a: null };
+PAGE_WORST.lens.route = { lbl2: R_SAY, val0: R_DIST, unit0: R_UNIT, ln2a: null };       // (AMBER's too: the same object)
 const R_CAR = { route: { active: true, turn: { kind: 'turn', angle: 90, other: 0, side: 'right', say: 'TURN RIGHT', dist: '350', unit: 'm', metres: 350, road: 'Street' } } };
 // the assistants (0.9.0): the widest set speed and sign
 const WORST_A = { ccV: '210', slV: '130' };
@@ -145,7 +146,7 @@ function problems(c) {
     CUT = [];
     // CURVE (0.10.0): the speed's unit follows the number: at the widest speed the car shows (three digits); LENS (0.11.0): km after the
     // range and \u00b0C after the coolant too, at their widest
-    const car = Object.assign({}, CAR, c.mode === 'CURVE' ? { speed: 288 } : c.mode === 'LENS' ? { speed: 288, range: 9999, coolant: 150 } : {}, c.route ? R_CAR : {});
+    const car = Object.assign({}, CAR, c.mode === 'CURVE' ? { speed: 288 } : c.mode === 'LENS' || c.mode === 'AMBER' ? { speed: 288, range: 9999, coolant: 150 } : {}, c.route ? R_CAR : {});
     for (let i = 0; i < 90; i++) m.step(33, car);
     const lb = m.layoutBoxes();
     const grp = M.PAGE_GROUP[m.to.key], pg = m._page(m.to.key);
@@ -183,8 +184,8 @@ function problems(c) {
             items.push({ id: 'text ' + sl.key, layer: 'text', box: bs.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]) });
             return;
         }
-        if (m.to.key === 'lens' && ['bstL', 'mGear', 'mSpeed', 'mUnit', 'drv', 'mOilV', 'mOilL', 'mCoolV', 'mCoolL'].indexOf(sl.key) >= 0) {
-            // LENS (0.11.0): the rev counter's unit or READY / OFF; the gear's widest (M8 in M); the drive mode's widest name (CURVE's short
+        if ((m.to.key === 'lens' || m.to.key === 'amber') && ['bstL', 'mGear', 'mSpeed', 'mUnit', 'drv', 'mOilV', 'mOilL', 'mCoolV', 'mCoolL'].indexOf(sl.key) >= 0) {
+            // LENS (0.11.0; AMBER 0.12.0): the rev counter's unit or READY / OFF; the gear's widest (M8 in M); the drive mode's widest name (CURVE's short
             // names); the speed, the range and the coolant at their widest (the car above), their units after them, as they are
             const ws = sl.key === 'bstL' ? ['1/min x 1000', 'READY', 'OFF'].map(M.lt) : sl.key === 'mGear' ? ['M8', 'S8', 'D'].map(M.lt)
                 : sl.key === 'drv' ? ['INDIVIDUAL', 'COMFORT+', '\u2014'] : [inf[sl.key].text];
