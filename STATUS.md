@@ -66,8 +66,9 @@ CURVE (the owner: "add a new cluster 1:1 as in this picture"; mode `CURVE`, by h
 - Tests:
   - `test/layout.test.js` measures CURVE's pages and every drive mode's name in its box, the glass's cut as a line, the band's width on each arm;
   - `test/model.test.js`: every glyph CURVE writes is in the M font's light set, the speed's advances are the font's;
-  - `test/engine.test.js`'s Show waits for every asset's pixels before its checks (the old timing flake: the pixels stream after the layers, and under load the
-    30 ms that followed were not always enough; it still shows under a very heavy load, other asserts wait on time);
+  - `test/engine.test.js`'s Show waits until every asset the engine made (the atlas, the grain and, where the service draws text, the two fonts' atlases, which
+    come after them) is at the mock with all its pixels (the old timing flake: the pixels stream after the layers, and under load the 30 ms that followed were
+    not always enough; five runs in five pass at a load average of 66);
   - scenes `curve_drive`, `curve_sport`, `curve_night`, `assist_curve`, `page_curve_trip` / `_range` / `_tyres`, `route_curve`, `ready_curve`;
   - the zone check is clean, the morphs to and from CURVE included.
 - **The web demo** (`tools/demo_template.html`; the owner: "update the demo, take the extra elements out of it"): CURVE in it, and it opens on CURVE; the

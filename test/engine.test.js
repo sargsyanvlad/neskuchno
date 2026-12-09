@@ -44,11 +44,13 @@ async function setup(o) {
     f.rev = () => f.u('mside', 'u_st');
     f.text = (name, key) => { const v = f.u(name, key); return v ? v.slice(0, 3).map((g) => (g < 0 ? '' : GLYPH_CH[g])).join('') : undefined; };
     f.ready = async () => { sig.condition('FAHREN'); sig.speed(0); sig.rpm(0); sig.gear('P'); };   // a car that is drive-ready, parked
-    // show(): on, every asset's pixels at the mock (they stream after the layers: 0.10.0's larger M font took longer than the 30 ms that
-    // followed under load, the old timing flake), then 30 ms
+    // show(): on, every asset the engine made at the mock with all its pixels (they stream after the layers, and the two fonts' atlases after
+    // the effect layers' assets: 0.10.0's larger M font took longer than the 30 ms that followed under load, the old timing flake), then 30 ms
     f.show = async () => {
         f.ready(); const r = eng.show(); assert.ok(r.ok, r.msg); await H.waitFor(() => eng.state === 'on', 3000, 'engine on');
-        await H.waitFor(() => Array.from(mock.assets.values()).every((a) => a.bytes && a.bytes.length === a.opts.w * a.opts.h), 3000, 'every asset\'s pixels');
+        const made = 2 + (eng.textOn ? 2 : 0);          // the atlas and the grain; the two fonts' atlases where the service draws text
+        await H.waitFor(() => mock.assets.size >= made
+            && Array.from(mock.assets.values()).every((a) => a.bytes && a.bytes.length === a.opts.w * a.opts.h), 3000, 'every asset\'s pixels');
         await H.sleep(30);
     };
     f.done = async () => { eng.stop(); await mock.stop(); };
