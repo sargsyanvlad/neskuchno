@@ -70,6 +70,10 @@ CURVE (the owner: "add a new cluster 1:1 as in this picture"; mode `CURVE`, by h
     30 ms that followed were not always enough; it still shows under a very heavy load, other asserts wait on time);
   - scenes `curve_drive`, `curve_sport`, `curve_night`, `assist_curve`, `page_curve_trip` / `_range` / `_tyres`, `route_curve`, `ready_curve`;
   - the zone check is clean, the morphs to and from CURVE included.
+- **The web demo** (`tools/demo_template.html`; the owner: "update the demo, take the extra elements out of it"): CURVE in it, and it opens on CURVE; the
+  looks (AUTO, M, ID8 SPORT, ID8, WHITE RING, CURVE, as the picker) apart from the car's drive modes (Comfort, Eco Pro, Sport, Sport+). Taken out: the designs
+  (Neon only, the default), the gear chips, the oil and coolant sliders, the ignition chip, the static hints, the caption over BMW's bottom strip and the cards
+  of each version's history (four cards now: CURVE, the five looks, the route's turn, read-only).
 
 Dec 8 2026 (0.9.15, on the bench only): **the route card: the question asks only for the kinds of events this car knows.**
 **What the car showed** (the owner's two photos of the Log view's key lines, Dec 8 2026, 0.9.12 and 0.9.13, parked, a CarPlay route running; times UTC):
