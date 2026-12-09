@@ -7,7 +7,7 @@ cluster-render (the cluster service of the idrive-apps project) and installed by
 
 > **Unofficial.** An independent hobby project, not affiliated with, endorsed by or connected to BMW AG. BMW and the names of its models are trademarks of their owners and are used here only to say which car this is for.
 
-> **Status: 0.12.0, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
+> **Status: 0.12.1, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
 > a software WebGL renderer that draws the app's real shaders. The pictures in `preview/` are not photos of a car. What must be checked on the car, and in what
 > order, is in [docs/PARKED_TEST_PLAN.md](docs/PARKED_TEST_PLAN.md). Read [docs/SAFETY.md](docs/SAFETY.md) before the first Show.
 >
@@ -110,7 +110,7 @@ render-side deadman on / off, wait for the vehicle state on / off, give way to B
   `signals.watch`, nothing else, with an age limit per signal. `shared/vehicle_state.js` keeps the app from starting a layer while the car is switching on or off.
 - `shaders/*.glsl` are GLSL ES 1.00, packed into `shared/nsk_shaders.js` by `tools/pack_shaders.js`; `shared/nsk_atlas.js` is the glyph atlas baked by
   `tools/bake_atlas.py` from Archivo and Jost (SIL OFL 1.1).
-- Budgets (measured on the bench, see [docs/BUDGET.md](docs/BUDGET.md)): all 64 layers a client may have (CURVE's `curve` the 64th, 0.10.0; LENS has none of its own: it draws in M's `shift` and ID8 SPORT's `isport`, 0.11.0, and AMBER in LENS's, 0.12.0), 4 assets and 2 fonts, 3.27 MiB pixel memory (0.10.0: CURVE's light numerals in the M font), largest shader 2965 tokens (`shift`, LENS's and AMBER's dials, 0.12.0), at most 8 texture reads, at most 20 uniform vectors. The ribbon shader (0.2.1's, the one that ran on the car) went in 0.9.6; the looks' own layers have not run on the KOMBI for long.
+- Budgets (measured on the bench, see [docs/BUDGET.md](docs/BUDGET.md)): all 64 layers a client may have (CURVE's `curve` the 64th, 0.10.0; LENS has none of its own: it draws in M's `shift` and ID8 SPORT's `isport`, 0.11.0, and AMBER in LENS's, 0.12.0), 4 assets and 2 fonts, 3.70 MiB pixel memory (0.10.0: CURVE's light numerals in the M font; 0.12.1: LENS's and AMBER's Montserrat and wide Saira), largest shader 2915 tokens (`isport`, ID8 SPORT's plate and LENS's road, 0.12.1), at most 8 texture reads, at most 20 uniform vectors. The ribbon shader (0.2.1's, the one that ran on the car) went in 0.9.6; the looks' own layers have not run on the KOMBI for long.
 
 ## Develop
 
@@ -128,4 +128,4 @@ against a stub SDK in a temporary copy to check `app.json` and the manifest, and
 
 ## Licences
 Our code: MIT (`LICENSE`). `shared/cluster_render_client.js`: MPL-2.0, unmodified, with its SPDX header (`licenses/MPL-2.0.txt`). `kit/`: the mgu app kit,
-MIT (`licenses/MIT-mgu-app-kit.txt`); two small helpers adapted from MIT code (`licenses/MIT-bimmer-lab.txt`). Archivo and Jost (the baked glyph atlas): SIL OFL 1.1 (`licenses/OFL-Archivo.txt`, `licenses/OFL-Jost.txt`). See `NOTICE`.
+MIT (`licenses/MIT-mgu-app-kit.txt`); two small helpers adapted from MIT code (`licenses/MIT-bimmer-lab.txt`). Archivo and Jost (the baked glyph atlas and the info block's font), Orbitron, Saira, Inter and Montserrat (the M font): SIL OFL 1.1 (`licenses/OFL-*.txt`). See `NOTICE`.

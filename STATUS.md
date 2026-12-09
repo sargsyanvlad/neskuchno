@@ -30,6 +30,61 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 9 2026 (0.12.1, on the bench only): **AMBER and LENS redrawn 1:1 after their pictures, in the pictures' type** (the owner: "redo it 1:1
+as in this picture", after two tries at fitting AMBER to the panel's shape were rejected: the picture's outline grown into the room round it,
+"the lines crooked, touching the edges in places, hollows in others", and an outline by the screen's edge; then "go, but fix LENS too", with
+Montserrat for the type).
+- **The picture's lines where the picture has them.** 0.12.0 held AMBER's glass to LENS's top and bottom and pressed it with LENS's 3 %: the
+  glass ended 21 px short at the bottom, there was no rim over the top and the notch was LENS's. Now its glass line is traced in both lobes
+  (they mirror each other within 2 px) and fitted with the same Fourier series round (430, 328), in the outline's px (`lnQ`: the shader's
+  press undone), within 2.5 px (0.7 rms; see the smooth lines below). The bottom's line at the picture's y 608, the box under the road from its 605, the notch its own
+  (the rim from y 40 down to 106 over x 603..748): `LNA.notch`, `bot`, `box`, drawn by `shaders/shift.glsl` as LENS's numbers plus AMBER's
+  difference times `u_lc.w` (`test/model.test.js` holds each to the model).
+- **The bezel** outside the glass 40 px on the sides, 14 px over the top and round the notch, its outer edge the picture's bright rim there
+  (`lnBezel`, the same formula in the shader).
+- **The scales at the picture's long ticks.** The speed's knots where the picture has its 0, 30 ... 260 (`LNA.ka`: its scale is uneven,
+  0..30 and 90..120 a fifth longer); the rpm on knots of its own, a 1000 rpm each (`LNA.rk`; four more uniform vectors in `shift`, `u_r0`,
+  `u_r1`, `u_q0`, `u_q1`: 20 of 20).
+- **The numerals, the speed, the gear, km/h and the drive mode** where the picture has them.
+- **The row under the dials** 8 px lower, as low as BMW's strip lets it (the bars end at y 652; the picture's are at 667 and its fuel labels
+  under the bar, in the strip: here the 0 left of the bar and the 1/2 and the 1 over it, as 0.12.0). AMBER's widget is its own
+  (`INFO_LAYOUTS.amber`, `LNA_PAGES`): the tyres, the song and the trip in the 40 px between the glass's foot and the strip, smaller type.
+- **The horizon** (the haze, the hills) moved from `shift` to `isport`, with the road (`u_lv.y`: AMBER's warm glow): `shift` 2991 tokens
+  (with the smooth lines and LENS's lit glass below), `isport` 2915.
+- **LENS the same way** (`LN`): 0.11.0 pressed its picture by 3 % and spaced its knots 126 px apart along the outline; now its glass line is
+  traced in both lobes and fitted (within 4.6 px, 1.0 rms), its bottom at the picture's y 603, the box from 602, the notch to its 125, the
+  speed's knots at the picture's long ticks (`LN.ka`), the rpm on its own (`LN.rk`, 0-7, no longer the speed's knots), the numerals, the
+  speed, the gear, km/h, the drive mode and 1/min x 1000 at the picture's places and sizes. Three numerals a little lower than the picture's:
+  the rpm's 4 (14 px: the picture's reaches into BMW's lamps' zone), the 220 and the 260 (5 and 13 px, clear of the lit band at a high
+  speed). Its row 8 px lower too, its widget AMBER's (`INFO_LAYOUTS.lens`), the assistants' marks in the lower box.
+- **The type: the pictures' own.** Two sets baked into the M font: Montserrat 400 at U+E100 (`mt()`, a new font in the repo, SIL OFL 1.1,
+  `licenses/OFL-Montserrat.txt`) for LENS's numerals, speed, gear and words and AMBER's numerals and row; Saira Expanded (Saira wdth 125
+  wght 400, 1.13 times as wide) at U+E180 (`ax()`) for AMBER's speed, gear, km/h and drive mode. Picked by overlaying each candidate on the
+  pictures: Montserrat matched LENS's 82 at the picture's size, the wide Saira AMBER's. Letter spacing from the pictures' words' widths
+  (`sps`: AMBER's COMFORT spaced, LENS's tighter). The M font's atlas 512 x 1236 (pixel memory 3.70 MiB, was 3.27); the old glyphs byte for
+  byte the same. `test/model.test.js` holds every glyph LENS and AMBER write to the font, and the digits' advances to the font's.
+- **Not 1:1, and why:** the clock, the outside temperature and the BMW logo (the cowl: no readings there; BMW's mark is not drawn); the
+  photo of an X5 (Neskuchno's own road and car from behind, LENS's); the row's lower part (BMW's strip); the picture's single tyre pressure
+  ("Tire Pressure 2.5 bar"; here the four).
+- **The lines smooth** (the owner: "check that no line is crooked"; measured on the renders and the fits, zoomed against the pictures).
+  Found: where the glass line met the bottom's line it ended 2.3-2.5 px under it at 6-7 degrees, a wave and a step in all four corners;
+  hollows in the glass line (LENS 1.7 px at 94-111 degrees, AMBER 1.7 px at -38..-21); a step of 2 px in AMBER's bezel where the glass line
+  hands over to the notch's (the lobe's field is radial, the notch's square to its line); LENS's band cut square before the notch; the lit
+  glass's edge stepped (a hard step at the value). Now: both series refitted convex (no hollow anywhere: the curvature held at or above 0 from
+  -95 to 113 degrees), the glass line and the bottom's joined by a smooth minimum (a 25 px fillet, `LN.fil`; `lnRo` in the model draws the
+  same line for the layout); the lobe's flat top (within 0.8 px of y 53.5 from x 488) handed to the notch's line over x 500-596; the band
+  fading out over x 480-600; the lit edge smoothed over a pixel. The drawn line against the traced pictures: LENS 1.0 px rms, 4.6 at the
+  most (at -55 degrees: the convex series' limit), AMBER 0.7 rms, 2.5 at the most.
+- **LENS's lit glass as its picture's** (it was a band lit evenly, about 0.45 bright, from the 0 to the value, with dark ticks: wider and
+  brighter than the picture's far below the value). The picture measured across the glass line every half degree: no even band, a glow along
+  the line, thin far below the value and widening to it, white where bright and blue where faint, the glow inwards only near the value.
+  Now `shift` draws that (`1.8 exp(-t / (3 + 18 s)) + 1.2 s exp(-t / 80)`, `s = exp(e / 130)`: e px along the scale from the value, t px in
+  from the line), coloured from `BLU` to `GLW` with its strength, and its lit ticks white; the brightness within 0.1 of the picture's
+  at 2 to 45 degrees below the value. Both looks' glow fades in over the scale's first third of a knot (no square cut at the 0; AMBER's
+  faint glow there was the only change to AMBER). `shift` 2991 tokens (9 under the 3000).
+- **The layout**: AMBER's ribbons follow its own notch, bottom and box; its scale in pieces of 0.05 rad (0.0125 where the bezel widens),
+  each over its longest tick, and its bezel's outer edge with its own normals; the rpm's 7 of LENS 1.5 px lower, clear of the band. `test/layout.test.js` green: nothing on anything else, nothing in BMW's zones.
+
 Dec 9 2026 (0.12.0, on the bench only): **AMBER, a new look after the owner's second picture of the lens-shaped cluster** (warm; the owner
 sent it and, asked, chose "a separate new look", LENS stays as it is). Mode `AMBER`, by hand only (the picker, **Mode**, the setting), with
 text layers (M without them).

@@ -187,8 +187,10 @@ function problems(c) {
         if ((m.to.key === 'lens' || m.to.key === 'amber') && ['bstL', 'mGear', 'mSpeed', 'mUnit', 'drv', 'mOilV', 'mOilL', 'mCoolV', 'mCoolL'].indexOf(sl.key) >= 0) {
             // LENS (0.11.0; AMBER 0.12.0): the rev counter's unit or READY / OFF; the gear's widest (M8 in M); the drive mode's widest name (CURVE's short
             // names); the speed, the range and the coolant at their widest (the car above), their units after them, as they are
-            const ws = sl.key === 'bstL' ? ['1/min x 1000', 'READY', 'OFF'].map(M.lt) : sl.key === 'mGear' ? ['M8', 'S8', 'D'].map(M.lt)
-                : sl.key === 'drv' ? ['INDIVIDUAL', 'COMFORT+', '\u2014'] : [inf[sl.key].text];
+            // (0.12.1: in the look's own set: LENS Montserrat, AMBER's speed, gear, km/h and drive mode Saira Expanded)
+            const G = m.to.key === 'amber' ? M.LNA : M.LN, F = M[G.fS];
+            const ws = sl.key === 'bstL' ? ['1/min x 1000', 'READY', 'OFF'].map(M[G.fN]) : sl.key === 'mGear' ? ['M8', 'S8', 'D'].map(F)
+                : sl.key === 'drv' ? ['INDIVIDUAL', 'COMFORT+', '\u2014'].map(F) : [inf[sl.key].text];
             const bs = ws.map((w) => textBox(sl, w));
             items.push({ id: 'text ' + sl.key, layer: 'text', box: bs.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]) });
             return;
