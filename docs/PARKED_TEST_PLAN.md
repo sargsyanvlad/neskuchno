@@ -111,7 +111,7 @@ with fresh air (engine on in steps 6 to 9), ideally with a second person who can
 (`turn box ...`). **Вечером 7 декабря (0.9.8)** нужные строки на фото оказались обрезаны до 46 знаков, а коды не прочитать (см. «Лог»). Повторите шаг на 0.9.9:
 маршрут в CarPlay, **Hide** (стрелка на родной приборке есть?), **Show**, 10 секунд, **Log** и фото первого экрана, ключевых строк.
 
-**13. Карточка поворота (новое в 0.9.10; на машине не проверялась).** Пока идёт маршрут, виджет приборки сам переходит на следующий поворот: стрелка,
+**13. Карточка поворота (новое в 0.9.10; с 0.9.15 стрелки на машине показались, 9 декабря 2026, со слов владельца: осталось сверить поворот и расстояние с телефоном и снять Log).** Пока идёт маршрут, виджет приборки сам переходит на следующий поворот: стрелка,
 что сделать (`TURN RIGHT`, `ROUNDABOUT · EXIT 2`, `EXIT RIGHT`, `DESTINATION` ...), расстояние так, как его пишет машина, полоска под ним (пустеет за
 последний километр) и улица. В M это правое крыло, в ID8 карточка в правом шевроне, в ID8 SPORT справа от шкалы оборотов, в WHITE RING правый круг (с 0.9.12). Повороты Neskuchno узнаёт вопросом
 `GuidanceEventList.queryContent` (раз в секунду, только пока идёт маршрут и Neskuchno показан; разрешено владельцем 8 декабря 2026), больше ничего не
@@ -135,11 +135,19 @@ Auto Start/Stop заглушил двигатель, и **OFF** при вклю�
 нет, эти строки скажут, какое состояние и обороты прислала машина.
 
 **15. Выбор темы картинками (новое в 0.9.13; на машине не проверялось).** Страница приложения теперь сетка: AUTO, M, ID8 SPORT, ID8, WHITE RING
-(картинка каждой темы) и карточка статуса справа внизу (SHOWING / OFF и прочее, как раньше). (а) Нажмите **Show**, потом пальцем картинку ID8: на
+(с 0.10.0 и CURVE, сетка 4 на 2; картинка каждой темы) и карточка статуса справа внизу (SHOWING / OFF и прочее, как раньше). (а) Нажмите **Show**, потом пальцем картинку ID8: на
 приборке через секунду ID8, на странице синяя рамка на ID8, метка `ON`. Так же остальные темы и AUTO. (б) То же **контроллером iDrive**: покрутить на
 картинку, нажать. (в) Фото страницы: резкие ли картинки, нет ли вместо них только названий тем (тогда рендерер не принимает картинки). Если нажатие
 ничего не делает, а внизу есть кнопка **Mode**, страница без рендерера: выбирайте кнопкой Mode, рамка покажет выбор. Потом **Log**: строки `look
 picked on the page` и в строке здоровья `rss` (память приложения; было 113 MB).
+
+**16. Тема CURVE (новое в 0.10.0; на машине не проверялась).** Новая тема по картинке владельца (изогнутый дисплей BMW): слева шеврон
+скорости 0-220, его полоса светится от низа до скорости; крупная скорость с km/h справа от него; в середине «сейчас играет» (плитка обложки, название
+янтарным, исполнитель); справа передача (`D`, в S / M `S4` / `M4`), шеврон оборотов 0-8 (красный от предела) и синяя плашка режима движения внизу.
+Только вручную: картинка CURVE на странице приложения или кнопка Mode. Это 64-й слой из 64 (`curve`). (а) Стоя в P, **Show**, выбрать CURVE:
+фото приборки целиком; не мигает ли, не гаснет ли приборка; читаются ли тонкие цифры шкал и скорость (шрифт как на картинке, Inter Light). (б) Режим движения Sport / Comfort / Eco Pro: надпись в синей плашке меняется.
+(в) **BC**: сейчас играет -> поездка -> запас хода -> шины -> снова. (г) Позже, в поездке: скорость цифрой и полоса совпадают с родным спидометром
+(фото родного после Hide). Если приборка мигнула или погасла: **Hide** и написать (тогда слой `curve` для этой приборки тяжёлый).
 
 ## Условия остановки (STOP)
 Остановиться, нажать Hide, не ездить с Neskuchno, прислать фото, если:
@@ -259,7 +267,7 @@ Since 0.9.8 the log has `CarPlay turn box (slots 0x103 / 0x105 ...)`: written ev
 (`turn box ...`). **On the evening of Dec 7 (0.9.8)** the lines needed were cut at 46 characters in the photos and the codes could not be read (see "Log").
 Repeat the step on 0.9.9: a CarPlay route, **Hide** (is the arrow on the factory cluster?), **Show**, 10 seconds, **Log** and a photo of the first screen, the key lines.
 
-**13. The route card (new in 0.9.10; not yet tried on the car).** While a route runs, the look's widget turns by itself to the next turn: the arrow, what
+**13. The route card (new in 0.9.10; with 0.9.15 the arrows showed on the car, Dec 9 2026, the owner's word: left to check are the turn and the distance against the phone, and the Log).** While a route runs, the look's widget turns by itself to the next turn: the arrow, what
 to do (`TURN RIGHT`, `ROUNDABOUT · EXIT 2`, `EXIT RIGHT`, `DESTINATION` ...), the distance as the car writes it, a bar under it (it empties over the last
 kilometre) and the street. In M that is the right wing, in ID8 the card in the right chevron, in ID8 SPORT right of the rev bar, in WHITE RING the right dial (since 0.9.12). Neskuchno learns the
 turns by asking `GuidanceEventList.queryContent` (once a second, only while a route runs and Neskuchno shows; allowed by the owner on Dec 8 2026), asks
@@ -282,12 +290,20 @@ Start/Stop button without the brake), **Show**: a photo, is OFF there. (b) The e
 is READY there; let the brake go: the engine starts, READY goes, the unit is back. Then **Log**: the lines `tachometer word` (the word, the car's state and
 the rpm). If there is no word, those lines say what state and rpm the car sent.
 
-**15. Picking a look by its picture (new in 0.9.13; not yet tried on the car).** The app page is now a grid: AUTO, M, ID8 SPORT, ID8, WHITE RING (a
+**15. Picking a look by its picture (new in 0.9.13; not yet tried on the car).** The app page is now a grid: AUTO, M, ID8 SPORT, ID8, WHITE RING (since 0.10.0 CURVE too, four by two; a
 picture of each look) and the status card bottom right (SHOWING / OFF and the rest, as before). (a) Press **Show**, then tap ID8's picture: ID8 on the
 cluster about a second later, a blue frame on ID8 on the page, the `ON` mark. The same with the other looks and AUTO. (b) The same with the **iDrive
 controller**: turn onto a picture, press. (c) A photo of the page: are the pictures sharp, or are there only the looks' names (then the renderer takes no
 pictures). If a tap does nothing and the bar has a **Mode** button, the page has no renderer: pick with Mode, the frame shows the choice. Then **Log**: the
 lines `look picked on the page`, and `rss` in the health line (the app's memory; 113 MB before).
+
+**16. The CURVE look (new in 0.10.0; not yet tried on the car).** A new look after the owner's picture (BMW's curved display): the speed chevron 0-220 on
+the left, its band lit from the foot to the speed; the speed big with km/h right of it; now playing in the middle (a cover tile, the title in amber, the
+artist); on the right the gear (`D`; in S / M `S4` / `M4`), the rpm chevron 0-8 (red from the limit) and the drive mode in a blue box at its foot. By hand
+only: CURVE's picture on the app page or the Mode button. It is the 64th layer of 64 (`curve`). (a) In P, **Show**, pick CURVE: a photo of the whole
+cluster; does anything flicker, does the cluster go dark; can the thin numerals and the speed be read (the picture's type, Inter Light). (b) The drive modes Sport / Comfort / Eco Pro: the name in the blue box changes. (c) **BC**: now
+playing -> trip -> range -> tyres -> back. (d) Later, driving: the speed's number and its band match the factory speedometer (a photo of it after Hide).
+If the cluster flickers or goes dark: **Hide** and report it (then the `curve` layer is too heavy for this cluster).
 
 ## STOP conditions
 Stop, press Hide, do not drive with Neskuchno, send photos, if:

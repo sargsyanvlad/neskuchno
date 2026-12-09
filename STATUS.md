@@ -30,6 +30,52 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 9 2026 (0.10.0, on the bench only): **CURVE, a new look after the owner's picture of BMW's curved-display cluster; 0.9.15's route card shown on the car.**
+**What the car showed** (the owner's word, Dec 9 2026, after installing 0.9.15: "все заработало"): the CarPlay route's turns show in the looks' widgets,
+so the question asked without `INCLUDE_ALONG_MAIN_ROAD` is answered. No photo or log of the replies yet; whether the turn and the distance match the phone is
+not reported (test plan step 13).
+
+CURVE (the owner: "add a new cluster 1:1 as in this picture"; mode `CURVE`, by hand only: its picture on the app page, Mode, or the setting `manualMode`):
+- **Drawn** by one new effect layer, `curve` (`shaders/curve.glsl`: 2795 tokens, no texture read, no loop, 11 uniform vectors; the 64th of the 64 layers): two
+  glass chevrons with silver outer edges, a lattice of triangles round the cover (one family of lines upright, as the picture's). The left one is the speed, 0 to
+  220 with the picture's numerals at the picture's places (0 30 60 90 120 150 180 220 km/h, each as far from the inner line as the picture's): its band lit from
+  the foot to the speed (white at the value, then peach, rose-brown at the foot), a white line and a flare where the light ends. The glass is dark above a fixed
+  cut through its edge's vertex along the upper arm and lit below it, as the picture: a glint along the cut, a pale beam about 100 px off the inner line fading
+  down, mauve further out, dusk at the foot, shadow along the inner line under the numerals (the picture's cut sits at the same place on both sides at 98 km/h and
+  at half the right scale: it does not follow the value; the band does). The right one is the rpm, 0 2 4 6 8 (the quarters of the scale's top), its band a little
+  red above the car's limit (its numerals red), with the drive mode's name in a blue box at its foot. The speed is big with km/h after it, right of the left
+  chevron; `D` (in S / M: `S4` / `M4`) left of the right one; in the middle, now playing as in the picture: a cover tile, the title in amber capitals, the artist
+  in white.
+- **The type is the picture's**: a thin round grotesque, Inter Light (SIL OFL 1.1), baked into the M font as a third set at U+E080 (`lt()` in the model: the
+  digits, `- . /`, km/h, 1/min x 1000, the gears, READY, OFF; 31 glyphs, the M font's atlas 512 x 804, was 512 x 644, the old glyphs unchanged): the scales'
+  numerals, the speed, the gear and the units. The drive mode's name stays in Saira (it is small).
+- **The widget** (BC): now playing first (nothing playing: `NOW PLAYING` and a dash), the trip, the range, the tyres round the car; the route card in the middle.
+- **Where it differs from the picture:**
+  - the drive mode's name lies flat in its box: the service's text layers are not turned, and the box grows for a long name;
+  - the rpm where the picture has ePower (the X5 has none), and `1/min x 1000` (or READY / OFF) where it has `ePower %`;
+  - no song progress bar or time: the car sends neither;
+  - a generic cover tile, shown only while a song plays: the car sends no album art;
+  - the speed sits about 30 px further right, clear of the glass's edge (the picture's touches it);
+  - the right scale's band is a little red above the car's limit (the picture's ePower scale has no red);
+  - a dark line along the glass's cut only where the picture shows it (60 px and more off the inner line);
+  - the assistants (the sign, the cruise control, the lane) sit under the speed, and the warm-up line and LIMIT under the gear: the picture shows none of them;
+  - no temperatures; BMW's bottom strip as BMW draws it.
+- **The picker** is a grid of four by two: AUTO, M, ID8 SPORT and CURVE over ID8, WHITE RING and the status card (two places wide). The pictures are 368 x 138
+  (485 x 182 before). Mode goes round AUTO, M, ID8, ID8M, RING, CURVE.
+- **64 of the 64 layers** (16 effect layers and 48 text layers; 6 without text layers): no room for another layer. A new piece now needs one to go, or the text layers.
+- Tests:
+  - `test/layout.test.js` measures CURVE's pages and every drive mode's name in its box, the glass's cut as a line, the band's width on each arm;
+  - `test/model.test.js`: every glyph CURVE writes is in the M font's light set, the speed's advances are the font's;
+  - `test/engine.test.js`'s Show waits until every asset the engine made (the atlas, the grain and, where the service draws text, the two fonts' atlases, which
+    come after them) is at the mock with all its pixels (the old timing flake: the pixels stream after the layers, and under load the 30 ms that followed were
+    not always enough; five runs in five pass at a load average of 66);
+  - scenes `curve_drive`, `curve_sport`, `curve_night`, `assist_curve`, `page_curve_trip` / `_range` / `_tyres`, `route_curve`, `ready_curve`;
+  - the zone check is clean, the morphs to and from CURVE included.
+- **The web demo** (`tools/demo_template.html`; the owner: "update the demo, take the extra elements out of it"): CURVE in it, and it opens on CURVE; the
+  looks (AUTO, M, ID8 SPORT, ID8, WHITE RING, CURVE, as the picker) apart from the car's drive modes (Comfort, Eco Pro, Sport, Sport+). Taken out: the designs
+  (Neon only, the default), the gear chips, the oil and coolant sliders, the ignition chip, the static hints, the caption over BMW's bottom strip and the cards
+  of each version's history (four cards now: CURVE, the five looks, the route's turn, read-only).
+
 Dec 8 2026 (0.9.15, on the bench only): **the route card: the question asks only for the kinds of events this car knows.**
 **What the car showed** (the owner's two photos of the Log view's key lines, Dec 8 2026, 0.9.12 and 0.9.13, parked, a CarPlay route running; times UTC):
 - **CarPlay's flag comes**: `route flag CarPlay guiding: raw true -> yes`. 0.9.14's guess (that the flag never comes) was wrong; its changes stay: they do

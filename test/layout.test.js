@@ -74,6 +74,13 @@ const PAGE_WORST = {
         tyres: { lbl2: 'TYRES \u00b7 KPA', tFL: PRES, tFR: PRES, unit0: PRES, sub0: PRES },
         media: { lbl2: 'NOW PLAYING', sub0: null, unit0: null },
     },
+    curve: {            // 0.10.0, CURVE's widget in the middle: now playing (no label, as the owner's picture; nothing playing: its name and a dash) first
+        keys: INFO_KEYS_ALL(),
+        media: { ln2a: [null, 'NOW PLAYING'], ln2b: [null, '\u2014'] },
+        trip: { lbl2: 'TRIP', val0: '99999 km', ln2a: TRIP_LONG, ln2b: CONS_LONG },
+        range: { lbl2: 'RANGE', val0: ['4094 km', '\u2014 km'], ln2a: 'FUEL  255 l', ln2b: CONS_LONG.concat(['\u00d8 \u2014']) },
+        tyres: { lbl2: 'TYRES \u00b7 KPA', tFL: PRES, tFR: PRES, tRL: PRES, tRR: PRES, val0: TEMPS, unit0: TEMPS, ln2a: TEMPS, ln2b: TEMPS },
+    },
 };
 function INFO_KEYS_ALL() { return M.INFO_SLOTS.map((sl) => sl.key); }
 // 0.9.10, the route card: the widest words, distances (as the car may write them) and units; the street (null) at its whole rect
@@ -85,6 +92,7 @@ PAGE_WORST.info.route = { lbl2: R_SAY, val0: R_DIST, unit0: R_UNIT, ln2a: null }
 PAGE_WORST.m.route = { lbl0: R_SAY, val0: R_DIST, lbl2: R_UNIT, ln2a: null };
 PAGE_WORST.id8m.route = { lbl1: R_SAY, val0: R_BOTH, ln2a: null };
 PAGE_WORST.ring.route = { lbl2: R_SAY, bstV: R_BOTH, sub0: null };
+PAGE_WORST.curve.route = { lbl2: R_SAY, val0: R_DIST, unit0: R_UNIT, ln2a: null };
 const R_CAR = { route: { active: true, turn: { kind: 'turn', angle: 90, other: 0, side: 'right', say: 'TURN RIGHT', dist: '350', unit: 'm', metres: 350, road: 'Street' } } };
 // the assistants (0.9.0): the widest set speed and sign
 const WORST_A = { ccV: '210', slV: '130' };
@@ -118,7 +126,7 @@ function cases() {
     Object.keys(M.DESIGNS).forEach((design) => {
         M.MODES.forEach((mode) => {
             out.push({ design: design, mode: mode, base: mode });
-            const g = M.PAGE_GROUP[mode === 'RING' ? 'ring' : mode.toLowerCase()];
+            const g = M.PAGE_GROUP[mode === 'RING' ? 'ring' : mode.toLowerCase()];     // (CURVE: 'curve')
             M.PAGES[g].slice(1).forEach((pg) => out.push({ design: design, mode: mode, base: mode, page: g + ':' + pg }));      // 0.9.4: every page
             out.push({ design: design, mode: mode, base: mode, route: true });            // 0.9.10: the route card
         });
@@ -129,7 +137,9 @@ function cases() {
 function problems(c) {
     const m = new M.NskModel(atlas.meta, { modeSource: 'manual', manualMode: c.mode, design: c.design, bcPage: c.page || '' });
     CUT = [];
-    for (let i = 0; i < 90; i++) m.step(33, c.route ? Object.assign({}, CAR, R_CAR) : CAR);
+    // CURVE (0.10.0): the speed's unit follows the number: at the widest speed the car shows (three digits)
+    const car = Object.assign({}, CAR, c.mode === 'CURVE' ? { speed: 288 } : {}, c.route ? R_CAR : {});
+    for (let i = 0; i < 90; i++) m.step(33, car);
     const lb = m.layoutBoxes();
     const grp = M.PAGE_GROUP[m.to.key], pg = m._page(m.to.key);
     assert.strictEqual(pg, c.route ? 'route' : c.page ? c.page.split(':')[1] : M.PAGES[grp][0], c.design + ' ' + c.mode + ' ' + c.page);
@@ -156,6 +166,14 @@ function problems(c) {
         }
         if (sl.key === 'bstL' && m.to.key === 'id8') {      // 0.9.11: ID8's OFF / READY under its gear, may show at any time: the wider word
             items.push({ id: 'text bstL', layer: 'text', box: textBox(sl, 'READY') });
+            return;
+        }
+        if (m.to.key === 'curve' && ['bstL', 'mGear', 'mSpeed', 'mUnit', 'drv'].indexOf(sl.key) >= 0) {
+            // CURVE (0.10.0): the rev counter's unit or READY / OFF; the gear's widest (M8 in M); the speed and its unit, the drive mode as they are
+            // (the unit follows the number, the drive box fits the name: every name is measured in the test below)
+            const ws = sl.key === 'bstL' ? ['1/min x 1000', 'READY', 'OFF'].map(M.lt) : sl.key === 'mGear' ? ['M8', 'S8', 'D'].map(M.lt) : [inf[sl.key].text];     // in the light set
+            const bs = ws.map((w) => textBox(sl, w));
+            items.push({ id: 'text ' + sl.key, layer: 'text', box: bs.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]) });
             return;
         }
         if (sl.key === 'wrm') {                     // always there to be shown: its widest string
@@ -227,6 +245,21 @@ test('ID8 SPORT (Dec 6 2026): every drive mode\'s name, with S or M after it or 
         const lean = Math.max(Math.abs(b[1] - cy), Math.abs(b[3] - cy)) * k;      // the box's sides lean: at the ink's top and foot they are this far in
         if (!(half > 0 && b[0] >= cx - half + lean + 3 && b[2] <= cx + half - lean - 3 && b[1] >= cy - 13.5 && b[3] <= cy + 13.5)) bad.push(JSON.stringify(t) + ' ' + JSON.stringify(b.map((v) => Math.round(v))) + ' in ' + [cx - half, cx + half].map(Math.round));
     }));
+    assert.ok(bad.length === 0, bad.join('\n  '));
+});
+
+test('CURVE (0.10.0): every drive mode\'s name fits its box at the right chevron\'s foot (the box grows for a long name), clear of the scale\'s 0', () => {
+    const bad = [];
+    [1, 2, 3, 4, 5, 6, 7, 8, 10, null].forEach((dm) => {
+        const m = new M.NskModel(atlas.meta, { modeSource: 'manual', manualMode: 'CURVE' });
+        for (let i = 0; i < 90; i++) m.step(33, Object.assign({}, CAR, { driveMode: dm }));
+        CUT = [];
+        const sl = m.slots().filter((x) => x.key === 'drv')[0], t = m.info().drv.text, u = m.uniforms('curve');
+        const b = textBox(sl, t), top = u.u_gr.z, bot = u.u_gb.w - 3;      // the box: from just under the scale's 0 to the chevron's foot
+        if (!t || CUT.length || b[1] < top + 3 || b[3] > bot - 3) bad.push(JSON.stringify(t) + ' ' + JSON.stringify(b.map((v) => Math.round(v))) + ' in y ' + [top, bot].map(Math.round) + ' ' + CUT.join(' '));
+        const box = m.layoutBoxes().boxes.filter((x) => x.id === 'drvBox')[0];
+        if (!box || b[0] < box.box[0] || b[2] > box.box[2]) bad.push(JSON.stringify(t) + ': outside drvBox ' + JSON.stringify(box && box.box));
+    });
     assert.ok(bad.length === 0, bad.join('\n  '));
 });
 

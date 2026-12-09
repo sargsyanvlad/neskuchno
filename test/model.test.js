@@ -21,8 +21,8 @@ test('drive mode mapping (0.7.0; COMFORT gone Dec 5 2026, SPORT Dec 7 2026): Spo
     const want = { 1: 'M', SPORT_DYNAMIC: 'M', 2: 'M', SPORT_EXPERT: 'M', 3: 'ID8M', 4: 'ID8M', 5: 'ID8M', 6: 'ID8M', 7: 'ID8M', ECO_PRO_EFFICIENT: 'ID8M', 8: 'ID8M', 9: 'ID8M', 10: 'ID8M' };
     Object.keys(want).forEach((k) => assert.strictEqual(M.modeFromDrive(isNaN(k) ? k : Number(k)), want[k], 'drive mode ' + k));
     [null, undefined, 0, 11, 99, 'NOPE'].forEach((v) => assert.strictEqual(M.modeFromDrive(v), null, String(v)));
-    assert.deepStrictEqual(M.MODES, ['M', 'ID8', 'ID8M', 'RING']);     // 0.9.0: four more, by hand only; Dec 5 2026: COMFORT gone; Dec 6 2026: FIVE DIAL gone; Dec 7 2026: SPORT gone
-    for (let v = 0; v <= 12; v++) assert.ok([null, 'M', 'ID8M'].indexOf(M.modeFromDrive(v)) >= 0, 'drive mode ' + v + ': ID8 and RING only by hand');
+    assert.deepStrictEqual(M.MODES, ['M', 'ID8', 'ID8M', 'RING', 'CURVE']);     // 0.9.0: four more, by hand only; Dec 5 2026: COMFORT gone; Dec 6 2026: FIVE DIAL gone; Dec 7 2026: SPORT gone; 0.10.0: CURVE
+    for (let v = 0; v <= 12; v++) assert.ok([null, 'M', 'ID8M'].indexOf(M.modeFromDrive(v)) >= 0, 'drive mode ' + v + ': ID8, RING and CURVE only by hand');
     assert.strictEqual(M.DEFAULTS.manualMode, 'M');
     const names = { 1: 'SPORT', 2: 'SPORT PLUS', 3: 'INDIVIDUAL', 4: 'COMFORT', 5: 'COMFORT PLUS', 6: 'INDIVIDUAL', 7: 'ECO PRO', 8: 'ECO PRO PLUS', 9: 'INDIVIDUAL', 10: 'ADAPTIVE', SPORT_EXPERT: 'SPORT PLUS' };
     Object.keys(names).forEach((k) => assert.strictEqual(M.driveName(isNaN(k) ? k : Number(k)), names[k], 'name of ' + k));
@@ -171,7 +171,7 @@ test('the ribbons are gone (0.9.6; no look drew them after SPORT went, Dec 7 202
     assert.ok(NskEngine.LAYERS.every((l) => l.shader !== 'dial' && !/^dial/.test(l.name)), 'no ribbon layer');
     assert.strictEqual(shaders.layers.dial, undefined, 'no ribbon shader');
     const car = Object.assign({}, CAR, { rpm: 3500 });
-    const own = (L) => L.ms + L.hx + L.rg + L.is;
+    const own = (L) => L.ms + L.hx + L.rg + L.is + L.cv;
     [true, false].forEach((text) => M.MODES.forEach((a) => M.MODES.forEach((b) => [null].concat(M.MODES).forEach((c) => {
         const m = new M.NskModel(atlas.meta, { modeSource: 'manual', manualMode: a });
         m.textLayers = text;
@@ -367,9 +367,22 @@ test('the M font (0.6.0): the metrics the model sizes its text layers by are the
     assert.strictEqual(M.MFONT.line, f.line);
     assert.deepStrictEqual(M.MFONT.sq, f.sq);
     assert.deepStrictEqual(M.MFONT.tx, f.tx);
+    assert.deepStrictEqual(M.MFONT.lt, f.lt);
     const have = {}; f.glyphs.split(' ').forEach((g) => { have[Number(g.split(':')[0])] = true; });
     '0123456789PRND-'.split('').forEach((c) => assert.ok(have[M.sq(c).charCodeAt(0)], 'squared ' + c));
     'COOLANT OIL km/h 0123456789\u00b0\u2014'.split('').forEach((c) => assert.ok(have[c.charCodeAt(0)], c));
+});
+
+test('CURVE (0.10.0): its numerals, speed, gear and units in the light set (Inter Light at U+E080): every glyph it writes is in the M font, the speed\'s advances are the font\'s', () => {
+    const f = require('../shared/nsk_textfont_m'), g = {};
+    f.glyphs.split(' ').forEach((x) => { const c = x.split(':'); g[Number(c[0])] = c[1].split(',').map(Number); });
+    assert.strictEqual(f.ltBase, 0xE080);
+    const words = ['0123456789', '-- 6.5 1.8', 'km/h', '1/min x 1000', 'READY', 'OFF', 'D S1 S8 M1 M8 P R N'];
+    words.forEach((w) => Array.from(M.lt(w)).forEach((c) => assert.ok(c.charCodeAt(0) >= 0xE080 && g[c.charCodeAt(0)], JSON.stringify(w) + ': ' + c.charCodeAt(0).toString(16))));
+    Object.keys(M.LT_ADV).forEach((c) => assert.strictEqual(M.LT_ADV[c], g[0xE080 + c.charCodeAt(0)][6], 'the advance of ' + c));
+    const inf = mk({ modeSource: 'manual', manualMode: 'CURVE' }, Object.assign({}, CAR, { speed: 98, stage: 'D', program: 'D' })).info();
+    assert.deepStrictEqual([inf.mSpeed.text, inf.mUnit.text, inf.mGear.text, inf.sn7.text, inf.wr0.text], [M.lt('98'), M.lt('km/h'), M.lt('D'), M.lt('220'), M.lt('km/h')]);
+    assert.strictEqual(inf.bstL.text, M.lt('1/min x 1000'));
 });
 
 test('the shift cue needs a valid rpm, a forward gear in D, and the (predicted) redline within the margin', () => {
