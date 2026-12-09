@@ -89,6 +89,7 @@ test('subscribes only to the whitelisted fields (read-only), nothing else is cal
         'de.bmw.body.Light': ['IndicatorSteeringColumn', 'IndicatorSteeringColumnComplete'],       // 0.9.4: the BC button (subscribed, never polled)
         'de.bmw.infotainment.a4a.carplay.CarPlayManager': ['projectedGuidanceActive'],             // 0.9.10: a route runs (CarPlay)
         'de.bmw.infotainment.navigation.guiding.Guidance': ['guidanceState', 'guidingProvider'],  // 0.9.10: a route runs (BMW's navigation); 0.9.14: whose route
+        'de.bmw.infotainment.misc.MDrive': ['dataDisplayGearbox'],                                 // 0.10.1: the cluster's gearbox programme (subscribed, never polled)
     });
     const NAMED = { [f.sig.I.MEDIA]: 'HMI_CID', [f.sig.I.CARPLAY]: 'CarPlayManagerInst1', [f.sig.I.GUIDANCE]: 'Main_Instance' };
     f.sig.calls.forEach((c) => assert.strictEqual(c.inst, NAMED[c.iface] || '1', c.iface + ' instance'));
@@ -161,6 +162,61 @@ test('Show: hello logged, 2 assets with pixels, the core layers on the panel abo
     assert.ok(/^SHOWING/.test(f.eng.status()), f.eng.status());
     assert.strictEqual(m.liveLayers().length, NAMES.length);
     await f.done();
+});
+
+// 0.10.1 (the owner, Dec 9 2026: in S or M the cluster still said D): the programme BMW's cluster shows by the gear, from MDrive's gearbox display
+test('the gearbox programme: the one the cluster shows (MDrive) wins; without it the gearbox status decides; an unknown value changes nothing', () => {
+    const Signals = require('../shared/nsk_signals');
+    const S = Signals.decode;
+    assert.strictEqual(S.displayProgramOf('S_MINUS_PROGRAMM'), 'S');
+    assert.strictEqual(S.displayProgramOf(1), 'S');
+    assert.strictEqual(S.displayProgramOf('M_MINUS_PROGRAMM'), 'M');
+    assert.strictEqual(S.displayProgramOf(2), 'M');
+    assert.strictEqual(S.displayProgramOf('DUNKELSCHALTUNG'), 'D', 'nothing shown by the gear: D');
+    assert.strictEqual(S.displayProgramOf(0), 'D');
+    assert.strictEqual(S.displayProgramOf(3), null);
+    assert.strictEqual(S.displayProgramOf(undefined), null);
+    const fake = H.makeSignals(), log = H.makeLog();
+    const s = new Signals({ signals: fake, log: log }, { now: () => 1000 });
+    return s.start().then(() => {
+        fake.gear('D', 3);
+        assert.strictEqual(s.read().program, 'D', 'a gearbox status without a programme: D');
+        fake.program('S_MINUS_PROGRAMM');
+        assert.strictEqual(s.read().program, 'S');
+        fake.program(2);
+        assert.strictEqual(s.read().program, 'M');
+        fake.program(7);
+        assert.strictEqual(s.read().program, 'D', 'an unknown value: the gearbox status decides (here D), never the last programme');
+        fake.program('DUNKELSCHALTUNG');
+        assert.strictEqual(s.read().program, 'D');
+        assert.ok(log.has(/gearbox programme shown: raw "S_MINUS_PROGRAMM" -> S$/), 'each raw value logged once');
+        assert.ok(log.has(/gearbox programme shown: raw 7 -> unknown$/));
+        fake.setAvailable(fake.I.MDRIVE, false);
+        fake.feed(fake.I.VINFO, 'statusGearboxDrive', { statusActualGearDrive: 'G3', statusActualStageDrive: 'D', statusSelectorLever: 'SPORT' });
+        assert.strictEqual(s.read().program, 'S', 'MDrive gone: the gearbox status\'s own field decides');
+        s.stop();
+    });
+});
+
+// 0.10.1 (the owner, Dec 9 2026: the lane assistant on, nothing of it shown): every new lane keeping value is in the log, whatever else came
+test('the lane keeping: each new raw value logged once (16 at most), in the Log view\'s display data lines', () => {
+    const Signals = require('../shared/nsk_signals');
+    const fake = H.makeSignals(), log = H.makeLog();
+    const s = new Signals({ signals: fake, log: log }, { now: () => 1000 });
+    return s.start().then(() => {
+        for (let i = 0; i < 70; i++) fake.cruise('LDM_ACTIVE', 50 + i);           // the cruise control's lines use up the 60 the display data keeps to
+        fake.cruise('LDM_ACTIVE', 80, 0, { trafficJamAssist: { steeringWheel: 'LDM_STW_GREY', laneMarkingLeft: 1, laneMarkingRight: 1 } });
+        fake.cruise('LDM_ACTIVE', 81, 0, { trafficJamAssist: { steeringWheel: 'LDM_STW_GREY', laneMarkingLeft: 1, laneMarkingRight: 1 } });
+        fake.cruise('LDM_ACTIVE', 82, 0, { trafficJamAssist: { steeringWheel: 2, laneMarkingLeft: 3, laneMarkingRight: 4 } });
+        const lines = log.lines.filter((l) => /lane keeping /.test(l));
+        assert.strictEqual(lines.length, 3, 'none, grey, green: each once\n' + lines.join('\n'));
+        assert.ok(/^I assist DisplayDataServer: lane keeping null -> \{"wheel":"off","left":-1,"right":-1\}$/.test(lines[0]), lines[0]);
+        assert.ok(/lane keeping \{"steeringWheel":2,"laneMarkingLeft":3,"laneMarkingRight":4\} -> \{"wheel":"green","left":3,"right":4\}$/.test(lines[2]), lines[2]);
+        assert.ok(require('../shared/nsk_logqr').keyLines(['2026-12-09T10:00:00.000Z INFO ' + lines[2].slice(2)])
+            .filter((g) => g.name === 'display data')[0].items.length === 1, 'a display data key line');
+        assert.deepStrictEqual(s.read().lane, { wheel: 'green', left: { green: true, dashed: false }, right: { green: true, dashed: true } });
+        s.stop();
+    });
 });
 
 test('signals reach the shaders: speed digits, rpm fill, gear, temperatures', async () => {

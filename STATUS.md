@@ -30,6 +30,26 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 9 2026 (0.10.1, on the bench only): **the gearbox programme from the signal BMW's cluster shows it by; the lane keeping's every value in the log;
+CURVE's numerals, speed and gear larger.** The owner, Dec 9 2026, after driving 0.10.0: in S or M the cluster still said D; with the lane assistant on,
+nothing of it showed; and the cluster could be larger (asked which: CURVE, its numerals and speed).
+- **S / M** (all looks): the programme now comes from `MDrive.dataDisplayGearbox.displayProgramGearbox` (`de.bmw.infotainment.misc.MDrive`, subscribed only,
+  optional in app.json): `S_MINUS_PROGRAMM` 1 = S, `M_MINUS_PROGRAMM` 2 = M, `DUNKELSCHALTUNG` 0 = D. Other apps for this unit read it so on their owners'
+  cars, which send no programme with the gearbox status either (their notes, MIT, facts only); Neskuchno guessed it from the gearbox status's field names,
+  and this car sends none there. An unknown value or no MDrive: the old guess decides (D here), never the last programme. Each raw value is logged once
+  (`gearbox programme shown: raw ... -> S`) with the struct's fields (`gearbox display fields: ...`).
+- **The lane assistant**: Neskuchno shows the lane keeping (the steering wheel between two lane lines, grey or green) only from
+  `DisplayDataServer.functionalLibraryData.trafficJamAssist` (the steering and lane control assistant's display data; never read on this car), and whether
+  this car fills it is unknown: what it sent is in the log, but the display data's lines keep to one every 5 s and 60 in all, so a long drive could use
+  them up before the assistant was switched on. Now each new value of the lane keeping is logged once (16 at most) on its own
+  (`assist DisplayDataServer: lane keeping {...} -> {...}`), among the Log view's display data key lines. Nothing drawn changes; the decoding waits for
+  that line from the car (test plan step 17).
+- **CURVE larger** (the owner: its numerals and the speed): the scales' numerals 29 px cap (23), the speed 130 (102), the gear 120 (95), the speed's unit
+  25 (21), the scales' units 20 (19). The speed starts 10 px further right (clear of the glass's edge), the units sit on their numerals' baseline, the top
+  numerals clear of the top line, the drive box 3 px lower under the 0, the sign, the cruise and lane marks 10 px lower under the speed; the glass's
+  dark cut line starts 72 px off the inner line (60: the larger 90 reached it). `test/layout.test.js` holds it all clear.
+- Tests: `test/engine.test.js` adds the programme (decoding, MDrive first, the fallback, MDrive gone) and the lane keeping's log lines.
+
 Dec 9 2026 (0.10.0, on the bench only): **CURVE, a new look after the owner's picture of BMW's curved-display cluster; 0.9.15's route card shown on the car.**
 **What the car showed** (the owner's word, Dec 9 2026, after installing 0.9.15: "все заработало"): the CarPlay route's turns show in the looks' widgets,
 so the question asked without `INCLUDE_ALONG_MAIN_ROAD` is answered. No photo or log of the replies yet; whether the turn and the distance match the phone is

@@ -63,6 +63,7 @@ function makeSignals() {
         DDS: 'de.bmw.infotainment.displaydataserver.DisplayDataServer', DDS2: 'de.bmw.infotainment.displaydata.DisplayDataServer2',      // 0.9.0
         LIGHT: 'de.bmw.body.Light',                                                                                                    // 0.9.4
         CARPLAY: 'de.bmw.infotainment.a4a.carplay.CarPlayManager', GUIDANCE: 'de.bmw.infotainment.navigation.guiding.Guidance',          // 0.9.10
+        MDRIVE: 'de.bmw.infotainment.misc.MDrive',                                                                                     // 0.10.1
     };
     s.I = I;
     s.rpm = (v) => s.feed(I.CDS, 'statusEngineSpeed2', { actualValueRPMEngineCrankshaft: Math.round(v * 4) });
@@ -70,6 +71,7 @@ function makeSignals() {
     s.temps = (coolant, oil) => s.feed(I.CDS, 'statusEngineTemperature', { temperatureEngineDrive: coolant + 48, temperatureEngineOilDrive: oil + 48 });
     s.gear = (stage, gear) => s.feed(I.VINFO, 'statusGearboxDrive', { statusActualGearDrive: gear === undefined ? 'N_OR_P' : 'G' + gear, statusActualStageDrive: stage });
     s.drive = (n) => s.feed(I.FES, 'statusFESVehicleDynamicSwitchHMI', { actualValueModeDrivingExperience: n });
+    s.program = (v) => s.feed(I.MDRIVE, 'dataDisplayGearbox', { displayProgramGearbox: v, displayGear: 4 });     // 0.10.1: the programme the cluster shows
     s.dayNight = (v) => s.feed(I.V, 'statusDayNightChangeOver', v);
     s.condition = (v) => s.feed(I.VCOND, 'VehicleCondition', { statusConditionVehicle: v });
     // the info block (0.3.0), raw as the car sends them
