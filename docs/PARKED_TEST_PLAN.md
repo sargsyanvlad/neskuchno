@@ -155,6 +155,15 @@ picked on the page` и в строке здоровья `rss` (память пр
 руля между линиями (серый / зелёный). Если нет: открыть Log и сфотографировать первый экран (ключевые строки): строки `assist DisplayDataServer: lane
 keeping ...` покажут, что машина присылает.
 
+**18. CURVE крупнее и новый виджет шин (новое в 0.11.0, сделано как 0.10.2; на машине не проверялось).** (а) CURVE: фото приборки целиком; видны ли верхние углы
+шевронов (справа под козырьком остаётся 5 px), не заходит ли низ на нижнюю полосу BMW. (б) Шины в каждой теме (M слева; ID8 SPORT на плашке;
+ID8, WHITE RING и CURVE: кнопка BC до страницы шин): фото; читаются ли давления и температуры, видны ли четыре колеса.
+
+**19. LENS (новое в 0.11.0; на машине не проверялось).** На странице приложения выбрать LENS (стоя в P, потом в D). (а) Фото приборки целиком:
+весь ли контур виден (верх под козырьком, низ над полосой BMW), не мигнула ли приборка (LENS рисуется в слоях `shift` и `isport`, нового слоя нет).
+(б) Подсветка стекла слева идёт от 0 до скорости и совпадает с родным спидометром (фото после Hide), справа до оборотов; красный конец у предела.
+(в) Строка под приборами: запас хода и ОЖ с полосами, справа шины; кнопка BC: сейчас играет, поездка. Если приборка мигнула или погасла: **Hide** и написать.
+
 ## Условия остановки (STOP)
 Остановиться, нажать Hide, не ездить с Neskuchno, прислать фото, если:
 - хоть одна родная лампа или сообщение закрыты или затемнены нашими слоями;
@@ -316,6 +325,17 @@ for M: by the gear every look should say `S4` / `M4` (in M and ID8 SPORT the let
 `gearbox programme shown` lines in the codes. (b) Switch the lane assistant on (the button on the steering wheel) and drive a little where the lanes are
 marked: does Neskuchno show its steering wheel between two lines (grey / green)? If not: open Log and photograph its first screen (the key lines): the
 `assist DisplayDataServer: lane keeping ...` lines show what the car sends.
+
+**18. CURVE larger and the new tyre widget (new in 0.11.0, made as 0.10.2; not yet tried on the car).** (a) CURVE: a photo of the whole cluster; are the
+chevrons' top corners seen (5 px stay under the hood on the right), does the bottom stay off BMW's bottom strip. (b) The tyres in every look
+(M on the left; ID8 SPORT on the plate; ID8, WHITE RING and CURVE: BC to the tyres' page): a photo; can the pressures and the temperatures be
+read, are the four wheels seen.
+
+**19. LENS (new in 0.11.0; not yet tried on the car).** Choose LENS on the app page (parked in P, then in D). (a) A photo of the whole
+cluster: is the whole outline seen (its top under the hood, its foot over BMW's strip), did the cluster flicker (LENS draws in the `shift` and
+`isport` layers, no new layer). (b) The glass on the left lit from 0 to the speed, against the factory speedometer (a photo after Hide); on
+the right to the rpm; the red end at the limit. (c) The row under the dials: the range and the coolant over their bars, the tyres on the
+right; BC: now playing, the trip. If the cluster flickers or goes dark: **Hide** and report.
 
 ## STOP conditions
 Stop, press Hide, do not drive with Neskuchno, send photos, if:

@@ -30,6 +30,54 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 9 2026 (0.11.0, on the bench only): **LENS, a new look after the owner's picture of a lens-shaped BMW cluster** (with 0.10.2 below,
+which was never merged on its own). The owner sent the picture and, asked, chose "a new look after it". Mode `LENS`, by hand only (the picker,
+**Mode**, the setting), with text layers (M without them).
+- **No new layer** (64 of 64): LENS draws in two layers that never show together with it: M's `shift` (its hairline) carries LENS's dials, the
+  horizon and the row under them (2566 tokens), ID8 SPORT's `isport` its road and car (2676; `u_lv`); a morph fades one look's part into the
+  other's. Each part is skipped (`if`) while its alpha is 0. No texture read, no loop.
+- **The outline from the picture:** the two dials are one glass outline. The left lobe is a Fourier series of the radius round (430, 328)
+  (`LN.c0`, `cs`, `sn`, fitted to the picture's edge), the right one its mirror; the notch between them a measured line; the bottom lines and
+  the box under the road too. The whole pressed to 0.97 of its height about y 52 (`LN.ky`, `ay`), so the row under the dials ends over BMW's
+  strip (y 652). A test holds the shader's numbers to the model's.
+- **The scales:** knots 126 px apart along the outline (`LN_KNOTS`, arc length); the speed 0, 20, 40, 60, 100 ... 260 as the picture (20 apart
+  to 60, 40 after), the rpm 0-7 linear (the picture's own spacing is uneven), red from the car's predicted limit. The glass lit from the 0 to
+  the value: a band, a long glow inwards (stronger near the value), a white flare on the outline and a line across the band at the value, a
+  beam into the dial (sharp on the unlit side); ticks under the outline. The numerals in CURVE's light set (Inter Light) at the picture's
+  places; 180, 220 and 260 a few px lower (260 also left), clear of the lit band; the rpm's 4 deeper in, clear of the lamps' zone.
+- **The middle:** a night road (dashed lanes in perspective, fading at the dials' foot) under a hazy horizon with hills, and a car from
+  behind in Neskuchno's own drawing (its shadow, tyres, body, the rear window, tail lights round the corners, the exhausts; no badge).
+- **The readings:** the speed big in the left lobe with km/h under it; `D` (`S4` / `M4`) in the right one with the drive mode under it
+  (CURVE's short names), `1/min x 1000` or READY / OFF over the rpm's 0, the warm-up line and LIMIT under the gear. Under the dials: the fuel
+  pump, the range with km over the fuel's bar (the tank's share), the coolant with °C over its bar (40-120 °C), a thermometer; dashes
+  without data.
+- **The widget** (BC, under the right dial, where the picture has its tyre pressure): the tyres (four wheels, `TYRES · BAR`, the pressures
+  two by two) / now playing (the song over its singer, as CURVE's) / the trip; the route card in the middle over the road; the assistants
+  (limit sign, set speed, lane mark) in the box under the road.
+- **Not drawn:** the picture's clock, outside temperature and BMW logo (the cowl's zone; BMW's mark), its photo of an X5.
+- **The picker:** seven looks; the status card one place wide (the choice and the status two lines each); the pictures re-baked.
+- Where it differs from the picture: the light sits where the value is (the picture's flare for 82 km/h sits near 68 on its own scale);
+  the glass's glow is an approximation of the picture's; a generic car; the bars' colours.
+- Tests: 169 (`model`: the shaders' outline is the model's, the scales' values; `bc`: LENS's pages; `layout`: every LENS reading at its widest).
+
+Dec 9 2026 (0.10.2, folded into 0.11.0, never merged on its own; on the bench only): **CURVE's chevrons 7 % larger; the tyre pressure widget laconic in every look.**
+The owner, Dec 9 2026: "the cluster itself larger, in proportion to the larger numerals" and "the TPMS widget simpler, laconic and pleasant";
+asked, they chose "+7 %, all of it seen" and "in every look".
+- **CURVE:** the chevrons 1.07 times as large round (10, 245) (`CV_K`, `CV_A`), y 77..642 (88..616 before): the most the panel shows. The
+  numerals' +26 % would not fit: the hood is 13 px over the right chevron's top corner (5 px now) and BMW's strip starts at y 652. The numerals,
+  the speed and the gear keep 0.10.1's size; the speed starts at x 448 (423), clear of the larger glass. `shaders/curve.glsl` draws at the
+  picture's size and scales the panel point back (`CA`, `CK`, the model's numbers; the uniforms go back with `cvBx` / `cvBy`). Moved to stay
+  clear: the speed limit sign and the cruise mark 20 px right, the warm-up line and LIMIT 20 px left, the trip and range pages' lines under the
+  speed's unit, the route card's bar and street. The scales' units went (the owner: "remove km/h and 1/min x 1000 from CURVE"): no `km/h`
+  after the 220, no `1/min x 1000` over the rpm scale (READY / OFF still show there, 0.9.11); the speed's own km/h after its number stays.
+- **The tyres, every look:** the car (`shaders/car.glsl`, one for all) is only its four wheels now, light pills where the wheels are: no
+  body, no shadow (a line drawing of the car came first; the owner: "the simplest thing", and of three drawn: "four wheels"; mgauge
+  2983 -> 2187 tokens). Each pressure beside its wheel with its temperature under it, smaller and dim, and one label `TYRES · BAR` (the unit
+  of the car's pressures). M: the lines under the pressures and the `bar` / `°C` stacked beside TYRES went; the temperatures carry their unit
+  (`34°C`). ID8 SPORT: the dotted rings round the car, the tyres' lines and leaders and the unit after each pressure went (the label over the
+  car); `isport` 2722 -> 1797 tokens, `u_iv` gone. ID8, WHITE RING and CURVE: the new car on their tyre pages. Neutral as before: no tyre
+  status, no warning colour.
+
 Dec 9 2026 (0.10.1, on the bench only): **the gearbox programme from the signal BMW's cluster shows it by; the lane keeping's every value in the log;
 CURVE's numerals, speed and gear larger.** The owner, Dec 9 2026, after driving 0.10.0: in S or M the cluster still said D; with the lane assistant on,
 nothing of it showed; and the cluster could be larger (asked which: CURVE, its numerals and speed).

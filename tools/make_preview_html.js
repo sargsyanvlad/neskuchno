@@ -31,6 +31,13 @@ const SECTIONS = [
         ['page_curve_range', 'CURVE\'s widget: the range'],
         ['page_curve_tyres', 'CURVE\'s widget: the tyres round the car'],
     ]],
+    ['LENS (0.11.0)', 'After the owner\'s picture of a lens-shaped BMW cluster, chosen by hand: the two dials one glass outline measured from the picture, the speed 0-260 round the left lobe, the rpm 0-7 round the right one, the glass lit from the 0 to the value with a flare and a beam; a night road and a car from behind between them; the speed and the gear big in the lobes; the range, the coolant, the tyres and the assistants in the row under them. No layer of its own: it draws in M\'s shift layer (the dials, the horizon, the row) and ID8 SPORT\'s isport layer (the road, the car). Not drawn: the picture\'s clock, outside temperature, BMW logo and photo of an X5.', [
+        ['lens_drive', 'LENS as the owner\'s picture: 82 km/h, D, COMFORT, 1800 rpm', 1],
+        ['lens_sport', 'LENS in Sport+ with the gearbox in S: S4, 171 km/h, 6600 rpm in the red end'],
+        ['lens_night', 'LENS at night, low on fuel'],
+        ['page_lens_media', 'LENS\'s widget, one BC press: now playing'],
+        ['page_lens_trip', 'LENS\'s widget: the trip'],
+    ]],
     ['Cruise control and speed limit (0.9.0)', 'The set speed of the cruise control (green when it holds it, grey in standby; the speed limiter white), the speed limit sign the car shows and the lane keeping (a steering wheel between two lane lines, green or grey, solid or dashed, as the car\'s own), on every look, from the car\'s display data (read only; whether this car sends them is not verified). While the car warns (a yellow or red wheel, a critical cruise control) Neskuchno draws nothing of its own: the warning is BMW\'s. While BMW shows its assisted driving view the layers turn see-through (setting assistView), as they do for BMW\'s pop-ups.', [
         ['assist_m', 'M: lane keeping (green), the sign and the set speed under the speed'],
         ['assist_id8', 'ID8: the speed limiter (white, a stop bar at the needle)'],
@@ -38,6 +45,7 @@ const SECTIONS = [
         ['assist_id8m', 'ID8 SPORT: at the bottom left, beside the drive mode\'s box'],
         ['assist_ring', 'WHITE RING'],
         ['assist_curve', 'CURVE: under the speed'],
+        ['assist_lens', 'LENS: in the box under the road'],
     ]],
     ['The route card (0.9.10)', 'During a route (CarPlay\'s or BMW\'s own) each look\'s widget turns by itself to the next turn, read by one question to the car\'s guidance list (queryContent, a read that changes nothing; not yet seen on this car): what to do, an arrow, the distance as the car writes it with a bar that empties over the last kilometre, the street. BC turns from it to the pages and back; the route over, the page is back. One small layer of its own (route: no texture read, no loop).', [
         ['route_m', 'M: turn right in 350 m, in the right wing'],
@@ -45,6 +53,7 @@ const SECTIONS = [
         ['route_id8m', 'ID8 SPORT: a motorway exit on the right, in the widget right of the rev bar (the road not taken dim)'],
         ['route_ring', 'WHITE RING: the destination in 150 m, in the right dial'],
         ['route_curve', 'CURVE: turn left in 200 m, in the middle'],
+        ['route_lens', 'LENS: turn left in 200 m, over the road'],
     ]],
     ['READY and OFF in the tachometer (0.9.11)', 'As BMW\'s own cluster (the G05 owner\'s manual): READY in the rev counter while Auto Start/Stop has the engine stopped and the car is drive-ready (vehicle state 10, a valid rpm under 300 for 0.8 s), OFF with the ignition on and the engine off (state 7). The word takes the rev counter\'s unit text; ID8, which has none, shows it under its gear. A missing or stale rpm or an unknown state shows no word. Neither state has been seen with the engine stopped on this car.', [
         ['ready_m', 'M at a light: READY at the right rev counter\'s foot'],
@@ -52,6 +61,7 @@ const SECTIONS = [
         ['ready_id8m', 'ID8 SPORT: READY over the rev bar'],
         ['ready_ring', 'WHITE RING: READY in the rev counter\'s plate'],
         ['ready_curve', 'CURVE: READY in place of the rev counter\'s unit'],
+        ['ready_lens', 'LENS: READY over the rpm\'s 0'],
         ['off_m', 'M with the ignition on, the engine off: OFF'],
     ]],
     ['The app page: the look picker (0.9.13)', 'Not the cluster: the app\'s own page on the head unit, as the software path draws it (1600 x 520; the faint line is the part the car shows in the kit\'s full layout). A picture of each look; a tap (or the iDrive controller) chooses it; the status card bottom right. AUTO\'s place shows the look the car\'s drive mode picks lit and the other dimmed.', [

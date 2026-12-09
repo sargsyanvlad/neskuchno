@@ -73,7 +73,7 @@ const LAYERS = [                       // draw order = z
     { name: 'hexa', shader: 'hexa', samplers: {}, text: true },      // 0.9.0: ID8 (only with text layers: its numerals and readings are text)
     { name: 'rings', shader: 'rings', samplers: {}, text: true },    // 0.9.0: WHITE RING (likewise; FIVE DIAL went Dec 6 2026)
     { name: 'wring', shader: 'wring', samplers: {}, text: true },    // WHITE RING's scales and icons (Dec 5 2026; likewise)
-    { name: 'isport', shader: 'isport', samplers: {}, text: true },  // 0.9.0: ID8 SPORT's plate, its car and tyres' lines, the drive box (likewise)
+    { name: 'isport', shader: 'isport', samplers: {}, text: true },  // 0.9.0: ID8 SPORT's plate, its car and tyres' lines, the drive box (likewise); 0.11.0: LENS's road and car too
     { name: 'isrev', shader: 'isrev', samplers: {}, text: true },    // ID8 SPORT's rev bar and gauges (Dec 6 2026; likewise)
     { name: 'curve', shader: 'curve', samplers: {}, text: true },    // 0.10.0: CURVE's chevrons, its lattice and the song's cover (likewise; the 64th layer)
     { name: 'info', shader: 'info', samplers: {}, info: true },      // the info block's plates (0.3.0), only with its text layers; under the readings since 0.5.0 (M's left card holds the temperatures)
@@ -81,7 +81,7 @@ const LAYERS = [                       // draw order = z
     { name: 'temps', shader: 'temps', samplers: { u_font: 'atlas' } },
     { name: 'read', shader: 'read', samplers: { u_font: 'atlas' } },
     { name: 'gear', shader: 'gear', samplers: { u_font: 'atlas' } },
-    { name: 'shift', shader: 'shift', samplers: {} },                // M's hairline under the gear (COMFORT's shift lights until Dec 5 2026); alpha 0 in the other looks
+    { name: 'shift', shader: 'shift', samplers: {} },                // M's hairline under the gear (COMFORT's shift lights until Dec 5 2026); 0.11.0: LENS's dials and the row under them; alpha 0 in the other looks
     { name: 'assist', shader: 'assist', samplers: {}, text: true },  // 0.9.0: the cruise control's symbol, the speed limit sign, the lane keeping (the numbers are text)
 ];
 const MAX_LAYERS = 64, MAX_ASSETS = 15;     // the budgets of the brief (the service's: 64 / 96 layers, 16 / 32 assets)

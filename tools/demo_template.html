@@ -130,8 +130,8 @@ footer { color: var(--muted); font-size: 12.5px; }
   </section>
 
   <section aria-label="Что умеет @@VERSION@@" class="facts">
-    <div><h3>CURVE (0.10.0)</h3><p>Новый вид по картинке изогнутой приборки BMW: два стеклянных шеврона, слева скорость 0–220, справа обороты 0–8 и режим езды в синей плашке, посередине музыка. Тонкие круглые цифры. Только вручную.</p></div>
-    <div><h3>Пять видов</h3><p>M: два «бумеранга» оборотов, сам в Sport и Sport+. ID8 SPORT: синяя плашка с машиной и шинами, сам в остальных режимах. ID8, White Ring и CURVE вручную. Кнопка BC листает виджет вида: поездка, запас хода, шины, музыка.</p></div>
+    <div><h3>LENS (0.11.0)</h3><p>Новый вид по картинке приборки BMW в форме линзы: два прибора в одном стеклянном контуре, слева скорость 0–260, справа обороты 0–7, стекло светится до значения; посередине ночная дорога и машина сзади, внизу запас хода, ОЖ и шины. Только вручную.</p></div>
+    <div><h3>Шесть видов</h3><p>M: два «бумеранга» оборотов, сам в Sport и Sport+. ID8 SPORT: синяя плашка с машиной и шинами, сам в остальных режимах. ID8, White Ring, CURVE и LENS вручную. Кнопка BC листает виджет вида: поездка, запас хода, шины, музыка.</p></div>
     <div><h3>Поворот маршрута</h3><p>Во время маршрута CarPlay или навигации BMW виджет сам переходит на следующий поворот. Повороты CarPlay на машине показались (0.9.15).</p></div>
     <div><h3>Только чтение</h3><p>Приложение ничего не пишет в машину. Пока BMW показывает своё окно, слои Neskuchno прозрачные. При любой ошибке они убираются и остаётся родная приборка.</p></div>
   </section>
@@ -217,7 +217,7 @@ return module.exports; })();
     range: 412, fuel: 38, cons: 9.8, consUnit: 'l/100km', tyres: { FL: 2.4, FR: 2.4, RL: 2.5, RR: 2.5 }, pUnit: 'bar', tripKm: 37, tripMin: 44,
     tyreTemps: { FL: 34, FR: 34, RL: 24, RR: 25 }, tUnit: 'C',
     avgSpeed: 51, speedUnit: 'km/h', title: TRACKS[0][0], artist: TRACKS[0][1] };
-  const cfg = { modeSource: 'manual', manualMode: 'CURVE', design: 'neon', dayNight: 'day', info: true };       // the newest look first
+  const cfg = { modeSource: 'manual', manualMode: 'LENS', design: 'neon', dayNight: 'day', info: true };       // the newest look first
   const model = new M.NskModel(D.meta, cfg);
   const sim = { drive: false, phase: 'accel', hold: 0, stale: false, popupUntil: -1e9, music: true, track: 0 };
   const RATIO = [0, 118, 74, 52, 40, 32, 26, 21.5, 18];          // rpm per km/h in each gear of an eight-speed box (near enough)
@@ -225,7 +225,7 @@ return module.exports; })();
   // ---- controls
   // the looks as the app page's picker lists them (AUTO follows the drive mode: Sport and Sport+ M, the others ID8 SPORT), and the car's
   // drive modes (wire numbers as the car sends them)
-  const LOOKS = [['AUTO', 'AUTO'], ['M', 'M'], ['ID8M', 'ID8 SPORT'], ['ID8', 'ID8'], ['RING', 'White Ring'], ['CURVE', 'CURVE']];
+  const LOOKS = [['AUTO', 'AUTO'], ['M', 'M'], ['ID8M', 'ID8 SPORT'], ['ID8', 'ID8'], ['RING', 'White Ring'], ['CURVE', 'CURVE'], ['LENS', 'LENS']];
   const DRIVES = [['4', 'COMFORT'], ['7', 'ECO PRO'], ['1', 'SPORT'], ['2', 'SPORT+']];
   function chips(host, list, current, onPick) {
     host.innerHTML = '';
@@ -277,7 +277,7 @@ return module.exports; })();
 
   // ---- the BC button (0.9.4): a short press turns the shown look's widget to its next page; the line under it lists the pages
   const PAGE_RU = { trip: 'поездка', tyres: 'шины', media: 'музыка', off: 'пусто', avg: 'средние', range: 'запас хода', boost: 'наддув', route: 'поворот' };
-  const WIDGET_RU = { info: 'Карточка ID8 справа', m: 'Правое крыло M', id8m: 'Виджет ID8 SPORT справа', ring: 'Правый круг White Ring', curve: 'Середина CURVE' };
+  const WIDGET_RU = { info: 'Карточка ID8 справа', m: 'Правое крыло M', id8m: 'Виджет ID8 SPORT справа', ring: 'Правый круг White Ring', curve: 'Середина CURVE', lens: 'Строка под правым прибором LENS' };
   let pageShown = '';
   function showPage() {
     const g = M.PAGE_GROUP[model.to.key], p = g ? model._page(model.to.key) || model.pages[g] : '', ra = model._routeActive();
