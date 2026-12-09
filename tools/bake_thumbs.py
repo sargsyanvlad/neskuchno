@@ -4,7 +4,7 @@
   NSK_PYTHON-style env (playwright, numpy, Pillow), Chrome as tools/render.py wants it:
   python3 -I tools/bake_thumbs.py            (NSK_KEEP=1 keeps the renderings and the pictures in a temp folder)
 
-The drive scenes of tools/make_preview.js (m_drive, id8_drive, id8m_drive, ring_drive) are drawn by tools/render.py (the same
+The drive scenes of tools/make_preview.js (m_drive, id8_drive, id8m_drive, ring_drive, curve_drive) are drawn by tools/render.py (the same
 software WebGL path as the previews), cut to the panel's visible shape as the previews are, scaled to W x H and written to
 shared/nsk_thumbs.js (GENERATED): each picture a 256-colour palette and its deflated indices, base64. AUTO's picture is M and
 ID8 SPORT side by side, smaller (AUTO picks between those two by the car's drive mode), at AUTO_PARTS; the page writes the drive
@@ -19,11 +19,11 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 
-W, H = 485, 182                     # logical px on the app page (1920 x 720 scaled by about 0.253)
-MINI = (224, 84)                    # AUTO's two pictures (M, ID8 SPORT), side by side under the drive modes' words
-AUTO_PARTS = ((12, 66) + MINI, (W - 12 - MINI[0], 66) + MINI)
+W, H = 368, 138                     # logical px on the app page (1920 x 720 scaled by about 0.192; 485 x 182 until 0.10.0's fourth column)
+MINI = (166, 62)                    # AUTO's two pictures (M, ID8 SPORT), side by side under the drive modes' words
+AUTO_PARTS = ((12, 54) + MINI, (W - 12 - MINI[0], 54) + MINI)
 PANEL = (7, 8, 10)                  # the panel's own dark, as tools/render.py's backdrop
-SCENES = {'M': 'm_drive', 'ID8': 'id8_drive', 'ID8M': 'id8m_drive', 'RING': 'ring_drive'}
+SCENES = {'M': 'm_drive', 'ID8': 'id8_drive', 'ID8M': 'id8m_drive', 'RING': 'ring_drive', 'CURVE': 'curve_drive'}
 OUT = os.path.join(ROOT, 'shared', 'nsk_thumbs.js')
 
 
@@ -47,7 +47,7 @@ def main():
     pics['AUTO'] = auto
     lines = []
     total = 0
-    for look in ('AUTO', 'M', 'ID8', 'ID8M', 'RING'):
+    for look in ('AUTO', 'M', 'ID8', 'ID8M', 'RING', 'CURVE'):
         q = pics[look].quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
         pal = bytes(q.getpalette()[:256 * 3]).ljust(768, b'\0')
         idx = zlib.compress(q.tobytes(), 9)

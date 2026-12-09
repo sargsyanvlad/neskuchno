@@ -75,6 +75,7 @@ const LAYERS = [                       // draw order = z
     { name: 'wring', shader: 'wring', samplers: {}, text: true },    // WHITE RING's scales and icons (Dec 5 2026; likewise)
     { name: 'isport', shader: 'isport', samplers: {}, text: true },  // 0.9.0: ID8 SPORT's plate, its car and tyres' lines, the drive box (likewise)
     { name: 'isrev', shader: 'isrev', samplers: {}, text: true },    // ID8 SPORT's rev bar and gauges (Dec 6 2026; likewise)
+    { name: 'curve', shader: 'curve', samplers: {}, text: true },    // 0.10.0: CURVE's chevrons, its lattice and the song's cover (likewise; the 64th layer)
     { name: 'info', shader: 'info', samplers: {}, info: true },      // the info block's plates (0.3.0), only with its text layers; under the readings since 0.5.0 (M's left card holds the temperatures)
     { name: 'route', shader: 'route', samplers: {}, info: true },    // 0.9.10: the route card's arrow and bar, in the widget (only with the info block: its words are its text layers)
     { name: 'temps', shader: 'temps', samplers: { u_font: 'atlas' } },

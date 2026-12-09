@@ -3,8 +3,9 @@
  * nsk_picker.js - the app page's look picker (0.9.13). MIT.
  *
  * The owner (Dec 8 2026): "a menu with previews; I tap one and the cluster switches", in place of pressing Mode round the looks.
- * The page (1600 x 520, the part the car shows x 12-1588, y 38-520) is a grid of three by two: AUTO, M, ID8 SPORT over ID8,
- * WHITE RING and the status card (what the page said before: SHOWING / OFF, the choice, the engine's status, the signals).
+ * The page (1600 x 520, the part the car shows x 12-1588, y 38-520) is a grid of four by two (three by two until 0.10.0 brought
+ * CURVE): AUTO, M, ID8 SPORT, CURVE over ID8, WHITE RING and the status card, two places wide (what the page said before:
+ * SHOWING / OFF, the choice, the engine's status, the signals).
  * Each look is a picture of it baked from the bench renderings (shared/nsk_thumbs.js, tools/bake_thumbs.py); AUTO's shows M and
  * ID8 SPORT side by side (it picks between them by the car's drive mode) and dims the one it does not show now.
  *
@@ -23,11 +24,12 @@ const LOOKS = [
     { id: 'AUTO', name: 'AUTO', note: 'M or ID8 SPORT' },
     { id: 'M', name: 'M', note: 'AUTO: Sport, Sport+' },
     { id: 'ID8M', name: 'ID8 SPORT', note: 'AUTO: the other modes' },
+    { id: 'CURVE', name: 'CURVE', note: 'by hand' },
     { id: 'ID8', name: 'ID8', note: 'by hand' },
     { id: 'RING', name: 'WHITE RING', note: 'by hand' },
 ];
-/** The Mode button's round (as since 0.9.5), where taps do not reach the page. */
-const CYCLE = ['AUTO', 'M', 'ID8', 'ID8M', 'RING'];
+/** The Mode button's round (as since 0.9.5; CURVE last since 0.10.0), where taps do not reach the page. */
+const CYCLE = ['AUTO', 'M', 'ID8', 'ID8M', 'RING', 'CURVE'];
 const NAMES = {};
 LOOKS.forEach((l) => { NAMES[l.id] = l.name; });
 
@@ -36,8 +38,9 @@ const SHOWN = { x: 12, y: 38, w: 1576, h: 482 };          // the part of the pag
 const TW = T.W, TH = T.H;                                 // a picture
 const LABEL_H = 40;                                       // the name and the note under it
 const GAP_X = 24, GAP_Y = 18;
+const COLS = 4;                                           // four by two: six looks and the status card (two places wide)
 // the grid in the middle of the part shown
-const X0 = Math.round((1600 - (3 * TW + 2 * GAP_X)) / 2), Y0 = Math.round(SHOWN.y + (SHOWN.h - 2 * (TH + LABEL_H) - GAP_Y) / 2);
+const X0 = Math.round((1600 - (COLS * TW + (COLS - 1) * GAP_X)) / 2), Y0 = Math.round(SHOWN.y + (SHOWN.h - 2 * (TH + LABEL_H) - GAP_Y) / 2);
 const IMG0 = 9101;                                        // the kit's pixel image ids: 9101 + the look's place in LOOKS
 
 const C = {
@@ -45,13 +48,13 @@ const C = {
     name: '#c8d0dc', nameSel: '#ffffff', note: '#6f7b8c', noteSel: '#8fc3ff', text: '#e8eefc', dim: '#9aa7b8',
 };
 
-/** The cell of grid place i (0-5): its picture's rect; the label row is under it. */
+/** The cell of grid place i (0-7): its picture's rect; the label row is under it. */
 function cell(i) {
-    const col = i % 3, row = Math.floor(i / 3);
+    const col = i % COLS, row = Math.floor(i / COLS);
     return { x: X0 + col * (TW + GAP_X), y: Y0 + row * (TH + LABEL_H + GAP_Y), w: TW, h: TH };
 }
-/** The status card: the grid's last place, as tall as a picture with its label. */
-function statusCard() { const c = cell(5); return { x: c.x, y: c.y, w: TW, h: TH + LABEL_H }; }
+/** The status card: the grid's places after the looks', to its end, as tall as a picture with its label. */
+function statusCard() { const c = cell(LOOKS.length), e = cell(2 * COLS - 1); return { x: c.x, y: c.y, w: e.x + TW - c.x, h: TH + LABEL_H }; }
 
 /** The look chosen in the settings: AUTO, or the manual look (a saved look that went is M, as the model shows it). */
 function current(settings) {
@@ -165,17 +168,17 @@ function wrap(cv, s, size, maxW, n, font) {
 /** AUTO's picture: the drive modes over its two halves; the one AUTO does not show now dimmed. */
 function drawAuto(cv, c, st) {
     const P = T.AUTO_PARTS;
-    cv.text('Follows the car\'s drive mode', c.x + 14, c.y + 32, 20, C.text, { literal: true });
+    cv.text('Follows the car\'s drive mode', c.x + 12, c.y + 25, 18, C.text, { literal: true });
     [['M', 'SPORT · SPORT+'], ['ID8M', 'ALL OTHER MODES']].forEach((h, k) => {
         const p = P[k], x = c.x + p[0], y = c.y + p[1];
         const now = st.autoPick === h[0], other = st.autoPick === 'M' || st.autoPick === 'ID8M';
-        if (now) cv.circle(x + 6, y - 14, 5, C.on);
-        cv.text(h[1], x + (now ? 18 : 0), y - 8, 17, now ? C.text : C.note, { literal: true });
+        if (now) cv.circle(x + 5, y - 12, 4, C.on);
+        cv.text(fit(cv, h[1], 15, p[2] - (now ? 14 : 0), 'label'), x + (now ? 14 : 0), y - 7, 15, now ? C.text : C.note, { literal: true });
         if (other && !now) cv.fillRect(x, y, p[2], p[3], [0, 0, 0, 158]);
     });
     // AUTO chosen and the drive mode not known yet: it shows the manual look meanwhile (the model's chosenMode)
     if (st.sel === 'AUTO' && st.autoPick && st.autoPick !== 'M' && st.autoPick !== 'ID8M') {
-        cv.text('now ' + (NAMES[st.autoPick] || st.autoPick) + ': the drive mode is not known yet', c.x + 14, c.y + TH - 10, 16, C.dim, { literal: true });
+        cv.text(fit(cv, 'now ' + (NAMES[st.autoPick] || st.autoPick) + ': the drive mode is not known yet', 14, TH - 24, 'label'), c.x + 12, c.y + TH - 6, 14, C.dim, { literal: true });
     }
 }
 
