@@ -17,14 +17,13 @@ const ALLOWED = [['shelf', 'kmh'], ['shelf', 'nodata'], ['kmh', 'nodata'], ['nod
     ['assistSign', 'text slV'],                                                                               // 0.9.0: the sign's number on the sign
     ['rpmPlate', 'text lbl0'],                                                                                // WHITE RING: x1000 r/min in its plate
     ['nodata', 'text mSpeed'],                 // M (Dec 5 2026): NO DATA, in its unit's place, shows only with the speed's two dashes, never a number
-    ['drvBox', 'text drv']].concat(['FL', 'FR', 'RL', 'RR'].map((t) => ['tyreLead' + t, 'tyreLeadD' + t]),      // ID8 SPORT (Dec 6 2026): the
-    ['FL', 'FR', 'RL', 'RR'].map((t) => ['car', 'tyreLeadD' + t]));    // drive mode's name in its box, each tyre's leader a line and its bend up (down) to its wheel
+    ['drvBox', 'text drv']];                   // ID8 SPORT (Dec 6 2026): the drive mode's name in its box (0.10.2: the tyres' leaders went)
 const CAR = { rpm: 3000, speed: 95, coolant: 60, oil: 60, stage: 'D', gear: 4, program: 'S', driveMode: null, dayNight: 1 };
 // the widest strings the info block can show
 const WORST = { lbl1: 'TYRES \u00b7 KPA', tFL: '2.4', tFR: '240', tRL: '35', tRR: '2.5', lbl2: 'NOW PLAYING', ln2a: null, ln2b: null,
     bottom: { lbl0: 'RANGE', val0: '4094 km', unit0: '255 l', sub0: '\u00d8 23.5 l/100km' },
-    // M (Dec 5 2026): the averages over their bars in the right wing, the tyres round the car in the left one (their units beside them)
-    side: { lbl0: '\u00d8 l/100 km', val0: '88.8', unit0: 'kPa', sub0: '\u00b0F', lbl1: 'TYRES', tFL: '240', tFR: '240', tRL: '240', tRR: '240',
+    // M (Dec 5 2026): the averages over their bars in the right wing, the tyres round the car in the left one (0.10.2: the unit in the label)
+    side: { lbl0: '\u00d8 l/100 km', val0: '88.8', unit0: '', sub0: '', lbl1: 'TYRES \u00b7 KPA', tFL: '240', tFR: '240', tRL: '240', tRR: '240',
         lbl2: '\u00d8 km/h', ln2a: '288', ln2b: '' } };
 
 // M's own text layers (0.6.0): the widest each can show
@@ -35,12 +34,12 @@ const WORST_M = { mGear: M.sq('8'), mSpeed: M.sq('388'), mUnit: 'km/h', mCoolL: 
 const WORST_RING = { mCoolV: '215\u00b0C', mOilV: '215\u00b0C', bstV: '-0.8' };
 // M (Dec 5 2026): the temperatures' number over its unit, the rev counters' unit, the gear's number left of D; the tyres' temperatures
 const WORST_MS = { mCoolV: '215', mCoolL: '\u00b0F', mOilV: '215', mOilL: '\u00b0F', bstL: '1/min x 1000', bstV: M.sq('8'), mGear: M.sq('D'),
-    wr0: '288', wr1: '288', wr2: '288', wr3: '288' };
+    wr0: '288\u00b0F', wr1: '288\u00b0F', wr2: '288\u00b0F', wr3: '288\u00b0F' };
 const INFO_KEYS = M.INFO_SLOTS.map((sl) => sl.key);
-// ID8 SPORT (Dec 6 2026): the tyres' pressures, each unit after its pressure, the temperatures; each the widest of what it can show
-const WORST_IS = { tFL: ['2.4', '240', '35'], lbl0: ['bar', 'kPa', 'psi'], wr0: ['-40\u00b0C', '288\u00b0F', '\u2014\u00b0F'] };
+// ID8 SPORT (Dec 6 2026): the tyres' pressures, the label over the car (0.10.2: the unit in it; unit0, sub0, lbl2 empty), the temperatures;
+// each the widest of what it can show
+const WORST_IS = { tFL: ['2.4', '240', '35'], lbl0: ['TYRES \u00b7 BAR', 'TYRES \u00b7 KPA', 'TYRES \u00b7 PSI'], wr0: ['-40\u00b0C', '288\u00b0F', '\u2014\u00b0F'] };
 ['tFR', 'tRL', 'tRR'].forEach((k) => { WORST_IS[k] = WORST_IS.tFL; });
-['unit0', 'sub0', 'lbl2'].forEach((k) => { WORST_IS[k] = WORST_IS.lbl0; });
 ['wr1', 'wr2', 'wr3'].forEach((k) => { WORST_IS[k] = WORST_IS.wr0; });
 // 0.9.4, the BC button's pages: the keys each page owns and their widest strings (null: a song, its whole rect; a list: each measured).
 // 0.9.12 (the widgets on the right): every page of ID8, ID8 SPORT and WHITE RING, their first ones too (M's first: WORST.side)
@@ -81,6 +80,12 @@ const PAGE_WORST = {
         range: { lbl2: 'RANGE', val0: ['4094 km', '\u2014 km'], ln2a: 'FUEL  255 l', ln2b: CONS_LONG.concat(['\u00d8 \u2014']) },
         tyres: { lbl2: 'TYRES \u00b7 KPA', tFL: PRES, tFR: PRES, tRL: PRES, tRR: PRES, val0: TEMPS, unit0: TEMPS, ln2a: TEMPS, ln2b: TEMPS },
     },
+    lens: {             // 0.11.0, LENS's widget in the row under the right dial: the tyres beside a small car (the picture's) first, now playing, the trip
+        keys: INFO_KEYS_ALL(),
+        tyres: { lbl2: ['TYRES \u00b7 BAR', 'TYRES \u00b7 KPA', 'TYRES \u00b7 PSI'], tFL: PRES, tFR: PRES, tRL: PRES, tRR: PRES },
+        media: { ln2a: [null, 'NOW PLAYING'], ln2b: [null, '\u2014'] },
+        trip: { lbl2: 'TRIP', val0: '99999 km', ln2a: TRIP_LONG },
+    },
 };
 function INFO_KEYS_ALL() { return M.INFO_SLOTS.map((sl) => sl.key); }
 // 0.9.10, the route card: the widest words, distances (as the car may write them) and units; the street (null) at its whole rect
@@ -93,6 +98,7 @@ PAGE_WORST.m.route = { lbl0: R_SAY, val0: R_DIST, lbl2: R_UNIT, ln2a: null };
 PAGE_WORST.id8m.route = { lbl1: R_SAY, val0: R_BOTH, ln2a: null };
 PAGE_WORST.ring.route = { lbl2: R_SAY, bstV: R_BOTH, sub0: null };
 PAGE_WORST.curve.route = { lbl2: R_SAY, val0: R_DIST, unit0: R_UNIT, ln2a: null };
+PAGE_WORST.lens.route = { lbl2: R_SAY, val0: R_DIST, unit0: R_UNIT, ln2a: null };
 const R_CAR = { route: { active: true, turn: { kind: 'turn', angle: 90, other: 0, side: 'right', say: 'TURN RIGHT', dist: '350', unit: 'm', metres: 350, road: 'Street' } } };
 // the assistants (0.9.0): the widest set speed and sign
 const WORST_A = { ccV: '210', slV: '130' };
@@ -137,8 +143,9 @@ function cases() {
 function problems(c) {
     const m = new M.NskModel(atlas.meta, { modeSource: 'manual', manualMode: c.mode, design: c.design, bcPage: c.page || '' });
     CUT = [];
-    // CURVE (0.10.0): the speed's unit follows the number: at the widest speed the car shows (three digits)
-    const car = Object.assign({}, CAR, c.mode === 'CURVE' ? { speed: 288 } : {}, c.route ? R_CAR : {});
+    // CURVE (0.10.0): the speed's unit follows the number: at the widest speed the car shows (three digits); LENS (0.11.0): km after the
+    // range and \u00b0C after the coolant too, at their widest
+    const car = Object.assign({}, CAR, c.mode === 'CURVE' ? { speed: 288 } : c.mode === 'LENS' ? { speed: 288, range: 9999, coolant: 150 } : {}, c.route ? R_CAR : {});
     for (let i = 0; i < 90; i++) m.step(33, car);
     const lb = m.layoutBoxes();
     const grp = M.PAGE_GROUP[m.to.key], pg = m._page(m.to.key);
@@ -171,7 +178,16 @@ function problems(c) {
         if (m.to.key === 'curve' && ['bstL', 'mGear', 'mSpeed', 'mUnit', 'drv'].indexOf(sl.key) >= 0) {
             // CURVE (0.10.0): the rev counter's unit or READY / OFF; the gear's widest (M8 in M); the speed and its unit, the drive mode as they are
             // (the unit follows the number, the drive box fits the name: every name is measured in the test below)
-            const ws = sl.key === 'bstL' ? ['1/min x 1000', 'READY', 'OFF'].map(M.lt) : sl.key === 'mGear' ? ['M8', 'S8', 'D'].map(M.lt) : [inf[sl.key].text];     // in the light set
+            const ws = sl.key === 'bstL' ? ['READY', 'OFF'].map(M.lt) : sl.key === 'mGear' ? ['M8', 'S8', 'D'].map(M.lt) : [inf[sl.key].text];     // in the light set
+            const bs = ws.map((w) => textBox(sl, w));
+            items.push({ id: 'text ' + sl.key, layer: 'text', box: bs.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]) });
+            return;
+        }
+        if (m.to.key === 'lens' && ['bstL', 'mGear', 'mSpeed', 'mUnit', 'drv', 'mOilV', 'mOilL', 'mCoolV', 'mCoolL'].indexOf(sl.key) >= 0) {
+            // LENS (0.11.0): the rev counter's unit or READY / OFF; the gear's widest (M8 in M); the drive mode's widest name (CURVE's short
+            // names); the speed, the range and the coolant at their widest (the car above), their units after them, as they are
+            const ws = sl.key === 'bstL' ? ['1/min x 1000', 'READY', 'OFF'].map(M.lt) : sl.key === 'mGear' ? ['M8', 'S8', 'D'].map(M.lt)
+                : sl.key === 'drv' ? ['INDIVIDUAL', 'COMFORT+', '\u2014'] : [inf[sl.key].text];
             const bs = ws.map((w) => textBox(sl, w));
             items.push({ id: 'text ' + sl.key, layer: 'text', box: bs.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]) });
             return;

@@ -4,8 +4,8 @@
  *
  * The owner (Dec 8 2026): "a menu with previews; I tap one and the cluster switches", in place of pressing Mode round the looks.
  * The page (1600 x 520, the part the car shows x 12-1588, y 38-520) is a grid of four by two (three by two until 0.10.0 brought
- * CURVE): AUTO, M, ID8 SPORT, CURVE over ID8, WHITE RING and the status card, two places wide (what the page said before:
- * SHOWING / OFF, the choice, the engine's status, the signals).
+ * CURVE): AUTO, M, ID8 SPORT, CURVE over ID8, WHITE RING, LENS (0.11.0) and the status card, one place wide since LENS (two
+ * before; what the page said before: SHOWING / OFF, the choice, the engine's status, the signals).
  * Each look is a picture of it baked from the bench renderings (shared/nsk_thumbs.js, tools/bake_thumbs.py); AUTO's shows M and
  * ID8 SPORT side by side (it picks between them by the car's drive mode) and dims the one it does not show now.
  *
@@ -27,9 +27,10 @@ const LOOKS = [
     { id: 'CURVE', name: 'CURVE', note: 'by hand' },
     { id: 'ID8', name: 'ID8', note: 'by hand' },
     { id: 'RING', name: 'WHITE RING', note: 'by hand' },
+    { id: 'LENS', name: 'LENS', note: 'by hand' },
 ];
-/** The Mode button's round (as since 0.9.5; CURVE last since 0.10.0), where taps do not reach the page. */
-const CYCLE = ['AUTO', 'M', 'ID8', 'ID8M', 'RING', 'CURVE'];
+/** The Mode button's round (as since 0.9.5; CURVE last since 0.10.0, LENS after it since 0.11.0), where taps do not reach the page. */
+const CYCLE = ['AUTO', 'M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS'];
 const NAMES = {};
 LOOKS.forEach((l) => { NAMES[l.id] = l.name; });
 
@@ -38,7 +39,7 @@ const SHOWN = { x: 12, y: 38, w: 1576, h: 482 };          // the part of the pag
 const TW = T.W, TH = T.H;                                 // a picture
 const LABEL_H = 40;                                       // the name and the note under it
 const GAP_X = 24, GAP_Y = 18;
-const COLS = 4;                                           // four by two: six looks and the status card (two places wide)
+const COLS = 4;                                           // four by two: seven looks and the status card (one place wide since 0.11.0)
 // the grid in the middle of the part shown
 const X0 = Math.round((1600 - (COLS * TW + (COLS - 1) * GAP_X)) / 2), Y0 = Math.round(SHOWN.y + (SHOWN.h - 2 * (TH + LABEL_H) - GAP_Y) / 2);
 const IMG0 = 9101;                                        // the kit's pixel image ids: 9101 + the look's place in LOOKS
@@ -203,17 +204,19 @@ function drawLook(cv, i, st, choose) {
     if (choose && cv.target) cv.target(c.x - 6, c.y - 6, c.w + 12, c.h + LABEL_H + 8, () => choose(l.id), 'look:' + l.id, 12);
 }
 
-/** The status card: the state, the choice, the engine's status and the signals (what the page said before 0.9.13). */
+/** The status card: the state, the choice, the engine's status and the signals (what the page said before 0.9.13); one place wide
+ *  since 0.11.0, so the choice and the status take two lines each and the signals one. */
+const ST = { word: 38, choice: 18, status: 16, signals: 15 };
 function drawStatus(cv, st) {
-    const b = statusCard(), x = b.x + 18, w = b.w - 36;
+    const b = statusCard(), x = b.x + 16, w = b.w - 32;
     cv.roundRect(b.x, b.y, b.w, b.h, 12, C.card);
     cv.strokeRoundRect(b.x, b.y, b.w, b.h, 12, 1, C.edge);
-    cv.text(fit(cv, st.word, 44, w, 'bold'), x, b.y + 54, 44, st.wordCol, { literal: true, font: 'bold' });
-    cv.text(fit(cv, st.choice, 22, w, 'label'), x, b.y + 88, 22, C.text, { literal: true });
-    let y = b.y + 120;
-    wrap(cv, st.status, 19, w, 2, 'label').forEach((l) => { cv.text(l, x, y, 19, C.dim, { literal: true }); y += 24; });
+    cv.text(fit(cv, st.word, ST.word, w, 'bold'), x, b.y + 44, ST.word, st.wordCol, { literal: true, font: 'bold' });
+    let y = b.y + 72;
+    wrap(cv, st.choice, ST.choice, w, 2, 'label').forEach((l) => { cv.text(l, x, y, ST.choice, C.text, { literal: true }); y += 22; });
     y += 4;
-    wrap(cv, st.signals, 17, w, 2, 'label').forEach((l) => { if (y < b.y + b.h - 6) cv.text(l, x, y, 17, C.note, { literal: true }); y += 22; });
+    wrap(cv, st.status, ST.status, w, 2, 'label').forEach((l) => { cv.text(l, x, y, ST.status, C.dim, { literal: true }); y += 20; });
+    wrap(cv, st.signals, ST.signals, w, 1, 'label').forEach((l) => { if (y < b.y + b.h - 4) cv.text(l, x, y, ST.signals, C.note, { literal: true }); });
 }
 
 /**
@@ -229,4 +232,4 @@ function draw(cv, st, opts) {
     return cv;
 }
 
-module.exports = { LOOKS, CYCLE, SHOWN, LABEL_H, IMG0, cell, statusCard, current, choose, next, state, draw, pictures, wrap, fit };
+module.exports = { LOOKS, CYCLE, SHOWN, LABEL_H, IMG0, ST, cell, statusCard, current, choose, next, state, draw, pictures, wrap, fit };

@@ -39,7 +39,7 @@ test('the looks are the model\'s and the settings\' (and AUTO); the Mode button\
     assert.deepStrictEqual(ids.slice(1).sort(), Model.MODES.slice().sort());
     const opt = APP.settings.find((s) => s.key === 'manualMode').options.map((o) => o[0]);
     assert.deepStrictEqual(opt.slice().sort(), Model.MODES.slice().sort());
-    assert.deepStrictEqual(Picker.CYCLE, ['AUTO', 'M', 'ID8', 'ID8M', 'RING', 'CURVE']);     // 0.10.0: CURVE last
+    assert.deepStrictEqual(Picker.CYCLE, ['AUTO', 'M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS']);     // 0.10.0: CURVE last; 0.11.0: LENS after it
     assert.ok(APP.shared.indexOf('nsk_picker.js') >= 0 && APP.shared.indexOf('nsk_thumbs.js') >= 0, 'both ship');
 });
 
@@ -85,8 +85,8 @@ test('choosing: AUTO follows the car, any other look is the manual choice (the m
     assert.ok(!Picker.choose(s, 'COMFORT') && !Picker.choose(s, 'FIVE'), 'no look that went');
     assert.strictEqual(Picker.current(settings({ modeSource: 'manual', manualMode: 'SPORT' })), 'M');
     const seen = [];
-    for (let i = 0; i < 6; i++) seen.push(Picker.next(s));
-    assert.deepStrictEqual(seen, ['M', 'ID8', 'ID8M', 'RING', 'CURVE', 'AUTO'], 'the Mode button');
+    for (let i = 0; i < 7; i++) seen.push(Picker.next(s));
+    assert.deepStrictEqual(seen, ['M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS', 'AUTO'], 'the Mode button');
 });
 
 test('the state: the words of the status card, the look on the cluster, what AUTO picks', () => {
@@ -144,7 +144,7 @@ test('the page: a target per look (a tap chooses it), the chosen look framed, th
     // the status card: SHOWING in green
     const b = Picker.statusCard();
     let green = 0;
-    for (let y = b.y + 14; y < b.y + 60; y++) for (let x = b.x + 18; x < b.x + 300; x++) { const p = d.px(x, y); if (p[1] > 180 && p[0] < 120) green++; }
+    for (let y = b.y + 8; y < b.y + 50; y++) for (let x = b.x + 16; x < b.x + b.w - 16; x++) { const p = d.px(x, y); if (p[1] > 180 && p[0] < 120) green++; }
     assert.ok(green > 300, 'SHOWING: ' + green);
 });
 
@@ -156,14 +156,19 @@ test('the words fit: each name with its note in its place, the status card\'s li
     });
     const long = 'cluster-render 0.8.18, text 1: 64 layers live, 2 fonts; give-way on; KOMBI slots read twice a second; assisted view in slot 0x111 shown; ' +
         'BMW\'s pop-up in slot 0x201 shown, the layers see-through until it goes; the route card asks the guidance list once a second while a route runs';
-    const lines = Picker.wrap(r, long, 19, Picker.statusCard().w - 36, 2, 'label');
+    const w = Picker.statusCard().w - 32, S = Picker.ST;
+    const lines = Picker.wrap(r, long, S.status, w, 2, 'label');
     assert.strictEqual(lines.length, 2);
-    lines.forEach((l) => assert.ok(r.textWidth(l, 19, { literal: true }) <= Picker.statusCard().w - 36, l));
+    lines.forEach((l) => assert.ok(r.textWidth(l, S.status, { literal: true }) <= w, l));
     assert.ok(/…$/.test(lines[1]), 'cut with an ellipsis');
+    // 0.11.0, the card one place wide: the longest choice in two lines, the card's lines (word, choice, status, signals) inside it
+    const choice = Picker.wrap(r, 'WHITE RING · shows M (no text layers)', S.choice, w, 2, 'label');
+    assert.ok(choice.length <= 2 && !/…$/.test(choice[choice.length - 1]), JSON.stringify(choice));
+    assert.ok(44 + 22 + 4 + 2 * 22 + 2 * 20 + 6 <= Picker.statusCard().h, 'the lines fit the card\'s height');
     assert.strictEqual(Picker.fit(r, 'OFF', 44, 400, 'bold'), 'OFF');
 });
 
-test('the pictures go to the kit\'s pixel images once (ids 9101-9106) and every frame draws them by id', () => {
+test('the pictures go to the kit\'s pixel images once (ids 9101-9107) and every frame draws them by id', () => {
     const calls = [];
     const spy = (id, w, h, d) => { calls.push(id + ':' + w + 'x' + h); return rec.setImage(id, w, h, d); };
     const st = Picker.state(null, settings());

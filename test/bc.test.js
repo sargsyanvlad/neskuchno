@@ -92,17 +92,17 @@ const INFO = ['lbl0', 'val0', 'unit0', 'sub0', 'lbl1', 'tFL', 'tFR', 'tRL', 'tRR
 test('the pages: each look\'s list, the saved text read back (anything unknown is the first page)', () => {
     // 0.9.12 (the owner, Dec 8 2026: "do it as the G05 does, the widget on the right in every look"): each look's widget on the right
     assert.deepStrictEqual(M.PAGES, { info: ['range', 'trip', 'tyres', 'media', 'off'], m: ['avg', 'trip', 'media'], id8m: ['trip', 'range', 'media'],
-        ring: ['boost', 'trip', 'tyres', 'media'], curve: ['media', 'trip', 'range', 'tyres'] });     // 0.10.0: CURVE's widget in the middle, now playing first (the owner's picture)
+        ring: ['boost', 'trip', 'tyres', 'media'], curve: ['media', 'trip', 'range', 'tyres'], lens: ['tyres', 'media', 'trip'] });     // 0.10.0: CURVE's widget in the middle, now playing first (the owner's picture); 0.11.0: LENS's in the row under its right dial, the tyres first (the picture)
     Object.keys(M.PAGES).forEach((g) => assert.ok(M.PAGES[g].indexOf('media') >= 0, g + ': now playing (the owner, Dec 6 2026)'));
-    assert.deepStrictEqual(M.PAGE_GROUP, { id8: 'info', m: 'm', id8m: 'id8m', ring: 'ring', curve: 'curve' });
-    assert.deepStrictEqual(M.parsePages(''), { info: 'range', m: 'avg', id8m: 'trip', ring: 'boost', curve: 'media' });
-    assert.deepStrictEqual(M.parsePages('info:trip m:media,id8m:range  ring:tyres curve:range'), { info: 'trip', m: 'media', id8m: 'range', ring: 'tyres', curve: 'range' });
+    assert.deepStrictEqual(M.PAGE_GROUP, { id8: 'info', m: 'm', id8m: 'id8m', ring: 'ring', curve: 'curve', lens: 'lens' });
+    assert.deepStrictEqual(M.parsePages(''), { info: 'range', m: 'avg', id8m: 'trip', ring: 'boost', curve: 'media', lens: 'tyres' });
+    assert.deepStrictEqual(M.parsePages('info:trip m:media,id8m:range  ring:tyres curve:range lens:trip'), { info: 'trip', m: 'media', id8m: 'range', ring: 'tyres', curve: 'range', lens: 'trip' });
     assert.deepStrictEqual(M.parsePages('info:fuel m:x foo:avg ring:'), M.parsePages(null));
     assert.deepStrictEqual(M.parsePages('info:main id8m:tyres ring:fuel'), M.parsePages(''), '0.9.11\'s saved pages that are gone: the first page');
     const m = mk({ manualMode: 'ID8', bcPage: 'info:media ring:trip' });
-    assert.strictEqual(m.pagesText(), 'info:media m:avg id8m:trip ring:trip curve:media');
+    assert.strictEqual(m.pagesText(), 'info:media m:avg id8m:trip ring:trip curve:media lens:tyres');
     m.configure(Object.assign({}, m.cfg, { bcPage: 'm:trip' }));
-    assert.strictEqual(m.pagesText(), 'info:range m:trip id8m:trip ring:boost curve:media', 'a changed setting is read');
+    assert.strictEqual(m.pagesText(), 'info:range m:trip id8m:trip ring:boost curve:media lens:tyres', 'a changed setting is read');
 });
 
 test('a press turns the shown look\'s widget to its next page and round; each look keeps its own; the dots show, then fade', () => {
@@ -126,13 +126,13 @@ test('a press turns the shown look\'s widget to its next page and round; each lo
     m.configure(Object.assign({}, m.cfg, { manualMode: 'ID8' }));     // back: ID8 kept its page
     for (let i = 0; i < 80; i++) m.step(33, CAR);
     assert.strictEqual(m.nextPage().name, 'tyres');
-    assert.strictEqual(m.pagesText(), 'info:tyres m:trip id8m:trip ring:boost curve:media');
+    assert.strictEqual(m.pagesText(), 'info:tyres m:trip id8m:trip ring:boost curve:media lens:tyres');
 });
 
 test('no pages without the text layers, the info block or the setting: each widget on its first page, whatever was saved', () => {
-    const saved = 'info:trip m:media id8m:range ring:tyres curve:trip';
+    const saved = 'info:trip m:media id8m:range ring:tyres curve:trip lens:media';
     [{ info: false }, { bcButton: false }].forEach((c) => {
-        ['ID8', 'M', 'ID8M', 'RING', 'CURVE'].forEach((mode) => {
+        ['ID8', 'M', 'ID8M', 'RING', 'CURVE', 'LENS'].forEach((mode) => {
             const m = mk(Object.assign({ manualMode: mode, bcPage: saved }, c));
             assert.strictEqual(m.nextPage(), null, mode + ' ' + JSON.stringify(c));
             assert.strictEqual(m._page(m.to.key), null);
@@ -190,7 +190,7 @@ test('ID8 SPORT (0.9.12): the tyres round the car on the plate always; the widge
     const m = mk({ manualMode: 'ID8M' });
     const on = () => { const u = m.uniforms('isport'); return [u.u_ia[1], u.u_ic[3]]; };
     const tyres = () => txt(m, ['tFL', 'tFR', 'tRL', 'tRR', 'wr0', 'lbl0']);
-    const T = ['2.4', '2.4', '—', '2.5', '24°C', 'bar'];
+    const T = ['2.4', '2.4', '—', '2.5', '24°C', 'TYRES · BAR'];       // 0.10.2: the unit in one label over the car
     assert.deepStrictEqual(on(), [1, 1]);
     assert.deepStrictEqual(tyres(), T);
     assert.deepStrictEqual(txt(m, ['lbl1', 'val0', 'ln2a', 'ln2b']), ['TRIP', '37 km', '1:04 h  ·  Ø 51 km/h', 'Ø 9.8 l/100km']);
@@ -229,6 +229,27 @@ test('WHITE RING (0.9.12): fuel and the range on the left always; the right dial
     assert.deepStrictEqual(left().concat(txt(m, ['ln2a'])), L.concat(['H']), 'the other dials\' words stay');
     turn(m);
     assert.strictEqual(w()[1], -1, 'boost again');
+});
+
+test('LENS (0.11.0): the widget in the row under the right dial: the tyres beside a small car, now playing (the song over its singer), the trip; the range and the coolant in the row always', () => {
+    const m = mk({ manualMode: 'LENS' });
+    const W = ['tFL', 'tFR', 'tRL', 'tRR', 'lbl2', 'ln2a', 'ln2b', 'val0'];
+    const shown = () => { const o = m.info(); return W.map((k) => (o[k].color[3] > 0 && o[k].text ? o[k].text : null)); };
+    assert.deepStrictEqual(shown(), ['2.4', '2.4', '\u2014', '2.5', 'TYRES \u00b7 BAR', null, null, null], 'the tyres first, as the picture');
+    assert.strictEqual(m.uniforms('info').u_ik[3], 1, 'the small car beside them');
+    assert.deepStrictEqual(m.uniforms('info').u_pg.slice(2), [3, 0], 'three pages');
+    turn(m);
+    assert.deepStrictEqual(shown(), [null, null, null, null, null, 'Midnight City', 'M83', null], 'the song over its singer (as CURVE\'s, no label)');
+    assert.deepStrictEqual(txt(mk({ manualMode: 'LENS', bcPage: 'lens:media' }, Object.assign({}, CAR, { title: null, artist: null })), ['ln2a', 'ln2b']), ['NOW PLAYING', '\u2014'], 'nothing plays: the page\'s name and a dash');
+    assert.strictEqual(m.uniforms('info').u_ik[3], 0, 'no car');
+    turn(m);
+    assert.deepStrictEqual(shown(), [null, null, null, null, 'TRIP', '1:04 h  \u00b7  \u00d8 51 km/h', null, '37 km']);
+    turn(m);
+    assert.strictEqual(m._page('lens'), 'tyres', 'round');
+    const row = m.info();
+    assert.ok(row.mOilV.color[3] > 0 && row.mCoolV.color[3] > 0, 'the range and the coolant stay in the row');
+    const none = mk({ manualMode: 'LENS' }, Object.assign({}, CAR, { range: null, coolant: null }));
+    assert.deepStrictEqual(['mOilV', 'mCoolV'].map((k) => none.info()[k].text), ['\u2014', '\u2014'], 'dashes, never a last value');
 });
 
 test('the info text layers hold the same glyph count in every look and page (a text layer keeps the count it was made with)', () => {

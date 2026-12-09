@@ -21,8 +21,8 @@ test('drive mode mapping (0.7.0; COMFORT gone Dec 5 2026, SPORT Dec 7 2026): Spo
     const want = { 1: 'M', SPORT_DYNAMIC: 'M', 2: 'M', SPORT_EXPERT: 'M', 3: 'ID8M', 4: 'ID8M', 5: 'ID8M', 6: 'ID8M', 7: 'ID8M', ECO_PRO_EFFICIENT: 'ID8M', 8: 'ID8M', 9: 'ID8M', 10: 'ID8M' };
     Object.keys(want).forEach((k) => assert.strictEqual(M.modeFromDrive(isNaN(k) ? k : Number(k)), want[k], 'drive mode ' + k));
     [null, undefined, 0, 11, 99, 'NOPE'].forEach((v) => assert.strictEqual(M.modeFromDrive(v), null, String(v)));
-    assert.deepStrictEqual(M.MODES, ['M', 'ID8', 'ID8M', 'RING', 'CURVE']);     // 0.9.0: four more, by hand only; Dec 5 2026: COMFORT gone; Dec 6 2026: FIVE DIAL gone; Dec 7 2026: SPORT gone; 0.10.0: CURVE
-    for (let v = 0; v <= 12; v++) assert.ok([null, 'M', 'ID8M'].indexOf(M.modeFromDrive(v)) >= 0, 'drive mode ' + v + ': ID8, RING and CURVE only by hand');
+    assert.deepStrictEqual(M.MODES, ['M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS']);     // 0.9.0: four more, by hand only; Dec 5 2026: COMFORT gone; Dec 6 2026: FIVE DIAL gone; Dec 7 2026: SPORT gone; 0.10.0: CURVE; 0.11.0: LENS
+    for (let v = 0; v <= 12; v++) assert.ok([null, 'M', 'ID8M'].indexOf(M.modeFromDrive(v)) >= 0, 'drive mode ' + v + ': ID8, RING, CURVE and LENS only by hand');
     assert.strictEqual(M.DEFAULTS.manualMode, 'M');
     const names = { 1: 'SPORT', 2: 'SPORT PLUS', 3: 'INDIVIDUAL', 4: 'COMFORT', 5: 'COMFORT PLUS', 6: 'INDIVIDUAL', 7: 'ECO PRO', 8: 'ECO PRO PLUS', 9: 'INDIVIDUAL', 10: 'ADAPTIVE', SPORT_EXPERT: 'SPORT PLUS' };
     Object.keys(names).forEach((k) => assert.strictEqual(M.driveName(isNaN(k) ? k : Number(k)), names[k], 'name of ' + k));
@@ -171,7 +171,7 @@ test('the ribbons are gone (0.9.6; no look drew them after SPORT went, Dec 7 202
     assert.ok(NskEngine.LAYERS.every((l) => l.shader !== 'dial' && !/^dial/.test(l.name)), 'no ribbon layer');
     assert.strictEqual(shaders.layers.dial, undefined, 'no ribbon shader');
     const car = Object.assign({}, CAR, { rpm: 3500 });
-    const own = (L) => L.ms + L.hx + L.rg + L.is + L.cv;
+    const own = (L) => L.ms + L.hx + L.rg + L.is + L.cv + L.ln;
     [true, false].forEach((text) => M.MODES.forEach((a) => M.MODES.forEach((b) => [null].concat(M.MODES).forEach((c) => {
         const m = new M.NskModel(atlas.meta, { modeSource: 'manual', manualMode: a });
         m.textLayers = text;
@@ -252,13 +252,12 @@ test('M (0.6.0; Dec 5 2026 after the ID7 Sport picture): the mside layer draws b
         tyreTemps: { FL: 34, FR: 33.6, RL: null, RR: 25 }, cons: 7.14, consUnit: 'l/100km', avgSpeed: 76.4, speedUnit: 'km/h' }));
     const wi = w2.info();
     assert.deepStrictEqual(['tFL', 'tFR', 'tRL', 'tRR'].map((k) => wi[k].text), ['2.4', '2.4', '2.5', '2.6']);
-    assert.deepStrictEqual(['wr0', 'wr1', 'wr2', 'wr3'].map((k) => wi[k].text), ['34', '34', '—', '25']);
-    assert.deepStrictEqual([wi.unit0.text, wi.sub0.text, wi.lbl1.text], ['bar', '°C', 'TYRES']);
+    assert.deepStrictEqual(['wr0', 'wr1', 'wr2', 'wr3'].map((k) => wi[k].text), ['34°C', '34°C', '—°C', '25°C']);
+    assert.deepStrictEqual([wi.unit0.text, wi.sub0.text, wi.lbl1.text], ['', '', 'TYRES · BAR'], '0.10.2: the units in the label and after each temperature');
     assert.deepStrictEqual([wi.lbl0.text, wi.val0.text, wi.lbl2.text, wi.ln2a.text], ['Ø l/100 km', '7.1', 'Ø km/h', '76']);
     assert.deepStrictEqual(w2.uniforms('mgauge').u_r0.slice(2), [217.8, 7.14 / 20]);
     const f = mk({ modeSource: 'manual', manualMode: 'M' }, Object.assign({}, car, { tyreTemps: { FL: 35, FR: 35, RL: 35, RR: 35 }, tUnit: 'F' })).info();
-    assert.strictEqual(f.wr0.text, '95', 'in the car\'s unit');
-    assert.strictEqual(f.sub0.text, '°F');
+    assert.strictEqual(f.wr0.text, '95°F', 'in the car\'s unit');
     // the info block's setting off: the tyres, their temperatures, the bars and their scales go; the arcs stay
     const off = mk({ modeSource: 'manual', manualMode: 'M', info: false }, car);
     assert.strictEqual(off.uniforms('mgauge').u_gc[2], 0);
@@ -381,8 +380,42 @@ test('CURVE (0.10.0): its numerals, speed, gear and units in the light set (Inte
     words.forEach((w) => Array.from(M.lt(w)).forEach((c) => assert.ok(c.charCodeAt(0) >= 0xE080 && g[c.charCodeAt(0)], JSON.stringify(w) + ': ' + c.charCodeAt(0).toString(16))));
     Object.keys(M.LT_ADV).forEach((c) => assert.strictEqual(M.LT_ADV[c], g[0xE080 + c.charCodeAt(0)][6], 'the advance of ' + c));
     const inf = mk({ modeSource: 'manual', manualMode: 'CURVE' }, Object.assign({}, CAR, { speed: 98, stage: 'D', program: 'D' })).info();
-    assert.deepStrictEqual([inf.mSpeed.text, inf.mUnit.text, inf.mGear.text, inf.sn7.text, inf.wr0.text], [M.lt('98'), M.lt('km/h'), M.lt('D'), M.lt('220'), M.lt('km/h')]);
-    assert.strictEqual(inf.bstL.text, M.lt('1/min x 1000'));
+    assert.deepStrictEqual([inf.mSpeed.text, inf.mUnit.text, inf.mGear.text, inf.sn7.text, inf.wr0.text], [M.lt('98'), M.lt('km/h'), M.lt('D'), M.lt('220'), '']);
+    assert.strictEqual(inf.bstL.text, '', '0.10.2 (the owner): no km/h after the scale\'s 220, no 1/min x 1000 (READY / OFF still show there)');
+});
+
+test('CURVE (0.10.2): the chevrons 1.07 times as large; the shader scales them round the model\'s point by the model\'s factor, its uniforms at the picture\'s size', () => {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'shaders', 'curve.glsl'), 'utf8');
+    const a = /const vec2 CA = vec2\(([-\d.]+), ([-\d.]+)\);/.exec(src), k = /const float CK = ([\d.]+);/.exec(src);
+    assert.ok(a && k, 'the shader names its point and factor');
+    assert.deepStrictEqual([Number(a[1]), Number(a[2]), Number(k[1])], M.CV_A.concat([M.CV_K]));
+    const m = mk({ modeSource: 'manual', manualMode: 'CURVE' }, CAR), g = m.uniforms('curve').u_gb;
+    assert.deepStrictEqual(g.slice(2).map((v) => Math.round(v * 10) / 10), [88.2, 616], 'the top and bottom lines at the picture\'s size');
+    const top = M.CV_A[1] + (88.2 - M.CV_A[1]) * M.CV_K, bot = M.CV_A[1] + (616 - M.CV_A[1]) * M.CV_K;
+    assert.ok(top > 75 && bot < 645, 'on the panel: y ' + top.toFixed(1) + '..' + bot.toFixed(1) + ', clear of the hood and of BMW\'s strip (y 652)');
+});
+
+test('LENS (0.11.0): the shaders draw the model\'s outline (LN: its middle, series, press, knots); the scales\' values; the lamps\' zone as visible.js\'s', () => {
+    const fs = require('fs'), path = require('path'), L = M.LN;
+    const src = fs.readFileSync(path.join(__dirname, '..', 'shaders', 'shift.glsl'), 'utf8');
+    const c = /const vec2 LC = vec2\(([\d.]+), ([\d.]+)\);/.exec(src), k = /const float LW = ([\d.]+), KY = ([\d.]+), AY = ([\d.]+), LL = ([\d.]+);/.exec(src);
+    assert.ok(c && k, 'the shift shader names the outline\'s middle, frequency, press, anchor and px per knot');
+    assert.deepStrictEqual([Number(c[1]), Number(c[2])], L.c);
+    assert.ok(Math.abs(Number(k[1]) - L.w) < 1e-6, 'the frequency ' + k[1]);
+    assert.deepStrictEqual([Number(k[2]), Number(k[3]), Number(k[4])], [L.ky, L.ay, L.L]);
+    const road = fs.readFileSync(path.join(__dirname, '..', 'shaders', 'isport.glsl'), 'utf8');
+    assert.ok(road.indexOf(L.ay.toFixed(1) + ' + (p.y - ' + L.ay.toFixed(1) + ') / ' + L.ky) >= 0, 'the road pressed as the dials');
+    assert.deepStrictEqual(L.lamps, require('../shared/visible').ZONES.lamps, 'the lamps\' zone (the model does not require visible.js)');
+    const at = (car) => { const m = mk({ modeSource: 'manual', manualMode: 'LENS' }, Object.assign({}, CAR, car)); return m.uniforms('shift'); };
+    const u = at({ speed: 220, rpm: 7000 });
+    assert.deepStrictEqual([u.u_lf, u.u_lg, u.u_lh], [L.cs.slice(0, 4), L.sn.slice(0, 4), [L.c0, L.cs[4], L.cs[5], L.sn[4]]], 'the outline\'s series');
+    const kn = u.u_k0.concat(u.u_k1);
+    kn.forEach((x, i) => { if (i) assert.ok(x > kn[i - 1], 'the knots in order'); });
+    assert.ok(Math.abs(u.u_la[0] - 7) < 1e-9 && Math.abs(u.u_la[1] - L.rpmU) < 1e-9, '220 km/h at the seventh knot, 7000 rpm at the scale\'s 7: ' + u.u_la);
+    assert.ok(Math.abs(at({ speed: 82 }).u_la[0] - 3.55) < 1e-9, '82 km/h between 60 and 100');
+    assert.ok(Math.abs(at({ speed: 40 }).u_la[0] - 2) < 1e-9 && Math.abs(at({ speed: 999 }).u_la[0] - 8) < 1e-9, '40 at the second knot; past 260 at the end');
+    assert.deepStrictEqual(at({ speed: null, rpm: null }).u_la.slice(0, 2), [-1, -1], 'no speed, no rpm: nothing lit');
+    assert.deepStrictEqual(mk({ modeSource: 'manual', manualMode: 'M' }, CAR).uniforms('shift').u_la, [-1, -1, 0, 0], 'M: no LENS');
 });
 
 test('the shift cue needs a valid rpm, a forward gear in D, and the (predicted) redline within the margin', () => {
@@ -472,11 +505,11 @@ test('info block: range, consumption, tyres in the car\'s unit, the trip, now pl
     const base = Object.assign({}, CAR, { driveMode: 1, range: 412.4, cons: 9.84, consUnit: 'l/100km', tyres: { FL: 2.4, FR: 2.35, RL: null, RR: 2.5 }, pUnit: 'bar',
         tripKm: 37, tripMin: 64, avgSpeed: 51.4, speedUnit: 'km/h', title: null, artist: null });
     const i8 = (car) => mk({ modeSource: 'manual', manualMode: 'ID8' }, car).info();       // ID8: the info block (the bottom layout, larger)
-    // ID8 SPORT (Dec 6 2026): the tyres, each pressure with its unit after it and its temperature (a dash where unknown); 0.9.12: the widget on the
-    // right, on its first page the trip
+    // ID8 SPORT (Dec 6 2026): the tyres, each pressure and its temperature (a dash where unknown; 0.10.2: the unit in one label over the car);
+    // 0.9.12: the widget on the right, on its first page the trip
     let inf = mk({}, Object.assign({}, base, { driveMode: 4, tyreTemps: { FL: 24, FR: null, RL: 25, RR: 26 } })).info();
     assert.deepStrictEqual(['tFL', 'tFR', 'tRL', 'tRR', 'lbl0', 'unit0', 'sub0', 'lbl2', 'wr0', 'wr1', 'wr2', 'wr3'].map((k) => inf[k].text),
-        ['2.4', '2.4', '\u2014', '2.5', 'bar', 'bar', 'bar', 'bar', '24\u00b0C', '\u2014\u00b0C', '25\u00b0C', '26\u00b0C']);
+        ['2.4', '2.4', '\u2014', '2.5', 'TYRES \u00b7 BAR', '', '', '', '24\u00b0C', '\u2014\u00b0C', '25\u00b0C', '26\u00b0C']);
     assert.deepStrictEqual(['val0', 'lbl1', 'ln2a', 'ln2b', 'mCoolV', 'mOilV'].map((k) => inf[k].text),
         ['37 km', 'TRIP', '1:04 h  \u00b7  \u00d8 51 km/h', '\u00d8 9.8 l/100km', '', ''], 'ID8 SPORT: the trip in the widget on the right');
     // ID8 (0.9.12): one card on the right, as the G05's widget; its first page the range, the others by BC (bcPage)

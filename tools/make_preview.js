@@ -61,6 +61,12 @@ const SCENES = [
     { name: 'curve_sport', cfg: { modeSource: 'manual', manualMode: 'CURVE' }, car: { rpm: 6400, speed: 164, gear: 4, program: 'S', driveMode: 2, oil: 108, coolant: 95, title: 'Nightcall', artist: 'Kavinsky' } },
     { name: 'curve_night', cfg: { modeSource: 'manual', manualMode: 'CURVE', dayNight: 'night' }, car: { rpm: 1700, speed: 54, gear: 5, dayNight: 2, driveMode: 4 } },
     { name: 'assist_curve', cfg: { modeSource: 'manual', manualMode: 'CURVE' }, car: { rpm: 2300, speed: 118, gear: 7, driveMode: 7, cruise: { state: 'on', speed: 120 }, limitSign: 120, lane: { wheel: 'green', left: { green: true, dashed: false }, right: { green: true, dashed: true } } } },
+    // 0.11.0: LENS, after the owner's picture (82 km/h, D, COMFORT, 1800 rpm, the range, 90 degC); its widget's other pages; the assistants
+    { name: 'lens_drive', zones: 1, cfg: { modeSource: 'manual', manualMode: 'LENS' }, car: { rpm: 1800, speed: 82, gear: 6, program: 'D', driveMode: 4, oil: 96, coolant: 90, fuel: 54, range: 780,
+        tyres: { FL: 2.4, FR: 2.4, RL: 2.5, RR: 2.5 }, pUnit: 'bar' } },
+    { name: 'lens_sport', cfg: { modeSource: 'manual', manualMode: 'LENS' }, car: { rpm: 6600, speed: 171, gear: 4, program: 'S', driveMode: 2, oil: 108, coolant: 98, fuel: 30, range: 412 } },
+    { name: 'lens_night', cfg: { modeSource: 'manual', manualMode: 'LENS', dayNight: 'night' }, car: { rpm: 1500, speed: 46, gear: 4, dayNight: 2, driveMode: 4, fuel: 12, range: 96 } },
+    { name: 'assist_lens', cfg: { modeSource: 'manual', manualMode: 'LENS' }, car: { rpm: 2300, speed: 118, gear: 7, driveMode: 7, fuel: 60, range: 640, cruise: { state: 'on', speed: 120 }, limitSign: 120, lane: { wheel: 'green', left: { green: true, dashed: false }, right: { green: true, dashed: true } } } },
     { name: 'id8m_stale', pv: 0, cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: null, speed: null, coolant: null, oil: null, stage: null, gear: null, range: null, cons: null, tyres: null, tyreTemps: null, pUnit: null, tripKm: null, tripMin: null, avgSpeed: null } },
     // 0.9.4, the BC button's pages: each widget one press past the page before it, so the page dots show too
     { name: 'page_id8_trip', page: 'info:range', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 2700, speed: 104, gear: 6, driveMode: 1, tripKm: 284, tripMin: 197, avgSpeed: 86, cons: 9.6 } },
@@ -76,6 +82,8 @@ const SCENES = [
     { name: 'page_curve_trip', page: 'curve:media', cfg: { modeSource: 'manual', manualMode: 'CURVE' }, car: { rpm: 2200, speed: 98, gear: 6, driveMode: 10, tripKm: 284, tripMin: 197, avgSpeed: 86, cons: 9.6 } },
     { name: 'page_curve_range', page: 'curve:trip', cfg: { modeSource: 'manual', manualMode: 'CURVE' }, car: { rpm: 2200, speed: 98, gear: 6, driveMode: 10, fuel: 52 } },
     { name: 'page_curve_tyres', page: 'curve:range', cfg: { modeSource: 'manual', manualMode: 'CURVE' }, car: { rpm: 2200, speed: 98, gear: 6, driveMode: 10 } },
+    { name: 'page_lens_media', page: 'lens:tyres', cfg: { modeSource: 'manual', manualMode: 'LENS' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, fuel: 54, range: 780, title: 'Nightcall', artist: 'Kavinsky' } },
+    { name: 'page_lens_trip', page: 'lens:media', cfg: { modeSource: 'manual', manualMode: 'LENS' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, fuel: 54, range: 780, tripKm: 284, tripMin: 197, avgSpeed: 86 } },
     { name: 'page_ring_media', page: 'ring:tyres', cfg: { modeSource: 'manual', manualMode: 'RING' }, car: { rpm: 2900, speed: 96, gear: 6, fuel: 52, boost: 0.4, title: 'Midnight City', artist: 'M83' } },
     // 0.9.10: the route card, the next turn as the car's guidance lists it (made by nsk_route.js's own decoder from an event as it comes)
     { name: 'route_m', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { rpm: 1850, speed: 62, gear: 4,
@@ -86,6 +94,8 @@ const SCENES = [
         route: RT({ branch: { branchType: 'HIGHWAY_OUT_RIGHT', formattedDistance: { distance: '800', unit: 'METER' }, description: { elements: [{ text: 'Exit 41' }, { text: 'Moscow-City' }] } } }) } },
     { name: 'route_curve', cfg: { modeSource: 'manual', manualMode: 'CURVE' }, car: { rpm: 1900, speed: 56, gear: 4, driveMode: 10,
         route: RT({ intersection: { direction: 'LEFT', formattedDistance: { distance: '200', unit: 'METER' }, description: { elements: [{ text: 'Leninsky Prospekt' }] } } }) } },
+    { name: 'route_lens', cfg: { modeSource: 'manual', manualMode: 'LENS' }, car: { rpm: 1900, speed: 56, gear: 4, driveMode: 4, fuel: 54, range: 780,
+        route: RT({ intersection: { direction: 'LEFT', formattedDistance: { distance: '200', unit: 'METER' }, description: { elements: [{ text: 'Leninsky Prospekt' }] } } }) } },
     { name: 'route_ring', cfg: { modeSource: 'manual', manualMode: 'RING' }, car: { rpm: 1600, speed: 38, gear: 3, fuel: 52, boost: 0.1,
         route: RT({ destinationManeuver: { isCheckeredFlag: true, formattedDistance: { distance: '150', unit: 'METER' }, description: { elements: [{ text: 'Home' }] } } }) } },
     // 0.9.11: BMW's words in the tachometer: READY at a light, the engine stopped by Auto Start/Stop (drive-ready, state 10); OFF with the ignition on
@@ -93,6 +103,7 @@ const SCENES = [
     { name: 'ready_id8', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 0, speed: 0, gear: 1, vstate: 10 } },
     { name: 'ready_id8m', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 0, speed: 0, gear: 1, vstate: 10, fuel: 60 } },
     { name: 'ready_ring', cfg: { modeSource: 'manual', manualMode: 'RING' }, car: { rpm: 0, speed: 0, gear: 1, vstate: 10, fuel: 52, boost: -0.9 } },
+    { name: 'ready_lens', cfg: { modeSource: 'manual', manualMode: 'LENS' }, car: { rpm: 0, speed: 0, gear: 1, vstate: 10, driveMode: 4, fuel: 54, range: 780 } },
     { name: 'ready_curve', cfg: { modeSource: 'manual', manualMode: 'CURVE' }, car: { rpm: 0, speed: 0, gear: 1, vstate: 10, driveMode: 4 } },
     { name: 'off_m', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { rpm: 0, speed: 0, gear: 0, stage: 'P', vstate: 7, coolant: 62, oil: 58 } },
 ];

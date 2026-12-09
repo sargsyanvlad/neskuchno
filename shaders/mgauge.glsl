@@ -44,11 +44,8 @@ void main() {
     put(acc, mix(vec3(0.24), vec3(0.91, 0.92, 0.94), below), cov(abs(d + 17.8) - 1.1) * inA);          // the inner line, lit up to the value
     put(acc, vec3(0.95), exp((d + 18.9) / 11.0) * step(d, -18.9) * inA * mix(0.06, 0.5, below));       // and its glow inside
     put(acc, u_c1.rgb, cov(abs(v - val) * L - 3.3) * cov(max(-45.0 - d, d + 1.0)) * on);               // the needle
-    // the car seen from above (left; shaders/car.glsl, every look's car since Dec 6 2026) and the tyres' lines
-    vec2 c = h - u_gc.xy;
-    float ca = (1.0 - right) * u_gc.z;
-    carIcon(acc, c, 1.0, ca);
-    put(acc, vec3(0.45, 0.47, 0.5), cov(abs(abs(c.y) - 45.4) - 1.6) * cov(abs(abs(c.x) - 100.25) - 24.75) * ca);
+    // the car seen from above (left; shaders/car.glsl, every look's since Dec 6 2026; 0.10.2: its four wheels, the tyres' lines went)
+    carIcon(acc, h - u_gc.xy, 1.0, (1.0 - right) * u_gc.z);
     // the bars (right): the fill with a white top edge, a thin track to the end; the first one an end tick, the second one a scale with quarter ticks
     float two = step(abs(p.y - u_r1.y), abs(p.y - u_r0.y));
     vec4 b = mix(u_r0, u_r1, two);
