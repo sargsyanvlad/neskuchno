@@ -30,6 +30,50 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 10 2026 (0.13.0, on the bench only): **three looks redone: AMBER a copy of LENS in AMBER's colours; ID8 and CURVE wider, their gauges at
+the panel's edges** (the owner: "redo three clusters: 1. ID8 wider at the edges, the numerals on the inner side instead of the outer if need be, the
+tachometer and the speedometer moved from the middle to the edges; 2. CURVE wider at the edges too, its tachometer and speedometer to the edges;
+3. redo AMBER as LENS in its shapes and geometry, keeping only its colour scheme: remove AMBER, make a copy of LENS with AMBER's colours").
+- **AMBER** is LENS's drawing: its outline, notch, bottom, box, knots, scales (0-260, 0-7), ticks, numerals' places, the speed, the gear, the
+  drive mode, the row under the dials, the widget in the right dial, the route card over the road and the type (Montserrat), with AMBER's light
+  only: the glass lit amber near the value (fading below it), its flare and cream beam, the warm ticks, the deeper red end, the warm sky over the
+  hills, the cream bars and icons, its warmer palette. `LNA` is `LN` with `warm: 1`; `shaders/shift.glsl` lost AMBER's own outline, ticks, bezel,
+  notch, bottom, box and bars (`u_lc.w` is the light only; `u_lc.z`, the bezel, unused): 2991 -> 2687 tokens. 0.12.0-0.12.1's AMBER (the second
+  picture's own outline, the dark bezel, Saira Expanded, the fuel bar's 0 / 1/2 / 1) is gone; the `ax()` set stays in the M font, unused. Its own BC
+  pages (`amber:`) and its place in the picker stay.
+- **ID8**: both chevrons 110 px further out (`HX_DX`: the vertex at x 40 and 1880, was 150 / 1770; the top point at x 302, the bottom at 236), their
+  glass wedges to x 470 / 1450 (was 540 / 1380): the middle 980 px wide, was 840. The numerals inside the chevrons (outside there is no room now),
+  each level with its tick and 47 px across from it (`OWN_SCALE.id8.dx`; the left ones' left ends, the right ones' right ends; 24 px high, were
+  25), so neighbours stand a numeral's step apart down the panel (71 px) round the vertex too. A first try set them off along the normal: in the
+  vertex's angle 160 / 120 / 80 and 4 / 3 / 2 ran into each other (the owner: "the numerals run into each other, think of something"). The
+  coolant and oil rows with the wedge (x 222-450, was 262-524), the coolant's 20 px lower (between the 160 and the 120, not beside the 160), the
+  widget 80 px further right (x 1458-1720, clear of the 4 and the 2), the cruise and limit marks over it 60 px (clear of the 5). Then (the
+  owner: "the 0 and 280, the 0 and 7 went past the edges: make the scales larger up and down too?"): their end numerals stood level with the
+  scale's ends, where the glass ended, half out of it. The scale runs from y 90 to 620 (was 105..605; the top point at x 316, the bottom at
+  250, the slants as before within 0.2 degrees), and the glass and the edge's line go on 30 px past its end ticks (`HX.ext`, the shader's
+  `u_hv.x`: y 60..650; no ticks there, unlit under the 0, the rpm's red to the top), so the 0, 280, 0 and 7 sit inside. y 60 is the most the
+  hood leaves seen over the right chevron's top (x 1577); 650 is over BMW's strip.
+- **CURVE**: both chevrons 39.2 px further out (`CV_A`: scaled round x 570 in place of 10, the same 1.07; the shader's `CA`), the outer vertex at
+  x 38.8 (was 78); the speed and its unit, the gear, the warm-up line, the LIMIT chip and the marks under the speed with them (`CV_DX`); the cover
+  and the widget in the middle stay. The top 3 px lower (y 80.3, `CV_TOP`), so the outer top corners stay in what the panel shows (the hood on the
+  right, the slanted corners). Further out costs height: 50 px needs the top 16 px lower, 60 px 28.
+- No new layer, signal or text layer. `test/model.test.js`: AMBER's every uniform, text place and string LENS's but its light and palette; ID8's
+  numerals inside both chevrons, each level with its tick and a step apart, the widget in the right wedge; CURVE's shift and its corners in what the panel shows. 174
+  tests; zone check 0 violations (84 scenes); the picker's pictures baked anew.
+
+Dec 10 2026, **what the car showed with 0.12.2** (the owner's two photos, 10:35, -2.5 °C outside, standing in D in the car's Comfort Plus during a
+CarPlay route; no log):
+- **LENS on the car**, its first photo: the outline and both scales (0-260, 0-7), 2 km/h, `D`, `COMFORT+`, 1/min x 1000, the range 242 km (BMW's strip:
+  242 km) and the coolant 90 °C in the row; BMW's strip whole (242 km, 10:35, COMFORT PLUS D, -2.5 °C) and BMW's green turn signal in the cowl over the
+  notch. The cluster not blanked at that moment.
+- **The route card fixed over the road, with the widget's trip page at the same time** (0.12.2's way): `TURN RIGHT`, the arrow right, `30 m`, the bar
+  almost empty (30 m of the last kilometre), `Artsakh Ave`. The first photo of a turn read from the car (0.9.15's showed by the owner's word only): the
+  kind, the distance with its unit and the street decoded right. The widget in the right dial over the gear: `TRIP`, 393 km, 12:49 h · Ø 32 km/h,
+  Ø 12.3 l/100km, readable and clear of the rpm's numerals.
+- **ID8 too** (the second photo): the same turn in its card in the right chevron, `0` km/h with `2` beside it (ID8 shows the gear's number in D),
+  `COMFORT PLUS` over the speed, coolant 90 °C, oil 96 °C.
+- Not seen yet: the tyres' and now playing's pages in the dial, a BC press during a route, AMBER.
+
 Dec 10 2026 (0.12.2, on the bench only): **LENS's and AMBER's widget in the right dial, as large as the other looks'; their route card
 fixed over the road** (the owner: "move the widgets to the right column: now it is at the bottom and very small"; then, of the route card
 first put in the widget: "keep the navigation as it was, and static: after the widgets are turned it stays in its place at the top").

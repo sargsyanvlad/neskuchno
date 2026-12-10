@@ -212,9 +212,16 @@ const SLM = (key, x, cy, w, cap, align, set, tone) => {
 // (towards the panel's edge) and on to its top point T, both edges at the same slant (42.5 degrees from the vertical) and the vertex at a
 // numeral (3 of the 7 steps below it, so the numerals either side of it stay apart); the right scale (the rpm) is its mirror image; a
 // glass wedge inside each chevron, out to `inner`. Dec 6 2026 (the owner: "small, make it as big as the screen"): 1.15 times as tall
-// (y 105..605, was 141..580), the vertex 45 px nearer the panel's edge, the wedges to x 540 (the info block's cards are larger too)
-const HX = { T: [412, 105], V: [150, 391], B: [346, 605], inner: 540, fv: 3 / 7 };
-const HX_RECT = [140, 97, 1640, 518];
+// (y 105..605, was 141..580), the vertex 45 px nearer the panel's edge, the wedges to x 540 (the info block's cards are larger too).
+// 0.13.0 (the owner, Dec 10 2026: "widen ID8 to the edges, the numerals inside if need be, the tachometer and the speedometer from the
+// middle to the edges"): both chevrons 110 px further out (the vertex at x 40), their wedges to x 470 (the rows inside them end at 450), the
+// numerals inside, level with their ticks (OWN_SCALE.id8), the bars and the widget with them. Then (the owner: "the 0 and 280, the 0 and 7
+// went past the edges: make the scales larger up and down too?"): the scale from y 90 to 620 (was 105..605: its ends' numerals stood at the
+// glass's ends, half out of it), the glass and the edge's line `ext` px further up and down past its end ticks (y 60..650), so those numerals
+// sit inside; the glass's top the most the hood leaves seen on the right (y 60 at x 1577), its bottom over BMW's strip (y 660)
+const HX_DX = 110;
+const HX = { T: [316, 90], V: [150 - HX_DX, 391], B: [250, 620], inner: 470, fv: 3 / 7, ext: 30 };
+const HX_RECT = [HX.V[0] - 10, HX.T[1] - HX.ext - 4, 1920 - 2 * (HX.V[0] - 10), HX.B[1] - HX.T[1] + 2 * HX.ext + 8];
 /** A point of the left chevron at a fraction f of its scale (0 at B), with the inward normal there (at the vertex: the bisector, scaled so an
  *  offset d along it is d from both edges). */
 function hxAt(f) {
@@ -320,7 +327,11 @@ const isBoxHalf = (str) => isTextW(str) / 2 + 15;
 // left) and BMW's strip under the bottom line (y 642); the numerals, the speed and the gear keep their size. Every place on the chevrons
 // follows (cvX, cvY); the curve layer draws them at the picture's size and scales them itself (shaders/curve.glsl CA, CK: the same numbers),
 // so its uniforms go back to the picture's size (cvBy, cvBx).
-const CV_K = 1.07, CV_A = [10, 245];
+// 0.13.0 (the owner, Dec 10 2026: "widen CURVE to the edges too, the tachometer and the speedometer from the middle to the edges"): the point
+// they scale round 560 px further right (x 10 to 570): every place on the left chevron 39.2 px further left (560 x (1 - CV_K)), the right one's
+// further right (its mirror); the top 3 px lower (CV_TOP), so its outer corners stay in what the panel shows (hood and corners: visible.js);
+// the speed and the gear, the warm-up line, the LIMIT chip and the marks under the speed with them (CV_DX); the cover in the middle stays.
+const CV_K = 1.07, CV_A = [570, 245], CV_DX = (CV_A[0] - 10) * (CV_K - 1), CV_TOP = 3;
 const CV_S = 1920 / 780, cvX = (x) => CV_A[0] + (x * CV_S - CV_A[0]) * CV_K, cvY = (y) => CV_A[1] + ((y - 72.75) * CV_S - CV_A[1]) * CV_K;
 const cvBx = (x) => CV_A[0] + (x - CV_A[0]) / CV_K, cvBy = (y) => CV_A[1] + (y - CV_A[1]) / CV_K;
 const CV_KU = -0.972, CV_KL = 0.675;
@@ -328,14 +339,14 @@ const CV_KU = -0.972, CV_KL = 0.675;
 const cvVertex = (u, l) => { const y = (l[0] - u[0] + CV_KU * u[1] - CV_KL * l[1]) / (CV_KU - CV_KL); return [cvX(u[0] + CV_KU * (y - u[1])), cvY(y)]; };
 const CV = {
     outer: cvVertex([110, 110], [116, 320]), inner: cvVertex([152, 110], [148, 320]), edge: cvVertex([212.6, 110], [228.8, 320]),
-    top: cvY(108.6), bot: cvY(323),
+    top: cvY(108.6) + CV_TOP, bot: cvY(323),
     speed: [0, 30, 60, 90, 120, 150, 180, 220], sy: [316.5, 288.5, 256.5, 225, 194.5, 166, 139, 116.5].map(cvY),
     ry: [270, 234, 197.5, 157.5, 116.5].map(cvY),
     num: { cap: 29, dl: [21.5, 20.5, 22.5, 32, 35, 31, 31, 30], dr: [34, 29, 42, 34, 27], w: 86 },     // the numerals: cap, inner ends, the slot's width
     cover: [845, 198, 230],                     // the song's cover: its left, top, size (the picture's square under the cowl)
-    speed0: 448, gearR: 1920 - cvX(181), mid: cvY(203.5), scap: 130, gcap: 120, ucap: 25, ncap: 20,      // the speed's left end, the gear's right end, both their middles, caps; the unit's
+    speed0: Math.round(448 - CV_DX), gearR: 1920 - cvX(181), mid: cvY(203.5), scap: 130, gcap: 120, ucap: 25, ncap: 20,      // the speed's left end, the gear's right end, both their middles, caps; the unit's
     box: 20, dcap: 11.5,                        // the drive box: from this far under the rpm scale's 0 to the bottom line; its name's cap
-    wrm: [1310, 412], lim: [1310, 446],         // the warm-up line and the LIMIT chip under the gear
+    wrm: [Math.round(1310 + CV_DX), 412], lim: [Math.round(1310 + CV_DX), 446],         // the warm-up line and the LIMIT chip under the gear
 };
 const CV_RECT = [0, 60, 1920, 592];            // the chevrons (y 77..642) and their flare, the haze to y 652
 const CV_NU = 1 / Math.sqrt(1 + CV_KU * CV_KU), CV_NL = 1 / Math.sqrt(1 + CV_KL * CV_KL);      // across an arm per px across the panel
@@ -411,41 +422,16 @@ const LN = {
     wg: [1507.5, 150],                       // 0.12.2: the widget's column (its middle on the gear's) and its label's middle
     lamps: [1770, 170, 1920, 265],           // shared/visible.js's zone of BMW's lamps (test/model.test.js checks it)
     icons: [[103, 630], [1677, 630]],        // the fuel's pump and the coolant's thermometer (shaders/shift.glsl draws them there)
-    ticks: [2, 2], bezel: 0, warm: 0, fl: null,     // ticks per knot on the left and per 1000 rpm on the right; no bezel; white light; no labels under the fuel's bar
+    ticks: [2, 2], warm: 0,                  // ticks per knot on the left and per 1000 rpm on the right; white light (AMBER: amber)
     fN: 'mt', fS: 'mt',                      // 0.12.1: the sets of the M font: the scales' numerals and the row (fN); the speed, gear, km/h, drive mode, unit (fS)
     notch: [73.8, 581], bot: 620.5, box: [618.7, 78, 193, 312.5],      // the notch's depth and start (y 53.5 down, 145 px wide), the bottom's line, the box's top, depth, its side's x from the middle (0.12.1: the picture's)
 };
-// 0.12.0, AMBER (the owner, Dec 9 2026: a second picture of the lens-shaped cluster, warm, and "a separate new look"): LENS's machinery with the
-// second picture's own numbers; the speed 0, 30, 60, 90 ... 180, 220, 260 (a knot each), the rpm 0 .. 7; ticks: six a knot on the left (the
-// even ones longer), four a 1000 rpm on the right; the light amber; the fuel bar's 0, 1/2 and 1 (wr1..wr3): the picture
-// has them under the bar, where BMW's strip is here, so the 0 left of the bar's start and the 1/2 and the 1 over its middle and its end.
-// 0.12.1 (the owner: "redo it 1:1 as in this picture"): the picture's lines where the picture has them, not pressed (0.12.0's were held to
-// LENS's top and bottom and pressed with LENS's 3 %: the glass 21 px short at the bottom, no rim over the top, LENS's notch). Its glass line
-// traced in both lobes (they mirror each other within 2 px) and fitted in the outline's px (lnQ: the shader's press undone), convex, with
-// LENS's fillet, the line drawn within 2.5 px of the picture's (0.7 rms); the bezel outside it 40 px wide on the sides, 14 at the top and
-// round the notch, its outer edge the picture's bright rim there (lnBezel); the notch the picture's (its rim from y 40 down to 106, 66 px over x 603..748); the bottom's line at y 608 and the box under the
-// road from 605 (notch, bot, box: the outline's px); the numerals, the speed, the gear, km/h and the drive mode where the picture has them; the
-// row under the dials 8 px lower (the picture's: as low as BMW's strip lets it). The knots at the picture's long ticks (ka: its scale is
-// uneven, the 0 .. 30 and the 90 .. 120 a fifth longer; 0.12.0's were LN.L px of its outline apart), the rpm on its own knots (rk, a knot a
-// 1000: the right dial's own, the shader's u_r0.., at the picture's ticks; 0.12.0's were linear on the speed's).
-const LNA = Object.assign({}, LN, {
-    id: 'amber',
-    c0: 323.273, cs: [-19.104, 20.743, 16.569, 0.513, 1.872, 2.315], sn: [-59.283, 24.316, -7.734, 1.556, 1.112],
-    ka: [-64.86, -39.87, -18.74, 1.85, 26.15, 50.81, 78.96, 102.81, 119.82],      // the knots (degrees): the picture's long ticks, 0 .. 260 (0.12.1)
-    rk: [-64.38, -41.05, -18.94, 5.5, 32.01, 61.28, 93.25, 118.52],             // the rpm's own knots, its 0 .. 7 thousand (the right dial's ticks)
-    speed: [0, 30, 60, 90, 120, 150, 180, 220, 260], rpmU: 7,
-    nums: [[338, 557.5], [267, 488], [208, 406], [193, 312.5], [247, 231], [318.5, 168], [406.5, 119], [494.5, 91.5], [586.5, 91.5]].map((p) => [p[0], lnQ(p[1])]),
-    rnums: [[322.5, 559.5], [254.5, 490.5], [186, 404], [174.5, 300.5], [259, 219.5], [354, 155], [469.5, 97.5], [584.5, 92]].map((p) => [p[0], lnQ(p[1])]),     // mirrored
-    ncap: 23, rncap: 28,
-    mid: lnQ(325.5), scap: 86.5, ucap: 19.5, speedX: 477, gearX: 1441, dcap: 18, unitY: lnQ(399.5), drvY: lnQ(403), wrmY: 424, ul: [1555, lnQ(556.5), 14.5],
-    sps: [-2.8, 0.3, 2.8, 0],                // (0.12.1: its speed tighter, its drive mode wider spaced, as the picture's; 1/min x 1000 Montserrat, fN)
-    row: 628, rcap: 22, rucap: 13, bar: 649, icons: [[103, 630], [1677, 630]],   // the row 8 px lower, to y 652 (the shader's bars and icons: p.y - 8 u_lc.w)
-    fuel: [153, 483], cool: [1727, 1880],                     // the picture's bars
-    wg: [1441, 140],                         // 0.12.2: the widget over the gear (AMBER's higher: its gear is)
-    fS: 'ax',                                // 0.12.1: its speed, gear and words wide (Saira Expanded), its numerals Montserrat, as LENS's
-    ticks: [6, 4], bezel: 40, warm: 1, fl: [[141, 645.5], [318, 634], [483, 634], 11],      // the fuel bar's 0, 1/2, 1 (their middles) and their cap
-    notch: [68, 603], bot: 625, box: [622, 87.6, 205, 355],      // (lnQ of the picture's 607.8, 605 and 690: the shader's numbers)
-});
+// 0.12.0, AMBER (the owner, Dec 9 2026: a second picture of the lens-shaped cluster, warm, and "a separate new look"): 0.12.0 and 0.12.1 drew
+// the second picture's own outline, knots, ticks, bezel, notch, box, places and type. 0.13.0 (the owner, Dec 10 2026: "remove AMBER, make a
+// copy of LENS but with AMBER's colours"): LENS's shapes, geometry, places, scales and type, AMBER's light and colours only (warm: the glass
+// lit amber near the value, its glow and flare, the cream beam, the deeper red end, the warm sky over the hills, the cream bars and icons,
+// the warm tick light). Its own BC pages (amber:) still, the picker's place.
+const LNA = Object.assign({}, LN, { id: 'amber', warm: 1 });
 const LN_G = { lens: LN, amber: LNA };
 /** The LENS family's geometry of a look key (LENS, AMBER), or null. */
 const lnG = (k) => LN_G[k] || null;
@@ -463,12 +449,6 @@ const lnRo = (a, G) => {
 };
 /** A point `inset` px inside the left dial's outline at the angle a, on the panel. */
 const lnPt = (a, inset, G) => { const r = lnRo(a, G) - (inset || 0); return [LN.c[0] - Math.cos(a) * r, lnY(LN.c[1] - Math.sin(a) * r)]; };
-/** How far in from the outline a long tick reaches at angle a (px), as shaders/shift.glsl draws it: LENS 7 + 16; AMBER 3 + 29, shorter
- *  in the upper part (0.12.0), clear of the numerals there. */
-const lnTick = (a, G) => (G.warm ? 3 + 2 * (14.5 - 7 * sstep(0.5, 1.45, a)) : 23);
-/** The bezel's width outside the outline at angle a (px), as the shader draws it (AMBER, 0.12.0; none in LENS). 0.12.1: the picture's, 40 px
- *  on the sides, from the bottom's corner (66 to 45 degrees below) to the vertex, then narrower up to 14 over the top and round the notch. */
-const lnBezel = (a, G) => G.bezel * sstep(-1.15, -0.79, a) * (0.34 + 0.66 * Math.exp(-Math.max(a, 0) / 0.42));
 /** The knots (rad): the left dial's at the picture's long ticks, the right dial's a 1000 rpm each (0.12.1; the 8th past the scale's end). */
 [LN, LNA].forEach((G) => { G.K = G.ka.map(rad); G.RK = G.rk.concat([G.rk[7] + 20]).map(rad); });
 /** The angle of a place u (knots) on the scale (right: the rpm's, on the right dial's knots). */
@@ -515,7 +495,9 @@ function wrSlots(keys) {
     });
 }
 // the coolant and oil bars of each own-layer look: x of the bar's left end, y, width, the range shown (M has arcs since Dec 5 2026: MG)
-const HX_BARS = [{ x: 262, y: 352, w: 262, lo: 70, hi: 130 }, { x: 262, y: 444, w: 262, lo: 50, hi: 150 }];      // Dec 6 2026: longer, and their words larger
+// Dec 6 2026: longer, and their words larger; 0.13.0: with the wedge, right of the numerals inside it, the coolant's row lower (between
+// the 160 and the 120, not beside the 160), a numeral's step over the oil's
+const HX_BARS = [{ x: 222, y: 372, w: 228, lo: 70, hi: 130 }, { x: 222, y: 444, w: 228, lo: 50, hi: 150 }];
 const LOOK_BARS = {
     id8: HX_BARS,        // ID8 SPORT (Dec 6 2026): the coolant and fuel gauges of the isrev layer instead
 };
@@ -569,7 +551,7 @@ const LAY = {
     ID8: {
         speed: { x: 960, y: 292, h: 120, wg: 540, wd: 90 }, shelf: { a: 0 }, tray: { y: 190, a: 0 }, shift: { x: 960, y: 150, w: 300, h: 3, a: 0, n: 1, line: 1 },
         gear: { x: ID8_GEAR[0], y: ID8_GEAR[1], h: 80, wg: 540, wd: 90, a: 1 }, sel: { x: 1300, y: 260, h: 22, a: 0 }, rpm: { x: 960, y: 500, h: 26, a: 0 }, chev: { x: 960, y: 520, s: 26, a: 0 },
-        cool: { x: 262, y: 330, h: ROWS.h, a: 1 }, oil: { x: 262, y: 420, h: ROWS.h, a: 1 }, lim: { x: 960, y: 462, h: 13 }, unit: { x: 960, y: 384, a: 1 },
+        cool: { x: HX_BARS[0].x, y: HX_BARS[0].y - 22, h: ROWS.h, a: 1 }, oil: { x: HX_BARS[1].x, y: HX_BARS[1].y - 24, h: ROWS.h, a: 1 }, lim: { x: 960, y: 462, h: 13 }, unit: { x: 960, y: 384, a: 1 },
     },
     // ID8 SPORT (the look ID8M; Dec 6 2026 after the owner's picture): the gear (D6) on the plate's black band, the speed under it (its right end fixed) with km/h on its
     // right (NO DATA under it, left of the second gap), the LIMIT chip under the plate's middle; the shaders' temperature rows (hidden: the gauges stand in) by the gauges
@@ -743,7 +725,7 @@ const inOrder = (list, park) => INFO_LAYOUTS.bottom.slots.map((x) => list.filter
 // 0.9.12, ID8's widget: one card in the right chevron's glass, as large as one of the bottom block's cards was in ID8 (228 x 160 px, 1.15
 // times), clear of the chevron's ticks (its right end 6 px from them at its foot) and under the assistants' marks. Its pages are laid out in
 // the card's own px from its top left (wcSL: a slot as SL; wcJ: a Jost slot whose left end, middle or right end is at x, its cap's middle at y).
-const WC = { x: 1378, y: 304, s: 1.15, w: 228, h: 160 };
+const WC = { x: 1458, y: 304, s: 1.15, w: 228, h: 160 };      // (0.13.0: 80 px further right, with the chevron, clear of the 4 and the 2)
 const WCARD = [WC.x, WC.y, WC.w * WC.s, WC.h * WC.s];
 const wcPt = (x, y) => [WC.x + x * WC.s, WC.y + y * WC.s];
 const wcSL = (key, x, y, w, h, align, sp, tone) => SL(key, Math.round(WC.x + x * WC.s), Math.round(WC.y + y * WC.s), Math.round(w * WC.s), Math.round(h * WC.s), align, sp * WC.s, 24, tone);
@@ -939,7 +921,7 @@ const SCALE = { n: 8, off: 52, w: 76, h: 38 };
 // 0.9.0, the own-layer looks' numerals: how far from the scale's line (+ inwards; ID8 SPORT: right of the rev bar's ticks), the cap height, the slot width, the set
 // (squared numerals or the plain ones); WHITE RING's places are wrSlots()'s
 const OWN_SCALE = {
-    id8: { off: -46, cap: 25, w: 90, set: 'tx' }, id8m: { cap: 22, w: 44, set: 'sq', bar: 1 },     // ID8: outside the chevrons (inside, the vertex packs them); ID8 SPORT: right of the rev bar (isNums), the gauges' labels
+    id8: { dx: 47, cap: 24, w: 90, set: 'tx' }, id8m: { cap: 22, w: 44, set: 'sq', bar: 1 },     // ID8: inside the chevrons, level with their ticks, dx across (0.13.0: the chevrons at the panel's edges; outside until then); ID8 SPORT: right of the rev bar (isNums), the gauges' labels
     ring: { set: 'tx' },
     curve: { set: 'lt' },            // 0.10.0: CURVE's places are cvScaleSlots()'s; its light numerals
     lens: { set: 'mt' },             // 0.11.0: LENS's places are lnScaleSlots()'s (0.12.1: Montserrat, LN.fN; its speed and gear: LN.fS)
@@ -991,8 +973,7 @@ const CV_WR = [SLM('wr0', cvNx(7) + (31 + 31 + 33) / MFONT.lt.cap * CV.num.cap +
 // larger; 0, 1/2 and 1 under the fuel's bar (wr1..wr3, small, grey: the picture's)
 const lnNum = (key, q, cap, set) => SLM(key, q[0] - LN.nw / 2, q[1], LN.nw, cap || LN.ncap, 'center', set || 'lt', 'ink');
 const lnScaleSlots = (G) => SCALE_KEYS.map((key, n) => (n >= SCALE.n ? lnNum(key, lnRpmNum(n - SCALE.n, G), G.rncap, G.fN) : lnNum(key, [G.nums[n][0], lnY(G.nums[n][1])], G.ncap, G.fN)));
-const lnWr = (G) => [lnNum('wr0', [G.nums[8][0], lnY(G.nums[8][1])], G.ncap, G.fN)].concat([1, 2, 3, 4, 5, 6].map((j) => (G.fl && j <= 3
-    ? SLM('wr' + j, G.fl[j - 1][0] - 30, G.fl[j - 1][1], 60, G.fl[3], 'center', G.fN, 'inkDim') : CV_PARK('wr' + j))));
+const lnWr = (G) => [lnNum('wr0', [G.nums[8][0], lnY(G.nums[8][1])], G.ncap, G.fN)].concat([1, 2, 3, 4, 5, 6].map((j) => CV_PARK('wr' + j)));
 const LN_WR = { lens: lnWr(LN), amber: lnWr(LNA) };
 const M_KEYS = M_SLOTS.map((sl) => sl.key);
 // 0.9.0: the same keys in the own-layer looks (their numerals: tx plain, sq squared). The temperature rows: the word left, the value right, over
@@ -1086,13 +1067,13 @@ const X_KEYS = ['drv', 'bstL', 'bstV', 'wrm'];
 // view (the lanes, the steering wheel, the distance) is not redrawn: the engine gives way to it.
 const ASSIST_AT = {
     m: { sl: [340, 529, 40], cc: [412, 529, 22], lk: [262, 529, 19] },            // the sign as in the picture, under the tyres; the cruise control right of it, the lanes left
-    id8: { sl: [1420, 252, 28], cc: [1488, 252, 28], lk: [1352, 252, 23] },      // the right wedge, over the gear (Dec 6 2026: larger)
+    id8: { sl: [1480, 252, 28], cc: [1548, 252, 28], lk: [1412, 252, 23] },      // the right wedge, over the widget (Dec 6 2026: larger; 0.13.0: 60 px right, clear of the 5)
     id8m: { sl: [264, 611, 36], cc: [340, 614, 22], lk: [448, 614, 18] },         // the sign at the plate's bottom left corner, as in the picture; the others after it (Dec 7 2026: under the larger plate)
     // as in the picture: the set speed over the speed (cv: its middle, cap), the cruise and lane marks under it, lime green; no sign (sl null: the
     // owner, Dec 6 2026, "the speed limit is not needed", so the speed sits in the middle); in fractions of the speedometer's radius
     ring: { sl: null, cc: rgAtF(1, -0.1354, 0.3854).concat([0.1354 * RG.ring[1][2]]), lk: rgAtF(1, 0.1354, 0.3854).concat([0.0677 * RG.ring[1][2]]),
         cv: rgAtF(1, 0, -0.2396).concat([0.0677 * RG.ring[1][2]]), g: WR_GREEN },
-    curve: { sl: [534, 434, 34], cc: [600, 434, 24], lk: [704, 434, 19] },       // 0.10.0: under the speed (the picture's sign is in BMW's bottom strip)
+    curve: { sl: [Math.round(534 - CV_DX), 434, 34], cc: [Math.round(600 - CV_DX), 434, 24], lk: [Math.round(704 - CV_DX), 434, 19] },       // 0.10.0: under the speed (the picture's sign is in BMW's bottom strip; 0.13.0: with it)
     lens: { sl: [858, 630, 18], cc: [918, 630, 18], lk: [1072, 630, 15] },      // (0.12.1: under the box's top, LENS's and AMBER's)
     amber: { sl: [858, 630, 18], cc: [918, 630, 18], lk: [1072, 630, 15] },       // 0.12.0: as LENS's; 0.12.1: in its lower box (from y 605)
 };
@@ -1662,7 +1643,7 @@ class NskModel {
             if (layer === 'hexa') {
                 u.u_hg = [HX.T[0], HX.T[1], HX.V[0], HX.V[1]];
                 u.u_hb = [HX.B[0], HX.B[1], HX.inner, HX.fv];
-                u.u_hv = [0, own, 0, 0.28];
+                u.u_hv = [HX.ext, own, 0, 0.28];      // (0.13.0: the glass and the edge past the scale's ends)
                 u.u_fl = [spF, rpmF, ceil, pred];
                 u.u_c5 = c4(T.zoneA, 1);                             // the rpm's light, as the speed's
             } else {
@@ -1804,7 +1785,7 @@ class NskModel {
             u.u_la = [sweep ? sw * 8 : V.speedOk ? mx((G) => lnSpeedU(i.speed, G)) : -1, V.rpmOk || sweep ? mx((G) => lnRpmU(V.rpm, G)) : -1, mx((G) => lnRpmU(this.cfg.ceiling, G)), L.ln];
             u.u_lb = [fr(i.fuel, 0, WR.tank, true), fr(i.coolant, 40, 120, V.coolOk), D2.ticks[1] * LN.rpmTop / 1000 / D2.rpmU, mx((G) => lnA(G.rpmU, G, true))];
             u.u_lf = mx((G) => G.cs.slice(0, 4)); u.u_lg = mx((G) => G.sn.slice(0, 4)); u.u_lh = mx((G) => [G.c0, G.cs[4], G.cs[5], G.sn[4]]);
-            u.u_lc = [D2.ticks[0], D2.ticks[1], mx((G) => G.bezel), mx((G) => G.warm)];
+            u.u_lc = [D2.ticks[0], D2.ticks[1], 0, mx((G) => G.warm)];      // (0.13.0: no bezel; AMBER's light only)
             const RK = mx((G) => G.RK), sp = (k, j) => 1 / (k[j + 1] - k[j]);
             u.u_k0 = K.slice(0, 4); u.u_k1 = K.slice(4, 8);
             u.u_s0 = [0, 1, 2, 3].map((j) => sp(K, j)); u.u_s1 = [4, 5, 6, 7].map((j) => sp(K, j));
@@ -2029,9 +2010,11 @@ class NskModel {
                 const q = isAt(nk.k * 1000 / mMax(this.cfg));
                 x = q[0] + IS.num; y = q[1];
             } else {
-                const a = hxAt(f);
-                x = a[0] + a[2] * g.off; y = a[1] + a[3] * g.off;
-                if (right) x = 1920 - x;
+                // ID8 (0.13.0): inside the chevron, each numeral level with its tick and g.dx across from it (the left ones' left end, the right
+                // ones' right end), so they stand a step apart down the panel (71 px) even round the vertex (along the normal, in the vertex's
+                // angle, 160 / 120 / 80 ran into each other: the owner)
+                const a = hxAt(f), x0 = a[0] + g.dx;
+                return right ? SLM(key, 1920 - x0 - w, a[1], w, cap, 'right', g.set, tn) : SLM(key, x0, a[1], w, cap, 'left', g.set, tn);
             }
             return SLM(key, x - w / 2, y, w, cap, 'center', g.set, tn);
         });
@@ -2209,7 +2192,6 @@ class NskModel {
         if (cvOn) t.wr0 = '';            // CURVE: no unit after the scale's 220 (0.10.2, the owner: "remove km/h and 1/min x 1000 from CURVE")
         const lnF = lnOn ? FSET[lnGeo.fN] : lt;
         if (lnOn) t.wr0 = scaleOn ? lnF('260') : '';     // LENS: the speed's last numeral
-        if (lnOn && lnGeo.fl) { t.wr1 = scaleOn ? lnF('0') : ''; t.wr2 = scaleOn ? lnF('1/2') : ''; t.wr3 = scaleOn ? lnF('1') : ''; }     // AMBER: the fuel bar's
         // M's own text layers (0.6.0): the gear and the speed as the shaders would show them (a dash / dashes without data), the temperatures
         const tk = this._textKey(), tRing = tk === 'ring';               // the look whose places they have 
         const gn = isNum(i.gear) && i.gear >= 1 && i.gear <= 9 ? String(i.gear) : '';
@@ -2476,18 +2458,16 @@ class NskModel {
     /** LENS for the layout (0.11.0): each dial's outline, its normal outwards, reaching inwards over the scale's band, ticks, red end and the
      *  value's line where the scale runs (and outwards over the lit glass's glow), 3 px elsewhere; the top's notch and line round the cowl (the
      *  260's tick on it), the bottom's edge, the line of the box under the road (to BMW's strip). In the picture's px pressed as the shader.
-     *  0.12.0, AMBER (G: LNA): its own outline and knots, its scale in pieces, each inwards over its longest tick and outwards over its
-     *  bezel (lnTick, lnBezel: as the shader draws them); 0.12.1: its own notch, bottom and box (G.notch, G.bot, G.box), the bezel over
-     *  the top and round the notch too. */
+     *  (AMBER since 0.13.0 the same: LENS's shapes, its own light.) */
     _lnRibbons(G) {
         this._lnRib = this._lnRib || {};
         if (this._lnRib[G.id]) return this._lnRib[G.id];
         const out = [], K = G.K, R = (path, inner, outer) => out.push({ name: 'shift', path: path, inner: inner, outer: outer, numerals: [] });
         const mir = (P) => P.map((p) => [1920 - p[0], p[1], -p[2], p[3], p[4]]);
-        const rim = (a0, a1, out) => {          // (out: AMBER's bezel's outer edge, 0.12.1)
+        const rim = (a0, a1) => {
             const pts = [], m = Math.ceil((a1 - a0) / rad(0.5));
             for (let i = 0; i <= m; i++) {
-                const rr = (x) => lnRo(x, G) + (out ? lnBezel(x, G) : -0.6), a = mix(a0, a1, i / m), r = rr(a), dr = (rr(a + 1e-3) - rr(a - 1e-3)) / 2e-3;     // (the bezel's edge's own normal)
+                const rr = (x) => lnRo(x, G) - 0.6, a = mix(a0, a1, i / m), r = rr(a), dr = (rr(a + 1e-3) - rr(a - 1e-3)) / 2e-3;
                 const q = [LN.c[0] - Math.cos(a) * r, lnY(LN.c[1] - Math.sin(a) * r)];
                 const tx = -dr * Math.cos(a) + r * Math.sin(a), ty = (-dr * Math.sin(a) - r * Math.cos(a)) * LN.ky, l = Math.hypot(tx, ty);
                 pts.push([q[0], q[1], ty / l, -tx / l, i]);
@@ -2504,23 +2484,13 @@ class NskModel {
             return pts;
         };
         const notch = (x) => 53.5 + G.notch[0] * sstep(G.notch[1], G.notch[1] + 145, x), ra = lnA(G.rpmU, G, true), top = rad(120.5);
-        const box = (x) => G.box[0] + G.box[1] * sstep(G.box[2], G.box[3], 960 - x), bz = Math.ceil(lnBezel(Math.PI, G)) + 4;
+        const box = (x) => G.box[0] + G.box[1] * sstep(G.box[2], G.box[3], 960 - x), bz = 4;
         const both = (P, inner, outer) => { R(P, inner, outer); R(mir(P), inner, outer); };
-        // the scale's run: LENS's over the band (28 px); AMBER's in pieces of 0.05 rad (0.0125 where the bezel widens, -1.15 .. -0.75 rad; 0.1 until
-        // 0.12.1's fillet), each over its longest tick, and its bezel's outer edge
-        // reaching back over the bezel to the glass line (0.12.1: the bezel's own line, not a reach round the glass line's)
-        const run = (a0, a1, mir2) => {
-            if (!G.warm) { R(mir2 ? mir(rim(a0, a1)) : rim(a0, a1), 28, 7); return; }
-            for (let a = a0, b = a0; a < a1; a = b) {
-                b = Math.min(a + (a < -0.75 ? 0.0125 : 0.05), a1);
-                const P = rim(a, b), E = rim(a, b, true), bw = Math.max(lnBezel(a, G), lnBezel(b, G), lnBezel((a + b) / 2, G));
-                R(mir2 ? mir(P) : P, Math.ceil(Math.max(lnTick(a, G), lnTick(b, G))), 7);
-                if (bw > 1) R(mir2 ? mir(E) : E, Math.ceil(bw) + 2, 4);
-            }
-        };
-        run(K[0], top); R(graph(589, 615, notch), G.warm ? 3 : 28, bz);         // the speed's scale, to the 260 on the notch (AMBER's in the lobe)
+        // the scale's run: over the band (28 px)
+        const run = (a0, a1, mir2) => R(mir2 ? mir(rim(a0, a1)) : rim(a0, a1), 28, 7);
+        run(K[0], top); R(graph(589, 615, notch), 28, bz);         // the speed's scale, to the 260 on the notch
         run(G.RK[0], ra, true); R(mir(rim(ra, top)), 3, bz); R(mir(graph(589, 615, notch)), 3, bz);     // the rpm's, to the 7
-        R(rim(rad(-100), K[0]), 3, 4); R(mir(rim(rad(-100), G.RK[0])), 3, 4);            // (AMBER's bezel starts past the 0: lnBezel under 1 px there)
+        R(rim(rad(-100), K[0]), 3, 4); R(mir(rim(rad(-100), G.RK[0])), 3, 4);
         both(graph(615, 960, notch), 3, bz);
         both(graph(470, 565, () => G.bot, true), 2, 2); both(graph(660, 960, box, true), 2, 2);
         this._lnRib[G.id] = out;
@@ -2597,9 +2567,10 @@ class NskModel {
      *  only the edge's line. The glass wedge is a plate (readings may sit on it). */
     _hxRibbons() {
         if (this._hxRib) return this._hxRib;
-        const pts = [];
+        // (0.13.0: the edge's line past the scale's ends too, HX.ext px up and down: hxAt carries on along each arm)
+        const pts = [], lo = -HX.fv * HX.ext / (HX.B[1] - HX.V[1]), hi = 1 + (1 - HX.fv) * HX.ext / (HX.V[1] - HX.T[1]);
         for (let i = 0; i <= 70; i++) {
-            const a = hxAt(i / 70), l = Math.hypot(a[2], a[3]);
+            const a = hxAt(mix(lo, hi, i / 70)), l = Math.hypot(a[2], a[3]);
             pts.push([a[0], a[1], -a[2] / l, -a[3] / l, i]);
         }
         const mirror = pts.map((p) => [1920 - p[0], p[1], -p[2], p[3], p[4]]);
@@ -2682,6 +2653,6 @@ class NskModel {
 module.exports = {
     PAGES, PAGE_GROUP, parsePages, KEY_MAX, ROUTE_KEYS, ROUTE_FIXED, PAGE_KEYS, ROUTE_M, routeDraw,
     NskModel, MODES, DEFAULTS, MORPH_MS, STARTUP_MS, LAY, THEMES, INFO, INFO_SLOTS, INFO_LAYOUTS, DESIGNS,
-    SCALE, SCALE_KEYS, M_KEYS, X_KEYS, A_KEYS, WR_KEYS, WR, ASSIST_AT, BOOST, M_SIDE, M_F, MFONT, sq, lt, mt, ax, LT_ADV, MT_ADV, AX_ADV, mY, CV_K, CV_A, LN, LNA, lnBezel, lnR, lnRo,
+    SCALE, SCALE_KEYS, M_KEYS, X_KEYS, A_KEYS, WR_KEYS, WR, ASSIST_AT, BOOST, M_SIDE, M_F, MFONT, sq, lt, mt, ax, LT_ADV, MT_ADV, AX_ADV, mY, CV_K, CV_A, LN, LNA, lnR, lnRo,
     modeFromDrive, driveName, predictRedline, oilReadyAt, layoutText, layoutTab, layoutTemp, layoutNum, layoutSlots, numStyle, lerpTree, look, GLYPH, blendLook,
 };
