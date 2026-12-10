@@ -338,7 +338,7 @@ test('the log (0.6.0): a health line every minute while showing (state, mode, tr
     await f.step(2, 31000, () => { f.sig.rpm(2400); f.sig.speed(70); });
     const h = f.log.lines.filter((l) => /health:/.test(l));
     assert.strictEqual(h.length, n0 + 1, 'one a minute: ' + h.join(' / '));
-    assert.ok(/health: on, mode M, \d+ layers \+ \d+ text, frames \d+, messages \d+, pop-ups 0, fail-safes 0, deadman (on|off), text layers no, rss \d+ MB, BC presses 0 \[info:range m:avg id8m:trip ring:boost curve:media lens:tyres amber:tyres hz:media\] \| rpm .* speed /.test(h[h.length - 1]), h[h.length - 1]);
+    assert.ok(/health: on, mode M, \d+ layers \+ \d+ text, frames \d+, messages \d+, pop-ups 0, fail-safes 0, deadman (on|off), text layers no, rss \d+ MB, BC presses 0 \[info:range m:avg id8m:trip ring:boost curve:media lens:tyres amber:tyres hz:media pk:media\] \| rpm .* speed /.test(h[h.length - 1]), h[h.length - 1]);
     assert.ok(/^health: on/.test(f.eng.health()));
     await f.done();
 });
@@ -924,7 +924,7 @@ test('the BC button (0.9.4): a short press turns the shown look\'s widget to its
     assert.strictEqual(f.textOf('lbl0'), 'RANGE');
     await press(180);
     assert.ok(f.log.has(/BC press \(180 ms, IndicatorSteeringColumn\): info page 2 of 5: trip/), f.log.lines.join('\n'));
-    assert.strictEqual(f.settings.get('bcPage'), 'info:trip m:avg id8m:trip ring:boost curve:media lens:tyres amber:tyres hz:media');
+    assert.strictEqual(f.settings.get('bcPage'), 'info:trip m:avg id8m:trip ring:boost curve:media lens:tyres amber:tyres hz:media pk:media');
     await f.step(3, 33);
     assert.deepStrictEqual(['lbl0', 'tFL', 'val0'].map(f.textOf), ['TRIP', '\u2014', 'km'], 'the trip page on the panel (no trip sent: a dash)');
     f.clock.t += 300;
@@ -935,7 +935,7 @@ test('the BC button (0.9.4): a short press turns the shown look\'s widget to its
     await press(1500);
     assert.ok(f.log.has(/BC held 1500 ms \(IndicatorSteeringColumn\): a long press, left to BMW/));
     assert.strictEqual(f.settings.get('bcPage').split(' ')[0], 'info:tyres', 'a long press: BMW\'s');
-    assert.ok(/BC presses 3 \(\+1 long\) \[info:tyres m:avg id8m:trip ring:boost curve:media lens:tyres amber:tyres hz:media\]/.test(f.eng.health()), f.eng.health());
+    assert.ok(/BC presses 3 \(\+1 long\) \[info:tyres m:avg id8m:trip ring:boost curve:media lens:tyres amber:tyres hz:media pk:media\]/.test(f.eng.health()), f.eng.health());
     f.mock.slotTable = 'slot 0x202 status 2: 0x1000351 class 0 map 1';
     await f.sync(); await f.step(10, 33);
     await press();
@@ -946,11 +946,11 @@ test('the BC button (0.9.4): a short press turns the shown look\'s widget to its
     f.settings.set('manualMode', 'M');
     await f.step(60, 33);
     await press();
-    assert.strictEqual(f.settings.get('bcPage'), 'info:tyres m:trip id8m:trip ring:boost curve:media lens:tyres amber:tyres hz:media', 'M\'s own page');
+    assert.strictEqual(f.settings.get('bcPage'), 'info:tyres m:trip id8m:trip ring:boost curve:media lens:tyres amber:tyres hz:media pk:media', 'M\'s own page');
     f.settings.set('bcButton', false);
     await press();
     assert.ok(f.log.has(/the BC button is off in the settings/));
-    assert.strictEqual(f.settings.get('bcPage'), 'info:tyres m:trip id8m:trip ring:boost curve:media lens:tyres amber:tyres hz:media');
+    assert.strictEqual(f.settings.get('bcPage'), 'info:tyres m:trip id8m:trip ring:boost curve:media lens:tyres amber:tyres hz:media pk:media');
     await f.done();
     // the saved pages come back after a restart
     f = await setup({ hello: { text: 1 }, settings: { modeSource: 'manual', manualMode: 'ID8', bcPage: 'info:media' } });

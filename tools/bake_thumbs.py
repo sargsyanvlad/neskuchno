@@ -19,13 +19,13 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 
-W, H = 296, 111                     # logical px on the app page (1920 x 720 scaled by about 0.154; 485 x 182 until 0.10.0's fourth column,
-                                    # 368 x 138 until 0.12.0's fifth)
+W, H = 288, 108                     # logical px on the app page (1920 x 720 scaled by 0.15; 485 x 182 until 0.10.0's fourth column,
+                                    # 368 x 138 until 0.12.0's fifth, 296 x 111 until 0.16.0's third row)
 MINI = (133, 50)                    # AUTO's two pictures (M, ID8 SPORT), side by side under the drive modes' words
 AUTO_PARTS = ((10, 46) + MINI, (W - 10 - MINI[0], 46) + MINI)
 PANEL = (7, 8, 10)                  # the panel's own dark, as tools/render.py's backdrop
 SCENES = {'M': 'm_drive', 'ID8': 'id8_drive', 'ID8M': 'id8m_drive', 'RING': 'ring_drive', 'CURVE': 'curve_drive', 'LENS': 'lens_drive',
-          'AMBER': 'amber_drive', 'HORIZON': 'hz_drive'}
+          'AMBER': 'amber_drive', 'HORIZON': 'hz_drive', 'POKER': 'pk_drive'}
 OUT = os.path.join(ROOT, 'shared', 'nsk_thumbs.js')
 
 
@@ -49,7 +49,7 @@ def main():
     pics['AUTO'] = auto
     lines = []
     total = 0
-    for look in ('AUTO', 'M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS', 'AMBER', 'HORIZON'):
+    for look in ('AUTO', 'M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS', 'AMBER', 'HORIZON', 'POKER'):
         q = pics[look].quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
         pal = bytes(q.getpalette()[:256 * 3]).ljust(768, b'\0')
         idx = zlib.compress(q.tobytes(), 9)

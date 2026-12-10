@@ -30,6 +30,33 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 10 2026 (0.16.0, on the bench only): **POKER, a card table** (the owner, of HORIZON's three concepts and a fourth, a poker table:
+"make the poker theme a look of its own, but let's improve it"; the improved concept drawn and sent first). Mode `POKER`, key `pk`, by hand only,
+needs text layers.
+- **The table**: green felt under a lamp (lighter in the middle), a wooden rail with a gold edge line, a gold betting line round the middle
+  (`bg`, `u_mw.w`).
+- **The rpm a ring of chips** round the speed (`mgauge`, `u_pr`): 29 chips, one every 250 rpm, from 125° left of the top to 125° right of it
+  (`PK`: centre 960, 432, radius 288); a chip lit is ivory with blue spots, past the predicted limit red with ivory spots, an unlit one an
+  outline (red from the limit). The scale 0..7 inside the ring (Montserrat), red from the limit; RPM x 1000 or READY / OFF under the speed.
+- **The speed** big in the middle (Montserrat, cap 120), KM/H under it; the drive mode under that, spaced, between a gold spade and a red heart
+  that follow its width (`_pkSuitW`).
+- **The gear a playing card** right of the ring: its number the rank (or P / R / N, a dash without data), the gearbox's programme the letter in its
+  corner and its suit (D a black spade, S a red heart, M a red diamond; P / R / N a club).
+- **The deck on the left** (`info`, `u_ps.y`): face down (a burgundy back with a gold lattice); during a route its top card is dealt face up and
+  the route layer draws the turn's arrow on it, the words, the distance and the street beside it (`ROUTE_FIXED`: the widget keeps its page).
+- **The hand under it**: four cards, one per tyre (FL a spade, FR a heart, RL a diamond, RR a club), each its pressure (red suits' pressures red),
+  its temperature and its wheel; `TYRES · BAR` over them (`assist`'s cards, `u_pk`; shown with the info block).
+- **The stacks bottom right** (`temps`, `u_ps`): the coolant (red chips, 50-130 °C), the oil (black, 50-150 °C) and the fuel (green, to 83 l), each
+  as tall as its share (12 chips full), its number over it and its word under it; no stack and a dash without data, never a last value.
+- **The widget top right** (`PAGES.pk`: now playing / trip), its label gold. **The speed limit sign and the cruise control as chips** either side of
+  KM/H (`ASSIST_AT.pk.chip`: the sign a red chip, the set speed a green one, their numbers in the chips' ivory middles).
+- **No new layer** (64 of 64): POKER's parts in `bg` (2638 tokens), `mgauge` (2818), `assist` (2502), `info` (2590) and `temps` (2815, 20 of 20
+  uniform vectors), each skipped while its alpha is 0. `test/model.test.js` holds the shaders' numbers to the model's `PK`. No new signal.
+- The look picker: ten looks, five by three (pictures 288 x 108, the status card the third row).
+- Tests: `test/model.test.js` (POKER: the uniforms, the strings, the suits, the route, dashes), `test/layout.test.js` (its readings at their
+  widest, the route card, the widget's pages; the drive mode's suits clear of its name in every drive mode), `test/bc.test.js`,
+  `test/picker.test.js`, `test/build.test.js`, `test/engine.test.js` (the tenth look and its page): 179 tests.
+
 Dec 10 2026 (0.15.0, on the bench only): **HORIZON, a new look of Neskuchno's own design** (the owner: "now come up with an entirely new
 cluster design, using everything you have learnt so far"; of the three concepts drawn, HORIZON, TRACK and ORBIT, the owner chose "HORIZON").
 - **The rpm as dawn on a horizon**: a night-blue sky over a curved horizon (y = 468 + 16 ((x - 960) / 860)²), a black floor under it with faint
