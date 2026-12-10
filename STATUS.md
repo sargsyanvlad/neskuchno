@@ -30,6 +30,27 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 10 2026 (0.17.0, on the bench only): **the route card static in every look; an automatic Show by a setting**
+(the owner: "in every look make the navigation's arrows static, not in the widgets"; "make it possible to turn the cluster on not every time but
+permanently").
+- **The route card in a place of its own in every look**, as LENS's and AMBER's since 0.12.2, while BC turns the widget's pages under it (no dot,
+  never saved; a route no longer turns the page or shows the dots): M under the speed, on the road between its lines (`M_RC`: the words in
+  `unit0`, the distance with its unit in `wr6` in the speed's squared numerals, the street in `sub0`); ID8 under the speed, under the warm-up
+  line and LIMIT (`ID8_RC`: `val0`, `wr4` / `wr5` in the M font, `unit0`); ID8 SPORT in the plate's top band over the gear (`IS_RC`: `lbl0`,
+  `lbl2`, `unit0`, `sub0`); WHITE RING under the speedometer, between the fuel dial and the rev counter (`RG_RC`: the speedometer's foot holds
+  LIMIT and the warm-up line; `ln2a`, `slV` (WHITE RING shows no sign), `ln2b`); CURVE under its widget (`CV_RC`: `lbl0`, `lbl1`, `bstV` in the
+  light set, `sub0`). The route pages, `ROUTE_FIXED`, `PAGE_KEYS` and `routeHidden` went. Keys moved to free the card's: ID8's range in `ln2a` /
+  `ln2b`, its trip's units in `wr0`..`wr3`, its tyres' front temperatures in `lbl0` / `lbl2`; WHITE RING's H and C in `mCoolL` / `mOilL` (the M
+  font); `KEY_MAX` val0 24, unit0 40. The layout test puts every look's card over every page of its widget. No new layer or signal.
+- **The automatic Show** (setting `autoShow`, "Show by itself whenever the car is ready", **off by default**; SAFETY.md rule 11, rewritten by the
+  owner's word): the engine Shows by itself once the car has reported a vehicle state that lets a layer be made and held it 3 s; again on the
+  next drive after a switch-off; never after the user's Hide until the car is switched off and on (or Show). cluster-render not answering while
+  connecting (not up yet after a boot) is tried again 10 s apart, 6 times a drive. The guard: any other fail-safe within a minute of an automatic
+  Show's layers coming up turns `autoShow` off (logged), and a mark (`autoShowAt`) in the settings file while an automatic Show is younger than a
+  clean minute turns it off at the next start if the app or the head unit stopped while it showed. Every fail-safe still keeps it off for the rest
+  of the drive. Not known: whether mgu Store's autostart starts the app at the car's boot on this firmware (app.json `autostart`, the kit's
+  `background`, is meant for that; not seen on this car); the log says `Neskuchno started: ... (automatic Show)` and `automatic Show (try 1 of 6, ...)` when it does, and the Log view shows them as key lines (`automatic Show`, no row while the setting was never on).
+
 Dec 10 2026 (0.16.2, on the bench only): **the rpm's and the speed's bars run smoothly; a smoothness line in the log; less garbage a frame**
 (the owner, after driving: "animations sometimes lag", "the tachometer's or the speedometer's runner is not smooth"; then "smooth both, make 0.16.2").
 - **The cause, found on the bench**: the car sends the rpm and the speed when they change, every few dozen to a few hundred ms. The speed's bars

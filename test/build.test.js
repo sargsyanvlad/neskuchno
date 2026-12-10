@@ -135,7 +135,10 @@ test('the built app runs in the stub head unit: starts OFF and draws nothing; Sh
     delete process.env.NSK_BENCH; delete process.env.NSK_BENCH_SOCKET;
 });
 
-test('a restart is OFF again whatever happened before (nothing about Show is stored)', () => {
+test('a restart is OFF again whatever happened before (nothing about Show is stored; 0.17.0: only the user\'s setting autoShow, off by default, and its guard\'s mark, which can only turn it off)', () => {
+    const auto = H.APP.settings.filter((x) => x.key === 'autoShow')[0];
+    assert.ok(auto && auto.type === 'bool' && auto.default === false, 'the automatic Show is the user\'s choice, off by default');
+    assert.ok(!H.APP.settings.some((x) => x.key === 'autoShowAt'), 'its guard\'s mark is no setting of the settings screen');
     const dataDir = fs.readdirSync(os.tmpdir()).filter((n) => /^nsk-data-/.test(n)).map((n) => path.join(os.tmpdir(), n));
     dataDir.forEach((d) => {
         const f = path.join(d, 'settings.json');

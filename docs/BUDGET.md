@@ -85,8 +85,8 @@ Counted at the mock socket with a fake clock at the engine's real tick. A unifor
 | Steady cruise (nothing changes) | 0 | 0 |
 | Driving: rpm and speed change every tick | 147 | 9280 |
 | Worst case: rpm, speed and both temperatures change every tick | 448 | 26878 |
-| A mode change (about 1.1 s, one look's layers fade into the other's) | 130 | 8811 |
-| The first 3 s after Show (start-up animation) | 295 | 23653 |
+| A mode change (about 1.1 s, one look's layers fade into the other's) | 129 | 8755 |
+| The first 3 s after Show (start-up animation) | 295 | 23665 |
 
 The deadman re-arms its animations every 2.5 s (64 small messages with the info block, 6 without).
 

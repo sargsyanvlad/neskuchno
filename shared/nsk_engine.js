@@ -10,7 +10,11 @@
  *
  * What it never does: write to the car (no CAN / diagnostic / SOME/IP method or setter; reads only), show a made-up
  * warning, hide or mimic a factory warning, paint the bottom telltale strip (y >= 652), or draw anything on its own after
- * a boot: the state at every start is OFF until the user presses Show.
+ * a boot unless the user asked for it: the state at every start is OFF until the user presses Show, or (0.17.0, the setting
+ * autoShow, off by default, the owner: "make it possible to turn the cluster on not every time but permanently") until the
+ * car is ready (see _autoTick: the same vehicle state Show needs, held 3 s; cluster-render not up yet is tried again a few
+ * times; any other fail-safe within a minute of an automatic Show, or a Show the app did not live through, turns the setting
+ * off for later starts; the user's Hide holds it off until the car is switched off and on or Show is pressed).
  *
  * Fail-safe (docs/SAFETY.md maps every line of this to a rule):
  *   - state 'off' | 'connecting' | 'on' | 'failed'. In 'failed' nothing is drawn and nothing retries; only the user's Show
@@ -41,6 +45,15 @@ const Route = require('./nsk_route');                // 0.9.10: the route's next
 
 const TICK_MS = 33;
 const CONNECT_TIMEOUT_MS = 5000;
+// 0.17.0, the automatic Show (setting autoShow, off by default): looked at once a second; the car ready (a vehicle state that lets a layer be
+// made) this long first; cluster-render not answering (not up yet after a boot) tried again this often, this many times a drive; an automatic
+// Show that falls into a fail-safe within this long of its layers coming up (other than the car switching off) turns the setting off
+const AUTO_TICK_MS = 1000;
+const AUTO_SETTLE_MS = 3000;
+const AUTO_RETRY_MS = 10000;
+const AUTO_TRIES = 6;
+const AUTO_GUARD_MS = 60000;
+const CONNECT_FAIL = /^(cluster-render did not answer|could not connect|the connection to cluster-render was lost)/;
 const DEADMAN_KEYS = '0:1 4200:1 5000:0';
 const DEADMAN_SCALE = '0:1,1,1 4200:1,1,1 5000:0,0,0';     // the text layers' deadman: they shrink away (their u_color is the client's)
 const DEADMAN_REARM_MS = 2500;
@@ -113,6 +126,11 @@ class NskEngine {
 
         this.state = 'off';
         this.reason = 'Press Show to draw the Neskuchno cluster';
+        // 0.17.0, the automatic Show: tries this drive, the last try, since when the car is ready, the user's Hide holding it off, whether
+        // a fail-safe may be tried again (the car switching off, cluster-render not up yet), whether this connection is an automatic Show,
+        // when its layers came up (the guard watches it a minute), whether giving up was logged
+        this.auto = { tries: 0, last: 0, readyAt: 0, held: false, retry: false, pending: false, onAt: 0, gaveUp: false };
+        this.autoTimer = null;
         this.cr = null;
         this.hello = null;
         this.refs = [];                 // layer refs in this.layers order
@@ -164,13 +182,29 @@ class NskEngine {
     // ------------------------------------------------------------------------------------------ lifecycle
     /** Start reading signals (read-only). Draws nothing: the state stays 'off' until show(). */
     start() {
-        this.log.info('Neskuchno started: state off, nothing is drawn until Show');
+        const auto = this.settings.get('autoShow') === true;
+        this.log.info('Neskuchno started: state off, nothing is drawn until Show' + (auto ? ' or, by the setting, until the car is ready (automatic Show)' : ''));
+        // 0.17.0: an automatic Show whose layers came up and that neither lived a clean minute nor ended by a switch-off, a fail-safe or Hide:
+        // the app or the head unit stopped while it showed. The setting goes off for this and later starts (the user turns it on again)
+        const at = Number(this.settings.get('autoShowAt')) || 0;
+        if (at > 0) {
+            this.settings.set('autoShowAt', 0);
+            if (auto) {
+                this.settings.set('autoShow', false);
+                this.log.warn('automatic Show turned off: the last one (' + new Date(at).toISOString() + ') did not live a clean minute (the app or the head unit stopped while it showed); press Show, and turn it on again in the settings if all is well');
+            }
+        }
+        this.autoTimer = setInterval(() => this._autoTick(), AUTO_TICK_MS);
+        if (this.autoTimer.unref) this.autoTimer.unref();
+        if (this.settings.get('autoShow') === true) this.reason = 'Shows by itself when the car is ready (setting), or press Show';
         this.route.start();
         return this.sig.start().then(() => undefined, (e) => this.log.warn('signals: ' + (e && e.message || e)));
     }
 
     stop() {
         this.stopped = true;
+        if (this.autoTimer) clearInterval(this.autoTimer);
+        this.autoTimer = null;
         try { this._teardown('off', 'engine stopped'); } catch (e) { /* exiting */ }
         this.sig.stop();
         this.route.stop();
@@ -226,10 +260,14 @@ class NskEngine {
     }
 
     // ------------------------------------------------------------------------------------------ show / hide
-    /** The user pressed Show. Returns { ok, msg }. */
-    show() {
+    /** The user pressed Show (0.17.0: or _autoTick, { auto: true }). Returns { ok, msg }. */
+    show(opts) {
         if (this.stopped) return { ok: false, msg: 'stopped' };
         if (this.state === 'on' || this.state === 'connecting') return { ok: true, msg: this.status() };
+        const auto = !!(opts && opts.auto);
+        // the user's Show takes it from here: not an automatic one (the guard does not watch it), a Hide's hold ends, the tries start again
+        if (!auto) Object.assign(this.auto, { held: false, retry: false, pending: false, onAt: 0, tries: 0, gaveUp: false });
+        else this.auto.pending = true;
         if (this.vs.hold()) {
             this.reason = 'The car is not ready for a new layer (vehicle state ' + this.vs.text() + '). Try again when it is driving-ready.';
             this.log.info('show refused: ' + this.reason);
@@ -277,7 +315,9 @@ class NskEngine {
 
     /** The user pressed Hide: every layer off, BMW's own cluster back at once, socket closed. */
     hide() {
-        this.log.info('hide: by the user');
+        this.log.info('hide: by the user' + (this.settings.get('autoShow') === true ? ' (no automatic Show until the car is switched off and on, or Show)' : ''));
+        this._autoEnd();
+        this.auto.held = true;          // 0.17.0: the user's word: no automatic Show until the car is switched off and on, or Show
         this._teardown('off', 'Hidden: BMW\'s own cluster is showing. Press Show to draw Neskuchno.');
         return { ok: true, msg: this.reason };
     }
@@ -286,7 +326,77 @@ class NskEngine {
     failSafe(reason) {
         this.failCount++;
         this.log.warn('FAIL-SAFE: ' + reason + ' -> all layers dropped, factory cluster restored, staying off');
+        this._autoFail(reason);
         this._teardown('failed', reason);
+    }
+
+    // ------------------------------------------------------------------------------------------ the automatic Show (0.17.0)
+    /** Once a second: with the setting on, Show by itself when the car is ready (the vehicle state Show needs, held AUTO_SETTLE_MS; a state
+     *  must have been seen, whatever requireVehicleState says), from off, or from a fail-safe that may be tried again (the car switched off
+     *  and on, cluster-render not up yet: AUTO_TRIES a drive, AUTO_RETRY_MS apart); never after the user's Hide until the car is switched
+     *  off and on. A clean AUTO_GUARD_MS after its layers came up clears the guard's mark. */
+    _autoTick() {
+        try {
+            if (this.stopped) return;
+            const now = this.now(), A = this.auto;
+            if (this.state === 'on' && A.onAt && now - A.onAt >= AUTO_GUARD_MS) {
+                A.onAt = 0;
+                A.pending = false;          // a Show the guard no longer watches
+                this.settings.set('autoShowAt', 0);
+                this.log.info('automatic Show: a clean minute, the guard\'s mark cleared');
+            }
+            if (this.settings.get('autoShow') !== true) { A.readyAt = 0; return; }
+            if (this.state === 'on' || this.state === 'connecting' || (this.state === 'failed' && !A.retry) || A.held) return;
+            if (!this.vs.anySeen() || this.vs.hold()) { A.readyAt = 0; return; }
+            if (!A.readyAt) A.readyAt = now;
+            if (now - A.readyAt < AUTO_SETTLE_MS || (A.last && now - A.last < AUTO_RETRY_MS)) return;
+            if (A.tries >= AUTO_TRIES) {
+                if (!A.gaveUp) { A.gaveUp = true; this.log.warn('automatic Show: ' + AUTO_TRIES + ' tries this drive, cluster-render did not answer; press Show'); }
+                return;
+            }
+            A.tries++;
+            A.last = now;
+            this.log.info('automatic Show (try ' + A.tries + ' of ' + AUTO_TRIES + ', vehicle state ' + this.vs.text() + ')');
+            this.show({ auto: true });
+        } catch (e) { this.log.warn('automatic Show: ' + (e && e.stack || e)); }
+    }
+
+    /** An automatic Show's layers came up: the guard's mark is kept in the settings until a clean minute, a switch-off, a fail-safe or Hide. */
+    _autoOn() {
+        if (!this.auto.pending) return;
+        this.auto.onAt = this.now();
+        this.auto.tries = 0;
+        this.settings.set('autoShowAt', this.auto.onAt);
+        this.log.info('automatic Show: on (the guard watches it a minute)');
+    }
+
+    /** The automatic Show this connection was is over (Hide, a fail-safe): its mark goes. */
+    _autoEnd() {
+        const A = this.auto;
+        if (A.onAt || Number(this.settings.get('autoShowAt')) > 0) this.settings.set('autoShowAt', 0);
+        A.onAt = 0;
+        A.pending = false;
+    }
+
+    /** A fail-safe and the automatic Show: the car switching off may be shown again when it is ready (a new drive); cluster-render not up
+     *  yet (no answer, no socket, lost while connecting) is tried again; anything else within AUTO_GUARD_MS of an automatic Show's layers
+     *  (or before they came up) turns the setting off. Every fail-safe keeps the state off for the rest of this drive (rule 9). */
+    _autoFail(reason) {
+        const A = this.auto, now = this.now();
+        const switchOff = /^the car is switching off/.test(reason);
+        const connectFail = this.state === 'connecting' && CONNECT_FAIL.test(reason);
+        const guarded = A.pending && !switchOff && !connectFail && (!A.onAt || now - A.onAt < AUTO_GUARD_MS);
+        A.retry = switchOff || (A.pending && connectFail);
+        if (guarded && this.settings.get('autoShow') === true) {
+            this.settings.set('autoShow', false);
+            this.log.warn('automatic Show turned off: a fail-safe ' + (A.onAt ? Math.round((now - A.onAt) / 1000) + ' s after its layers came up' : 'before its layers came up') + ' (' + reason + '); press Show, and turn it on again in the settings if all is well');
+        }
+        this._autoEnd();
+    }
+
+    /** The car switched off (a vehicle state that drops the layers): the next drive may Show by itself again (the Hide's hold and the tries end). */
+    _autoNewDrive() {
+        Object.assign(this.auto, { held: false, retry: true, tries: 0, last: 0, readyAt: 0, gaveUp: false });
     }
 
     _teardown(state, reason) {
@@ -335,8 +445,10 @@ class NskEngine {
     }
 
     _vehicleChanged() {
-        // the car switching off or drive readiness ending: drop what is up, stay off (no retry when it comes back)
+        // the car switching off or drive readiness ending: drop what is up, stay off (no retry when it comes back; 0.17.0: an automatic Show,
+        // when the setting asks for it, once the car is ready again)
         if (this.vs.drop() && (this.state === 'on' || this.state === 'connecting')) this.failSafe('the car is switching off (vehicle state ' + this.vs.text() + ')');
+        if (this.vs.drop()) this._autoNewDrive();
     }
 
     // ------------------------------------------------------------------------------------------ service events
@@ -429,6 +541,7 @@ class NskEngine {
         else this.log.info('the render-side deadman is off in the settings');
         this.state = 'on';
         this.reason = 'Showing';
+        this._autoOn();                 // 0.17.0: an automatic Show's layers are up: the guard watches it
         this.last = this.now();
         this.timer = setInterval(() => this._tick(), this.tickMs);
         if (this.timer.unref) this.timer.unref();
@@ -682,7 +795,7 @@ class NskEngine {
     // ------------------------------------------------------------------------------------------ status for the app's page
     status() {
         if (this.state === 'off') return this.reason;
-        if (this.state === 'failed') return 'OFF (fail-safe): ' + this.reason + '. BMW\'s own cluster is showing. Press Show to try again.';
+        if (this.state === 'failed') return 'OFF (fail-safe): ' + this.reason + '. BMW\'s own cluster is showing. Press Show to try again.' + (this.auto.retry && this.settings.get('autoShow') === true ? ' (It shows by itself when the car is ready.)' : '');
         if (this.state === 'connecting') return this.reason;
         const m = this.model;
         const sig = this.sig;

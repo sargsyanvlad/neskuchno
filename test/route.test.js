@@ -267,25 +267,32 @@ const TURN = T(ev('intersection', Object.assign({ direction: 'RIGHT' }, dist('35
 const mk = (mode, cfg) => new M.NskModel(atlas.meta, Object.assign({ modeSource: 'manual', manualMode: mode }, cfg || {}));
 const run80 = (m, car) => { for (let i = 0; i < 80; i++) m.step(33, car); return m; };
 const withRoute = (r) => Object.assign({}, CAR, { route: r });
-const GROUP = { ID8: 'info', M: 'm', ID8M: 'id8m', RING: 'ring', CURVE: 'curve', LENS: 'lens', AMBER: 'amber' };
+const GROUP = { ID8: 'info', M: 'm', ID8M: 'id8m', RING: 'ring', CURVE: 'curve', LENS: 'lens', AMBER: 'amber', HORIZON: 'hz', POKER: 'pk' };
+const LOOKS = Object.keys(GROUP);
+// what each look's card says for TURN: the words, the distance (M's in the speed's squared numerals, with its unit where the look has no key for
+// it), the unit (in the look's numerals' set where it has every letter: LENS's and AMBER's Montserrat, CURVE's and HORIZON's light set), the street
+const UNIT_SET = { lens: M.mt, amber: M.mt, curve: M.lt, hz: M.lt };
+const want = (g) => {
+    const k = M.ROUTE_KEYS[g], f = UNIT_SET[g] || ((x) => x), u = /[ -~]/.test(f('m')) ? 'm' : f('m');
+    return ['TURN RIGHT', k[2] ? '350' : (g === 'm' ? M.sq('350') : '350') + ' m', k[2] ? u : null, 'Tverskaya St'];
+};
+const say = (m, k) => k.map((x) => (x ? m.info()[x].text : null));
 
-test('model: in every look the widget turns to the route card by itself (LENS and AMBER: the card in its own place, 0.12.2): the words, the distance and its unit, the street, the arrow and the bar', () => {
-    ['ID8', 'M', 'ID8M', 'RING', 'CURVE', 'LENS', 'AMBER'].forEach((mode) => {
-        const m = run80(mk(mode), withRoute({ active: true, turn: TURN }));
-        const g = GROUP[mode], k = M.ROUTE_KEYS[g], inf = m.info(), fixed = !!M.ROUTE_FIXED[g];
-        assert.strictEqual(m._page(m.to.key), fixed ? M.PAGES[g][0] : 'route', mode);
+test('model (0.17.0): in every look the route card shows in its own place while the widget keeps its page (LENS and AMBER since 0.12.2): the words, the distance and its unit, the street, the arrow and the bar; the page\'s text as without a route', () => {
+    LOOKS.forEach((mode) => {
+        const m = run80(mk(mode), withRoute({ active: true, turn: TURN })), bare = run80(mk(mode), withRoute(null));
+        const g = GROUP[mode], k = M.ROUTE_KEYS[g], inf = m.info(), inf0 = bare.info();
+        assert.strictEqual(m._page(m.to.key), M.PAGES[g][0], mode + ': the card is no page');
         assert.ok(m._routeCard(m.to.key), mode);
-        assert.strictEqual(inf[k[0]].text, 'TURN RIGHT', mode);
-        assert.strictEqual(inf[k[1]].text, k[2] ? '350' : '350 m', mode);
-        if (k[2]) assert.strictEqual(inf[k[2]].text, fixed ? M.mt('m') : 'm', mode + (fixed ? ': in the look\'s numerals\' set (bstV, the M font)' : ''));
-        assert.strictEqual(inf[k[3]].text, 'Tverskaya St', mode);
+        assert.deepStrictEqual(say(m, k), want(g), mode);
         const u = m.uniforms('route');
         assert.strictEqual(u.u_ra[3], 1, mode + ': the arrow');
         assert.deepStrictEqual(u.u_rk, [1, 1.571, 0, 1], mode);
         assert.strictEqual(u.u_rb[3], 0.35, mode + ': 350 m of the last kilometre');
         assert.ok(m.rect('route')[2] > 100 && m.rect('route')[3] > 60, mode + ' ' + m.rect('route'));
-        const used = Object.keys(inf).filter((key) => inf[key].text && M.ROUTE_KEYS[g].indexOf(key) < 0 && (M.PAGE_KEYS[g] || []).indexOf(key) >= 0);
-        assert.deepStrictEqual(used, [], mode + ': nothing of the page under the card');
+        const changed = Object.keys(inf).filter((key) => k.indexOf(key) < 0 && inf[key].text !== inf0[key].text);
+        assert.deepStrictEqual(changed, [], mode + ': the page under the card is the page without a route');
+        assert.ok(k.every((key) => !key || !inf0[key].text), mode + ': the card\'s keys are empty without a route');
         assert.ok(Object.keys(inf).every((key) => !inf[key].text || Array.from(inf[key].text).length <= (M.KEY_MAX[key] || 99)), mode + ': every text within its key');
     });
 });
@@ -293,72 +300,59 @@ test('model: in every look the widget turns to the route card by itself (LENS an
 test('model: no card without a route, before its first turn, with the setting or the info block off, or without text layers; a stale turn: dashes, no arrow', () => {
     const page = (mode, r, cfg, noText) => { const m = mk(mode, cfg); if (noText) m.textLayers = false; run80(m, withRoute(r)); return m; };
     assert.strictEqual(page('M', null)._page('m'), 'avg');
+    assert.ok(!page('M', null)._routeCard('m'));
     assert.deepStrictEqual(page('M', null).rect('route'), [0, 0, 1, 1]);
     assert.deepStrictEqual(page('M', null).uniforms('route').u_t, [0, 0, 0, 0], 'a hidden layer sends nothing that changes');
-    assert.strictEqual(page('M', { active: false, turn: null })._page('m'), 'avg');
-    assert.strictEqual(page('M', { active: true, turn: TURN }, { route: false })._page('m'), 'avg');
+    assert.ok(!page('M', { active: false, turn: null })._routeCard('m'));
+    const off = page('M', { active: true, turn: TURN }, { route: false });
+    assert.ok(!off._routeCard('m'));
+    assert.deepStrictEqual(off.rect('route'), [0, 0, 1, 1]);
+    assert.deepStrictEqual(say(off, M.ROUTE_KEYS.m), ['', '', null, ''], 'the setting off: nothing in the card\'s keys');
     assert.strictEqual(page('M', { active: true, turn: TURN }, { info: false })._page('m'), null);
     assert.deepStrictEqual(page('M', { active: true, turn: TURN }, { info: false }).rect('route'), [0, 0, 1, 1]);
     assert.strictEqual(page('ID8', { active: true, turn: TURN }, null, true)._page('m'), null, 'no text layers: M, no card');
-    const s = page('ID8', { active: true, turn: null }), inf = s.info();
-    assert.deepStrictEqual(['lbl2', 'val0', 'unit0', 'ln2a'].map((k) => inf[k].text), ['ROUTE', '—', '', '']);
+    assert.ok(!page('ID8', { active: true, turn: TURN }, null, true)._routeCard('m'));
+    const s = page('ID8', { active: true, turn: null });
+    assert.deepStrictEqual(say(s, M.ROUTE_KEYS.info), ['ROUTE', '—', '', '']);
     assert.strictEqual(s.uniforms('route').u_ra[3], 0, 'no arrow for a turn not known now');
     assert.strictEqual(s.uniforms('route').u_rb[3], 0);
-    // the BC button off in the settings: the card still comes (it needs no button), it just cannot be turned away
+    // the BC button off in the settings: the card still comes (it needs no button), the widget shows its first page and cannot be turned
     const b = page('ID8M', { active: true, turn: TURN }, { bcButton: false });
-    assert.strictEqual(b._page('id8m'), 'route');
+    assert.ok(b._routeCard('id8m'));
+    assert.deepStrictEqual(say(b, M.ROUTE_KEYS.id8m), want('id8m'));
     assert.strictEqual(b.nextPage(), null);
 });
 
-test('model: BC from the card to the page shown before, on through the pages, after the last back to the card (its dot first); the route over, the page is back', () => {
-    const m = run80(mk('M', { bcPage: 'm:trip' }), withRoute({ active: true, turn: TURN }));
-    assert.deepStrictEqual(m._dotsOf('m'), { n: 4, k: 0 });
-    assert.deepStrictEqual(m.nextPage(), { group: 'm', index: 2, n: 4, name: 'trip' });
-    m.step(33, withRoute({ active: true, turn: TURN }));
-    assert.strictEqual(m._page('m'), 'trip');
-    assert.deepStrictEqual(m._dotsOf('m'), { n: 4, k: 2 });
-    assert.deepStrictEqual(m.nextPage(), { group: 'm', index: 3, n: 4, name: 'media' });
-    assert.deepStrictEqual(m.nextPage(), { group: 'm', index: 0, n: 4, name: 'route' });
-    assert.strictEqual(m._page('m'), 'route');
-    assert.strictEqual(m.pagesText().split(' ')[1], 'm:avg', 'the card is never saved: the first page after it');
-    m.nextPage();
-    assert.strictEqual(m._page('m'), 'avg');
-    m.step(33, withRoute(null));
-    assert.strictEqual(m._page('m'), 'avg');
-    assert.deepStrictEqual(m._dotsOf('m'), { n: 3, k: 0 });
-    m.step(33, withRoute({ active: true, turn: TURN }));
-    assert.strictEqual(m._page('m'), 'route', 'a new route: the card again');
-    assert.strictEqual(m.pageAge, 0, 'its dots show a moment');
-    assert.strictEqual(m._dotsA(), 1);
-});
-
-test('model (0.12.2): LENS\'s and AMBER\'s card stays in its place over the road while BC turns their widget through its own pages, none of them under the card', () => {
-    const say = (m, k) => k.map((x) => m.info()[x].text);
-    ['LENS', 'AMBER'].forEach((mode) => {
-        const g = GROUP[mode], k = M.ROUTE_KEYS[g], m = run80(mk(mode), withRoute({ active: true, turn: TURN }));
-        const at = (x) => m.slots().filter((sl) => k.indexOf(sl.key) >= 0).map((sl) => [sl.key, sl.x, sl.y, sl.w, sl.h]);
-        const place = at(), arrow = m.uniforms('route').u_ra.slice(0, 3);
-        assert.deepStrictEqual(m._dotsOf(g), { n: 3, k: 0 }, mode + ': no dot for the card');
+test('model (0.17.0): BC turns every look\'s widget through its own pages under the card, which stays in its place (no dot of its own, never saved); a route does not turn the page nor show the dots; the route over, the page stays', () => {
+    LOOKS.forEach((mode) => {
+        const g = GROUP[mode], k = M.ROUTE_KEYS[g], P = M.PAGES[g];
+        const m = run80(mk(mode), withRoute(null));
+        assert.ok(m.pageAge > 1000, mode);
+        m.step(33, withRoute({ active: true, turn: TURN }));
+        assert.ok(m.pageAge > 1000, mode + ': a route shows no dots');
+        const at = () => m.slots().filter((sl) => k.indexOf(sl.key) >= 0).map((sl) => [sl.key, sl.x, sl.y, sl.w, sl.h]);
+        const place = at(), arrow = m.uniforms('route').u_ra.slice(0, 3), bar = m.uniforms('route').u_rb.slice(0, 3);
+        assert.deepStrictEqual(m._dotsOf(g), { n: P.length, k: 0 }, mode + ': no dot for the card');
         const seen = [];
-        for (let j = 0; j < 4; j++) {
-            const pg = m._page(m.to.key), inf = m.info();
+        for (let j = 0; j <= P.length; j++) {
+            const pg = m._page(m.to.key);
             seen.push(pg);
-            assert.deepStrictEqual(say(m, k), ['TURN RIGHT', '350', M.mt('m'), 'Tverskaya St'], mode + ' ' + pg);
+            assert.deepStrictEqual(say(m, k), want(g), mode + ' ' + pg);
             assert.deepStrictEqual(at(), place, mode + ' ' + pg + ': the card in the same place');
             assert.deepStrictEqual(m.uniforms('route').u_ra, arrow.concat([1]), mode + ' ' + pg + ': the arrow too');
-            assert.ok(place.every((p) => p[2] < 300 && p[1] > 700 && p[1] + p[3] < 1250), mode + ': in the middle over the road ' + JSON.stringify(place));
-            if (pg !== 'tyres') assert.strictEqual(inf.lbl2.text, pg === 'media' ? 'NOW PLAYING' : 'TRIP', mode + ' ' + pg + ': the page with it');
-            else assert.ok(['tFL', 'tFR', 'tRL', 'tRR'].every((x) => inf[x].text), mode + ': the tyres with it');
+            assert.deepStrictEqual(m.uniforms('route').u_rb.slice(0, 3), bar, mode + ' ' + pg + ': and the bar');
+            if (g === 'lens' || g === 'amber') assert.ok(place.every((p) => p[2] < 300 && p[1] > 700 && p[1] + p[3] < 1250), mode + ': in the middle over the road ' + JSON.stringify(place));
             const r = m.nextPage();
-            assert.notStrictEqual(r.name, 'route', mode);
+            assert.deepStrictEqual(r, { group: g, index: (j + 1) % P.length, n: P.length, name: P[(j + 1) % P.length] }, mode);
             m.step(33, withRoute({ active: true, turn: TURN }));
         }
-        assert.deepStrictEqual(seen, ['tyres', 'media', 'trip', 'tyres'], mode + ': the pages as without a route');
+        assert.deepStrictEqual(seen, P.concat([P[0]]), mode + ': the pages as without a route');
+        assert.strictEqual(m.pagesText().indexOf('route'), -1, mode + ': the card is never saved');
+        m.nextPage();
         m.step(33, withRoute(null));
-        assert.deepStrictEqual(say(m, k), ['', '', '', ''], mode + ': the route over, no card');
+        assert.deepStrictEqual(say(m, k), k.map((x) => (x ? '' : null)), mode + ': the route over, no card');
         assert.deepStrictEqual(m.rect('route'), [0, 0, 1, 1], mode);
-        assert.strictEqual(m._page(m.to.key), 'media', mode + ': the page stays');
-        assert.deepStrictEqual(m._dotsOf(g), { n: 3, k: 1 }, mode);
+        assert.strictEqual(m._page(m.to.key), P[2 % P.length], mode + ': the page stays');
     });
 });
 

@@ -7,7 +7,7 @@ cluster-render (the cluster service of the idrive-apps project) and installed by
 
 > **Unofficial.** An independent hobby project, not affiliated with, endorsed by or connected to BMW AG. BMW and the names of its models are trademarks of their owners and are used here only to say which car this is for.
 
-> **Status: 0.16.2, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
+> **Status: 0.17.0, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
 > a software WebGL renderer that draws the app's real shaders. The pictures in `preview/` are not photos of a car. What must be checked on the car, and in what
 > order, is in [docs/PARKED_TEST_PLAN.md](docs/PARKED_TEST_PLAN.md). Read [docs/SAFETY.md](docs/SAFETY.md) before the first Show.
 >
@@ -51,8 +51,10 @@ The four 0.9.0 looks, CURVE and LENS need a cluster-render that draws text layer
   now playing / nothing. M: averages / trip / now playing. ID8 SPORT: trip / range / now playing. WHITE RING: boost / trip / tyres / now playing.
   Small dots show the page for a moment after a press (WHITE RING's always). Each look keeps its page across restarts; setting
   `bcButton` turns it off. Read only: the press is read from the stalk's switches (the car sent it on Dec 7 2026; every raw value is logged).
-- **The route card** (0.9.10): during a CarPlay route (or BMW's own) each look's widget turns to the next turn: an arrow, what to do, the distance as the
-  car writes it, a bar over the last kilometre, the street; BC turns from it to the pages and back. The turn is read by one question to the car's guidance list
+- **The route card** (0.9.10): during a CarPlay route (or BMW's own) each look shows the next turn: an arrow, what to do, the distance as the
+  car writes it, a bar over the last kilometre, the street. Since 0.17.0 the card stays in a place of its own in every look (M and ID8 under the
+  speed, ID8 SPORT in the plate's top band, WHITE RING under the speedometer, CURVE under its widget, LENS and AMBER over the road, HORIZON and POKER
+  on the left) while BC turns the widget's pages; before, it was a page of the widget in most looks. The turn is read by one question to the car's guidance list
   (`GuidanceEventList.queryContent`, a read that changes nothing, allowed by the owner). 0.9.12 and 0.9.13 drew no arrows on the car (Dec 8 2026): the Log view showed the car refusing
   the question for one kind of event its firmware does not know (`INCLUDE_ALONG_MAIN_ROAD`); 0.9.15 asks without a kind the car refuses
   (the Log view's key lines show each step), and **with 0.9.15 the arrows showed on the car** (Dec 9 2026, the owner's word; the turn and distance against the phone not reported yet). Setting `route`. CURVE (0.10.0) and LENS (0.11.0) show it in their middle.
@@ -93,7 +95,8 @@ You need cluster-render **0.8.18 or newer** and mgu Store.
 1. In mgu Store add a source with this repository (or put the folder in a repository of your own and add that).
 2. Install **Neskuchno**. The Store builds it on the car with the real `oap-sdk`. This machine has no `oap-sdk`, so no package is shipped: the repository
    is the source, in the layout the kit expects (`mgu-repo.json`, `apps/neskuchno/`, `shared/`, `kit/`).
-3. Open the app. It starts **OFF** after every boot. **Show** draws Neskuchno on the cluster, **Hide** gives BMW's own cluster back at once, a tap on a look's
+3. Open the app. It starts **OFF** after every boot (0.17.0: unless the setting **Show by itself** is on, off by default: then it shows once the car is
+   ready, again after the car was switched off and on, never after your Hide until then; a failure turns the setting off again). **Show** draws Neskuchno on the cluster, **Hide** gives BMW's own cluster back at once, a tap on a look's
    picture chooses it (AUTO / M / ID8 SPORT / CURVE / ID8 / WHITE RING / LENS; **Mode** goes round them where taps do not reach the page), **All settings** has the rest.
 
 Then follow `docs/PARKED_TEST_PLAN.md`, parked, before using it on the road.
