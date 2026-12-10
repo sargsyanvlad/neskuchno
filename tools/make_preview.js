@@ -44,9 +44,9 @@ const SCENES = [
     // 0.9.0: more looks, chosen by hand (ID8, ID8 M, WHITE RING; FIVE DIAL went Dec 6 2026)
     { name: 'id8_drive', zones: 1, cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 3400, speed: 118, gear: 6, oil: 101, coolant: 92, title: 'Nightcall', artist: 'Kavinsky' } },
     { name: 'id8_cold', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 2600, speed: 64, gear: 4, oil: 58, coolant: 70 } },
-    { name: 'id8m_drive', zones: 1, cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 1900, speed: 118, gear: 6, program: 'D', driveMode: 1, oil: 98, coolant: 92, fuel: 60,      // as the owner's ID8 Sport picture
+    { name: 'id8m_drive', zones: 1, cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 1900, speed: 118, gear: 6, program: 'D', driveMode: 1, oil: 98, coolant: 92, fuel: 60, torque: 265, range: 412,      // as the owner's ID8 Sport picture (0.14.0: the torque, the range)
         tyres: { FL: 2.4, FR: 2.4, RL: 2.6, RR: 2.6 }, tyreTemps: { FL: 24, FR: 25, RL: 24, RR: 25 }, limitSign: 100, tripKm: 284, tripMin: 197, avgSpeed: 86, cons: 9.6 } },
-    { name: 'id8m_shift', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 6200, speed: 112, gear: 3, program: 'S', driveMode: 4, oil: 104, coolant: 93, fuel: 23 } },
+    { name: 'id8m_shift', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 6200, speed: 112, gear: 3, program: 'S', driveMode: 4, oil: 104, coolant: 93, fuel: 23, torque: 380, range: 158 } },
     { name: 'ring_drive', zones: 1, cfg: { modeSource: 'manual', manualMode: 'RING' }, car: { rpm: 2900, speed: 96, gear: 6, oil: 99, coolant: 91, fuel: 52, boost: 0.4 } },
     { name: 'ring_night', cfg: { modeSource: 'manual', manualMode: 'RING', dayNight: 'night' }, car: { rpm: 2300, speed: 74, gear: 5, dayNight: 2, fuel: 9, boost: -0.6, oil: 62, coolant: 74, title: '\u0413\u0440\u0443\u043f\u043f\u0430 \u043a\u0440\u043e\u0432\u0438', artist: '\u041a\u0438\u043d\u043e' } },
     // 0.9.0, the assistants: the cruise control's set speed (green: it holds the speed; grey: standby) and the speed limit sign, on every look
@@ -83,6 +83,8 @@ const SCENES = [
     // 0.9.12: ID8 SPORT's widget on the right (its first page, the trip, is id8m_drive's), WHITE RING's in the right dial (its first, boost, is ring_drive's)
     { name: 'page_id8m_range', page: 'id8m:trip', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 1900, speed: 118, gear: 6, driveMode: 1, fuel: 60 } },
     { name: 'page_id8m_media', page: 'id8m:range', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 1900, speed: 118, gear: 6, driveMode: 1, fuel: 60, title: 'Nightcall', artist: 'Kavinsky' } },
+    { name: 'page_id8m_tyres', page: 'id8m:media', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 1900, speed: 118, gear: 6, driveMode: 1, fuel: 60, torque: 265,     // 0.14.0: the tyres a page
+        tyres: { FL: 2.4, FR: 2.4, RL: 2.6, RR: 2.6 }, tyreTemps: { FL: 24, FR: 25, RL: 24, RR: 25 } } },
     { name: 'page_ring_trip', page: 'ring:boost', cfg: { modeSource: 'manual', manualMode: 'RING' }, car: { rpm: 2900, speed: 96, gear: 6, fuel: 52, boost: 0.4, tripKm: 284, tripMin: 197, avgSpeed: 86, cons: 9.6 } },
     { name: 'page_ring_tyres', page: 'ring:trip', cfg: { modeSource: 'manual', manualMode: 'RING' }, car: { rpm: 2900, speed: 96, gear: 6, fuel: 52, boost: 0.4 } },
     { name: 'page_curve_trip', page: 'curve:media', cfg: { modeSource: 'manual', manualMode: 'CURVE' }, car: { rpm: 2200, speed: 98, gear: 6, driveMode: 10, tripKm: 284, tripMin: 197, avgSpeed: 86, cons: 9.6 } },

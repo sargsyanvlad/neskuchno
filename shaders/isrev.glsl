@@ -6,6 +6,9 @@
 //   a hairline on the right; the coolant and fuel gauges: two slanted bars in segments, lit from the foot (their numbers are text layers),
 //   in whole segments, the coolant's red past its hot end; without a value an empty dim track in a dim outline; a thermometer in waves and a
 //   fuel pump beside them.
+//   0.14.0: the power's and the torque's bars where the widget was (their numbers are text layers): each from the widget's leaning edge (262 px
+//   right of the bar's outer line) to the hairline's right end, in segments that lean as the rest, lit white to its share; without a value
+//   the dim track only.
 // Small and without a loop or a texture read; every other look gives it a 1 px rectangle.
 uniform vec4 u_ra;   // the layer's alpha, the rpm (fraction of the scale, -1: none), the (predicted) limit (fraction), the shift cue 0..1
 uniform vec4 u_rb;   // the bar's outer line: its x at the foot, the foot's y, the top's y; the lean (px right per px up)
@@ -15,6 +18,7 @@ uniform vec4 u_g1;   // the fuel gauge, likewise
 uniform vec4 u_gz;   // the coolant's hot end (fraction, a segment's edge), the gauges' width, the hairline's left and right x
 uniform vec4 u_c0;   // ink (rgb), -
 uniform vec4 u_c1;   // red (rgb), -
+uniform vec4 u_pw;   // 0.14.0: the power's and the torque's shares (0..1, -1: none), their bars' middle y
 
 float seg(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)); }
 
@@ -52,7 +56,12 @@ void main() {
     put(acc, R, (cov(yf - 1.0) + exp(-yf / 3.0) * 0.5) * sstep(-8.0, 36.0, u) * sstep(190.0, 140.0, u));
     put(acc, R, (cov(yt - 1.0) + exp(-yt / 3.0) * 0.5) * sstep(xr - 370.0, xr - 150.0, p.x) * step(p.x, xr));
     // the hairline
-    put(acc, ink * 0.4, cov(abs(p.y - u_rc.w) - 0.6) * sstep(u_gz.z, u_gz.z + 40.0, p.x) * sstep(u_gz.w, u_gz.w - 40.0, p.x));
+    // and under it (0.14.0) the power's and the torque's bars: b the lower one (the torque's), w px right of the widget's edge, lit to the share
+    // of its length (the hairline's colour over y u_rc.w + 9)
+    float b = step((u_pw.z + u_pw.w) * 0.5, p.y), w = u - 262.0, e = u_gz.w - p.x;       // (e: px left of the hairline's right end)
+    put(acc, ink * mix(max(0.13, step(w, mix(u_pw.x, u_pw.y, b) * (e + w))), 0.4, step(p.y, u_rc.w + 9.0)),
+        cov(abs(p.y - u_rc.w) - 0.6) * sstep(u_gz.z, u_gz.z + 40.0, p.x) * sstep(0.0, 40.0, e)
+        + cov(abs(p.y - mix(u_pw.z, u_pw.w, b)) - 3.0) * step(0.0, w * e) * step(2.5, mod(w, 11.0)));
     // the gauges and their icons: a thermometer (stem, bulb) over two waves; a fuel pump (body, window, hose)
     vec2 v = gauge(acc, p, u_g0, k, u_gz.x), f = gauge(acc, p, u_g1, k, 2.0);
     float wy = v.y - 1.5 * sin(v.x * 0.7);
