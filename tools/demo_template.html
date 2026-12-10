@@ -125,17 +125,17 @@ footer { color: var(--muted); font-size: 12.5px; }
       <div class="row">
         <button class="chip hot" id="route" aria-pressed="false">Маршрут CarPlay</button>
       </div>
-      <p class="hint" id="routeHint" aria-live="polite">Виджет сам показывает следующий поворот: стрелка, что сделать, расстояние, улица. В LENS и AMBER поворот стоит сверху посередине, в HORIZON слева, а виджет справа листается дальше.</p>
+      <p class="hint" id="routeHint" aria-live="polite">Виджет сам показывает следующий поворот: стрелка, что сделать, расстояние, улица. В LENS и AMBER поворот стоит сверху посередине, в HORIZON слева, в POKER на открытой карте колоды, а виджет справа листается дальше.</p>
     </div>
   </section>
 
   <section aria-label="Что умеет @@VERSION@@" class="facts">
-    <div><h3>HORIZON (0.15.0)</h3><p>Новый вид своего дизайна: обороты как рассвет на горизонте. Свет расходится от середины линии в обе стороны, за пределом краснеет; под линией цифры 1-7 зеркально. Скорость крупно над горизонтом, как солнце, рядом передача и режим. Слева поворот маршрута, справа виджет; внизу жидкость, масло, мощность и момент с полосками.</p></div>
-    <div><h3>Восемь видов</h3><p>M: два «бумеранга» оборотов, сам в Sport и Sport+. ID8 SPORT: синяя плашка с виджетом, мощность и момент справа, сам в остальных режимах. ID8, White Ring, CURVE, LENS, AMBER и HORIZON вручную. Кнопка BC листает виджет вида: поездка, запас хода, шины, музыка.</p></div>
-    <div><h3>Поворот маршрута</h3><p>Во время маршрута CarPlay или навигации BMW виджет сам переходит на следующий поворот; в LENS и AMBER поворот стоит отдельно, сверху, в HORIZON слева. Повороты CarPlay на машине показались (0.9.15).</p></div>
+    <div><h3>POKER (0.16.0)</h3><p>Карточный стол: зелёное сукно в деревянном борту. Обороты идут кольцом из 29 фишек вокруг скорости, от предела фишки красные. Передача на карте справа: номер как ранг, масть по программе (D пики, S черви, M бубны). Слева колода, в маршруте верхняя карта открывается с поворотом; под ней рука из четырёх карт с давлением и температурой шин. Справа внизу стопки фишек: охлаждающая жидкость, масло, топливо. Знак и круиз стали фишками у скорости.</p></div>
+    <div><h3>Девять видов</h3><p>M: два «бумеранга» оборотов, сам в Sport и Sport+. ID8 SPORT: синяя плашка с виджетом, мощность и момент справа, сам в остальных режимах. ID8, White Ring, CURVE, LENS, AMBER, HORIZON и POKER вручную. Кнопка BC листает виджет вида: поездка, запас хода, шины, музыка.</p></div>
+    <div><h3>Поворот маршрута</h3><p>Во время маршрута CarPlay или навигации BMW виджет сам переходит на следующий поворот; в LENS и AMBER поворот стоит отдельно, сверху, в HORIZON слева, в POKER на карте колоды. Повороты CarPlay на машине показались (0.9.15).</p></div>
     <div><h3>Только чтение</h3><p>Приложение ничего не пишет в машину. Пока BMW показывает своё окно, слои Neskuchno прозрачные. При любой ошибке они убираются и остаётся родная приборка.</p></div>
   </section>
-  <footer>Неофициальный любительский проект, не связан с BMW AG. Проверено только на стенде, не в машине: 177 тестов и попиксельная проверка зон.</footer>
+  <footer>Неофициальный любительский проект, не связан с BMW AG. Проверено только на стенде, не в машине: 179 тестов и попиксельная проверка зон.</footer>
 </div>
 
 <script>
@@ -225,7 +225,7 @@ return module.exports; })();
   // ---- controls
   // the looks as the app page's picker lists them (AUTO follows the drive mode: Sport and Sport+ M, the others ID8 SPORT), and the car's
   // drive modes (wire numbers as the car sends them)
-  const LOOKS = [['AUTO', 'AUTO'], ['M', 'M'], ['ID8M', 'ID8 SPORT'], ['ID8', 'ID8'], ['RING', 'White Ring'], ['CURVE', 'CURVE'], ['LENS', 'LENS'], ['AMBER', 'AMBER'], ['HORIZON', 'HORIZON']];
+  const LOOKS = [['AUTO', 'AUTO'], ['M', 'M'], ['ID8M', 'ID8 SPORT'], ['ID8', 'ID8'], ['RING', 'White Ring'], ['CURVE', 'CURVE'], ['LENS', 'LENS'], ['AMBER', 'AMBER'], ['HORIZON', 'HORIZON'], ['POKER', 'POKER']];
   const DRIVES = [['4', 'COMFORT'], ['7', 'ECO PRO'], ['1', 'SPORT'], ['2', 'SPORT+']];
   function chips(host, list, current, onPick) {
     host.innerHTML = '';
@@ -277,7 +277,7 @@ return module.exports; })();
 
   // ---- the BC button (0.9.4): a short press turns the shown look's widget to its next page; the line under it lists the pages
   const PAGE_RU = { trip: 'поездка', tyres: 'шины', media: 'музыка', off: 'пусто', avg: 'средние', range: 'запас хода', boost: 'наддув', route: 'поворот' };
-  const WIDGET_RU = { info: 'Карточка ID8 справа', m: 'Правое крыло M', id8m: 'Виджет ID8 SPORT в плашке', ring: 'Правый круг White Ring', curve: 'Середина CURVE', lens: 'Правый круг LENS', amber: 'Правый круг AMBER', hz: 'Правая колонка HORIZON' };
+  const WIDGET_RU = { info: 'Карточка ID8 справа', m: 'Правое крыло M', id8m: 'Виджет ID8 SPORT в плашке', ring: 'Правый круг White Ring', curve: 'Середина CURVE', lens: 'Правый круг LENS', amber: 'Правый круг AMBER', hz: 'Правая колонка HORIZON', pk: 'Правый край стола POKER' };
   let pageShown = '';
   function showPage() {
     const g = M.PAGE_GROUP[model.to.key], p = g ? model._page(model.to.key) || model.pages[g] : '', ra = model._routeActive();
@@ -286,7 +286,7 @@ return module.exports; })();
     pageShown = k;
     const fixed = g && M.ROUTE_FIXED[g];                                          // 0.12.2: LENS's and AMBER's turn in its own place, not a page (0.15.0: HORIZON's)
     const list = g ? (ra && !fixed ? ['route'] : []).concat(M.PAGES[g]) : [];     // 0.9.10: during a route the turn comes first
-    $('bcHint').textContent = g ? WIDGET_RU[g] + ': ' + list.map((x) => (x === p ? '[ ' + PAGE_RU[x] + ' ]' : PAGE_RU[x])).join(' · ') + (ra && fixed ? (g === 'hz' ? '; поворот слева стоит на месте' : '; поворот сверху стоит на месте') : '') : '';
+    $('bcHint').textContent = g ? WIDGET_RU[g] + ': ' + list.map((x) => (x === p ? '[ ' + PAGE_RU[x] + ' ]' : PAGE_RU[x])).join(' · ') + (ra && fixed ? (g === 'hz' ? '; поворот слева стоит на месте' : g === 'pk' ? '; поворот на карте колоды стоит на месте' : '; поворот сверху стоит на месте') : '') : '';
   }
   $('bc').addEventListener('click', () => { model.nextPage(); flash('bc', 400); showPage(); });
   setInterval(showPage, 250);

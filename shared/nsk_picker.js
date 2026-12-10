@@ -30,10 +30,11 @@ const LOOKS = [
     { id: 'RING', name: 'WHITE RING', note: 'by hand' },
     { id: 'AMBER', name: 'AMBER', note: 'by hand' },
     { id: 'HORIZON', name: 'HORIZON', note: 'by hand' },
+    { id: 'POKER', name: 'POKER', note: 'by hand' },
 ];
 /** The Mode button's round (as since 0.9.5; CURVE last since 0.10.0, LENS after it since 0.11.0, AMBER after LENS since 0.12.0, HORIZON
- *  after AMBER since 0.15.0), where taps do not reach the page. */
-const CYCLE = ['AUTO', 'M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS', 'AMBER', 'HORIZON'];
+ *  after AMBER since 0.15.0, POKER after HORIZON since 0.16.0), where taps do not reach the page. */
+const CYCLE = ['AUTO', 'M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS', 'AMBER', 'HORIZON', 'POKER'];
 const NAMES = {};
 LOOKS.forEach((l) => { NAMES[l.id] = l.name; });
 
@@ -41,10 +42,11 @@ LOOKS.forEach((l) => { NAMES[l.id] = l.name; });
 const SHOWN = { x: 12, y: 38, w: 1576, h: 482 };          // the part of the page the car shows (the kit's full-screen layout)
 const TW = T.W, TH = T.H;                                 // a picture
 const LABEL_H = 40;                                       // the name and the note under it
-const GAP_X = 16, GAP_Y = 18;                          // (GAP_X 24 until 0.12.0's fifth column)
+const GAP_X = 16, GAP_Y = 12;                          // (GAP_X 24 until 0.12.0's fifth column; GAP_Y 18 until 0.16.0's third row)
 const COLS = 5;                                           // five by two (0.12.0): eight looks and the status card, two places wide (0.15.0: nine, the card one place)
+const ROWS = 3;                                           // 0.16.0: five by three, ten looks in two rows, the status card the third
 // the grid in the middle of the part shown
-const X0 = Math.round((1600 - (COLS * TW + (COLS - 1) * GAP_X)) / 2), Y0 = Math.round(SHOWN.y + (SHOWN.h - 2 * (TH + LABEL_H) - GAP_Y) / 2);
+const X0 = Math.round((1600 - (COLS * TW + (COLS - 1) * GAP_X)) / 2), Y0 = Math.round(SHOWN.y + (SHOWN.h - ROWS * (TH + LABEL_H) - (ROWS - 1) * GAP_Y) / 2);
 const IMG0 = 9101;                                        // the kit's pixel image ids: 9101 + the look's place in LOOKS
 
 const C = {
@@ -52,13 +54,13 @@ const C = {
     name: '#c8d0dc', nameSel: '#ffffff', note: '#6f7b8c', noteSel: '#8fc3ff', text: '#e8eefc', dim: '#9aa7b8',
 };
 
-/** The cell of grid place i (0-9): its picture's rect; the label row is under it. */
+/** The cell of grid place i (0-14): its picture's rect; the label row is under it. */
 function cell(i) {
     const col = i % COLS, row = Math.floor(i / COLS);
     return { x: X0 + col * (TW + GAP_X), y: Y0 + row * (TH + LABEL_H + GAP_Y), w: TW, h: TH };
 }
 /** The status card: the grid's places after the looks', to its end, as tall as a picture with its label. */
-function statusCard() { const c = cell(LOOKS.length), e = cell(2 * COLS - 1); return { x: c.x, y: c.y, w: e.x + TW - c.x, h: TH + LABEL_H }; }
+function statusCard() { const c = cell(LOOKS.length), e = cell(ROWS * COLS - 1); return { x: c.x, y: c.y, w: e.x + TW - c.x, h: TH + LABEL_H }; }
 
 /** The look chosen in the settings: AUTO, or the manual look (a saved look that went is M, as the model shows it). */
 function current(settings) {

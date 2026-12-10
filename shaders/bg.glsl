@@ -9,13 +9,15 @@
 // HORIZON (0.15.0): its sky over the horizon's line (y = 468 + 16 ((x - 960) / 860)², shared/nsk_model.js's HZ), lighter downwards, its last
 // band brighter still, a black floor under it with faint lines to the vanishing point (19, fainter outwards) and four across; still too (its
 // light, the rpm, is the rings layer's).
+// POKER (0.16.0): the card table (shared/nsk_model.js's PK): a padded rail round the panel, a wooden racetrack with a gold edge, the felt
+// under a lamp (lighter in the middle, darker to the rail, its grain), a gold betting line round the play; still.
 uniform sampler2D u_grain;
 uniform vec4 u_c0;   // floor colour in the middle (rgb), grain amount
 uniform vec4 u_c1;   // floor colour at the edge (rgb), vignette strength
 uniform vec4 u_c2;   // accent (rgb), glow strength
 uniform vec4 u_c3;   // ambient (rgb), rim light strength
 uniform vec4 u_w;    // start-up scan: x px, strength, grain visibility, -
-uniform vec4 u_mw;   // M's wings' alpha, M's road's alpha, HORIZON's sky's alpha (0.15.0), -
+uniform vec4 u_mw;   // M's wings' alpha, M's road's alpha, HORIZON's sky's alpha (0.15.0), POKER's table's (0.16.0)
 
 // a streak of the road: a ray from the vanishing point with dx / dy = k, seen from y0 to y1, w px wide
 float ray(float m, float dy, float k, float y0, float y1, float w) {
@@ -56,6 +58,16 @@ void main() {
             + cov(abs(p.y - 492.0) - 0.5) * 0.025 + cov(abs(p.y - 522.0) - 0.5) * 0.033 + cov(abs(p.y - 566.0) - 0.5) * 0.041 + cov(abs(p.y - 630.0) - 0.5) * 0.049;
         h = mix(h, vec3(0.31, 0.659, 1.0), fl * step(2.0, hd)) + (h + 0.01) * g * u_w.z * 0.5;      // (the grain: no banding in the sky)
         c = mix(c, h, u_mw.z);
+    }
+    if (u_mw.w > 0.0) {
+        float r = length(p - vec2(960.0, 400.0)) / 900.0, wd = sdBox(p - vec2(960.0, 327.0), vec2(914.0, 297.0), 297.0);
+        vec3 t = mix(c, mix(vec3(0.227, 0.133, 0.086), vec3(0.047, 0.024, 0.016), clamp((p.y + 4.0) / 650.0, 0.0, 1.0)), cov(sdBox(p - vec2(960.0, 321.0), vec2(950.0, 325.0), 325.0)));
+        t = mix(t, vec3(0.42, 0.267, 0.141) * (0.8 + 0.25 * g), cov(wd)) + vec3(0.831, 0.69, 0.416) * cov(abs(wd) - 0.75) * 0.6;
+        vec3 f = r < 0.45 ? mix(vec3(0.09, 0.522, 0.353), vec3(0.051, 0.361, 0.227), r / 0.45) : mix(vec3(0.051, 0.361, 0.227), vec3(0.02, 0.188, 0.114), clamp((r - 0.45) / 0.55, 0.0, 1.0));
+        f += vec3(0.16, 0.154, 0.136) * clamp(1.0 - r * 1.607, 0.0, 1.0) + (f + 0.02) * g * u_w.z * 1.4;
+        t = mix(t, f, cov(sdBox(p - vec2(960.0, 327.0), vec2(902.0, 287.0), 287.0)));
+        t = mix(t, vec3(0.831, 0.69, 0.416), cov(abs(sdBox(p - vec2(960.0, 327.0), vec2(810.0, 215.0), 215.0)) - 1.0) * 0.5);
+        c = mix(c, t, u_mw.w);
     }
     put(acc, c, 1.0);
     finish(acc, sstep(0.0, 0.3, u_t.y));

@@ -39,7 +39,7 @@ test('the looks are the model\'s and the settings\' (and AUTO); the Mode button\
     assert.deepStrictEqual(ids.slice(1).sort(), Model.MODES.slice().sort());
     const opt = APP.settings.find((s) => s.key === 'manualMode').options.map((o) => o[0]);
     assert.deepStrictEqual(opt.slice().sort(), Model.MODES.slice().sort());
-    assert.deepStrictEqual(Picker.CYCLE, ['AUTO', 'M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS', 'AMBER', 'HORIZON']);     // 0.10.0: CURVE last; 0.11.0: LENS after it; 0.12.0: AMBER after LENS; 0.15.0: HORIZON after AMBER
+    assert.deepStrictEqual(Picker.CYCLE, ['AUTO', 'M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS', 'AMBER', 'HORIZON', 'POKER']);     // 0.10.0: CURVE last; 0.11.0: LENS after it; 0.12.0: AMBER after LENS; 0.15.0: HORIZON after AMBER; 0.16.0: POKER
     assert.ok(APP.shared.indexOf('nsk_picker.js') >= 0 && APP.shared.indexOf('nsk_thumbs.js') >= 0, 'both ship');
 });
 
@@ -85,8 +85,8 @@ test('choosing: AUTO follows the car, any other look is the manual choice (the m
     assert.ok(!Picker.choose(s, 'COMFORT') && !Picker.choose(s, 'FIVE'), 'no look that went');
     assert.strictEqual(Picker.current(settings({ modeSource: 'manual', manualMode: 'SPORT' })), 'M');
     const seen = [];
-    for (let i = 0; i < 9; i++) seen.push(Picker.next(s));
-    assert.deepStrictEqual(seen, ['M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS', 'AMBER', 'HORIZON', 'AUTO'], 'the Mode button');
+    for (let i = 0; i < 10; i++) seen.push(Picker.next(s));
+    assert.deepStrictEqual(seen, ['M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS', 'AMBER', 'HORIZON', 'POKER', 'AUTO'], 'the Mode button');
 });
 
 test('the state: the words of the status card, the look on the cluster, what AUTO picks', () => {
@@ -155,7 +155,9 @@ test('the words fit: each name with its note in its place, the status card\'s li
         assert.ok(w <= T.W - 4, l.id + ': ' + Math.round(w) + ' px');
     });
     const long = 'cluster-render 0.8.18, text 1: 64 layers live, 2 fonts; give-way on; KOMBI slots read twice a second; assisted view in slot 0x111 shown; ' +
-        'BMW\'s pop-up in slot 0x201 shown, the layers see-through until it goes; the route card asks the guidance list once a second while a route runs';
+        'BMW\'s pop-up in slot 0x201 shown, the layers see-through until it goes; the route card asks the guidance list once a second while a route runs; ' +
+        'the BC button turns the widget, the pages saved; the switch-off guard reads the vehicle state; every refusal drops all layers and stays off; ' +
+        'stale or missing data shows dashes, never a last value; the speed is the car\'s own to the whole km/h; nothing is painted over BMW\'s strip';      // (0.16.0: the card a row wide)
     const w = Picker.statusCard().w - 32, S = Picker.ST;
     const lines = Picker.wrap(r, long, S.status, w, 2, 'label');
     assert.strictEqual(lines.length, 2);
@@ -169,7 +171,7 @@ test('the words fit: each name with its note in its place, the status card\'s li
     assert.strictEqual(Picker.fit(r, 'OFF', 44, 400, 'bold'), 'OFF');
 });
 
-test('the pictures go to the kit\'s pixel images once (ids 9101-9109) and every frame draws them by id', () => {
+test('the pictures go to the kit\'s pixel images once (ids 9101-9110) and every frame draws them by id', () => {
     const calls = [];
     const spy = (id, w, h, d) => { calls.push(id + ':' + w + 'x' + h); return rec.setImage(id, w, h, d); };
     const st = Picker.state(null, settings());

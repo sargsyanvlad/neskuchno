@@ -22,22 +22,22 @@ KOMBI's real limits are unknown; the marks below are other people's cars (see th
 
 | z | Layer | Shader | Largest rectangle x,y,w,h | Share of the panel | Layer bytes (JS source) |
 |---|---|---|---|---|---|
-| 0 | bg | bg | 0, 0, 1920, 652 | 91 % | 3892 |
+| 0 | bg | bg | 0, 0, 1920, 652 | 91 % | 4896 |
 | 1 | mside | mside | 458, 80, 1004, 566 | 41 % | 4696 |
-| 2 | mgauge | mgauge | 0, 270, 1920, 382 | 53 % | 3706 |
+| 2 | mgauge | mgauge | 0, 120, 1920, 532 | 74 % | 4931 |
 | 3 | hexa | hexa | 30, 56, 1860, 598 | 80 % | 3680 |
 | 4 | rings | rings | 0, 96, 1920, 556 | 77 % | 5115 |
 | 5 | wring | wring | 0, 108, 1920, 532 | 74 % | 5069 |
 | 6 | isport | isport | 4, 98, 1516, 544 | 60 % | 4950 |
 | 7 | isrev | isrev | 1140, 104, 700, 546 | 28 % | 4275 |
 | 8 | curve | curve | 0, 60, 1920, 592 | 82 % | 4759 |
-| 9 | info | info | 1454, 300, 270.2, 192 | 4 % | 2384 |
+| 9 | info | info | 240, 222, 1267, 318 | 29 % | 3238 |
 | 10 | route | route | 0, 0, 1, 1 | 0 % | 3365 |
-| 11 | temps | temps | 186, 244, 1734, 317 | 40 % | 3015 |
+| 11 | temps | temps | 186, 244, 1734, 317 | 40 % | 4252 |
 | 12 | read | read | 374, 242, 859, 294 | 18 % | 3912 |
 | 13 | gear | gear | 803, 242, 910, 384 | 25 % | 4081 |
 | 14 | shift | shift | 0, 14, 1920, 646 | 90 % | 6072 |
-| 15 | assist | assist | 0, 0, 1, 1 | 0 % | 2239 |
+| 15 | assist | assist | 240, 222, 1194, 380 | 33 % | 5000 |
 
 No layer reaches y = 652: the bottom telltale strip is never painted (`test/engine.test.js`, `test/model.test.js`, `test/zones.test.js`).
 
@@ -45,22 +45,22 @@ No layer reaches y = 652: the bottom telltale strip is never painted (`test/engi
 
 | Layer | Tokens | Texture reads | Uniform vectors (declared / packed) | Loop load at the largest rectangle | Status |
 |---|---|---|---|---|---|
-| bg | 2045 | 1 | 10 / 9 | 1852 | under every Neskuchno margin |
+| bg | 2638 | 1 | 10 / 9 | 2389 | under every Neskuchno margin |
 | mside | 2737 | 0 | 13 / 13 | 1125 | under every Neskuchno margin |
-| mgauge | 2187 | 0 | 12 / 12 | 1160 | under every Neskuchno margin |
+| mgauge | 2827 | 0 | 13 / 13 | 2089 | under every Neskuchno margin |
 | hexa | 2131 | 0 | 16 / 16 | 1715 | under every Neskuchno margin |
 | rings | 2816 | 0 | 18 / 18 | 2175 | under every Neskuchno margin |
 | wring | 2893 | 0 | 15 / 15 | 2138 | under every Neskuchno margin |
 | isport | 2915 | 0 | 14 / 14 | 1739 | under every Neskuchno margin |
 | isrev | 2991 | 0 | 12 / 12 | 827 | under every Neskuchno margin |
 | curve | 2803 | 0 | 11 / 11 | 2305 | under every Neskuchno margin |
-| info | 1344 | 0 | 13 / 13 | 50 | under every Neskuchno margin |
+| info | 2590 | 0 | 13 / 13 | 755 | under every Neskuchno margin |
 | route | 1955 | 0 | 8 / 8 | 0 | under every Neskuchno margin |
-| temps | 2156 | 6 | 19 / 18 | 857 | under every Neskuchno margin |
+| temps | 2815 | 6 | 20 / 19 | 1119 | under every Neskuchno margin |
 | read | 2431 | 6 | 18 / 16 | 444 | under every Neskuchno margin |
 | gear | 2429 | 8 | 20 / 19 | 614 | under every Neskuchno margin |
 | shift | 2687 | 0 | 20 / 20 | 2411 | under every Neskuchno margin |
-| assist | 996 | 0 | 10 / 10 | 0 | under every Neskuchno margin |
+| assist | 2502 | 0 | 12 / 12 | 821 | under every Neskuchno margin |
 
 Tokens count every function inlined into `main`, loops once, object-like macros expanded. The ribbon shader (`dial`, layers `dial_l` and `dial_r`; 2990 tokens at the end) went in 0.9.6: no look drew it after SPORT went.
 The shaders were compiled by Chrome's ANGLE (SwiftShader, GLSL ES 1.00) in `tools/render.py`; glslangValidator was not installed here.
@@ -83,10 +83,10 @@ Counted at the mock socket with a fake clock at the engine's real tick. A unifor
 | Situation | Messages per second | Bytes per second |
 |---|---|---|
 | Steady cruise (nothing changes) | 0 | 0 |
-| Driving: rpm and speed change every tick | 117 | 7310 |
-| Worst case: rpm, speed and both temperatures change every tick | 389 | 22976 |
-| A mode change (about 1.1 s, one look's layers fade into the other's) | 126 | 8549 |
-| The first 3 s after Show (start-up animation) | 281 | 22781 |
+| Driving: rpm and speed change every tick | 147 | 9255 |
+| Worst case: rpm, speed and both temperatures change every tick | 449 | 26925 |
+| A mode change (about 1.1 s, one look's layers fade into the other's) | 133 | 8986 |
+| The first 3 s after Show (start-up animation) | 295 | 23653 |
 
 The deadman re-arms its animations every 2.5 s (64 small messages with the info block, 6 without).
 
