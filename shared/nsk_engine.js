@@ -48,6 +48,7 @@ const DEADMAN_REARM_MS = 2500;
 // ours transparent (the slot stays ours, nothing is dropped), and they come back this long after it went. 0x201 and 0x202 are the
 // cluster's pop-up slots (cluster-render.conf; the media and list pop-ups, as other apps for this unit saw on cars).
 const STATUS_MS = 500;
+const newTicks = () => ({ n: 0, gapMax: 0, over50: 0, over100: 0, workMax: 0 });       // 0.16.2: the frames' pace for the smoothness line
 const HEALTH_MS = 60000;           // 0.6.0: a health line in the log every minute while showing (shared/nsk_logbook.js)
 const POPUP_HOLD_MS = 1500;
 const POPUP_SLOTS = ['201', '202'];
@@ -87,6 +88,8 @@ const LAYERS = [                       // draw order = z
 const MAX_LAYERS = 64, MAX_ASSETS = 15;     // the budgets of the brief (the service's: 64 / 96 layers, 16 / 32 assets)
 
 const q3 = (v) => (typeof v === 'number' && isFinite(v) ? Math.round(v * 1000) / 1000 : 0);
+const SENDABLE = {};          // 0.16.2: shader -> { uniform name: true } for every declared uniform that is not a sampler
+const sendableOf = (shader) => SENDABLE[shader] || (SENDABLE[shader] = shaders.layers[shader].uniforms.reduce((o, d) => { if (d.type !== 'sampler2D') o[d.name] = true; return o; }, {}));
 
 class NskEngine {
     /**
@@ -121,8 +124,8 @@ class NskEngine {
         this.textOn = false;
         this.assetRefs = {};
         this.layerState = {};
-        this.sent = {};                 // layer name -> { uniform -> string }
-        this.rects = {};                // layer name -> last sent rect key
+        this.sent = {};                 // layer name -> { uniform -> the numbers last sent }
+        this.rects = {};                // layer name -> the rect last sent ([x, y, w, h])
         this.anim = {};                 // layer ref -> deadman animation id
         this.deadman = { ok: true, armed: false };
         this.timer = null;
@@ -139,6 +142,7 @@ class NskEngine {
         this.targetEv = null;           // 0.9.7: cluster-render's last target event as it came (its guide_disabled is logged)
         this.last = 0;
         this.frames = 0;
+        this.tk = newTicks();
         this.messages = 0;
         this.failCount = 0;
         this.model = new NskModel(atlas.meta, this._modelCfg());
@@ -327,6 +331,7 @@ class NskEngine {
         this.reason = reason;
         this.frames = 0;
         this.healthAt = 0;
+        this.tk = newTicks();
     }
 
     _vehicleChanged() {
@@ -412,7 +417,7 @@ class NskEngine {
             if (!ref) return this.failSafe('the ' + L.name + ' layer was refused by the client');
             this.refs.push(ref);
             Object.keys(L.samplers).forEach((s) => cr.bind(ref, s, this.assetRefs[L.samplers[s]]));
-            this.rects[L.name] = rect.join(',');
+            this.rects[L.name] = rect.slice();
         }
         this.sent = {};
         this.layers.forEach((L) => { this.sent[L.name] = {}; });
@@ -451,7 +456,7 @@ class NskEngine {
             const ref = cr.text({ target: 'panel', klass: 'content', z: this.layers.length + i, x: sl.x, y: sl.y, w: sl.w, h: sl.h, font: sl.font === 'm' ? this.fontRefM : this.fontRef,
                 max: sl.max, align: sl.align, spacing: sl.spacing, size: 0, color: v.color, text: v.text });
             if (!ref) { this.failSafe('the info block\'s ' + sl.key + ' text layer was refused by the client'); return false; }
-            this.texts.push({ key: sl.key, ref: ref, text: v.text, color: v.color.join(','), rect: [sl.x, sl.y, sl.w, sl.h].join(','), style: sl.align + ' ' + sl.spacing });
+            this.texts.push({ key: sl.key, ref: ref, text: v.text, color: v.color.slice(), rect: [sl.x, sl.y, sl.w, sl.h], align: sl.align, spacing: sl.spacing });
         }
         return true;
     }
@@ -461,24 +466,24 @@ class NskEngine {
         const cr = this.cr;
         if (!cr || !this.texts.length) return;
         const inf = this.model.info();
-        const slots = {};
-        this.model.slots().forEach((sl) => { slots[sl.key] = sl; });
-        this.texts.forEach((t) => {
-            const v = inf[t.key], sl = slots[t.key];
-            if (!v) return;
+        const slots = {}, all = this.model.slots();
+        for (let i = 0; i < all.length; i++) slots[all[i].key] = all[i];
+        // 0.16.2: compared as numbers and fields, no strings made each frame
+        for (let i = 0; i < this.texts.length; i++) {
+            const t = this.texts[i], v = inf[t.key], sl = slots[t.key];
+            if (!v) continue;
             // a change of design moves the text layers to its layout (the same keys in every layout)
             if (sl) {
-                const rk = [sl.x, sl.y, sl.w, sl.h].join(',');
-                if (rk !== t.rect) { t.rect = rk; cr.set(t.ref, { x: sl.x, y: sl.y, w: sl.w, h: sl.h }); this.messages++; }
-                const sk = sl.align + ' ' + sl.spacing;
-                if (sk !== t.style) { t.style = sk; cr.textStyle(t.ref, { align: sl.align, spacing: sl.spacing }); this.messages++; }
+                const r = t.rect;
+                if (r[0] !== sl.x || r[1] !== sl.y || r[2] !== sl.w || r[3] !== sl.h) { t.rect = [sl.x, sl.y, sl.w, sl.h]; cr.set(t.ref, { x: sl.x, y: sl.y, w: sl.w, h: sl.h }); this.messages++; }
+                if (sl.align !== t.align || sl.spacing !== t.spacing) { t.align = sl.align; t.spacing = sl.spacing; cr.textStyle(t.ref, { align: sl.align, spacing: sl.spacing }); this.messages++; }
             }
             if (v.text !== t.text) { t.text = v.text; cr.setText(t.ref, v.text); this.messages++; }
             // a colour (the start-up reveal, a pop-up, a mode change) goes at most every third tick, about 10 a second: with 28 text layers
             // every tick would be most of the traffic, and nobody sees the difference
-            const ck = v.color.join(',');
-            if (ck !== t.color && this.frames % 3 === 0) { t.color = ck; cr.textStyle(t.ref, { color: v.color }); this.messages++; }
-        });
+            const c = v.color, o = t.color;
+            if ((c[0] !== o[0] || c[1] !== o[1] || c[2] !== o[2] || c[3] !== o[3]) && this.frames % 3 === 0) { t.color = c.slice(); cr.textStyle(t.ref, { color: v.color }); this.messages++; }
+        }
     }
 
     /**
@@ -600,6 +605,10 @@ class NskEngine {
     _input() {
         const i = this.sig.read(), vs = this.vs;
         i.route = this.route.read();
+        // 0.16.2: how long ago the car sent the rpm and the speed (the bars run through the samples at their own times)
+        const ra = this.sig.sig('rpm').age, sa = this.sig.sig('speed').age;
+        i.rpmAge = i.rpm === null ? null : ra;
+        i.speedAge = i.speed === null ? null : sa;
         i.vstate = vs.known !== false && typeof vs.state === 'number' && isFinite(vs.state) ? vs.state : null;
         return i;
     }
@@ -619,8 +628,11 @@ class NskEngine {
         if (this.state !== 'on' || !this.cr) return;
         try {
             const t = this.now();
-            const dt = Math.min(250, Math.max(1, t - this.last));
+            const gap = t - this.last, dt = Math.min(250, Math.max(1, gap));
             this.last = t;
+            const tk = this.tk;           // 0.16.2: the frames' own pace, for the smoothness line
+            tk.n++;
+            if (tk.n > 1) { tk.gapMax = Math.max(tk.gapMax, gap); if (gap > 50) tk.over50++; if (gap > 100) tk.over100++; }
             if (this.vs.drop()) return this.failSafe('the car is switching off (vehicle state ' + this.vs.text() + ')');
             this.model.giveWay(this._givingWay());
             this._stepModel(dt);
@@ -628,8 +640,9 @@ class NskEngine {
             this._pushUniforms(false);
             this._pushInfo();
             this.frames++;
+            tk.workMax = Math.max(tk.workMax, this.now() - t);
             if (!this.healthAt) this.healthAt = t;
-            else if (t - this.healthAt >= HEALTH_MS) { this.healthAt = t; this.log.info(this.health()); }
+            else if (t - this.healthAt >= HEALTH_MS) { this.healthAt = t; this.log.info(this.health()); this.log.info(this.smoothness()); this.tk = newTicks(); }
         } catch (e) {
             this.failSafe('exception in the draw loop: ' + (e && e.stack || e));
         }
@@ -639,31 +652,31 @@ class NskEngine {
     _pushUniforms(force) {
         const cr = this.cr;
         if (!cr) return;
-        this.layers.forEach((L, i) => {
-            const ref = this.refs[i];
-            if (!ref) return;
-            const u = this.model.uniforms(L.name);
-            const decl = shaders.layers[L.shader].uniforms;
-            const have = {};
-            decl.forEach((d) => { have[d.name] = d; });
-            const rect = this.model.rect(L.name);
-            const rk = rect.join(',');
-            if (this.rects[L.name] !== rk) {
-                this.rects[L.name] = rk;
+        // 0.16.2: compared as numbers, the declared names looked up once per shader: about 2 MB a second less garbage for Node 8's collector
+        // (its pauses stop every bar), the same messages
+        for (let i = 0; i < this.layers.length; i++) {
+            const L = this.layers[i], ref = this.refs[i];
+            if (!ref) continue;
+            const u = this.model.uniforms(L.name), sendable = sendableOf(L.shader), sent = this.sent[L.name];
+            const rect = this.model.rect(L.name), was = this.rects[L.name];
+            if (!was || was[0] !== rect[0] || was[1] !== rect[1] || was[2] !== rect[2] || was[3] !== rect[3]) {
+                this.rects[L.name] = rect.slice();
                 cr.set(ref, { x: rect[0], y: rect[1], w: rect[2], h: rect[3] });
                 this.messages++;
-                delete this.sent[L.name].u_box;
+                delete sent.u_box;
             }
-            Object.keys(u).forEach((name) => {
-                if (!have[name] || have[name].type === 'sampler2D') return;      // a name the shader does not declare is not sent
-                const vals = u[name].map(q3);
-                const key = vals.join(' ');
-                if (!force && this.sent[L.name][name] === key) return;
-                this.sent[L.name][name] = key;
+            for (const name in u) {
+                if (!sendable[name]) continue;           // a name the shader does not declare (or a sampler) is not sent
+                const v = u[name], old = sent[name];
+                let same = !force && !!old && old.length === v.length;
+                for (let k = 0; same && k < v.length; k++) same = old[k] === q3(v[k]);
+                if (same) continue;
+                const vals = v.map(q3);
+                sent[name] = vals;
                 cr.uniform(ref, name, vals);
                 this.messages++;
-            });
-        });
+            }
+        }
     }
 
     // ------------------------------------------------------------------------------------------ status for the app's page
@@ -690,6 +703,15 @@ class NskEngine {
             ', text layers ' + (this.textOn ? 'yes' : 'no') + ', rss ' + rss + ' MB, BC presses ' + this.bc.presses + (this.bc.longs ? ' (+' + this.bc.longs + ' long)' : '') +
             ' [' + this.model.pagesText() + '] | ' + this.signalsLine() + ' | ' + this.warmLine() +
             ' | turn box ' + (this.turnRow === null ? 'not read' : this.turnRow ? this.turnRow.slice(0, 160) : 'no row') + ' | ' + this.route.status();
+    }
+
+    /** 0.16.2 (the owner: the rpm's and the speed's runners were not smooth): a line a minute with the frames' own pace since the last one
+     *  (how many, the longest gap between two, how many over 50 and 100 ms, the longest frame's work), how the car sent the rpm and the speed
+     *  over the last minute (samples, their usual gap, the longest) and how far the bars run behind the samples (shared/nsk_model.js Follow). */
+    smoothness() {
+        const tk = this.tk, a = (k) => { const r = this.sig.arrivals(k, HEALTH_MS); return k + ' ' + r.n + ' samples (usual gap ' + (r.usual === null ? '--' : r.usual + ' ms') + ', longest ' + (r.max === null ? '--' : r.max + ' ms') + ')'; };
+        return 'smoothness: frames ' + tk.n + ' (longest gap ' + tk.gapMax + ' ms, over 50 ms ' + tk.over50 + ', over 100 ms ' + tk.over100 + ', longest work ' + tk.workMax + ' ms) | car ' +
+            a('rpm') + ', ' + a('speed') + ' | bars run ' + Math.round(this.model.rpmF.len) + ' / ' + Math.round(this.model.speedF.len) + ' ms behind';
     }
 
     signalsLine() {

@@ -234,7 +234,7 @@ test('signals reach the shaders: speed digits, rpm fill, gear, temperatures', as
     await f.done();
 });
 
-test('speed is the car\'s value to the whole km/h, with no smoothing or scaling', async () => {
+test('the speed numeral is the car\'s value to the whole km/h, with no smoothing or scaling (its bar runs through the samples since 0.16.2)', async () => {
     const f = await setup();
     await f.show();
     await f.step(120);
@@ -340,6 +340,29 @@ test('the log (0.6.0): a health line every minute while showing (state, mode, tr
     assert.strictEqual(h.length, n0 + 1, 'one a minute: ' + h.join(' / '));
     assert.ok(/health: on, mode M, \d+ layers \+ \d+ text, frames \d+, messages \d+, pop-ups 0, fail-safes 0, deadman (on|off), text layers no, rss \d+ MB, BC presses 0 \[info:range m:avg id8m:trip ring:boost curve:media lens:tyres amber:tyres hz:media pk:media\] \| rpm .* speed /.test(h[h.length - 1]), h[h.length - 1]);
     assert.ok(/^health: on/.test(f.eng.health()));
+    await f.done();
+});
+
+test('the smoothness line (0.16.2): a minute of the frames\' own pace, how the car sent the rpm and the speed, how far the bars run behind', async () => {
+    const f = await setup();
+    f.ready(); f.sig.rpm(2400); f.sig.speed(70);
+    await f.show();
+    await f.step(30, 33);
+    assert.ok(!f.log.has(/smoothness:/), 'not before a minute');
+    // the car sends the rpm every 3rd frame (99 ms) and the speed every 6th; one frame comes 150 ms late
+    await f.step(1830, 33, (i) => {
+        if (i % 3 === 0) f.sig.rpm(2000 + (i % 300));
+        if (i % 6 === 0) f.sig.speed(60 + (i % 120) / 10);
+        if (i === 900) f.clock.t += 117;
+    });
+    const l = f.log.lines.filter((x) => /smoothness:/.test(x)).pop();
+    assert.ok(l, 'one a minute');
+    const m = /frames (\d+) \(longest gap (\d+) ms, over 50 ms (\d+), over 100 ms (\d+), longest work \d+ ms\) \| car rpm (\d+) samples \(usual gap (\d+) ms, longest (\d+) ms\), speed (\d+) samples \(usual gap (\d+) ms, longest \d+ ms\) \| bars run (\d+) \/ (\d+) ms behind$/.exec(l);
+    assert.ok(m, l);
+    const n = m.slice(1).map(Number);
+    assert.ok(n[0] > 1700 && n[1] === 150 && n[2] === 1 && n[3] === 1, 'the frames and the late one: ' + l);
+    assert.ok(n[4] > 550 && n[5] === 99 && n[7] > 280 && n[8] === 198, 'the samples: ' + l);
+    assert.ok(n[9] >= 100 && n[9] <= 140 && n[10] >= 220 && n[10] <= 270, 'about one interval behind: ' + l);
     await f.done();
 });
 

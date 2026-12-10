@@ -1467,6 +1467,36 @@ const DEFAULTS = {
 const ENGINE_WORD = { rpm: 300, holdMs: 800, off: 7, ready: 10 };
 const MORPH_MS = 1100;
 const STARTUP_MS = 2600;
+
+// 0.16.2 (the owner: "the tachometer's and the speedometer's runners are not smooth"; "smooth both"): the car sends the rpm and the speed when
+// they change, every few dozen to a few hundred ms, and the bars stood on each value until the next one came (the speed's set at once, the rpm's
+// reached in about 60 ms): a stop and go. A Follow runs a bar through the car's own samples instead: each new sample starts a straight run from
+// where the bar is at the sample's arrival to the sample, as long as the samples' usual interval times k (min..max ms; the interval a running
+// average of the gaps under 400 ms, as a car at a steady speed sends nothing), and a TAU ms approach on top takes out the frames' own beat.
+// The bar never goes past the newest sample nor outside the values it runs between; no value: no bar, and the next value shows at once (never a
+// last value). A sample's time is its arrival (the signals' age, `rpmAge` / `speedAge` in the input), or the frame it was first seen on where
+// no age is given (the demo, the previews). The speed's numeral stays the car's own value, rounded (SAFETY.md rule 7).
+const FOLLOW = { k: 1.25, min: 50, max: 300, gap0: 100, tau: 30 };
+class Follow {
+    constructor() { this.at = null; this.x = null; this.gap = FOLLOW.gap0; this.from = 0; this.to = 0; this.t0 = 0; this.len = FOLLOW.min; this.v = null; }
+    _run(t) { return this.from + (this.to - this.from) * clamp((t - this.t0) / this.len, 0, 1); }
+    /** t: the model's ms, dt: this frame's; x: the car's value (null: none); age: ms since the car sent it (not a number: not known). The bar. */
+    step(t, dt, x, age) {
+        if (!isNum(x)) { this.at = null; this.v = null; return null; }
+        const at = isNum(age) ? t - Math.max(0, age) : t;
+        if (this.at === null) { this.at = this.t0 = at; this.x = this.from = this.to = this.v = x; return x; }
+        if (isNum(age) ? at > this.at + 1.5 : x !== this.x) {         // 1.5 ms: a frame's 1 ms floor (the engine's) is not a new sample
+            const g = at - this.at, s = Math.max(at, this.at + 1);
+            if (g > 5 && g < 400) this.gap += (g - this.gap) * 0.25;
+            this.from = this._run(s); this.to = x; this.t0 = this.at = s; this.x = x;
+            this.len = clamp(this.gap * FOLLOW.k, FOLLOW.min, FOLLOW.max);
+        }
+        const r = this._run(t);
+        this.v += (r - this.v) * (1 - Math.exp(-dt / FOLLOW.tau));
+        if (Math.abs(r - this.v) < 1e-6) this.v = r;              // there: exactly the car's value (0 is 0)
+        return this.v;
+    }
+}
 const FACTORY = { bottom: 652 };      // factory zone constant the layers rely on (shared/visible.js has the full set)
 const COOLANT_RANGE = [40, 130], OIL_RANGE = [40, 150], COOLANT_HOT = 115, OIL_HOT = 125;
 const rect4 = (x0, y0, x1, y1) => { const a = Math.max(0, Math.floor(x0)), b = Math.max(0, Math.floor(y0)), c = Math.min(1920, Math.ceil(x1)), d = Math.min(FACTORY.bottom, Math.ceil(y1)); return [a, b, c - a, d - b]; };
@@ -1485,6 +1515,12 @@ class NskModel {
         this.to = this.look;
         this.morphT = 1;
         this.rpmDisp = 0;
+        this.ms = 0;                    // 0.16.2: the model's own time (the Follows' clock)
+        this.rpmF = new Follow();       // 0.16.2: the rpm's and the speed's bars run through the car's samples
+        this.speedF = new Follow();
+        this.speedBar = null;
+        this.sweepWas = false;
+        this.rpmEase = 0;
         this.in = { rpm: null, speed: null, coolant: null, oil: null, stage: null, gear: null, program: 'D', driveMode: null, dayNight: null,
             boost: null, torque: null, gearbox: null, tyres: null, tyreTemps: null, tUnit: null, pUnit: null, range: null, fuel: null, cons: null, consUnit: null, avgSpeed: null, speedUnit: null, tripKm: null, tripMin: null,
             title: null, artist: null, cruise: null, limitSign: null, lane: null, route: null,       // route (0.9.10): { active, turn } from shared/nsk_route.js
@@ -1567,6 +1603,7 @@ class NskModel {
     step(dtMs, input) {
         const dt = clamp(dtMs, 0, 250);
         this.clock = (this.clock + dt / 1000) % 600;
+        this.ms += dt;
         this.in = Object.assign({}, this.in, input || {});
         this.lowRpmMs = isNum(this.in.rpm) && this.in.rpm < ENGINE_WORD.rpm ? Math.min(1e9, this.lowRpmMs + dt) : 0;
         this._pickMode(false);
@@ -1583,11 +1620,16 @@ class NskModel {
         } else {
             this.reveal = Math.min(1, this.reveal + dt / 500);
         }
-        // needle: exponential approach, 60 ms (the only smoothing in the model)
-        const rpmShown = this._rpmTarget();
-        const a = 1 - Math.exp(-dt / 60);
-        this.rpmDisp += (rpmShown - this.rpmDisp) * (this.startup.on && this.startup.sweep ? 1 : a);
+        // the rpm's and the speed's bars (0.16.2: Follow, through the car's samples; the rpm's a 60 ms approach before); the start-up sweep
+        // drives the rpm's at once, and the rpm's bar comes down to 0 without a value (it shows nothing then), the speed's has none
+        const rpmF = this.rpmF.step(this.ms, dt, this.in.rpm, this.in.rpmAge), sweep = this.startup.on && this.startup.sweep;
+        if (this.sweepWas && !sweep) this.rpmEase = 250;          // from the sweep's end to the car's rpm: the 60 ms approach, as before
+        this.sweepWas = sweep;
+        this.rpmEase = Math.max(0, this.rpmEase - dt);
+        const rpmShown = sweep ? this._rpmTarget() : rpmF === null ? 0 : clamp(rpmF, 0, this.cfg.rpmMax);
+        this.rpmDisp += (rpmShown - this.rpmDisp) * (sweep || (rpmF !== null && this.rpmEase <= 0) ? 1 : 1 - Math.exp(-dt / 60));
         this.rpmDisp = clamp(this.rpmDisp, 0, this.cfg.rpmMax);
+        this.speedBar = this.speedF.step(this.ms, dt, this.in.speed, this.in.speedAge);
         this.shiftPhase = (this.shiftPhase + dt / 1000 * 6) % 1;
         this.pageAge = Math.min(1e9, this.pageAge + dt);
         // 0.14.0: the power and torque numbers a few times a second (the bars follow the car at once); without the torque none at once
@@ -1637,7 +1679,8 @@ class NskModel {
         const tint = rpmOk ? sstep(redl.rpm - 700, redl.rpm, i.rpm) : 0;
         return {
             L: L, redl: redl, rpm: rpm, rpmOk: rpmOk, speedOk: speedOk, gearOk: gearOk, shift: shift, tint: tint,
-            speedInt: speedOk ? clamp(Math.round(i.speed), 0, 399) : null,
+            speedInt: speedOk ? clamp(Math.round(i.speed), 0, 399) : null,       // the numeral: the car's own value, rounded
+            speedBar: speedOk && isNum(this.speedBar) ? Math.max(0, this.speedBar) : null,        // 0.16.2: the bars' (Follow)
             coolOk: isNum(i.coolant), oilOk: isNum(i.oil),
         };
     }
@@ -1809,7 +1852,7 @@ class NskModel {
             // 0.10.2: at the picture's size (the layer scales the chevrons itself, CV_K round CV_A)
             u.u_ga = [cvBx(CV.outer[0]), cvBy(CV.outer[1]), cvBx(CV.inner[0]), cvBy(CV.inner[1])];
             u.u_gb = [cvBx(CV.edge[0]), cvBy(CV.edge[1]), cvBy(CV.top), cvBy(CV.bot)];
-            u.u_gv = [sweep ? cvBy(cvSpeedY(sw * CV.speed[7])) : V.speedOk ? cvBy(cvSpeedY(i.speed)) : -1, V.rpmOk || sweep ? cvBy(cvRpmY(V.rpm, top)) : -1, cvBy(CV.ry[0]), L.cv];
+            u.u_gv = [sweep ? cvBy(cvSpeedY(sw * CV.speed[7])) : V.speedBar !== null ? cvBy(cvSpeedY(V.speedBar)) : -1, V.rpmOk || sweep ? cvBy(cvRpmY(V.rpm, top)) : -1, cvBy(CV.ry[0]), L.cv];
             u.u_gr = [cvBy(cvRpmY(this.cfg.ceiling, top)), bx ? bx[2] * CV_NL / CV_K : 0, cvBy(CV.ry[0] + CV.box), 0];
             u.u_tl = CV.sy.slice(1, 5).map(cvBy);
             u.u_tm = [cvBy(CV.sy[5]), cvBy(CV.sy[6]), far, far];
@@ -1825,7 +1868,7 @@ class NskModel {
             }
             const maxR = this.cfg.rpmMax, sweep = this.startup.on && this.startup.sweep;
             const rpmF = V.rpmOk || sweep ? clamp(V.rpm / maxR, 0, 1) : -1;
-            const spF = sweep ? clamp(V.rpm / maxR, 0, 1) : V.speedOk ? clamp(this.in.speed / this.cfg.speedMax, 0, 1) : -1;     // the car's own value, not smoothed
+            const spF = sweep ? clamp(V.rpm / maxR, 0, 1) : V.speedBar !== null ? clamp(V.speedBar / this.cfg.speedMax, 0, 1) : -1;     // 0.16.2: through the car's samples
             const bars = L.bars || HX_BARS;
             const bar = (b, v, ok) => [b.x, b.y, b.w, ok ? clamp((v - b.lo) / (b.hi - b.lo), 0, 1) : -1];
             const hot = (b, t) => clamp((t - b.lo) / (b.hi - b.lo), 0, 1);
@@ -1868,7 +1911,7 @@ class NskModel {
             const dial = (k, w) => [G[k][0], G[k][1], G[k][2], sweep ? sw : w];
             const boostOn = this._ringPage() === 'boost';       // 0.9.12: the right dial is the widget; off its boost page its scale goes (-2); fuel always
             u.u_wa = dial(0, fr(i.fuel, [0, WR.tank], true));
-            u.u_wb = dial(1, fr(i.speed, [0, WR.speedMax], V.speedOk));
+            u.u_wb = dial(1, fr(V.speedBar, [0, WR.speedMax], V.speedBar !== null));
             u.u_wc = [G[2][0], G[2][1], G[2][2], A.cc && isNum(A.cc.speed) ? fr(A.cc.speed, [0, WR.speedMax], true) : -1];
             u.u_wd = boostOn ? dial(3, fr(i.boost, WR.boost, true)) : [G[3][0], G[3][1], G[3][2], -2];
             u.u_we = [G[4][0], G[4][1], G[4][2], L.wr];
@@ -1908,7 +1951,7 @@ class NskModel {
             u.u_ls = [sp.x, sp.y, sp.h, V.speedOk ? ns.w : ns.w - 3.0];
             u.u_sd = [ly.g[0], ly.g[1], ly.g[2], V.speedOk ? 1 : 0];
             u.u_so = [ly.o[0], ly.o[1], ly.o[2], ns.xs];
-            const frac = V.speedOk ? clamp(this.in.speed / this.cfg.speedMax, 0, 1) : 0;
+            const frac = V.speedBar !== null ? clamp(V.speedBar / this.cfg.speedMax, 0, 1) : 0;
             const top = sp.y + sp.h / 2 + 22 * sc + Math.max(ns.w, 0);      // a heavier numeral pushes the shelf down
             const unitMin = lay.shelf.a > 0.01 ? 0 : 0.8;
             const ky = lay.shelf.a > 0.01 ? top + 25 * sc + 4 * (D.lbl - 1) : sp.y + sp.h / 2 + 10 * sc + Math.max(ns.w, 0) + 6 + 17 * LBL.kmh * D.lbl * Math.max(sc, unitMin);
@@ -1990,7 +2033,7 @@ class NskModel {
             const mx = (f) => { const a = f(LN), b = f(LNA); return Array.isArray(a) ? a.map((v, j) => mq(v, b[j])) : mq(a, b); };
             const D2 = q < 0.5 ? LN : LNA, K = mx((G) => G.K);
             const fr = (v, lo, hi, ok) => (ok && isNum(v) ? clamp((v - lo) / (hi - lo), 0, 1) : -1);
-            u.u_la = [sweep ? sw * 8 : V.speedOk ? mx((G) => lnSpeedU(i.speed, G)) : -1, V.rpmOk || sweep ? mx((G) => lnRpmU(V.rpm, G)) : -1, mx((G) => lnRpmU(this.cfg.ceiling, G)), L.ln];
+            u.u_la = [sweep ? sw * 8 : V.speedBar !== null ? mx((G) => lnSpeedU(V.speedBar, G)) : -1, V.rpmOk || sweep ? mx((G) => lnRpmU(V.rpm, G)) : -1, mx((G) => lnRpmU(this.cfg.ceiling, G)), L.ln];
             u.u_lb = [fr(i.fuel, 0, WR.tank, true), fr(i.coolant, 40, 120, V.coolOk), D2.ticks[1] * LN.rpmTop / 1000 / D2.rpmU, mx((G) => lnA(G.rpmU, G, true))];
             u.u_lf = mx((G) => G.cs.slice(0, 4)); u.u_lg = mx((G) => G.sn.slice(0, 4)); u.u_lh = mx((G) => [G.c0, G.cs[4], G.cs[5], G.sn[4]]);
             u.u_lc = [D2.ticks[0], D2.ticks[1], 0, mx((G) => G.warm)];      // (0.13.0: no bezel; AMBER's light only)

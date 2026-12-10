@@ -30,6 +30,29 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 10 2026 (0.16.2, on the bench only): **the rpm's and the speed's bars run smoothly; a smoothness line in the log; less garbage a frame**
+(the owner, after driving: "animations sometimes lag", "the tachometer's or the speedometer's runner is not smooth"; then "smooth both, make 0.16.2").
+- **The cause, found on the bench**: the car sends the rpm and the speed when they change, every few dozen to a few hundred ms. The speed's bars
+  took each value at once (SAFETY.md rule 7 said so) and the rpm's reached it in about 60 ms, then both stood until the next one: a stop and go.
+  Simulated (a steady rev-up, frames of 33 ms): samples every 200 ms made the rpm's steps 87 % uneven, 18 % of the frames almost still; 100 ms, 44 %.
+- **`Follow`** (`shared/nsk_model.js`), for the rpm's bar and every speed bar (the shelf bar, ID8's lit edge, WHITE RING's dial, CURVE's and
+  LENS's / AMBER's glass): each new sample starts a straight run from where the bar is to the sample, about the samples' usual interval long
+  (1.25 times a running average of the gaps under 400 ms, 50..300 ms), a 30 ms approach on top. A sample's time is its arrival (the engine
+  passes the signals' age, `rpmAge` / `speedAge`). On the bench: 3 % uneven at samples every 20, 50, 100 and 200 ms, 9-12 % with gaps of
+  100 +- 40 and 200 +- 80 ms. The price: the bars run about one interval behind the car (125 ms at samples every 100 ms, 250 ms at 200 ms; the
+  60 ms approach was 60 ms plus the samples' own wait), so the speed's bar can be a little behind its numeral while the speed changes.
+- **The rules kept**: the speed's numeral is still the newest sample, rounded, at once; a bar never goes past the newest sample nor outside
+  the values it runs between; a value that goes takes its bar at once (a dash), the next value shows at once (no last value); the start-up
+  sweep as before, the bar eased from its end to the car's rpm. SAFETY.md rule 7 rewritten by the owner's word.
+- **A smoothness line a minute in the log** (with the health line, a key line in the Log view, shown only when there): the frames' own pace
+  (how many, the longest gap, how many over 50 and 100 ms, the longest frame's work), how the car sent the rpm and the speed over the minute
+  (samples, the usual gap, the longest) and how far the bars run behind. For the owner's photo: is it the car's samples or our frames.
+- **Less garbage a frame**: the engine compares the uniforms, the rects and the text layers as numbers (no strings made each frame) and looks up
+  each shader's declared names once: 149 -> 89 KB a frame (M), about 4.4 -> 2.6 MB a second for Node 8's collector, whose pauses stop every
+  bar; 0.13 -> 0.09 ms a frame on the Mac. The same messages go out.
+- Not seen on the car: whether the runners move smoothly now, the car's sample rates and the frames' pace (the smoothness line), whether the
+  bars' lag behind the numeral is noticed (test plan step 28).
+
 Dec 10 2026 (0.16.1, on the bench only): **POKER in lines** (the owner: "redo the poker look's background and the whole approach, I need
 line styles"; of two line-style concepts, A gold and ivory on black and B green neon, the owner chose "A").
 - **The table**: near black (a little lighter in the middle), no felt and no wood: the rail two gold lines, the betting line gold dots 11 px
