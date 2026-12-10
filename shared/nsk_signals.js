@@ -102,7 +102,8 @@ const LIMITS = { rpm: 2000, speed: 2000, coolant: 60000, oil: 60000, stage: 0, g
     ccState: 0, ccSpeed: 0, ccKind: 0, cc2State: 0, cc2Speed: 0, limitSign: 0, laneW: 0, laneL: 0, laneR: 0,
     navCarPlay: 0, navBmw: 0, navProvider: 0,
     program: 0 };       // 0.10.1: the cluster's gearbox programme (state-like: sent on change, its provider must be up)       // 0.9.10: a route runs (state-like: sent on change, their provider must be up); 0.9.14: the provider
-const HOLD_ZERO = { rpm: true, speed: true };       // a 0 stands (the car notifies on change) while the provider is up
+const HOLD_ZERO = { rpm: true, speed: true };
+const ARRIVALS = { rpm: true, speed: true }, ARRIVALS_KEPT = 3000;        // 0.16.2: the samples' arrival times kept (a minute at 50 a second)       // a 0 stands (the car notifies on change) while the provider is up
 const PROVIDER = { rpm: CDS, speed: VEHICLE2, coolant: CDS, oil: CDS, stage: VINFO, gear: VINFO, driveMode: FES, boost: FES, torque: FES, gearbox: BDS, dayNight: VEHICLE,
     tyreFL: TPMS, tyreFR: TPMS, tyreRL: TPMS, tyreRR: TPMS, pUnit: VEHICLE, range: KOMBI, fuel: KOMBI, cons: KOMBI, consUnit: KOMBI,
     avgSpeed: KOMBI, speedUnit: KOMBI, tripKm: KOMBI, tripMin: KOMBI, title: MEDIA, artist: MEDIA,
@@ -324,6 +325,7 @@ class Signals {
         this.onVehicleCondition = o.onVehicleCondition || (() => {});
         this.onStalk = o.onStalk || (() => {});           // 0.9.4: (field, raw value) of the left stalk's switches (the BC button)
         this.store = {};              // key -> { v, t, n, last, sum }
+        this.arr = { rpm: { t: [], i: 0, n: 0 }, speed: { t: [], i: 0, n: 0 } };     // 0.16.2: the rpm's and the speed's arrival times (a ring)
         this.subs = {};               // iface -> watch result (res.available)
         this.program = 'D';
         this.gbFirst = null;          // the gearbox oil temperature counts only once it has moved from the first value (some cars hold one number)
@@ -344,6 +346,19 @@ class Signals {
         if (!s) { s = this.store[key] = { v: v, t: t, n: 0, last: t, sum: 0, max: 0 }; this._once('first ' + key, 'signal ' + key + ': first value ' + v); }
         if (s.n > 0) { const dt = t - s.last; s.sum += dt; if (dt > s.max) s.max = dt; }
         s.v = v; s.t = t; s.last = t; s.n++;
+        if (ARRIVALS[key]) { const a = this.arr[key]; a.t[a.i] = t; a.i = (a.i + 1) % ARRIVALS_KEPT; a.n = Math.min(ARRIVALS_KEPT, a.n + 1); }
+    }
+
+    /** 0.16.2: how the car sent a key (rpm, speed) over the last `ms`: { n samples, usual (the median gap under 400 ms; a car at a steady
+     *  value sends nothing, and the polls come every few seconds), max (the longest gap) } in ms; the last ARRIVALS_KEPT samples at most. */
+    arrivals(key, ms) {
+        const a = this.arr[key], now = this.now(), ts = [];
+        if (!a) return { n: 0, usual: null, max: null };
+        for (let k = 0; k < a.n; k++) { const t = a.t[(a.i - 1 - k + 2 * ARRIVALS_KEPT) % ARRIVALS_KEPT]; if (now - t > ms) break; ts.push(t); }
+        const gaps = [];
+        for (let k = 1; k < ts.length; k++) gaps.push(ts[k - 1] - ts[k]);
+        const short = gaps.filter((g) => g < 400).sort((x, y) => x - y);
+        return { n: ts.length, usual: short.length ? short[Math.floor(short.length / 2)] : null, max: gaps.length ? Math.max.apply(null, gaps) : null };
     }
 
     /** The assistants' raw values in the log (0.9.0: never read on this car; their members and scalings come from these lines): the struct's

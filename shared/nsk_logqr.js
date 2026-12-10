@@ -181,12 +181,13 @@ const KEYS = [
     { name: 'snapshot', re: /^log opened, version /, pri: [4] },
     { name: 'display data', re: /^assist DisplayDataServer2?( members)?: /, pri: [8, 8, 8, 8] },
     { name: 'tachometer word', re: /^tachometer word: /, pri: [7.5, 11.5] },                                  // 0.9.11: OFF / READY, with the state and the rpm
+    { name: 'smoothness', re: /^smoothness: /, pri: [2.2, 7.8], quiet: true },  // 0.16.2: the frames' pace, the car's rpm and speed samples, the bars' lag (quiet: no row while not in the log)
 ];
 const LINE = /^\d{4}-\d\d-\d\dT(\d\d:\d\d:\d\d)[.\d]*Z (\w+) ([\s\S]*)$/;
 
 /** The key lines of the log (lines newest first): [{ name, items: [{ time, level, msg }] (newest first), pri }] in KEYS' order. */
 function keyLines(lines) {
-    const out = KEYS.map((k) => ({ name: k.name, items: [], pri: k.pri }));
+    const out = KEYS.map((k) => ({ name: k.name, items: [], pri: k.pri, quiet: !!k.quiet }));
     (lines || []).forEach((l) => {
         const m = LINE.exec(String(l));
         if (!m) return;
@@ -228,7 +229,7 @@ function keyRows(cv, keys) {
     const tw = cv.textWidth('00:00:00  ', KEY_SIZE, LIT);
     const items = [];
     keys.forEach((k, g) => {
-        if (!k.items.length) items.push({ g: g, pri: k.pri[0], time: '', msg: k.name + ': not in the log', col: '#9aa7b8' });
+        if (!k.items.length && !k.quiet) items.push({ g: g, pri: k.pri[0], time: '', msg: k.name + ': not in the log', col: '#9aa7b8' });
         k.items.forEach((it, j) => items.push({ g: g, j: j, pri: k.pri[j], time: it.time, msg: it.msg,
             col: /^(ERROR|FATAL)$/.test(it.level) ? '#ff8a7a' : it.level === 'WARN' ? '#ffc46b' : '#e8eefc' }));
     });

@@ -546,7 +546,7 @@ test('the shift cue needs a valid rpm, a forward gear in D, and the (predicted) 
     assert.strictEqual(at(Object.assign({}, CAR, { rpm: 6300 }), { shiftBefore: 0 }), 0, 'cue off with 0 margin until the limit itself');
 });
 
-test('the speed numeral is the rounded car speed, the shelf bar is its fraction', () => {
+test('the speed numeral is the rounded car speed, the shelf bar is its fraction (once it has run to it: 0.16.2)', () => {
     [0, 1, 49.4, 49.6, 87, 130.5, 250].forEach((v) => {
         const m = mk({}, Object.assign({}, CAR, { speed: v }));
         assert.strictEqual(m.view.speedInt, Math.round(v), String(v));
@@ -554,11 +554,50 @@ test('the speed numeral is the rounded car speed, the shelf bar is its fraction'
     });
 });
 
-test('the needle is the only smoothed value: it reaches the rpm within a second, and a falling rpm falls', () => {
+test('the needle reaches the rpm within a second, and a falling rpm falls', () => {
     const m = mk({}, Object.assign({}, CAR, { rpm: 5000 }));
     assert.ok(Math.abs(m.rpmDisp - 5000) < 5);
     for (let i = 0; i < 30; i++) m.step(33, Object.assign({}, CAR, { rpm: 1000 }));
     assert.ok(Math.abs(m.rpmDisp - 1000) < 5);
+});
+
+// 0.16.2 (the owner: the tachometer's and the speedometer's runners were not smooth; "smooth both"): the bars run through the car's samples
+test('the rpm\'s and the speed\'s bars run evenly through the car\'s samples, never past the newest; the speed\'s numeral is the car\'s own value (0.16.2)', () => {
+    // a steady rise (500 rpm and 10 km/h a second), the car's samples every S ms with their arrival times, frames of 33 ms
+    const run = (S, ages) => {
+        const m = mk({ modeSource: 'manual', manualMode: 'M' }, Object.assign({}, CAR, { rpm: 1000, speed: 50 }));
+        let t = 0, at = 0, next = 0, rpm = 1000, sp = 50, last = null, lastSp = null;
+        const mv = [], mvSp = [];
+        for (let i = 0; i < 160; i++) {
+            t += 33;
+            while (t >= next) { at = next; rpm = 1000 + 0.5 * next; sp = 50 + 0.01 * next; next += S; }
+            m.step(33, Object.assign({}, CAR, { rpm: rpm, speed: sp, rpmAge: ages ? t - at : undefined, speedAge: ages ? t - at : undefined }));
+            assert.ok(m.view.rpm <= rpm + 1e-6 && m.view.speedBar <= sp + 1e-9, 'never past the newest sample: ' + m.view.rpm + ' ' + rpm);
+            assert.strictEqual(m.view.speedInt, Math.round(sp), 'the numeral is the newest sample, rounded');
+            if (i > 40) { mv.push(m.view.rpm - last); mvSp.push(m.view.speedBar - lastSp); }
+            last = m.view.rpm; lastSp = m.view.speedBar;
+        }
+        const uneven = (a) => { const avg = a.reduce((x, y) => x + y, 0) / a.length; return Math.sqrt(a.reduce((x, y) => x + (y - avg) * (y - avg), 0) / a.length) / avg; };
+        return [uneven(mv), uneven(mvSp), m];
+    };
+    [[50, true], [100, true], [200, true], [100, false], [200, false]].forEach(([S, ages]) => {
+        const r = run(S, ages);
+        assert.ok(r[0] < (ages ? 0.06 : 0.2) && r[1] < (ages ? 0.06 : 0.2), 'even at samples every ' + S + ' ms' + (ages ? '' : ' (no arrival times)') + ': ' + r[0].toFixed(3) + ' ' + r[1].toFixed(3));
+        assert.ok(r[2].rpmF.len >= 50 && r[2].rpmF.len <= 300, 'the bars run about one interval behind: ' + r[2].rpmF.len);
+    });
+    // the 60 ms approach before 0.16.2 stood still between samples 200 ms apart: unevenness 0.87 (the owner's stop and go)
+    // a value that goes: no bar at once (a dash, -1); the next value shows at once, not run up to from a last one
+    const m = mk({ modeSource: 'manual', manualMode: 'ID8' }, Object.assign({}, CAR, { speed: 120 }));
+    m.step(33, Object.assign({}, CAR, { speed: null }));
+    assert.strictEqual(m.view.speedBar, null);
+    assert.strictEqual(m.uniforms('hexa').u_fl[0], -1, 'no speed: no bar');
+    m.step(33, Object.assign({}, CAR, { speed: 40 }));
+    assert.strictEqual(m.view.speedBar, 40, 'the next value at once');
+    // a falling speed falls, never below the new value
+    for (let i = 0; i < 3; i++) m.step(33, Object.assign({}, CAR, { speed: 100 }));
+    m.step(33, Object.assign({}, CAR, { speed: 30 }));
+    for (let i = 0; i < 30; i++) { m.step(33, Object.assign({}, CAR, { speed: 30 })); assert.ok(m.view.speedBar >= 30 - 1e-9 && m.view.speedBar <= 100, String(m.view.speedBar)); }
+    assert.ok(Math.abs(m.view.speedBar - 30) < 0.01, 'reaches it: ' + m.view.speedBar);
 });
 
 test('night: dims to the night level (follows the car, or the setting), never below 0.2', () => {

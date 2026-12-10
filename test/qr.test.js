@@ -255,4 +255,14 @@ test('the key lines (0.9.14): what the unit lacks and the route\'s lines come fi
     assert.deepStrictEqual(none.rows.slice(0, 4).map((r) => r.text), ['unit lacks: not in the log', 'route flags: not in the log', 'route: not in the log', 'route list: not in the log']);
 });
 
+test('the smoothness lines are key lines (0.16.2): the newest two, on the first screen', () => {
+    const sm = (t, n) => at(t, 'smoothness: frames ' + n + ' (longest gap 64 ms, over 50 ms 3, over 100 ms 0, longest work 4 ms) | car rpm 598 samples (usual gap 100 ms, longest 410 ms), speed 301 samples (usual gap 200 ms, longest 2000 ms) | bars run 125 / 250 ms behind');
+    const k = LogQR.keyLines([sm('18:42:00', 1799), sm('18:41:00', 1798), sm('18:40:00', 1797)].concat(KEYLOG));
+    const by = {};
+    k.forEach((g) => { by[g.name] = g.items; });
+    assert.deepStrictEqual(by.smoothness.map((i) => i.time), ['18:42:00', '18:41:00']);
+    const text = LogQR.keyRows(new Canvas(1600, 520), k).rows.map((r) => r.text).join('');
+    ['frames 1799', 'usual gap 100 ms', 'bars run 125 / 250 ms behind'].forEach((w) => assert.ok(text.indexOf(w) >= 0, 'on the screen: ' + w));
+});
+
 run('qr.test.js').then((n) => process.exit(n ? 1 : 0));
