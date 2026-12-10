@@ -6,13 +6,16 @@
 // M (Dec 5 2026, after the owner's ID7 Sport picture): two wings of dark glass behind the side readings, their top edge rising towards the rev
 // counters (a cubic fitted to the picture), their inner side following the rev counters' housing; between the rev counters' feet the road
 // running towards the speed: a glass shoulder each side and light streaks from a vanishing point under the speed. Still: nothing moves.
+// HORIZON (0.15.0): its sky over the horizon's line (y = 468 + 16 ((x - 960) / 860)², shared/nsk_model.js's HZ), lighter downwards, its last
+// band brighter still, a black floor under it with faint lines to the vanishing point (19, fainter outwards) and four across; still too (its
+// light, the rpm, is the rings layer's).
 uniform sampler2D u_grain;
 uniform vec4 u_c0;   // floor colour in the middle (rgb), grain amount
 uniform vec4 u_c1;   // floor colour at the edge (rgb), vignette strength
 uniform vec4 u_c2;   // accent (rgb), glow strength
 uniform vec4 u_c3;   // ambient (rgb), rim light strength
 uniform vec4 u_w;    // start-up scan: x px, strength, grain visibility, -
-uniform vec4 u_mw;   // M's wings' alpha, M's road's alpha, -, -
+uniform vec4 u_mw;   // M's wings' alpha, M's road's alpha, HORIZON's sky's alpha (0.15.0), -
 
 // a streak of the road: a ray from the vanishing point with dx / dy = k, seen from y0 to y1, w px wide
 float ray(float m, float dy, float k, float y0, float y1, float w) {
@@ -43,6 +46,16 @@ void main() {
         c += (vec3(0.247, 0.322, 0.369) * ray(m, dy, 1.95, 531.0, 581.0, 1.0) + vec3(0.141, 0.18, 0.22) * ray(m, dy, 1.83, 547.0, 586.0, 0.8)
             + vec3(0.325, 0.404, 0.471) * ray(m, dy, 1.52, 543.0, 608.0, 1.0) + vec3(0.569, 0.663, 0.725) * ray(m, dy, 1.22, 545.0, 633.0, 1.2)
             + vec3(0.81, 1.0, 1.0) * ray(m, dy, 1.08, 543.0, 578.0, 0.9) + vec3(1.0) * ray(m, dy, 1.16, 604.0, 645.0, 1.2)) * r;
+    }
+    if (u_mw.z > 0.0) {
+        float dx = p.x - 960.0, ax = dx / 860.0, hd = p.y - 468.0 - 16.0 * ax * ax, vy = max(p.y - 448.7, 1.0), m = dx / vy / 1.033;
+        vec3 h = mix(vec3(0.012, 0.02, 0.039), vec3(0.027, 0.071, 0.149), clamp(p.y / 446.0, 0.0, 1.0));
+        h = mix(h, vec3(0.043, 0.102, 0.212), sstep(-26.0, 0.0, hd));
+        h = mix(h, mix(vec3(0.008, 0.012, 0.024), vec3(0.004, 0.004, 0.008), sstep(0.0, 180.0, hd)), sstep(0.0, 2.0, hd));
+        float fl = cov(abs(fract(m + 0.5) - 0.5) * 1.033 * vy - 0.5) * step(abs(m), 9.5) * (0.05 - abs(floor(m + 0.5)) * 0.003)
+            + cov(abs(p.y - 492.0) - 0.5) * 0.025 + cov(abs(p.y - 522.0) - 0.5) * 0.033 + cov(abs(p.y - 566.0) - 0.5) * 0.041 + cov(abs(p.y - 630.0) - 0.5) * 0.049;
+        h = mix(h, vec3(0.31, 0.659, 1.0), fl * step(2.0, hd)) + (h + 0.01) * g * u_w.z * 0.5;      // (the grain: no banding in the sky)
+        c = mix(c, h, u_mw.z);
     }
     put(acc, c, 1.0);
     finish(acc, sstep(0.0, 0.3, u_t.y));

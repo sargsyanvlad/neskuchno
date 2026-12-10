@@ -30,6 +30,31 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 10 2026 (0.15.0, on the bench only): **HORIZON, a new look of Neskuchno's own design** (the owner: "now come up with an entirely new
+cluster design, using everything you have learnt so far"; of the three concepts drawn, HORIZON, TRACK and ORBIT, the owner chose "HORIZON").
+- **The rpm as dawn on a horizon**: a night-blue sky over a curved horizon (y = 468 + 16 ((x - 960) / 860)²), a black floor under it with faint
+  lines to the vanishing point. The rpm is light spreading along the line from the middle both ways, 860 px each side at 7000 rpm, white in the
+  middle, blue to its ends, with a glow over and under it and a reflection; past the predicted limit the light turns red; the red ends of the line
+  run from that limit to the 7 (lower while the oil is cold). Under the line the scale 1..7 mirrored either side, the ticks of the thousands (lit
+  by the dawn, red from the limit), halves and quarters between; RPM x 1000 (READY / OFF) under the middle. Under 600 rpm the light fades out: at
+  READY the horizon is dark.
+- **The speed** big over the middle (the sun; the M font's light set, Inter Light, cap 156), KM/H over it; **the gear** right of it, its letter big
+  and its number after it, smaller and grey (D6, S4, M4; `bstV` follows the letter's width), the drive mode under it in blue (COMFORT, with S or M).
+  The speed limit sign and the cruise control left of the speed, the sign over the set speed.
+- **The route card on the left** (what to do, the arrow, the distance with its unit, the street, the bar; `ROUTE_FIXED`, as LENS's: still, the
+  widget keeps its page) and **the widget on the right**, as BMW's G05 keeps it (`PAGES.hz`: now playing / trip / tyres round the four wheels;
+  LENS's widget machinery, `lnWidget(G, RC)`).
+- **The row under the horizon**: `COOLANT · °C`, `OIL · °C` on the left, `POWER · hp`, `TORQUE · Nm` on the right (the power from the car's torque
+  and rpm, as ID8 SPORT's), each a number over a thin bar (the coolant 70-130, the oil 50-150, the power to 340, the torque to 450); dashes and
+  empty bars without data, never a last value.
+- **No new layer** (64 of 64): the light, the ticks and the bars are a part of the `rings` layer (WHITE RING's; each part skipped while its alpha
+  is 0, the dials over HORIZON in a change between them; `u_hz`, `u_hb`; 2816 tokens, 18 uniform vectors), the sky and the floor a part of `bg`
+  (`u_mw.z`; 2045 tokens). `test/model.test.js` holds the shaders' numbers to the model's `HZ`. No new signal.
+- The look picker: nine looks, the status card one place. By hand only (AUTO keeps M / ID8 SPORT); without text layers M.
+- Tests: `test/model.test.js` (HORIZON: the uniforms, the strings, the red from the limit, dashes), `test/layout.test.js` (its readings at their
+  widest, the route card, the widget's pages; the gear's number after each letter), `test/bc.test.js`, `test/picker.test.js`,
+  `test/build.test.js`, `test/engine.test.js` (the ninth look and its page): 177 tests; the zone check 112 scenes, 0 violations.
+
 Dec 10 2026 (0.14.0, on the bench only): **ID8 SPORT: the widget in the plate, the power and the torque where it was, the range by the fuel
 gauge** (the owner: "let's finish ID8 SPORT and add the details the real BMW cluster has and ours lacks: move the widgets to the middle, where the
 tyre values are now, and in their place show the current consumption, or propose another idea"; then, of the ideas offered, "Power and torque" and

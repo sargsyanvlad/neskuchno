@@ -29,10 +29,11 @@ const LOOKS = [
     { id: 'ID8', name: 'ID8', note: 'by hand' },
     { id: 'RING', name: 'WHITE RING', note: 'by hand' },
     { id: 'AMBER', name: 'AMBER', note: 'by hand' },
+    { id: 'HORIZON', name: 'HORIZON', note: 'by hand' },
 ];
-/** The Mode button's round (as since 0.9.5; CURVE last since 0.10.0, LENS after it since 0.11.0, AMBER after LENS since 0.12.0), where
- *  taps do not reach the page. */
-const CYCLE = ['AUTO', 'M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS', 'AMBER'];
+/** The Mode button's round (as since 0.9.5; CURVE last since 0.10.0, LENS after it since 0.11.0, AMBER after LENS since 0.12.0, HORIZON
+ *  after AMBER since 0.15.0), where taps do not reach the page. */
+const CYCLE = ['AUTO', 'M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS', 'AMBER', 'HORIZON'];
 const NAMES = {};
 LOOKS.forEach((l) => { NAMES[l.id] = l.name; });
 
@@ -41,7 +42,7 @@ const SHOWN = { x: 12, y: 38, w: 1576, h: 482 };          // the part of the pag
 const TW = T.W, TH = T.H;                                 // a picture
 const LABEL_H = 40;                                       // the name and the note under it
 const GAP_X = 16, GAP_Y = 18;                          // (GAP_X 24 until 0.12.0's fifth column)
-const COLS = 5;                                           // five by two (0.12.0): eight looks and the status card, two places wide
+const COLS = 5;                                           // five by two (0.12.0): eight looks and the status card, two places wide (0.15.0: nine, the card one place)
 // the grid in the middle of the part shown
 const X0 = Math.round((1600 - (COLS * TW + (COLS - 1) * GAP_X)) / 2), Y0 = Math.round(SHOWN.y + (SHOWN.h - 2 * (TH + LABEL_H) - GAP_Y) / 2);
 const IMG0 = 9101;                                        // the kit's pixel image ids: 9101 + the look's place in LOOKS

@@ -22,11 +22,11 @@ KOMBI's real limits are unknown; the marks below are other people's cars (see th
 
 | z | Layer | Shader | Largest rectangle x,y,w,h | Share of the panel | Layer bytes (JS source) |
 |---|---|---|---|---|---|
-| 0 | bg | bg | 0, 0, 1920, 652 | 91 % | 3012 |
+| 0 | bg | bg | 0, 0, 1920, 652 | 91 % | 3892 |
 | 1 | mside | mside | 458, 80, 1004, 566 | 41 % | 4696 |
 | 2 | mgauge | mgauge | 0, 270, 1920, 382 | 53 % | 3706 |
 | 3 | hexa | hexa | 30, 56, 1860, 598 | 80 % | 3680 |
-| 4 | rings | rings | 0, 96, 1920, 556 | 77 % | 2816 |
+| 4 | rings | rings | 0, 96, 1920, 556 | 77 % | 5115 |
 | 5 | wring | wring | 0, 108, 1920, 532 | 74 % | 5069 |
 | 6 | isport | isport | 4, 98, 1516, 544 | 60 % | 4950 |
 | 7 | isrev | isrev | 1140, 104, 700, 546 | 28 % | 4275 |
@@ -45,11 +45,11 @@ No layer reaches y = 652: the bottom telltale strip is never painted (`test/engi
 
 | Layer | Tokens | Texture reads | Uniform vectors (declared / packed) | Loop load at the largest rectangle | Status |
 |---|---|---|---|---|---|
-| bg | 1590 | 1 | 10 / 9 | 1440 | under every Neskuchno margin |
+| bg | 2045 | 1 | 10 / 9 | 1852 | under every Neskuchno margin |
 | mside | 2737 | 0 | 13 / 13 | 1125 | under every Neskuchno margin |
 | mgauge | 2187 | 0 | 12 / 12 | 1160 | under every Neskuchno margin |
 | hexa | 2131 | 0 | 16 / 16 | 1715 | under every Neskuchno margin |
-| rings | 1300 | 0 | 16 / 16 | 1004 | under every Neskuchno margin |
+| rings | 2816 | 0 | 18 / 18 | 2175 | under every Neskuchno margin |
 | wring | 2893 | 0 | 15 / 15 | 2138 | under every Neskuchno margin |
 | isport | 2915 | 0 | 14 / 14 | 1739 | under every Neskuchno margin |
 | isrev | 2991 | 0 | 12 / 12 | 827 | under every Neskuchno margin |

@@ -21,7 +21,7 @@ test('drive mode mapping (0.7.0; COMFORT gone Dec 5 2026, SPORT Dec 7 2026): Spo
     const want = { 1: 'M', SPORT_DYNAMIC: 'M', 2: 'M', SPORT_EXPERT: 'M', 3: 'ID8M', 4: 'ID8M', 5: 'ID8M', 6: 'ID8M', 7: 'ID8M', ECO_PRO_EFFICIENT: 'ID8M', 8: 'ID8M', 9: 'ID8M', 10: 'ID8M' };
     Object.keys(want).forEach((k) => assert.strictEqual(M.modeFromDrive(isNaN(k) ? k : Number(k)), want[k], 'drive mode ' + k));
     [null, undefined, 0, 11, 99, 'NOPE'].forEach((v) => assert.strictEqual(M.modeFromDrive(v), null, String(v)));
-    assert.deepStrictEqual(M.MODES, ['M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS', 'AMBER']);     // 0.9.0: four more, by hand only; Dec 5 2026: COMFORT gone; Dec 6 2026: FIVE DIAL gone; Dec 7 2026: SPORT gone; 0.10.0: CURVE; 0.11.0: LENS; 0.12.0: AMBER
+    assert.deepStrictEqual(M.MODES, ['M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS', 'AMBER', 'HORIZON']);     // 0.9.0: four more, by hand only; Dec 5 2026: COMFORT gone; Dec 6 2026: FIVE DIAL gone; Dec 7 2026: SPORT gone; 0.10.0: CURVE; 0.11.0: LENS; 0.12.0: AMBER
     for (let v = 0; v <= 12; v++) assert.ok([null, 'M', 'ID8M'].indexOf(M.modeFromDrive(v)) >= 0, 'drive mode ' + v + ': ID8, RING, CURVE and LENS only by hand');
     assert.strictEqual(M.DEFAULTS.manualMode, 'M');
     const names = { 1: 'SPORT', 2: 'SPORT PLUS', 3: 'INDIVIDUAL', 4: 'COMFORT', 5: 'COMFORT PLUS', 6: 'INDIVIDUAL', 7: 'ECO PRO', 8: 'ECO PRO PLUS', 9: 'INDIVIDUAL', 10: 'ADAPTIVE', SPORT_EXPERT: 'SPORT PLUS' };
@@ -171,7 +171,7 @@ test('the ribbons are gone (0.9.6; no look drew them after SPORT went, Dec 7 202
     assert.ok(NskEngine.LAYERS.every((l) => l.shader !== 'dial' && !/^dial/.test(l.name)), 'no ribbon layer');
     assert.strictEqual(shaders.layers.dial, undefined, 'no ribbon shader');
     const car = Object.assign({}, CAR, { rpm: 3500 });
-    const own = (L) => L.ms + L.hx + L.rg + L.is + L.cv + L.ln;
+    const own = (L) => L.ms + L.hx + L.rg + L.is + L.cv + L.ln + L.hz;
     [true, false].forEach((text) => M.MODES.forEach((a) => M.MODES.forEach((b) => [null].concat(M.MODES).forEach((c) => {
         const m = new M.NskModel(atlas.meta, { modeSource: 'manual', manualMode: a });
         m.textLayers = text;
@@ -850,6 +850,43 @@ test('ID8 SPORT (0.14.0): the power (PS, from the car\'s torque and rpm) and the
     assert.ok(/w = u - 262\.0/.test(fs) && /e = u_gz\.w - p\.x/.test(fs), 'isrev: the bars from the widget\'s edge to the hairline\'s end');
     const boxes = mk({ modeSource: 'manual', manualMode: 'ID8M' }, car).layoutBoxes().boxes.map((b) => b.id);
     assert.ok(boxes.indexOf('powerBar') >= 0 && boxes.indexOf('torqueBar') >= 0 && boxes.indexOf('car') < 0, 'the bars in the layout; the car only on the tyres\' page');
+});
+
+test('HORIZON (0.15.0): the rpm as dawn on the horizon (the rings layer; its sky and floor the bg layer\'s), the shaders\' numbers the model\'s; the row, the gear\'s number after its letter; dashes without data', () => {
+    const fs = require('fs'), path = require('path'), H = M.HZ, f1 = (v) => v.toFixed(1);
+    const R = fs.readFileSync(path.join(__dirname, '..', 'shaders', 'rings.glsl'), 'utf8'), B = fs.readFileSync(path.join(__dirname, '..', 'shaders', 'bg.glsl'), 'utf8');
+    [['rings', R], ['bg', B]].forEach((x) => {
+        assert.ok(x[1].indexOf('p.y - ' + f1(H.y) + ' - ' + f1(H.bend) + ' * ax * ax') >= 0 && x[1].indexOf('/ ' + f1(H.half)) >= 0, x[0] + ': the horizon\'s line is the model\'s');
+    });
+    assert.ok(R.indexOf('tq * ' + (H.half / 7).toFixed(3)) >= 0 && R.indexOf('* ' + (H.half / 28).toFixed(3)) >= 0, 'rings: a thousand every half / 7 px, quarters');
+    assert.ok(R.indexOf('mix(' + f1(H.row.x[0]) + ', ' + f1(H.row.x[1])) >= 0 && R.indexOf('mix(' + f1(H.row.x[2]) + ', ' + f1(H.row.x[3])) >= 0, 'rings: the bars\' places');
+    assert.ok(R.indexOf('vec2(bx + ' + f1(H.row.w / 2) + ', ' + f1(H.row.bar) + '), vec2(' + f1(H.row.w / 2) + ', ' + f1(H.row.bh) + ')') >= 0, 'rings: the bars\' size');
+    assert.strictEqual(M.hzY(960 + H.half), H.y + H.bend);
+    const car = Object.assign({}, CAR, { torque: 180 });
+    const m = mk({ modeSource: 'manual', manualMode: 'HORIZON' }, car), u = m.uniforms('rings'), red = Math.min(1, m.view.redl.rpm / H.rpmMax);
+    assert.deepStrictEqual([u.u_hz[0], u.u_hz[1].toFixed(3), u.u_hz[2], u.u_rv[1]], [1, '0.300', red, 0], 'its alpha, the rpm\'s share (2100 of 7000), the red ends; no dials');
+    assert.deepStrictEqual(u.u_hb.map((v) => v.toFixed(3)), ['0.350', '0.480', (M.psOf(180, 2100) / 340).toFixed(3), '0.400'], 'the coolant 70..130, the oil 50..150, the power to 340, the torque to 450');
+    assert.deepStrictEqual([m.rect('rings'), m.uniforms('bg').u_mw[2]], [[0, 312, 1920, 340], 1], 'the light under its sky (bg)');
+    const t = (mm) => { const i = mm.info(), o = {}; Object.keys(i).forEach((k) => { o[k] = i[k].text; }); return o; };
+    const a = t(m);
+    assert.deepStrictEqual([a.mSpeed, a.mUnit, a.mGear, a.bstV, a.bstL, a.drv], [M.lt('87'), 'KM/H', M.lt('D'), M.lt('6'), 'RPM x 1000', 'COMFORT']);
+    assert.deepStrictEqual([a.mCoolL, a.mCoolV, a.mOilL, a.mOilV, a.wr0, a.wr1, a.wr2, a.wr3], ['COOLANT \u00b7 \u00b0C', M.lt('91'), 'OIL \u00b7 \u00b0C', M.lt('98'),
+        'POWER \u00b7 hp', M.lt('54'), 'TORQUE \u00b7 Nm', M.lt('180')]);
+    assert.deepStrictEqual(M.SCALE_KEYS.map((k) => a[k]), ['', '1', '2', '3', '4', '5', '6', '7', '', '1', '2', '3', '4', '5', '6', '7'].map((x) => (x ? M.lt(x) : '')), 'the 1..7 either side');
+    const c = m.info(), reddish = (k) => c[k].color[0] > 0.9 && c[k].color[1] < 0.5;
+    assert.ok(red * 7 > 6 && reddish('rn7') && reddish('sn7') && !reddish('rn6') && !reddish('sn6'), 'red from the predicted limit (6500: the 7)');
+    const cold = mk({ modeSource: 'manual', manualMode: 'HORIZON' }, Object.assign({}, car, { oil: 30 })), cc = cold.info();
+    assert.ok(cold.view.redl.rpm < 5000 && cc.rn5.color[0] > 0.9 && cc.rn5.color[1] < 0.5 && cold.uniforms('rings').u_hz[2] < 5 / 7, 'cold: the limit lower, the numerals and the ends red from it');
+    const s = t(mk({ modeSource: 'manual', manualMode: 'HORIZON' }, Object.assign({}, car, { program: 'S', gear: 4 })));
+    assert.deepStrictEqual([s.mGear, s.bstV, s.drv], [M.lt('S'), M.lt('4'), 'COMFORT  \u00b7  S']);
+    const p = t(mk({ modeSource: 'manual', manualMode: 'HORIZON' }, Object.assign({}, car, { stage: 'P', gear: 0 })));
+    assert.deepStrictEqual([p.mGear, p.bstV], [M.lt('P'), '']);
+    const n = mk({ modeSource: 'manual', manualMode: 'HORIZON' }, Object.assign({}, car, { coolant: null, oil: null, torque: null, rpm: null }));
+    const d = t(n), un = n.uniforms('rings');
+    assert.deepStrictEqual([d.mCoolV, d.mOilV, d.wr1, d.wr3, un.u_hz[1], un.u_hb], ['\u2014', '\u2014', '\u2014', '\u2014', '\u2014', -1, [-1, -1, -1, -1]].filter((x, j) => j !== 4), 'dashes, no light, empty tracks');
+    const off = mk({ modeSource: 'manual', manualMode: 'M' }, car);
+    assert.deepStrictEqual([off.rect('rings'), off.uniforms('rings').u_hz, off.uniforms('bg').u_mw[2]], [[0, 0, 1, 1], [0, -1, 1, 0], 0], 'M: none of it (and none left over)');
+    assert.strictEqual(mkNoText({ modeSource: 'manual', manualMode: 'HORIZON' }, car).to.key, 'm', 'without text layers: M');
 });
 
 test('one car in every look (the owner, Dec 6 2026): M, ID8 SPORT and the info block\'s tyre card draw shaders/car.glsl\'s car, and only those', () => {

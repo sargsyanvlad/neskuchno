@@ -44,6 +44,13 @@ const SECTIONS = [
         ['amber_night', 'AMBER at night, low on fuel'],
         ['page_amber_media', 'AMBER\'s widget, one BC press: now playing'],
     ]],
+    ['HORIZON (0.15.0)', 'Neskuchno\'s own design, chosen by the owner from three new concepts: the rpm as dawn on a horizon, the light spreading from the middle both ways (the red ends from the predicted limit), the speed big over it as the sun, the gear beside it, the route card on the left and the widget on the right (as BMW\'s G05), the coolant, the oil, the power and the torque under the horizon. The rings layer draws its light, ticks and bars, the bg layer its sky; no new layer.', [
+        ['hz_drive', 'HORIZON as its concept: 87 km/h, D6, COMFORT, 2100 rpm, now playing', 1],
+        ['hz_sport', 'HORIZON in Sport+ with the gearbox in S: S4, 168 km/h, 6700 rpm, the light past the limit red'],
+        ['hz_night', 'HORIZON at night, slow'],
+        ['page_hz_trip', 'HORIZON\'s widget, one BC press: the trip'],
+        ['page_hz_tyres', 'HORIZON\'s widget: the tyres round the four wheels'],
+    ]],
     ['Cruise control and speed limit (0.9.0)', 'The set speed of the cruise control (green when it holds it, grey in standby; the speed limiter white), the speed limit sign the car shows and the lane keeping (a steering wheel between two lane lines, green or grey, solid or dashed, as the car\'s own), on every look, from the car\'s display data (read only; whether this car sends them is not verified). While the car warns (a yellow or red wheel, a critical cruise control) Neskuchno draws nothing of its own: the warning is BMW\'s. While BMW shows its assisted driving view the layers turn see-through (setting assistView), as they do for BMW\'s pop-ups.', [
         ['assist_m', 'M: lane keeping (green), the sign and the set speed under the speed'],
         ['assist_id8', 'ID8: the speed limiter (white, a stop bar at the needle)'],
@@ -53,6 +60,7 @@ const SECTIONS = [
         ['assist_curve', 'CURVE: under the speed'],
         ['assist_lens', 'LENS: in the box under the road'],
         ['assist_amber', 'AMBER: in the box under the road, as LENS'],
+        ['assist_hz', 'HORIZON: left of the speed, the sign over the set speed'],
     ]],
     ['The route card (0.9.10)', 'During a route (CarPlay\'s or BMW\'s own) each look\'s widget turns by itself to the next turn, read by one question to the car\'s guidance list (queryContent, a read that changes nothing; not yet seen on this car): what to do, an arrow, the distance as the car writes it with a bar that empties over the last kilometre, the street. BC turns from it to the pages and back; the route over, the page is back. One small layer of its own (route: no texture read, no loop).', [
         ['route_m', 'M: turn right in 350 m, in the right wing'],
@@ -62,6 +70,7 @@ const SECTIONS = [
         ['route_curve', 'CURVE: turn left in 200 m, in the middle'],
         ['route_lens', 'LENS: turn left in 200 m, over the road'],
         ['route_amber', 'AMBER: turn right in 350 m, over the road'],
+        ['route_hz', 'HORIZON: turn right in 300 m, on the left (the widget on the right keeps its page)'],
     ]],
     ['READY and OFF in the tachometer (0.9.11)', 'As BMW\'s own cluster (the G05 owner\'s manual): READY in the rev counter while Auto Start/Stop has the engine stopped and the car is drive-ready (vehicle state 10, a valid rpm under 300 for 0.8 s), OFF with the ignition on and the engine off (state 7). The word takes the rev counter\'s unit text; ID8, which has none, shows it under its gear. A missing or stale rpm or an unknown state shows no word. Neither state has been seen with the engine stopped on this car.', [
         ['ready_m', 'M at a light: READY at the right rev counter\'s foot'],
@@ -71,6 +80,7 @@ const SECTIONS = [
         ['ready_curve', 'CURVE: READY in place of the rev counter\'s unit'],
         ['ready_lens', 'LENS: READY over the rpm\'s 0'],
         ['ready_amber', 'AMBER: READY over the rpm\'s 0'],
+        ['ready_hz', 'HORIZON: READY under the horizon\'s middle, the light out'],
         ['off_m', 'M with the ignition on, the engine off: OFF'],
     ]],
     ['The app page: the look picker (0.9.13)', 'Not the cluster: the app\'s own page on the head unit, as the software path draws it (1600 x 520; the faint line is the part the car shows in the kit\'s full layout). A picture of each look; a tap (or the iDrive controller) chooses it; the status card bottom right. AUTO\'s place shows the look the car\'s drive mode picks lit and the other dimmed.', [

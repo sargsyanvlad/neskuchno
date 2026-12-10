@@ -67,6 +67,12 @@ const SCENES = [
     { name: 'lens_sport', cfg: { modeSource: 'manual', manualMode: 'LENS' }, car: { rpm: 6600, speed: 171, gear: 4, program: 'S', driveMode: 2, oil: 108, coolant: 98, fuel: 30, range: 412 } },
     { name: 'lens_night', cfg: { modeSource: 'manual', manualMode: 'LENS', dayNight: 'night' }, car: { rpm: 1500, speed: 46, gear: 4, dayNight: 2, driveMode: 4, fuel: 12, range: 96 } },
     { name: 'assist_lens', cfg: { modeSource: 'manual', manualMode: 'LENS' }, car: { rpm: 2300, speed: 118, gear: 7, driveMode: 7, fuel: 60, range: 640, cruise: { state: 'on', speed: 120 }, limitSign: 120, lane: { wheel: 'green', left: { green: true, dashed: false }, right: { green: true, dashed: true } } } },
+    // 0.15.0: HORIZON, as its concept (87 km/h, D6, COMFORT, 2100 rpm, now playing); its sport, night, the assistants; its widget's other pages
+    { name: 'hz_drive', zones: 1, cfg: { modeSource: 'manual', manualMode: 'HORIZON' }, car: { rpm: 2100, speed: 87, gear: 6, program: 'D', driveMode: 4, oil: 98, coolant: 91, fuel: 54, range: 412, torque: 180,
+        title: 'Nightcall', artist: 'Kavinsky' } },
+    { name: 'hz_sport', cfg: { modeSource: 'manual', manualMode: 'HORIZON' }, car: { rpm: 6700, speed: 168, gear: 4, program: 'S', driveMode: 2, oil: 108, coolant: 98, torque: 440 } },
+    { name: 'hz_night', cfg: { modeSource: 'manual', manualMode: 'HORIZON', dayNight: 'night' }, car: { rpm: 900, speed: 32, gear: 3, dayNight: 2, driveMode: 4, torque: 60 } },
+    { name: 'assist_hz', cfg: { modeSource: 'manual', manualMode: 'HORIZON' }, car: { rpm: 2300, speed: 118, gear: 7, driveMode: 7, torque: 210, cruise: { state: 'on', speed: 120 }, limitSign: 120, lane: { wheel: 'green', left: { green: true, dashed: false }, right: { green: true, dashed: true } } } },
     // 0.12.0: AMBER, after the owner's second picture (82 km/h, D, COMFORT, 1700 rpm, the range over 0 1/2 1, 90 degC); its other pages; the assistants
     { name: 'amber_drive', zones: 1, cfg: { modeSource: 'manual', manualMode: 'AMBER' }, car: { rpm: 1700, speed: 82, gear: 6, program: 'D', driveMode: 4, oil: 96, coolant: 90, fuel: 58, range: 780,
         tyres: { FL: 2.5, FR: 2.5, RL: 2.5, RR: 2.5 }, pUnit: 'bar' } },
@@ -90,6 +96,9 @@ const SCENES = [
     { name: 'page_curve_trip', page: 'curve:media', cfg: { modeSource: 'manual', manualMode: 'CURVE' }, car: { rpm: 2200, speed: 98, gear: 6, driveMode: 10, tripKm: 284, tripMin: 197, avgSpeed: 86, cons: 9.6 } },
     { name: 'page_curve_range', page: 'curve:trip', cfg: { modeSource: 'manual', manualMode: 'CURVE' }, car: { rpm: 2200, speed: 98, gear: 6, driveMode: 10, fuel: 52 } },
     { name: 'page_curve_tyres', page: 'curve:range', cfg: { modeSource: 'manual', manualMode: 'CURVE' }, car: { rpm: 2200, speed: 98, gear: 6, driveMode: 10 } },
+    { name: 'page_hz_trip', page: 'hz:media', cfg: { modeSource: 'manual', manualMode: 'HORIZON' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, torque: 150, tripKm: 284, tripMin: 197, avgSpeed: 86 } },
+    { name: 'page_hz_tyres', page: 'hz:trip', cfg: { modeSource: 'manual', manualMode: 'HORIZON' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, torque: 150,
+        tyres: { FL: 2.4, FR: 2.4, RL: 2.5, RR: 2.5 }, pUnit: 'bar' } },
     { name: 'page_lens_media', page: 'lens:tyres', cfg: { modeSource: 'manual', manualMode: 'LENS' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, fuel: 54, range: 780, title: 'Nightcall', artist: 'Kavinsky' } },
     { name: 'page_lens_trip', page: 'lens:media', cfg: { modeSource: 'manual', manualMode: 'LENS' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, fuel: 54, range: 780, tripKm: 284, tripMin: 197, avgSpeed: 86 } },
     { name: 'page_amber_media', page: 'amber:tyres', cfg: { modeSource: 'manual', manualMode: 'AMBER' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, fuel: 58, range: 780, title: 'Nightcall', artist: 'Kavinsky' } },
@@ -107,6 +116,8 @@ const SCENES = [
         route: RT({ intersection: { direction: 'LEFT', formattedDistance: { distance: '200', unit: 'METER' }, description: { elements: [{ text: 'Leninsky Prospekt' }] } } }) } },
     { name: 'route_amber', cfg: { modeSource: 'manual', manualMode: 'AMBER' }, car: { rpm: 1900, speed: 56, gear: 4, driveMode: 4, fuel: 58, range: 780,
         route: RT({ intersection: { direction: 'RIGHT', formattedDistance: { distance: '350', unit: 'METER' }, description: { elements: [{ text: 'Tverskaya Ulitsa' }] } } }) } },
+    { name: 'route_hz', cfg: { modeSource: 'manual', manualMode: 'HORIZON' }, car: { rpm: 1900, speed: 56, gear: 4, driveMode: 4, torque: 120, title: 'Nightcall', artist: 'Kavinsky',
+        route: RT({ intersection: { direction: 'RIGHT', formattedDistance: { distance: '300', unit: 'METER' }, description: { elements: [{ text: 'Tverskaya St' }] } } }) } },
     { name: 'route_ring', cfg: { modeSource: 'manual', manualMode: 'RING' }, car: { rpm: 1600, speed: 38, gear: 3, fuel: 52, boost: 0.1,
         route: RT({ destinationManeuver: { isCheckeredFlag: true, formattedDistance: { distance: '150', unit: 'METER' }, description: { elements: [{ text: 'Home' }] } } }) } },
     // 0.9.11: BMW's words in the tachometer: READY at a light, the engine stopped by Auto Start/Stop (drive-ready, state 10); OFF with the ignition on
@@ -116,6 +127,7 @@ const SCENES = [
     { name: 'ready_ring', cfg: { modeSource: 'manual', manualMode: 'RING' }, car: { rpm: 0, speed: 0, gear: 1, vstate: 10, fuel: 52, boost: -0.9 } },
     { name: 'ready_lens', cfg: { modeSource: 'manual', manualMode: 'LENS' }, car: { rpm: 0, speed: 0, gear: 1, vstate: 10, driveMode: 4, fuel: 54, range: 780 } },
     { name: 'ready_amber', cfg: { modeSource: 'manual', manualMode: 'AMBER' }, car: { rpm: 0, speed: 0, gear: 1, vstate: 10, driveMode: 4, fuel: 58, range: 780 } },
+    { name: 'ready_hz', cfg: { modeSource: 'manual', manualMode: 'HORIZON' }, car: { rpm: 0, speed: 0, gear: 1, vstate: 10, driveMode: 4 } },
     { name: 'ready_curve', cfg: { modeSource: 'manual', manualMode: 'CURVE' }, car: { rpm: 0, speed: 0, gear: 1, vstate: 10, driveMode: 4 } },
     { name: 'off_m', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { rpm: 0, speed: 0, gear: 0, stage: 'P', vstate: 7, coolant: 62, oil: 58 } },
 ];
