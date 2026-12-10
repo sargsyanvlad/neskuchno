@@ -232,19 +232,21 @@ test('WHITE RING (0.9.12): fuel and the range on the left always; the right dial
     assert.strictEqual(w()[1], -1, 'boost again');
 });
 
-test('LENS (0.11.0): the widget in the row under the right dial: the tyres beside a small car, now playing (the song over its singer), the trip; the range and the coolant in the row always', () => {
+test('LENS (0.11.0; 0.12.2: in the right dial over the gear): the tyres round the four wheels, each temperature under its pressure, now playing (its label, the song over its singer), the trip; the range and the coolant in the row always', () => {
     const m = mk({ manualMode: 'LENS' });
-    const W = ['tFL', 'tFR', 'tRL', 'tRR', 'lbl2', 'ln2a', 'ln2b', 'val0'];
+    const W = ['tFL', 'tFR', 'tRL', 'tRR', 'lbl2', 'ln2a', 'ln2b', 'val0', 'unit0'];
     const shown = () => { const o = m.info(); return W.map((k) => (o[k].color[3] > 0 && o[k].text ? o[k].text : null)); };
-    assert.deepStrictEqual(shown(), ['2.4', '2.4', '\u2014', '2.5', 'TYRES \u00b7 BAR', null, null, null], 'the tyres first, as the picture');
-    assert.strictEqual(m.uniforms('info').u_ik[3], 1, 'the small car beside them');
+    assert.deepStrictEqual(shown(), ['2.4', '2.4', '\u2014', '2.5', 'TYRES \u00b7 BAR', '25\u00b0C', '26\u00b0C', '24\u00b0C', '\u2014\u00b0C'], 'the tyres first, as the picture, each temperature under its pressure');
+    assert.strictEqual(m.uniforms('info').u_ik[3], 1, 'the wheels between them');
     assert.deepStrictEqual(m.uniforms('info').u_pg.slice(2), [3, 0], 'three pages');
+    const sl = (k) => m.slots().filter((x) => x.key === k)[0], gear = m.slots().filter((x) => x.key === 'mGear')[0];
+    assert.ok(sl('tFR').x > 1300 && sl('tFR').y + sl('tFR').h < gear.y, 'in the right dial, over the gear');
     turn(m);
-    assert.deepStrictEqual(shown(), [null, null, null, null, null, 'Midnight City', 'M83', null], 'the song over its singer (as CURVE\'s, no label)');
-    assert.deepStrictEqual(txt(mk({ manualMode: 'LENS', bcPage: 'lens:media' }, Object.assign({}, CAR, { title: null, artist: null })), ['ln2a', 'ln2b']), ['NOW PLAYING', '\u2014'], 'nothing plays: the page\'s name and a dash');
-    assert.strictEqual(m.uniforms('info').u_ik[3], 0, 'no car');
+    assert.deepStrictEqual(shown(), [null, null, null, null, 'NOW PLAYING', 'Midnight City', 'M83', null, null], 'the song over its singer, under its label');
+    assert.deepStrictEqual(txt(mk({ manualMode: 'LENS', bcPage: 'lens:media' }, Object.assign({}, CAR, { title: null, artist: null })), ['lbl2', 'ln2a', 'ln2b']), ['NOW PLAYING', '\u2014', ''], 'nothing plays: a dash');
+    assert.strictEqual(m.uniforms('info').u_ik[3], 0, 'no wheels');
     turn(m);
-    assert.deepStrictEqual(shown(), [null, null, null, null, 'TRIP', '1:04 h  \u00b7  \u00d8 51 km/h', null, '37 km']);
+    assert.deepStrictEqual(shown(), [null, null, null, null, 'TRIP', '1:04 h  \u00b7  \u00d8 51 km/h', '\u00d8 9.8 l/100km', '37 km', null]);
     turn(m);
     assert.strictEqual(m._page('lens'), 'tyres', 'round');
     const row = m.info();

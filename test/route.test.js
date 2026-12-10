@@ -269,14 +269,15 @@ const run80 = (m, car) => { for (let i = 0; i < 80; i++) m.step(33, car); return
 const withRoute = (r) => Object.assign({}, CAR, { route: r });
 const GROUP = { ID8: 'info', M: 'm', ID8M: 'id8m', RING: 'ring', CURVE: 'curve', LENS: 'lens', AMBER: 'amber' };
 
-test('model: in every look the widget turns to the route card by itself: the words, the distance and its unit, the street, the arrow and the bar', () => {
+test('model: in every look the widget turns to the route card by itself (LENS and AMBER: the card in its own place, 0.12.2): the words, the distance and its unit, the street, the arrow and the bar', () => {
     ['ID8', 'M', 'ID8M', 'RING', 'CURVE', 'LENS', 'AMBER'].forEach((mode) => {
         const m = run80(mk(mode), withRoute({ active: true, turn: TURN }));
-        const g = GROUP[mode], k = M.ROUTE_KEYS[g], inf = m.info();
-        assert.strictEqual(m._page(m.to.key), 'route', mode);
+        const g = GROUP[mode], k = M.ROUTE_KEYS[g], inf = m.info(), fixed = !!M.ROUTE_FIXED[g];
+        assert.strictEqual(m._page(m.to.key), fixed ? M.PAGES[g][0] : 'route', mode);
+        assert.ok(m._routeCard(m.to.key), mode);
         assert.strictEqual(inf[k[0]].text, 'TURN RIGHT', mode);
         assert.strictEqual(inf[k[1]].text, k[2] ? '350' : '350 m', mode);
-        if (k[2]) assert.strictEqual(inf[k[2]].text, 'm', mode);
+        if (k[2]) assert.strictEqual(inf[k[2]].text, fixed ? M.mt('m') : 'm', mode + (fixed ? ': in the look\'s numerals\' set (bstV, the M font)' : ''));
         assert.strictEqual(inf[k[3]].text, 'Tverskaya St', mode);
         const u = m.uniforms('route');
         assert.strictEqual(u.u_ra[3], 1, mode + ': the arrow');
@@ -329,6 +330,36 @@ test('model: BC from the card to the page shown before, on through the pages, af
     assert.strictEqual(m._page('m'), 'route', 'a new route: the card again');
     assert.strictEqual(m.pageAge, 0, 'its dots show a moment');
     assert.strictEqual(m._dotsA(), 1);
+});
+
+test('model (0.12.2): LENS\'s and AMBER\'s card stays in its place over the road while BC turns their widget through its own pages, none of them under the card', () => {
+    const say = (m, k) => k.map((x) => m.info()[x].text);
+    ['LENS', 'AMBER'].forEach((mode) => {
+        const g = GROUP[mode], k = M.ROUTE_KEYS[g], m = run80(mk(mode), withRoute({ active: true, turn: TURN }));
+        const at = (x) => m.slots().filter((sl) => k.indexOf(sl.key) >= 0).map((sl) => [sl.key, sl.x, sl.y, sl.w, sl.h]);
+        const place = at(), arrow = m.uniforms('route').u_ra.slice(0, 3);
+        assert.deepStrictEqual(m._dotsOf(g), { n: 3, k: 0 }, mode + ': no dot for the card');
+        const seen = [];
+        for (let j = 0; j < 4; j++) {
+            const pg = m._page(m.to.key), inf = m.info();
+            seen.push(pg);
+            assert.deepStrictEqual(say(m, k), ['TURN RIGHT', '350', M.mt('m'), 'Tverskaya St'], mode + ' ' + pg);
+            assert.deepStrictEqual(at(), place, mode + ' ' + pg + ': the card in the same place');
+            assert.deepStrictEqual(m.uniforms('route').u_ra, arrow.concat([1]), mode + ' ' + pg + ': the arrow too');
+            assert.ok(place.every((p) => p[2] < 300 && p[1] > 700 && p[1] + p[3] < 1250), mode + ': in the middle over the road ' + JSON.stringify(place));
+            if (pg !== 'tyres') assert.strictEqual(inf.lbl2.text, pg === 'media' ? 'NOW PLAYING' : 'TRIP', mode + ' ' + pg + ': the page with it');
+            else assert.ok(['tFL', 'tFR', 'tRL', 'tRR'].every((x) => inf[x].text), mode + ': the tyres with it');
+            const r = m.nextPage();
+            assert.notStrictEqual(r.name, 'route', mode);
+            m.step(33, withRoute({ active: true, turn: TURN }));
+        }
+        assert.deepStrictEqual(seen, ['tyres', 'media', 'trip', 'tyres'], mode + ': the pages as without a route');
+        m.step(33, withRoute(null));
+        assert.deepStrictEqual(say(m, k), ['', '', '', ''], mode + ': the route over, no card');
+        assert.deepStrictEqual(m.rect('route'), [0, 0, 1, 1], mode);
+        assert.strictEqual(m._page(m.to.key), 'media', mode + ': the page stays');
+        assert.deepStrictEqual(m._dotsOf(g), { n: 3, k: 1 }, mode);
+    });
 });
 
 test('routeDraw: what the arrow layer gets for each kind (the angle in radians, a flag\'s checkers, the traffic side)', () => {

@@ -30,6 +30,26 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 10 2026 (0.12.2, on the bench only): **LENS's and AMBER's widget in the right dial, as large as the other looks'; their route card
+fixed over the road** (the owner: "move the widgets to the right column: now it is at the bottom and very small"; then, of the route card
+first put in the widget: "keep the navigation as it was, and static: after the widgets are turned it stays in its place at the top").
+- **Where**: one column in the right dial over the gear, centred on it (`G.wg`: LENS x 1507.5, its label's middle at y 150; AMBER x 1441,
+  y 140, its gear higher), between the rpm's numerals and the road, over the horizon. BMW's G05 keeps its widgets with the gear and the
+  mode in the right gauge's inner area (the owner's manual). Under the gear there was no room: the warm-up line, 1/min x 1000 and the rpm's 0
+  and its tick. 0.11.0 to 0.12.1 had it under the glass's foot, over BMW's strip, its pressures 11 px high.
+- **Its pages** (`lnWidget(G)`, `LN_PAGES`, `LNA_PAGES`; BC turns them as before): the tyres round the four wheels (the info layer's car at
+  0.6), the pressures 24 px high, each temperature under its pressure (as every other look's since 0.10.2; LENS had none); now playing with
+  its label, the song 24 px; the trip, 30 px, its time and the average speed, the average consumption. The page dots over the label.
+- **The route card** where 0.11.0 put it, in the middle over the road, but no longer a page of the widget (`ROUTE_FIXED`, `_routeCard()`):
+  while a route runs it stays there whatever page BC turns the widget to, and the widget keeps its pages and dots as without a route (the
+  other looks still turn their widget to the card). Its words, distance and street are info keys no page of the widget uses (`lbl0`,
+  `lbl1`, `sub0`), its unit `bstV` (the M font's, in the look's Montserrat for m, km and mi): the twelve info keys are one short of the
+  tyres' nine and the card's four.
+- No new layer, signal or text layer: the info block's twelve keys move. `test/layout.test.js` green (the widget's every page with its
+  widest strings, and with the route card over it, in every design clear of the numerals, the gear, the ribbons and the zones);
+  `test/route.test.js` holds the card in one place over every page (173 tests); zone check 0 violations. The widget's layer rectangle
+  now holds the wheels whole (they were cut at the top and bottom: the zone check missed it, the rectangle's corners being fractional).
+
 Dec 9 2026 (0.12.1, on the bench only): **AMBER and LENS redrawn 1:1 after their pictures, in the pictures' type** (the owner: "redo it 1:1
 as in this picture", after two tries at fitting AMBER to the panel's shape were rejected: the picture's outline grown into the room round it,
 "the lines crooked, touching the edges in places, hollows in others", and an outline by the screen's edge; then "go, but fix LENS too", with

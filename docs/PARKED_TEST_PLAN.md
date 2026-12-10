@@ -177,6 +177,8 @@ ID8, WHITE RING и CURVE: кнопка BC до страницы шин): фот�
 ровные: углы внизу плавные, у выемки сверху нет ступеньки, край подсветки без зубцов (фото вблизи); подсветка LENS тонким свечением вдоль линии, шире к скорости, а не ровной серой полосой. Если
 приборка мигнула или погасла: **Hide** и написать.
 
+**22. Виджет LENS и AMBER в правом круге (новое в 0.12.2; на машине не проверялось).** LENS, потом AMBER, в D. (а) Фото: виджет над передачей в правом круге (шины с температурами под давлением, музыка, поездка; кнопка BC листает), читается, не задевает цифры оборотов и передачу. (б) С маршрутом в CarPlay: поворот, стрелка, расстояние, полоска и улица в середине над дорогой, как раньше; нажать BC несколько раз: виджет листается, навигация стоит на месте. Если приборка мигнула или погасла: **Hide** и написать.
+
 ## Условия остановки (STOP)
 Остановиться, нажать Hide, не ездить с Neskuchno, прислать фото, если:
 - хоть одна родная лампа или сообщение закрыты или затемнены нашими слоями;
@@ -363,6 +365,8 @@ row under the dials (range, fuel, coolant) and the widget on the right (tyres, m
 at the bottom. (c) Do the speed and the rpm on the scales match the factory ones. (d) Does the new type (LENS's Montserrat, AMBER's wide
 speed and drive mode) read well, its letters clean. (e) Are the lines smooth: the bottom corners round, no step at the notch on top, the
 lit edge without teeth (a close photo); LENS's lit glass a thin glow along the line, wider toward the speed, not an even grey band. If the cluster flickers or goes dark: **Hide** and report.
+
+**22. LENS's and AMBER's widget in the right dial (new in 0.12.2; not yet tried on the car).** LENS, then AMBER, in D. (a) A photo: the widget over the gear in the right dial (the tyres with each temperature under its pressure, now playing, the trip; BC turns them), readable, clear of the rpm's numerals and the gear. (b) With a CarPlay route: the turn, the arrow, the distance, the bar and the street in the middle over the road, as before; press BC a few times: the widget turns, the route card stays in its place. If the cluster flickers or goes dark: **Hide** and report.
 
 ## STOP conditions
 Stop, press Hide, do not drive with Neskuchno, send photos, if:
