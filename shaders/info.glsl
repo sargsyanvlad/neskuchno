@@ -3,9 +3,9 @@
 // the four tyre pressures (Dec 6 2026: the one car of every look, shaders/car.glsl; an outline before), a ring before now playing (the APEX
 // design's hairline went in 0.9.12); for a moment after a BC press (0.9.4; WHITE RING always, twice as large) the page dots: the page shown
 // filled, the others rings. A card with no height is not drawn. The words and numbers are drawn by cluster-render's own text layers (shared/nsk_textfont.js), not here.
-// POKER (0.16.0): its deck on the left in this layer too (under the route layer's arrow; skipped while its alpha, u_ps.y, is 0): two cards, the
-// top one dealt face up while a route runs (u_ps.z 1: a red diamond in its corner, the route layer draws the turn on it), else face down (a
-// burgundy back with a gold lattice).
+// POKER (0.16.0; in lines since 0.16.1): its deck on the left in this layer too (under the route layer's arrow; skipped while its alpha,
+// u_ps.y, is 0): two cards, the top one dealt face up while a route runs (u_ps.z 1: an ivory outline, a red diamond's outline in its corner,
+// the route layer draws the turn on it), else face down (a gold outline, an inner frame and a lattice of thin gold lines 12 px apart).
 // One small layer of its own, as cluster-render's author advises: no texture read, no loop.
 uniform vec4 u_c0;   // card colour (rgb), card alpha
 uniform vec4 u_c1;   // accent colour (rgb), accent alpha
@@ -19,15 +19,15 @@ uniform vec4 u_i1;   // corner radius, shown 0..1, edge brightness, the page dot
 uniform vec4 u_pg;   // the page dots: their middle x, y, how many, the one shown
 
 float card(vec2 p, vec4 r) { return r.w > 1.0 ? sdBox(p - r.xy - 0.5 * r.zw, 0.5 * r.zw, u_i1.x) : 1e4; }
-// POKER's playing card (q: px from its middle): the shadow, the edge, the face, the back (b 1: a burgundy back with a gold lattice)
+// POKER's playing card in lines (q: px from its middle): the table's black inside, its outline (ivory; a back's gold), a back's inner frame
+// and lattice (b 1)
 void deck(inout vec4 acc, vec2 q, float b) {
-    float d = sdBox(q, vec2(63.0, 90.0), 9.0);
-    vec2 g = (0.5 - abs(fract(vec2(q.x + q.y, q.x - q.y) * 0.0505) - 0.5)) * 14.0;
-    put(acc, vec3(0.0), exp(-max(sdBox(q - vec2(3.0, 5.0), vec2(63.0, 90.0), 9.0), 0.0) / 4.0) * 0.45);
-    put(acc, vec3(0.85, 0.82, 0.76), cov(d));
-    put(acc, vec3(0.984, 0.973, 0.945), cov(d + 1.5));
-    put(acc, vec3(0.478, 0.071, 0.125), cov(d + 8.0) * b);
-    put(acc, vec3(0.831, 0.69, 0.416), cov(min(g.x, g.y) - 0.7) * cov(d + 10.0) * b * 0.55);
+    float d = sdBox(q, vec2(63.0, 90.0), 9.0), f = sdBox(q, vec2(54.0, 81.0), 5.0);
+    vec2 g = (0.5 - abs(fract(vec2(q.x + q.y, q.x - q.y) * 0.0589) - 0.5)) * 12.0;
+    vec3 gd = vec3(0.831, 0.69, 0.416);
+    put(acc, vec3(0.039, 0.035, 0.027), cov(d));
+    put(acc, mix(vec3(0.965, 0.945, 0.894), gd, b), cov(abs(d) - 0.9));
+    put(acc, gd, (cov(abs(f) - 0.6) * 0.8 + cov(min(g.x, g.y) - 0.5) * cov(f) * 0.55) * b);
 }
 
 void main() {
@@ -37,7 +37,7 @@ void main() {
         deck(k4, p - vec2(321.0, 320.0), 1.0);
         deck(k4, p - vec2(315.0, 326.0), 1.0 - u_ps.z);
         vec2 a = abs(p - vec2(270.0, 264.0));
-        put(k4, vec3(0.784, 0.063, 0.18), cov((a.x * 0.52 + a.y * 0.37 - 3.04) * 1.56) * u_ps.z);
+        put(k4, vec3(1.0, 0.353, 0.353), cov(abs((a.x * 0.52 + a.y * 0.37 - 3.04) * 1.56) - 0.8) * u_ps.z);
         acc = k4 * u_ps.y;
     }
     float d0 = card(p, u_r0), d1 = card(p, u_r1), d2 = card(p, u_r2);
