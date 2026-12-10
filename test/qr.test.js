@@ -265,4 +265,24 @@ test('the smoothness lines are key lines (0.16.2): the newest two, on the first 
     ['frames 1799', 'usual gap 100 ms', 'bars run 125 / 250 ms behind'].forEach((w) => assert.ok(text.indexOf(w) >= 0, 'on the screen: ' + w));
 });
 
+test('the automatic Show\'s lines are key lines (0.17.0): the start with the setting on, the tries, the guard; no row without them', () => {
+    const lines = [
+        at('07:01:30', 'automatic Show: a clean minute, the guard\'s mark cleared'),
+        at('07:00:31', 'automatic Show: on (the guard watches it a minute)'),
+        at('07:00:30', 'automatic Show (try 1 of 6, vehicle state 10 (FAHREN))'),
+        at('07:00:20', 'Neskuchno started: state off, nothing is drawn until Show or, by the setting, until the car is ready (automatic Show)'),
+    ].concat(KEYLOG);
+    const k = LogQR.keyLines(lines);
+    const by = {};
+    k.forEach((g) => { by[g.name] = g.items; });
+    assert.deepStrictEqual(by['automatic Show'].map((i) => i.time), ['07:01:30', '07:00:31', '07:00:30', '07:00:20'], 'the newest four, the start with them');
+    const text = LogQR.keyRows(new Canvas(1600, 520), k).rows.map((r) => r.text).join('');
+    ['try 1 of 6', 'a clean minute'].forEach((w) => assert.ok(text.indexOf(w) >= 0, 'on the screen: ' + w));
+    const start = LogQR.keyLines([lines[3]]).filter((g) => g.name === 'automatic Show')[0];
+    assert.strictEqual(start.items.length, 1, 'the start with the setting on');
+    assert.strictEqual(LogQR.keyLines([at('07:00:20', 'Neskuchno started: state off, nothing is drawn until Show')]).filter((g) => g.name === 'automatic Show')[0].items.length, 0, 'not without the setting');
+    const none = LogQR.keyRows(new Canvas(1600, 520), LogQR.keyLines(KEYLOG)).rows.map((r) => r.text).join('');
+    assert.ok(none.indexOf('automatic Show') < 0, 'quiet: no row while absent');
+});
+
 run('qr.test.js').then((n) => process.exit(n ? 1 : 0));

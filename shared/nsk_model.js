@@ -675,6 +675,17 @@ const SLJ = (key, cx, cy, w, cap, align, tone) => {
     const s = cap / JFONT.cap;
     return SL(key, Math.round(cx - w / 2), Math.round(cy - (JFONT.capTop + JFONT.cap / 2) * s), w, Math.round(JFONT.line * s), align, 0, 16, tone);
 };
+// 0.17.0 (the owner: "in every look the navigation's arrows static, not in the widgets"), M's route card in the middle under the speed, on the
+// road between its lines (narrow at the top, wider down): what to do (unit0), the arrow left of the distance with its unit (wr6, the speed's
+// squared numerals: M_WR), the bar under them, the street (sub0); while BC turns the right wing's pages
+const M_RC = { slots: [SLJ('unit0', 960, 552, 260, 12, 'center', 'label'), SLJ('sub0', 960, 634, 340, 14, 'center', 'inkDim')],
+    dist: [918, 590, 24], arrow: [890, 590, 19], bar: [874, 615, 186] };
+// 0.17.0, WHITE RING's route card under the speedometer, between the fuel dial and the rev counter (the speedometer's foot holds the LIMIT chip
+// and the warm-up line), in two columns: the arrow left of the distance with its unit (slV, the M font: WHITE RING shows no sign;
+// ASSIST_AT.ring.rv), the bar under them; what to do (ln2a) over the street (ln2b) on their right. ln2a and ln2b were the temperatures'
+// dial's H and C (mCoolL and mOilL since: OWN_SLOTS.ring)
+const RG_RC = { slots: [SLJ('ln2a', 530 + 130, 597, 260, 12, 'left', 'label'), SLJ('ln2b', 530 + 130, 625, 260, 15, 'left', 'inkDim')],
+    dist: [350, 604, 26], arrow: [321, 606, 21], bar: [300, 637, 200] };
 /**
  * The info block's layouts. Every layout has the same twelve text layers (the keys), so a change of design only moves them. Each: the
  * text layers (rectangle in panel px, alignment, letter spacing px, the most glyphs, which colour of the palette), the cards of the
@@ -706,7 +717,7 @@ const INFO_LAYOUTS = {
     side: {
         slots: [
             SLJ('lbl0', 1576, 262, 170, 13.5, 'left', 'label'), SLJ('val0', 1660, 258, 120, 21.8, 'right', 'ink'),
-            SLJ('unit0', 369, 219, 80, 18, 'left', 'label'), SLJ('sub0', 369, 250.5, 80, 19.5, 'left', 'label'),
+            M_RC.slots[0], M_RC.slots[1],                   // 0.17.0: the route card's words and street (empty without a route)
             SLJ('lbl1', 318.8, 258, 170, 12, 'center', 'label'),
             SLJ('tFL', 194, 316, 90, 21.9, 'right', 'ink'), SLJ('tFR', 441, 316, 90, 21.9, 'left', 'ink'),
             SLJ('tRL', 194, 403, 90, 21.9, 'right', 'ink'), SLJ('tRR', 441, 403, 90, 21.9, 'left', 'ink'),
@@ -716,6 +727,7 @@ const INFO_LAYOUTS = {
         cards: [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
         car: [0, 0, 1, 0], ring: [0, 0, 1, 0],
         rect: [0, 0, 1, 1], dots: [1611, 238],          // 0.9.4: the right wing's page dots, over its first row
+        arrow: M_RC.arrow, bar: M_RC.bar,
     },
     // 0.9.0 WHITE RING (Dec 5 2026, after the owner's detailed picture): no tyres or now playing; the twelve keys carry the dials' own
     // words in Jost (info(): fuel's share and its E / F, boost's -1.0 / 0 / 1.0 and PRESS BAR, the coolant's C / H, x1000 r/min on the rev
@@ -729,12 +741,12 @@ const INFO_LAYOUTS = {
             rgSlot('lbl1', 0, 0.2672, 0.542, 0.229, 0.0916, 'ink', 'j'),
             rgSlot('tFL', 3, -0.555, -0.2251, 0.314, 0.0628, 'ink', 'j'), rgSlot('tFR', 3, 0, -0.6021, 0.209, 0.0628, 'ink', 'j'),
             rgSlot('tRL', 0, -0.0763, 0.36, 0.763, 0.1, 'inkDim', 'j'), rgSlot('tRR', 0, 0.2824, -0.5267, 0.229, 0.0916, 'ink', 'j'),
-            rgSlot('lbl2', 3, 0, 0.3508, 0.681, 0.0471, 'ink', 'j'), rgSlot('ln2a', 4, 0.3837, -0.4264, 0.2326, 0.1085, 'ink', 'j'),
-            rgSlot('ln2b', 4, -0.3837, -0.4264, 0.2326, 0.1085, 'ink', 'j'),
+            rgSlot('lbl2', 3, 0, 0.3508, 0.681, 0.0471, 'ink', 'j'), RG_RC.slots[0], RG_RC.slots[1],
         ],
         cards: [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
         car: [0, 0, 1, 0], ring: [0, 0, 1, 0],
         rect: [0, 0, 1, 1], dots: rgAtF(3, 0, 0.83), ds: 2,
+        arrow: RG_RC.arrow, bar: RG_RC.bar,
     },
 };
 // ID8 SPORT (Dec 6 2026, after the owner's picture): the tyres round the car: each pressure (Jost, its right end fixed), its unit after it on the
@@ -747,15 +759,21 @@ const isW = (y) => isX(y) + 262;
 const isWJ = (key, y, cap, tone, dx) => { const x = isW(y) + (dx || 0), w = Math.round(1850 - x); return SLJ(key, x + w / 2, y, w, cap, 'left', tone); };
 /** A Jost line of ID8 SPORT's widget in the plate (0.14.0): centred on its axis, as wide as the plate allows there (w: at most). */
 const isWC = (key, y, cap, tone, w) => SLJ(key, IS_WC.x, y, Math.min(w || 1e4, isWcW(y)), cap, 'center', tone);
+// 0.17.0 (the owner: "in every look the navigation's arrows static, not in the widgets"), ID8 SPORT's route card in the plate's top band over the
+// gear, between the first gap and the plate's right edge, under the cowl (y 128 on), while BC turns the widget in the plate's left part: what to
+// do (lbl0), the arrow left of the distance (lbl2) and its unit (unit0), the bar after them, the street (sub0)
+const IS_RC = { slots: [SLJ('lbl0', 868 + 160, 146, 320, 12, 'left', 'label'), SLJ('lbl2', 1010 - 60, 177, 120, 24, 'right', 'ink'),
+    SLJ('unit0', 1016 + 25, 183, 50, 12, 'left', 'inkDim'), SLJ('sub0', 861 + 170, 209, 340, 12, 'left', 'inkDim')],
+    arrow: [886, 177, 18], bar: [1070, 177, 118] };
 const isTyreSlots = () => {
     const T = IS.tyre, c = IS.car, wp = Math.round(90 * IS_K);
     const out = ['tFL', 'tFR', 'tRL', 'tRR'].map((key, j) => {
         const r = j % 2, x = c[0] + T.px[r];
         return SLJ(key, r ? x + wp / 2 : x - wp / 2, c[1] + T.py[j >> 1], wp, 21 * IS_K, r ? 'left' : 'right', 'ink');
     });
-    // 0.14.0: the widget in the plate: its title over the car (TYRES · BAR on the tyres' page), its big line and two small ones; lbl0, unit0, sub0
-    // and lbl2 not used (parked over the title, empty)
-    ['lbl0', 'unit0', 'sub0', 'lbl2'].forEach((key) => out.push(SLJ(key, c[0], c[1] + T.ly, 200, 13 * IS_K, 'center', 'label')));
+    // 0.14.0: the widget in the plate: its title over the car (TYRES · BAR on the tyres' page), its big line and two small ones; 0.17.0: lbl0,
+    // lbl2, unit0 and sub0 the route card's (IS_RC; parked over the title, empty, until then)
+    IS_RC.slots.forEach((sl) => out.push(sl));
     const all = out.concat([isWC('lbl1', IS_WC.title, 13 * IS_K, 'label', 300), isWC('val0', IS_WC.val, 44, 'ink'), isWC('ln2a', IS_WC.a, 21, 'ink'), isWC('ln2b', IS_WC.b, 21, 'inkDim')]);
     return INFO_LAYOUTS.bottom.slots.map((x) => Object.assign({}, all.filter((y) => y.key === x.key)[0], { max: x.max }));          // in the info block's own order, as every look
 };
@@ -764,6 +782,7 @@ INFO_LAYOUTS.isport = {
     cards: [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
     car: [IS.car[0], IS.car[1], 1, 0], ring: [0, 0, 1, 0],
     rect: [0, 0, 1, 1], dots: [IS_WC.x, IS_WC.dots],      // the page dots under the widget (0.14.0: in the plate, under the car)
+    arrow: IS_RC.arrow, bar: IS_RC.bar,
 };
 // 0.9.4, the BC button's pages (the owner, Dec 6 2026: "the widgets should change when BC is pressed"; the music added to every list). A short
 // press of BC (shared/nsk_bc.js) turns the widget of the look shown to its next page. 0.9.12 (Dec 8 2026, the owner: "do it as the G05 does, the
@@ -798,8 +817,9 @@ function parsePages(text) {
     return o;
 }
 // the most glyphs each info text layer holds, the same in every look and page: a text layer keeps the count it was made with, whichever look
-// was shown at Show (before 0.9.4 a Show in M made now playing's lines 16 glyphs long in SPORT)
-const KEY_MAX = { lbl0: 24, val0: 16, unit0: 16, sub0: 40, lbl1: 24, tFL: 8, tFR: 8, tRL: 8, tRR: 8, lbl2: 24, ln2a: 64, ln2b: 64 };
+// was shown at Show (before 0.9.4 a Show in M made now playing's lines 16 glyphs long in SPORT). 0.17.0: val0 24 and unit0 40 (were 16): the
+// route card's words (ID8's val0, M's unit0) and its street (ID8's unit0)
+const KEY_MAX = { lbl0: 24, val0: 24, unit0: 40, sub0: 40, lbl1: 24, tFL: 8, tFR: 8, tRL: 8, tRR: 8, lbl2: 24, ln2a: 64, ln2b: 64 };
 /** A page of a widget: its base layout with these text layers moved (by key) and these cards, car, ring, hairline, rectangle. */
 const onPage = (base, o) => Object.assign({}, base, o, { slots: base.slots.map((sl) => (o.slots || []).filter((x) => x.key === sl.key)[0] || sl) });
 const NO_CARD = [0, 0, 0, 0];
@@ -814,31 +834,38 @@ const wcPt = (x, y) => [WC.x + x * WC.s, WC.y + y * WC.s];
 const wcSL = (key, x, y, w, h, align, sp, tone) => SL(key, Math.round(WC.x + x * WC.s), Math.round(WC.y + y * WC.s), Math.round(w * WC.s), Math.round(h * WC.s), align, sp * WC.s, 24, tone);
 const wcJ = (key, x, y, w, cap, align, tone) => SLJ(key, WC.x + (x + (align === 'left' ? w / 2 : align === 'right' ? -w / 2 : 0)) * WC.s, WC.y + y * WC.s, Math.round(w * WC.s), cap * WC.s, align, tone);
 const wcLabel = (key) => wcSL(key, 18, 8, 192, 22, 'left', 3, 'label');            // a card's label, after the accent mark
+// 0.17.0 (the owner: "in every look the navigation's arrows static, not in the widgets"), ID8's route card in the middle under the speed (BMW's
+// G05 shows the route in the middle between its gauges), under the warm-up line and the LIMIT chip, while BC turns the card on the right
+// through its pages: what to do (val0), the arrow left of the distance (wr4, in the speed's set) and its unit (wr5), the bar, the street
+// (unit0); LENS's card's places 350 px lower. ID8's pages give the card val0 and unit0: the range's value and fuel moved to ln2a and ln2b, the
+// trip's units to wr0..wr3 (the M font, as M's tyre temperatures), the tyres' front temperatures to lbl0 and lbl2.
+const ID8_RC = { slots: [SLJ('val0', 960, 500, 460, 15, 'center', 'label'), SLJ('unit0', 960, 616, 400, 16, 'center', 'inkDim')],
+    dist: [1076, 546, 34], unit: [1082, 555.5, 15], arrow: [866, 549, 34], bar: [840, 591, 240] };
 // the range (the first page, the bottom block's first card as it was): RANGE with the fuel on its right, the range, the average consumption
 INFO_LAYOUTS.id8 = {
-    slots: inOrder([wcLabel('lbl0'), wcSL('val0', 16, 32, 196, 64, 'left', 0, 'ink'), wcSL('unit0', 120, 8, 92, 22, 'right', 1, 'label'),
-        wcSL('sub0', 18, 108, 194, 28, 'left', 0, 'inkDim')], (key) => wcSL(key, 18, 70, 60, 22, 'left', 0, 'ink')),
+    slots: inOrder([wcLabel('lbl0'), wcSL('ln2a', 16, 32, 196, 64, 'left', 0, 'ink'), wcSL('ln2b', 120, 8, 92, 22, 'right', 1, 'label'),
+        wcSL('sub0', 18, 108, 194, 28, 'left', 0, 'inkDim')].concat(ID8_RC.slots), (key) => wcSL(key, 18, 70, 60, 22, 'left', 0, 'ink')),
     cards: [WCARD, NO_CARD, NO_CARD],
     car: [0, 0, 1, 0], ring: [0, 0, 1, 0],
     rect: [WC.x - 4, WC.y - 4, WCARD[2] + 8, WCARD[3] + 8],
     dots: wcPt(114, 173),                   // the page dots under the card
+    arrow: ID8_RC.arrow, bar: ID8_RC.bar,
 };
 // the trip: four rows, the word on the left, the value and its unit on the right (labels lbl0 lbl1 lbl2 sub0, values tFL tFR tRL tRR, units
-// val0 unit0 ln2a ln2b, as the bottom block's trip page had them)
+// wr0..wr3: ID8_WR; val0 unit0 ln2a ln2b until 0.17.0, as the bottom block's trip page had them)
 const WC_ROWS = [27, 63, 99, 135];
 const INFO_PAGES_ID8 = {
     trip: onPage(INFO_LAYOUTS.id8, {
         slots: [].concat(
             ['lbl0', 'lbl1', 'lbl2', 'sub0'].map((k, j) => wcSL(k, 18, WC_ROWS[j] - 11, 100, 22, 'left', 2, 'label')),
-            ['tFL', 'tFR', 'tRL', 'tRR'].map((k, j) => wcJ(k, 150, WC_ROWS[j], 74, 17, 'right', 'ink')),
-            ['val0', 'unit0', 'ln2a', 'ln2b'].map((k, j) => wcJ(k, 156, WC_ROWS[j] + 3, 58, 10.5, 'left', 'inkDim'))),
+            ['tFL', 'tFR', 'tRL', 'tRR'].map((k, j) => wcJ(k, 150, WC_ROWS[j], 74, 17, 'right', 'ink'))),
     }),
-    // the tyres round the car: each pressure beside it, its temperature under it
+    // the tyres round the car: each pressure beside it, its temperature under it (the front ones in lbl0 and lbl2 since 0.17.0)
     tyres: onPage(INFO_LAYOUTS.id8, {
         slots: [wcLabel('lbl1'),
             wcJ('tFL', 85, 70, 64, 19, 'right', 'ink'), wcJ('tFR', 143, 70, 64, 19, 'left', 'ink'),
             wcJ('tRL', 85, 118, 64, 19, 'right', 'ink'), wcJ('tRR', 143, 118, 64, 19, 'left', 'ink'),
-            wcJ('val0', 85, 90, 64, 10, 'right', 'inkDim'), wcJ('unit0', 143, 90, 64, 10, 'left', 'inkDim'),
+            wcJ('lbl0', 85, 90, 64, 10, 'right', 'inkDim'), wcJ('lbl2', 143, 90, 64, 10, 'left', 'inkDim'),
             wcJ('ln2a', 85, 138, 64, 10, 'right', 'inkDim'), wcJ('ln2b', 143, 138, 64, 10, 'left', 'inkDim')],
         car: wcPt(114, 98).concat([0.44 * WC.s, 1]),
     }),
@@ -846,12 +873,6 @@ const INFO_PAGES_ID8 = {
     media: onPage(INFO_LAYOUTS.id8, { slots: [wcLabel('lbl2'), wcSL('ln2a', 16, 40, 198, 40, 'left', 0, 'ink'), wcSL('ln2b', 18, 94, 196, 30, 'left', 0, 'inkDim')] }),
     // nothing: the dots alone, for a moment
     off: onPage(INFO_LAYOUTS.id8, { cards: [NO_CARD, NO_CARD, NO_CARD], rect: [0, 0, 1, 1] }),
-    // 0.9.10, the route card: what to do over it, the arrow, the distance on its right (its unit after it), the bar, the street
-    route: onPage(INFO_LAYOUTS.id8, {
-        slots: [wcSL('lbl2', 18, 8, 204, 22, 'left', 1, 'label'), wcJ('val0', 176, 72, 100, 26, 'right', 'ink'), wcJ('unit0', 182, 78, 40, 12, 'left', 'inkDim'),
-            wcJ('ln2a', 18, 140, 192, 12.5, 'left', 'ink')],
-        arrow: wcPt(46, 76).concat([30 * WC.s]), bar: wcPt(18, 114).concat([192 * WC.s]),
-    }),
 };
 INFO_PAGES_ID8.range = INFO_LAYOUTS.id8;
 // M's right wing (its bars hidden off the averages): the trip, its time under it; now playing
@@ -860,12 +881,6 @@ const M_PAGES = {
         slots: [SLJ('val0', 1611, 304, 240, 30, 'left', 'ink'), SLJ('lbl2', 1576, 368, 170, 13.5, 'left', 'label'), SLJ('ln2a', 1611, 410, 240, 30, 'left', 'ink')],
     }),
     media: onPage(INFO_LAYOUTS.side, { slots: [SLJ('ln2a', 1611, 304, 240, 24, 'left', 'ink'), SLJ('ln2b', 1611, 346, 240, 16.5, 'left', 'inkDim')] }),
-    // 0.9.10, the route card: what to do over it, the arrow left of the distance (its unit after it), the bar where the averages' are, the street
-    route: onPage(INFO_LAYOUTS.side, {
-        slots: [SLJ('lbl0', 1611, 262, 250, 13.5, 'left', 'label'), SLJ('val0', 1635, 322, 114, 31, 'right', 'ink'),
-            SLJ('lbl2', 1720, 330, 44, 16, 'left', 'label'), SLJ('ln2a', 1611, 410, 240, 17, 'left', 'inkDim')],
-        arrow: [1528, 320, 40], bar: [1503.2, 372, 217.8],
-    }),
 };
 // ID8 SPORT's widget (0.9.12; 0.14.0 in the plate, centred on the car): the trip (the first page, the base layout's), the range with the fuel and
 // the average consumption, now playing, the tyres (the base layout's: the pressures round the car, which shows on this page only)
@@ -873,11 +888,6 @@ const IS_PAGES = {
     range: INFO_LAYOUTS.isport,
     media: onPage(INFO_LAYOUTS.isport, { slots: [isWC('ln2a', 300, 30, 'ink'), isWC('ln2b', 350, 21, 'inkDim')] }),
     tyres: onPage(INFO_LAYOUTS.isport, { slots: [isWC('lbl1', IS_WC.ty, 13 * IS_K, 'label', 300)] }),
-    // 0.9.10, the route card: what to do (the title), the arrow left of the distance, the bar under them, the street
-    route: onPage(INFO_LAYOUTS.isport, {
-        slots: [SLJ('val0', IS_WC.x + 70, IS_WC.val, 260, 44, 'left', 'ink'), isWC('ln2a', 378, 19, 'inkDim')],
-        arrow: [IS_WC.x - 105, IS_WC.val, 34], bar: [IS_WC.x - 150, 336, 300],
-    }),
 };
 // 0.9.12, WHITE RING's widget: the right dial (boost's: off its first page its scale, the turbo, - and + go, and its five dots are the page
 // dots), in fractions of its radius; the page's main number in boost's value (bstV, the M font), its words in the freed keys
@@ -898,19 +908,21 @@ const RING_PAGES = {
         slots: [rg3('lbl2', 0, -0.3, 1.2, 0.062, 'label'), rg3('sub0', 0, -0.02, 1.5, 0.1, 'ink'), rg3('unit0', 0, 0.17, 1.3, 0.075, 'inkDim')],
         ring: rgAtF(3, 0, 0.44).concat([15, 1]), rect: [RG3[0] - 22, RG3[1] + 0.44 * RG3[2] - 22, 44, 44],
     }),
-    // 0.9.10, the route card, down the dial: what to do, the arrow, the distance (bstV, with its unit), the bar, the street
-    route: onPage(INFO_LAYOUTS.ring, {
-        slots: [rg3('lbl2', 0, -0.52, 1.3, 0.062, 'label'), rg3('sub0', 0, 0.35, 1.5, 0.072, 'inkDim')],
-        arrow: rgAtF(3, 0, -0.3).concat([0.15 * RG3[2]]), bar: [RG3[0] - 0.4 * RG3[2], RG3[1] + 0.2 * RG3[2], 0.8 * RG3[2]],
-    }),
 };
 // 0.10.0, CURVE's widget in the middle, as the picture: the song's cover (the curve layer's) with its title in amber and its singer under it, no
 // label; its other pages in the same place, each line centred: the trip, the range, the tyres round the car, the route card
 const cvJ = (key, y, w, cap, tone) => SLJ(key, 960, y, w, cap, 'center', tone);
+// 0.17.0 (the owner: "in every look the navigation's arrows static, not in the widgets"), CURVE's route card under the widget in the middle, over
+// BMW's strip, while BC turns the widget: the arrow, the distance (lbl1) with its unit after it (bstV, the light set: CV_RU), the bar under
+// them; what to do (lbl0) over the street (sub0) on their right
+const CV_RC = { slots: [SLJ('lbl0', 940 + 130, 588, 260, 12, 'left', 'label'), SLJ('lbl1', 890 - 60, 596, 120, 30, 'right', 'ink'),
+    SLJ('sub0', 940 + 130, 616, 260, 15, 'left', 'inkDim')], arrow: [744, 598, 24], bar: [728, 634, 162] };
+const CV_RU = [896, 604, 14];          // the unit's left end, middle (on the distance's baseline) and cap
 INFO_LAYOUTS.curve = {
-    slots: inOrder([cvJ('ln2a', 451, 460, 24, 'accent3'), cvJ('ln2b', 495, 460, 24, 'ink')], (key) => SLJ(key, 960, 320, 40, 10, 'left', 'ink')),
+    slots: inOrder([cvJ('ln2a', 451, 460, 24, 'accent3'), cvJ('ln2b', 495, 460, 24, 'ink')].concat(CV_RC.slots), (key) => SLJ(key, 960, 320, 40, 10, 'left', 'ink')),
     cards: [NO_CARD, NO_CARD, NO_CARD], car: [0, 0, 1, 0], ring: [0, 0, 1, 0],
     rect: [0, 0, 1, 1], dots: [960, 560],          // the page dots where the picture has the song's progress bar
+    arrow: CV_RC.arrow, bar: CV_RC.bar,
 };
 // (0.10.2: the lines under the speed's unit: the speed starts further right on the larger chevron)
 const CV_LINES = [cvJ('lbl2', 246, 300, 15, 'label'), cvJ('val0', 314, 460, 48, 'ink'), cvJ('ln2a', 416, 460, 20, 'ink'), cvJ('ln2b', 454, 460, 20, 'inkDim')];
@@ -927,12 +939,6 @@ const CV_PAGES = {
             SLJ('ln2a', 842, 414, 120, 13, 'right', 'inkDim'), SLJ('ln2b', 1078, 414, 120, 13, 'left', 'inkDim')],
         car: [960, 342, 0.9, 1], rect: [912, 250, 96, 184],          // the car at 0.9 (WHITE RING's 0.62 needs 60 x 116)
     }),
-    // the route card: what to do, the arrow, the distance on its right (its unit after it), the bar, the street
-    route: onPage(INFO_LAYOUTS.curve, {
-        slots: [cvJ('lbl2', 236, 460, 15, 'label'), SLJ('val0', 970, 306, 220, 40, 'right', 'ink'), SLJ('unit0', 1118, 318, 60, 16, 'left', 'inkDim'),
-            cvJ('ln2a', 418, 400, 18, 'inkDim')],     // the street: clear of the warm-up line under the gear
-        arrow: [880, 310, 44], bar: [842, 372, 236],
-    }),
 };
 // 0.11.0, LENS's widget under the right dial, where the picture has its tyre pressure (0.12.1: under the glass's foot and over BMW's strip,
 // small). 0.12.2 (the owner: "move the widgets to the right column: now it is at the bottom and very small"; "the navigation's arrows as in
@@ -942,7 +948,7 @@ const CV_PAGES = {
 // info layer's car), each temperature under its pressure (as every other look's since 0.10.2); now playing; the trip. The page dots over the
 // label. The route card is not one of its pages (the owner: "keep the navigation as it was, and static: after the widgets are turned it stays
 // in its place at the top"): it stays where 0.11.0 put it, in the middle over the road, while a route runs, whatever page BC turns the widget
-// to (ROUTE_FIXED): what to do, the arrow left of the distance and its unit, the bar, the street, in the keys no page of the widget uses
+// to (its own place): what to do, the arrow left of the distance and its unit, the bar, the street, in the keys no page of the widget uses
 // (ROUTE_KEYS; the unit in bstV, the M font's: the twelve info keys are one short of the tyres' nine and the card's four).
 const lnWJ = (G, key, dx, dy, w, cap, align, tone) => SLJ(key, G.wg[0] + dx + (align === 'left' ? w / 2 : align === 'right' ? -w / 2 : 0), G.wg[1] + dy, w, cap, align, tone);
 const LN_WT = { px: 40, pw: 80, pcap: 24, tcap: 12, rows: [46, 104], tdy: 24, car: [84, 0.6] };
@@ -972,7 +978,7 @@ const lnWidget = (G, RC) => {       // (0.15.0: HORIZON's too: RC its route card
 const LN_PAGES = lnWidget(LN), LNA_PAGES = lnWidget(LNA);
 INFO_LAYOUTS.lens = LN_PAGES.tyres;
 INFO_LAYOUTS.amber = LNA_PAGES.tyres;
-// 0.15.0, HORIZON's route card, on the left, still (ROUTE_FIXED: the widget on the right keeps its page): what to do (blue), the arrow and the
+// 0.15.0, HORIZON's route card, on the left, still (in its own place: the widget on the right keeps its page): what to do (blue), the arrow and the
 // distance (its unit after it: HZ_RU, wr4, the light set), the street, the bar under it
 const HZ_RC = { slots: [SLJ('lbl0', 412, 234, 320, 13, 'left', 'zoneC'), SLJ('lbl1', 420, 300, 200, 44, 'right', 'ink'), SLJ('sub0', 412, 360, 320, 20, 'left', 'inkDim')],
     arrow: [292, 296, 40], bar: [252, 395, 300] };
@@ -980,7 +986,7 @@ const HZ_RU = [528, 312, 20];         // the unit's left end, middle (on the dis
 // HORIZON's widget on the right, as LENS's (its label blue, its dots under it): now playing, the trip, the tyres round the four wheels
 const HZ_PAGES = lnWidget({ wg: HZ.wg, ltone: 'zoneC', dots: HZ.dots }, HZ_RC);
 INFO_LAYOUTS.hz = HZ_PAGES.media;
-// 0.16.0, POKER's route card on the left, still (ROUTE_FIXED), right of the deck's top card (dealt face up while a route runs; the route layer
+// 0.16.0, POKER's route card on the left, still (in its own place), right of the deck's top card (dealt face up while a route runs; the route layer
 // draws the arrow on it): what to do (gold), the distance (its unit after it: PK_RU, wr4), the street, the bar under it (clear of the ring)
 const PK_RC = { slots: [SLJ('lbl0', 410 + 140, 262, 280, 12, 'left', 'zoneC'), SLJ('lbl1', 460, 318, 200, 44, 'right', 'ink'), SLJ('sub0', 410 + 115, 376, 230, 17, 'left', 'inkDim')],
     arrow: [315, 336, 34], bar: [410, 400, 230] };
@@ -1003,21 +1009,16 @@ const PK_PAGES = pkWidget();
 INFO_LAYOUTS.pk = PK_PAGES.media;
 const PAGE_LAYOUTS = { m: M_PAGES, id8m: IS_PAGES, ring: RING_PAGES, curve: CV_PAGES, lens: LN_PAGES, amber: LNA_PAGES, hz: HZ_PAGES, pk: PK_PAGES };
 // 0.9.10, the route card (the owner, Dec 8 2026: BMW's CarPlay turn box does not show over the panel, and a see-through window onto it would show
-// one look's layout through another's): while a route runs and its turns can be read (shared/nsk_route.js), each look's widget shows the next
-// turn in its own manner (the layouts' `route` pages above): the arrow (layer route, shaders/route.glsl), what to do in words, the distance as the
-// car writes it with its unit, a bar that empties over the last ROUTE_M, the street. The widget turns to it by itself when the route's first turn
-// is read and back to its page when the route ends; BC goes from it to the page shown before and on through the pages, after the last back to it
-// (its dot the first). Not a page of PAGES and never saved: it shows only while a route runs. The keys each widget gives it: the words, the
-// distance, its unit (null: with the distance), the street; and every key its pages own (cleared first).
-const ROUTE_KEYS = { info: ['lbl2', 'val0', 'unit0', 'ln2a'], m: ['lbl0', 'val0', 'lbl2', 'ln2a'], id8m: ['lbl1', 'val0', null, 'ln2a'], ring: ['lbl2', 'bstV', null, 'sub0'],
-    curve: ['lbl2', 'val0', 'unit0', 'ln2a'], lens: ['lbl0', 'lbl1', 'bstV', 'sub0'], amber: ['lbl0', 'lbl1', 'bstV', 'sub0'],
+// one look's layout through another's): while a route runs and its turns can be read (shared/nsk_route.js), each look shows the next turn in its
+// own manner: the arrow (layer route, shaders/route.glsl), what to do in words, the distance as the car writes it with its unit, a bar that
+// empties over the last ROUTE_M, the street. Until 0.17.0 it was a page of the widget in most looks (the widget turned to it by itself, BC
+// turned it away); 0.12.2 put LENS's and AMBER's in a place of its own, still, and 0.17.0 every look's (the owner: "in every look the
+// navigation's arrows static, not in the widgets"): each look's card stays in its place (its info layout's: M_RC, ID8_RC, IS_RC, RG_RC, CV_RC,
+// LN_RC, HZ_RC, PK_RC) while a route runs, whatever page BC turns the widget to, and no page uses its keys. The keys each look gives it: the
+// words, the distance, its unit (null: with the distance), the street.
+const ROUTE_KEYS = { info: ['val0', 'wr4', 'wr5', 'unit0'], m: ['unit0', 'wr6', null, 'sub0'], id8m: ['lbl0', 'lbl2', 'unit0', 'sub0'], ring: ['ln2a', 'slV', null, 'ln2b'],
+    curve: ['lbl0', 'lbl1', 'bstV', 'sub0'], lens: ['lbl0', 'lbl1', 'bstV', 'sub0'], amber: ['lbl0', 'lbl1', 'bstV', 'sub0'],
     hz: ['lbl0', 'lbl1', 'wr4', 'sub0'], pk: ['lbl0', 'lbl1', 'wr4', 'sub0'] };
-// 0.12.2, the widgets whose route card is not a page but stays in its own place while a route runs (LENS's and AMBER's: in the middle over the
-// road, the owner's "static"): BC turns their pages as without a route, the card's keys are none of theirs (ROUTE_KEYS), so nothing is cleared
-const ROUTE_FIXED = { lens: true, amber: true, hz: true, pk: true };      // (0.15.0: HORIZON's on the left; 0.16.0: POKER's)
-// the keys a widget's pages own (cleared for the route card); info: every info key. ID8 SPORT's tyres and WHITE RING's fuel, range, rev
-// counter and temperatures keep theirs (0.9.12)
-const PAGE_KEYS = { m: ['lbl0', 'val0', 'lbl2', 'ln2a', 'ln2b'], id8m: ['val0', 'lbl1', 'ln2a', 'ln2b', 'tFL', 'tFR', 'tRL', 'tRR'], ring: ['unit0', 'sub0', 'tFL', 'tFR', 'lbl2', 'bstL', 'bstV'] };
 const ROUTE_M = 1000;
 const ROUTE_KIND = { turn: 1, uturn: 2, roundabout: 3, fork: 4, flag: 5, follow: 6 };
 /** What the route layer draws for a turn (shared/nsk_route.js's): [kind, angle (rad), the other angle (rad; a flag: 1 checkered), side]. */
@@ -1060,12 +1061,12 @@ const M_SLOTS = [
 const M_INFOISH = ['wr0', 'wr1', 'wr2', 'wr3'];
 const M_GEAR_PAIR = SLM('mGear', 948, 340, 180, 96.6, 'left', 'sq', 'ink');
 // M's wr keys (Dec 5 2026): the tyres' temperatures under their pressures (front left, front right, rear left, rear right; 0.10.2: smaller and
-// dim, with their unit) and the corner arcs' words; wr6 is not used
+// dim, with their unit) and the corner arcs' words; wr6 the route card's distance with its unit (0.17.0)
 const M_WR = [
     SLM('wr0', 172, 343, 66, 15, 'right', 'tx', 'inkDim'), SLM('wr1', 406, 343, 66, 15, 'left', 'tx', 'inkDim'),
     SLM('wr2', 172, 430, 66, 15, 'right', 'tx', 'inkDim'), SLM('wr3', 406, 430, 66, 15, 'left', 'tx', 'inkDim'),
     SLM('wr4', 63, 463, 100, 11, 'center', 'tx', 'label'), SLM('wr5', 1757, 463, 100, 11, 'center', 'tx', 'label'),
-    SLM('wr6', 1500, 560, 40, 10, 'left', 'tx', 'ink'),
+    Object.assign(SLM('wr6', M_RC.dist[0], M_RC.dist[1], 200, M_RC.dist[2], 'left', 'sq', 'ink'), { max: 16 }),      // 0.17.0: the route card's distance
 ];
 // ID8 SPORT's wr keys (Dec 6 2026): the tyres' temperatures under their pressures (front left, front right, rear left, rear right; 0.10.2:
 // smaller, dim, at the pressures' inner ends; 0.14.0: on the tyres' page); wr4 the range right of the fuel gauge's foot (0.14.0, as BMW's G05
@@ -1077,6 +1078,11 @@ const IS_WR = [0, 1, 2, 3].map((j) => {
 })
     .concat([SLM('wr4', IS_RANGE[0], IS_RANGE[1], Math.round(1872 - IS_RANGE[0]), 17, 'left', 'tx', 'ink')])
     .concat([5, 6].map((j) => SLM('wr' + j, 40, 180, 20, 10, 'left', 'tx', 'ink')));
+// 0.17.0, ID8's wr keys: the trip's units (wr0..wr3, where val0, unit0, ln2a and ln2b had them: right of each row's value, the M font's words),
+// the route card's distance (wr4, in the speed's set) and its unit (wr5); wr6 not used
+const ID8_WR = WC_ROWS.map((y, j) => SLM('wr' + j, WC.x + 156 * WC.s, WC.y + (y + 3) * WC.s, 72, 10.5 * WC.s, 'left', 'tx', 'inkDim'))
+    .concat([SLM('wr4', ID8_RC.dist[0] - 200, ID8_RC.dist[1], 200, ID8_RC.dist[2], 'right', 'tx', 'ink'), SLM('wr5', ID8_RC.unit[0], ID8_RC.unit[1], 60, ID8_RC.unit[2], 'left', 'tx', 'inkDim'),
+        SLM('wr6', 40, 180, 20, 10, 'left', 'tx', 'ink')]);
 // 0.10.0, CURVE's scale keys: the speed's numerals (sn0..sn7: 0, 30 ... 220) on the left glass, their left end CV.num.dx from the inner line; the
 // rpm's (rn0..rn4: the scale's quarters) on the right one, mirrored (their right end); rn5..rn7 not used. wr0: km/h after the 220, on its line
 const CV_PARK = (key) => SLM(key, 40, 180, 20, 10, 'left', 'tx', 'ink');
@@ -1154,8 +1160,9 @@ const OWN_SLOTS = {
     // larger), the coolant over the oil right of the thermometer (no words); in fractions of each dial's radius
     ring: [rgSlot('mGear', 2, 0, 0.176, 0.48, 0.072, 'ink'), rgSlot('mSpeed', 1, 0, 0, 0.95, 0.22, 'ink'),
         rgSlot('mUnit', 1, 0, 0.218, 0.625, 0.047, 'ink'),
-        rgSlot('mCoolL', 4, 0.2946, -0.3178, 0.93, 0.0698, 'label'), rgSlot('mCoolV', 4, 0.2946, -0.0853, 0.961, 0.124, 'ink'),
-        rgSlot('mOilL', 4, 0.2946, 0.4574, 0.93, 0.0698, 'label'), rgSlot('mOilV', 4, 0.2946, 0.1783, 0.961, 0.124, 'ink')],
+        rgSlot('mCoolV', 4, 0.2946, -0.0853, 0.961, 0.124, 'ink'), rgSlot('mOilV', 4, 0.2946, 0.1783, 0.961, 0.124, 'ink'),
+        // 0.17.0: the temperatures' dial's H and C (Jost's ln2a and ln2b until then: they are the route card's now), in the M font as its values
+        rgSlot('mCoolL', 4, 0.36, -0.40, 0.2326, 0.1085, 'ink'), rgSlot('mOilL', 4, -0.36, -0.40, 0.2326, 0.1085, 'ink')],
     // CURVE (0.10.0): the speed right of the left chevron (left-aligned; its unit after the number, on its baseline: slots() moves it with the
     // number's width), the gear left of the right chevron (right-aligned: D, or S6 / M6); no temperatures (the picture has none)
     curve: [SLM('mGear', CV.gearR - 260, CV.mid, 260, CV.gcap, 'right', 'lt', 'ink'), SLM('mSpeed', CV.speed0, CV.mid, 320, CV.scap, 'left', 'lt', 'ink'),
@@ -1195,7 +1202,7 @@ const X_AT = {
         bst: rgAtF(3, -0.0262, -0.2801).concat([0.0497 * RG.ring[3][2]], rgAtF(3, 0, 0.0052), [0.199 * RG.ring[3][2]]) },
     // CURVE (0.10.0): the drive mode in its box (slots() sizes the box to the name), the warm-up line under the gear, the rev counter's unit
     // (OFF / READY) left of the right scale's top numeral where the picture has "ePower %" (ul: its right end, middle, cap)
-    curve: { drv: cvBox('').slice(0, 2), dcap: CV.dcap, dtone: 'zoneC', dw: CV_BAND - 14, wrm: CV.wrm, wcap: 13,
+    curve: { drv: cvBox('').slice(0, 2), dcap: CV.dcap, dtone: 'zoneC', dw: CV_BAND - 14, wrm: CV.wrm, wcap: 13, uv: CV_RU, vset: 'lt',     // (uv, 0.17.0: bstV the route card's unit)
         ul: [1920 - cvNx(4, true) - 32 / MFONT.lt.cap * CV.num.cap - 8, cvNy(4, true) + (CV.num.cap - CV.ncap) / 2, CV.ncap] },
     // LENS (0.11.0): the drive mode under the gear (grey, as the picture's COMFORT), the warm-up line under it, the rev counter's unit
     // (1/min x 1000, or OFF / READY) where the picture has it (ul: its right end, middle, cap)
@@ -1242,7 +1249,7 @@ const ASSIST_AT = {
     // as in the picture: the set speed over the speed (cv: its middle, cap), the cruise and lane marks under it, lime green; no sign (sl null: the
     // owner, Dec 6 2026, "the speed limit is not needed", so the speed sits in the middle); in fractions of the speedometer's radius
     ring: { sl: null, cc: rgAtF(1, -0.1354, 0.3854).concat([0.1354 * RG.ring[1][2]]), lk: rgAtF(1, 0.1354, 0.3854).concat([0.0677 * RG.ring[1][2]]),
-        cv: rgAtF(1, 0, -0.2396).concat([0.0677 * RG.ring[1][2]]), g: WR_GREEN },
+        cv: rgAtF(1, 0, -0.2396).concat([0.0677 * RG.ring[1][2]]), g: WR_GREEN, rv: RG_RC.dist },     // rv (0.17.0): slV the route card's distance
     curve: { sl: [Math.round(534 - CV_DX), 434, 34], cc: [Math.round(600 - CV_DX), 434, 24], lk: [Math.round(704 - CV_DX), 434, 19] },       // 0.10.0: under the speed (the picture's sign is in BMW's bottom strip; 0.13.0: with it)
     lens: { sl: [858, 630, 18], cc: [918, 630, 18], lk: [1072, 630, 15] },      // (0.12.1: under the box's top, LENS's and AMBER's)
     amber: { sl: [858, 630, 18], cc: [918, 630, 18], lk: [1072, 630, 15] },       // 0.12.0: as LENS's; 0.12.1: in its lower box (from y 605)
@@ -1259,7 +1266,8 @@ const assistAt = (key) => ASSIST_AT[key] || ASSIST_AT.m;
 function aSlots(key) {
     const a = assistAt(key), sl = a.sl, cc = a.cc, cv = a.cv;
     return [cv ? SLM('ccV', cv[0] - 55, cv[1], 110, cv[2], 'center', 'tx', 'ink') : SLM('ccV', cc[0] + cc[2] * 0.9, cc[1], a.cw || 110, cc[2], 'left', 'tx', 'ink'),
-        sl ? SLM('slV', sl[0] - sl[2], sl[1], sl[2] * 2, sl[2] * (a.sc || 0.58), 'center', 'tx', 'ink') : SLM('slV', 40, 180, 20, 10, 'left', 'tx', 'ink')];      // no sign: empty
+        sl ? SLM('slV', sl[0] - sl[2], sl[1], sl[2] * 2, sl[2] * (a.sc || 0.58), 'center', 'tx', 'ink')
+            : a.rv ? SLM('slV', a.rv[0], a.rv[1], 160, a.rv[2], 'left', 'tx', 'ink') : SLM('slV', 40, 180, 20, 10, 'left', 'tx', 'ink')];      // no sign: empty (0.17.0, WHITE RING: the route's distance)
 }
 const A_KEYS = ['ccV', 'slV'];
 /** The info layout of a look (its key: m, id8 ...) and the page its widget shows (0.9.4; null or the first page: the look's own layout). */
@@ -1538,8 +1546,6 @@ class NskModel {
         this.warmState = { phase: 'none', text: '', tone: 'ink' };
         this.pages = parsePages(this.cfg.bcPage);       // 0.9.4: each widget's page (the BC button), as saved
         this.pageAge = 1e9;                             // ms since the last page change: the page dots show a moment after it
-        this.routeHidden = {};                          // 0.9.10: the widgets BC turned away from the route card, this route
-        this.routeWas = false;
         this._pickMode(true);
     }
 
@@ -1636,10 +1642,6 @@ class NskModel {
         this.pwAge = Math.min(1e9, this.pwAge + dt);
         if (!isNum(this.in.torque)) this.pw = null;
         else if (!this.pw || this.pwAge >= IS_PW.hold) { this.pwAge = 0; this.pw = { ps: psOf(this.in.torque, this.in.rpm), nm: this.in.torque }; }
-        const ra = this._routeActive();                // 0.9.10: the route card comes by itself (its dots a moment); the route over, the pages are back
-        if (ra && !this.routeWas) this.pageAge = 0;
-        if (!ra) this.routeHidden = {};
-        this.routeWas = ra;
         this.vis = clamp(this.vis + (this.giving ? -1 : 1) * dt / 120, 0, 1);
         const ws = this.warm.step(dt, this.in, this.oilReady());          // tracked even with the line off, so turning it on shows the truth
         this.warmState = this._warmOn() ? ws : { phase: 'none', text: '', tone: 'ink' };
@@ -2108,17 +2110,10 @@ class NskModel {
     _widgetGroup(key) { return this.textLayers && this._infoShown() ? PAGE_GROUP[key] || null : null; }
     /** 0.9.10: a route runs and its turns can be read (shared/nsk_route.js), the setting wants the card and the widgets can show it. */
     _routeActive() { return this.cfg.route !== false && !!(this.in.route && this.in.route.active) && this.textLayers && this._infoShown(); }
-    /** 0.9.10: a widget group shows the route card (unless BC turned it away this route). */
-    _routeOn(g) { return !!g && !ROUTE_FIXED[g] && this._routeActive() && !this.routeHidden[g]; }
-    /** Whether a look shows the route card now: as its widget's page, or (0.12.2, ROUTE_FIXED) in its own place while a route runs. */
-    _routeCard(key) {
-        const w = this._widgetGroup(key);
-        return !!w && (ROUTE_FIXED[w] ? this._routeActive() : this._page(key) === 'route');
-    }
-    /** The page a look's widget shows: its name ('route' for the route card, 0.9.10), or null (no pages: the look's own layout). */
+    /** Whether a look shows the route card now: in its own place while a route runs (0.12.2 LENS's and AMBER's; 0.17.0 every look's). */
+    _routeCard(key) { return !!this._widgetGroup(key) && this._routeActive(); }
+    /** The page a look's widget shows, or null (no pages: the look's own layout). */
     _page(key) {
-        const w = this._widgetGroup(key);
-        if (this._routeOn(w)) return 'route';
         const g = this._pageGroup(key);
         return g ? this.pages[g] : null;
     }
@@ -2135,11 +2130,8 @@ class NskModel {
         const b = unionOf([A[0] - r, A[1] - r, A[0] + r, A[1] + r], [B[0] - 2, B[1] - 4, B[0] + B[2] + 2, B[1] + 4]);
         return rect4(b[0], b[1], b[2], b[3]);
     }
-    /** The page dots of a widget group: how many, and the one lit (0.9.10: during a route the route card's dot comes first). */
-    _dotsOf(g) {
-        const r = this._routeActive() && !ROUTE_FIXED[g] ? 1 : 0;
-        return { n: PAGES[g].length + r, k: this._routeOn(g) ? 0 : PAGES[g].indexOf(this.pages[g]) + r };
-    }
+    /** The page dots of a widget group: how many, and the one lit (the route card has none since 0.17.0: it is no page). */
+    _dotsOf(g) { return { n: PAGES[g].length, k: PAGES[g].indexOf(this.pages[g]) }; }
     /** The info layout of a look on its page. */
     _infoLayout(key) { return infoLayout(this.cfg, key, this._page(key)); }
     /** A short BC press: the widget of the look shown turns to its next page. { group, index, n, name }, or null when the look has none. */
@@ -2148,12 +2140,6 @@ class NskModel {
         if (!g) return null;
         const P = PAGES[g], n = P.length, k = P.indexOf(this.pages[g]);
         this.pageAge = 0;
-        if (this._routeActive() && !ROUTE_FIXED[g]) {       // 0.9.10: from the route card to the page shown before it; past the last page back to the card
-            if (this._routeOn(g)) { this.routeHidden[g] = true; return { group: g, index: k + 1, n: n + 1, name: P[k] }; }
-            if (k + 1 >= n) { this.routeHidden[g] = false; this.pages[g] = P[0]; return { group: g, index: 0, n: n + 1, name: 'route' }; }
-            this.pages[g] = P[k + 1];
-            return { group: g, index: k + 2, n: n + 1, name: P[k + 1] };
-        }
         this.pages[g] = P[(k + 1) % n];
         return { group: g, index: (k + 1) % n, n: n, name: P[(k + 1) % n] };
     }
@@ -2202,7 +2188,7 @@ class NskModel {
             const gx = Math.round(HZ.gear[0] + fW('lt', this._hzGear()[0], HZ.gear[2]) + 6);
             x = x.map((sl) => (sl.key === 'bstV' ? Object.assign({}, sl, { x: gx }) : sl));
         }
-        return this._infoLayout(k).slots.map((sl) => (sl.max === KEY_MAX[sl.key] ? sl : Object.assign({}, sl, { max: KEY_MAX[sl.key] }))).concat(this._scaleSlots(this.to), own, x, aSlots(k), m ? M_WR : k === 'id8m' ? IS_WR : cv ? CV_WR : G ? LN_WR[k] : k === 'hz' ? HZ_WR : k === 'pk' ? PK_WR : wrSlots(WR_KEYS));
+        return this._infoLayout(k).slots.map((sl) => (sl.max === KEY_MAX[sl.key] ? sl : Object.assign({}, sl, { max: KEY_MAX[sl.key] }))).concat(this._scaleSlots(this.to), own, x, aSlots(k), m ? M_WR : k === 'id8m' ? IS_WR : cv ? CV_WR : G ? LN_WR[k] : k === 'hz' ? HZ_WR : k === 'pk' ? PK_WR : k === 'id8' ? ID8_WR : wrSlots(WR_KEYS));
     }
 
     /** 0.16.0, POKER's gear card: [its rank (the gear's number in D, else the gearbox's letter; P, R, N; a dash without it), the gearbox's letter
@@ -2378,24 +2364,27 @@ class NskModel {
         const avgS = isNum(i.avgSpeed) ? String(Math.round(i.avgSpeed)) : DASH, avgC = isNum(i.cons) ? num(i.cons, 1) : DASH;
         const song = title || DASH, singer = title && typeof i.artist === 'string' ? i.artist : '';
         const tTemp = (c) => { const v = (i.tyreTemps || {})[c], f = i.tUnit === 'F'; return (isNum(v) ? String(Math.round(f ? v * 9 / 5 + 32 : v)) : DASH) + (f ? '\u00b0F' : '\u00b0C'); };
-        if (this.to.key === 'id8' && pg !== 'route') {      // 0.9.12, ID8's card in the right chevron: one page at a time (the range without pages)
-            const p8 = pg || 'range', r0 = { lbl0: t.lbl0, val0: t.val0, unit0: t.unit0, sub0: t.sub0 };
+        let id8Wr = null;                             // 0.17.0: ID8's trip's units (the M font's wr keys)
+        if (this.to.key === 'id8') {      // 0.9.12, ID8's card in the right chevron: one page at a time (the range without pages)
+            const p8 = pg || 'range', r0 = { lbl0: t.lbl0, ln2a: t.val0, ln2b: t.unit0, sub0: t.sub0 };
             clear(INFO_KEYS);
+            // (0.17.0: val0 and unit0 are the route card's: the range's value and fuel in ln2a and ln2b, the trip's units in wr0..wr3, the tyres'
+            // front temperatures in lbl0 and lbl2)
             if (p8 === 'range') Object.assign(t, r0);  // the range, the fuel on the right of its label, the average consumption under it
             else if (p8 === 'trip') {                 // four rows: the trip, its time, the average speed, the average consumption, each with its unit
                 t.lbl0 = 'TRIP'; t.lbl1 = 'TIME'; t.lbl2 = '\u00d8 SPEED'; t.sub0 = '\u00d8 CONS.';
                 t.tFL = tripKm; t.tFR = tripTm; t.tRL = avgS; t.tRR = avgC;
-                t.val0 = 'km'; t.unit0 = 'h'; t.ln2a = spU; t.ln2b = coU;
+                id8Wr = { wr0: 'km', wr1: 'h', wr2: spU, wr3: coU };
             } else if (p8 === 'tyres') {              // the pressures round the car, their temperatures under them
                 t.lbl1 = tyreLbl;
                 ['FL', 'FR', 'RL', 'RR'].forEach((c) => { t['t' + c] = pres(c); });
-                t.val0 = tTemp('FL'); t.unit0 = tTemp('FR'); t.ln2a = tTemp('RL'); t.ln2b = tTemp('RR');
+                t.lbl0 = tTemp('FL'); t.lbl2 = tTemp('FR'); t.ln2a = tTemp('RL'); t.ln2b = tTemp('RR');
             } else if (pg === 'media') {
                 t.lbl2 = 'NOW PLAYING'; t.ln2a = song; t.ln2b = singer;
             }                                         // off: nothing
         }
         const cvOn = this.to.key === 'curve', hzOn = this.to.key === 'hz', pkOn = this.to.key === 'pk';
-        if (cvOn && pg !== 'route') {               // 0.10.0, CURVE's widget in the middle: now playing (as the picture: no label, in capitals) first
+        if (cvOn) {               // 0.10.0, CURVE's widget in the middle: now playing (as the picture: no label, in capitals) first
             const pc = pg || 'media';
             clear(INFO_KEYS);
             if (pc === 'media') { t.ln2a = title ? song.toUpperCase() : 'NOW PLAYING'; t.ln2b = title ? singer.toUpperCase() : DASH; }     // nothing playing: the page's name and a dash
@@ -2408,7 +2397,7 @@ class NskModel {
             }
         }
         const lnGeo = lnG(this.to.key), lnOn = !!lnGeo;
-        if ((lnOn || hzOn) && pg !== 'route') {     // 0.11.0, LENS's widget (0.12.2: in the right dial over the gear): the tyres (as the picture) first (0.12.0: AMBER's too; 0.15.0: HORIZON's, now playing first)
+        if (lnOn || hzOn) {     // 0.11.0, LENS's widget (0.12.2: in the right dial over the gear): the tyres (as the picture) first (0.12.0: AMBER's too; 0.15.0: HORIZON's, now playing first)
             const pl = pg || (hzOn ? 'media' : 'tyres');
             clear(INFO_KEYS);
             if (pl === 'tyres') {                     // (0.12.2: each temperature under its pressure, as every other look's)
@@ -2429,14 +2418,15 @@ class NskModel {
         // PRESS BAR, the coolant's C / H, the rev counter's plate). 0.9.12: the range under fuel's share; the right dial is the widget: boost
         // on its first page, its other pages in the keys boost's words free (and in boost's value, bstV, below)
         const ringOn = this.to.key === 'ring', rp = ringOn ? this._ringPage() : null;
+        let ringHC = false;
         const word = this.engineWord();              // 0.9.11: OFF / READY in the rev counter's unit text (ID8: under its gear)
         if (ringOn) {
             t.lbl0 = word || 'x1000 r/min';
             t.val0 = isNum(i.fuel) ? Math.round(clamp(i.fuel / WR.tank, 0, 1) * 100) + '%' : DASH + '%';
             t.tRL = (isNum(i.range) ? String(Math.round(i.range)) : DASH) + ' km';
             t.lbl1 = 'E'; t.tRR = 'F';
-            t.ln2a = 'H'; t.ln2b = 'C';
-            clear(['unit0', 'sub0', 'tFL', 'tFR', 'lbl2']);
+            ringHC = true;                            // (0.17.0: H and C in mCoolL and mOilL, the M font; ln2a and ln2b are the route card's)
+            clear(['unit0', 'sub0', 'tFL', 'tFR', 'lbl2', 'ln2a', 'ln2b']);
             if (rp === 'boost') { t.tFL = '-1.0'; t.tFR = '0'; t.unit0 = '1.0'; t.lbl2 = 'PRESS BAR'; }
             else if (rp === 'trip') { t.tFL = 'TRIP KM'; t.sub0 = tripTm + ' h  \u00b7  \u00d8 ' + avgS + ' ' + spU; t.lbl2 = '\u00d8 ' + avgC + ' ' + coU; }
             else if (rp === 'tyres') { t.lbl2 = tyreLbl; t.tFL = pres('FL'); t.tFR = pres('FR'); t.unit0 = pres('RL'); t.sub0 = pres('RR'); }
@@ -2493,6 +2483,7 @@ class NskModel {
             t[key] = scaleOn ? String(w.rpm ? w.k : w.k * WR.speedMax / 13) : '';
         });
         if (cvOn) t.wr0 = '';            // CURVE: no unit after the scale's 220 (0.10.2, the owner: "remove km/h and 1/min x 1000 from CURVE")
+        if (id8Wr) Object.assign(t, id8Wr);
         const lnF = lnOn ? FSET[lnGeo.fN] : lt;
         if (lnOn) t.wr0 = scaleOn ? lnF('260') : '';     // LENS: the speed's last numeral
         // M's own text layers (0.6.0): the gear and the speed as the shaders would show them (a dash / dashes without data), the temperatures
@@ -2506,7 +2497,7 @@ class NskModel {
         t.mSpeed = fS(V.speedInt === null ? '--' : String(V.speedInt));
         t.mUnit = V.speedOk ? (tG ? fS('km/h') : tk === 'curve' ? lt('km/h') : tk === 'hz' || tk === 'pk' ? 'KM/H' : 'km/h') : '';      // NO DATA (the read layer's) instead; CURVE light
         const deg = tRing ? '\u00b0C' : ' \u00b0C';                     // WHITE RING: no words, 90°C
-        t.mCoolL = tRing ? '' : 'COOLANT'; t.mOilL = tRing ? '' : 'OIL';
+        t.mCoolL = tRing ? (ringHC ? 'H' : '') : 'COOLANT'; t.mOilL = tRing ? (ringHC ? 'C' : '') : 'OIL';      // (WHITE RING: the temperatures' dial's H and C, 0.17.0)
         t.mCoolV = (V.coolOk ? String(Math.round(i.coolant)) : DASH) + deg;
         t.mOilV = (V.oilOk ? String(Math.round(i.oil)) : DASH) + deg;
         if (!OWN_SLOTS[tk]) {                         // M (Dec 5 2026): the value over its unit inside the corner arc, the word over the arc's top (wr4, wr5)
@@ -2575,7 +2566,7 @@ class NskModel {
         }
         if (isBar) {                                  // ID8 SPORT (Dec 6 2026): the widget (0.14.0: in the plate; the tyres one of its pages), RPM x 1000
             const tt = i.tyreTemps || {}, tF = i.tUnit === 'F', deg = tF ? '\u00b0F' : '\u00b0C';
-            const pi = pg || 'trip', ty = pi === 'tyres';         // (the trip without pages; the route card: 'route')
+            const pi = pg || 'trip', ty = pi === 'tyres';         // (the trip without pages)
             t.lbl0 = t.unit0 = t.sub0 = t.lbl2 = '';
             t.val0 = t.ln2a = t.ln2b = '';
             t.lbl1 = ty ? tyreLbl : '';
@@ -2593,14 +2584,13 @@ class NskModel {
         if (lnOn) { t.bstL = settled ? FSET[lnGeo.fN](word || '1/min x 1000') : ''; t.bstV = ''; t.drv = FSET[lnGeo.fS](this._cvDrv()); }     // 0.11.0: LENS's unit, READY / OFF; the drive mode by its name     // 0.10.0: CURVE's READY / OFF (0.10.2: no 1/min x 1000), its drive box
         if (hzOn) { t.bstL = settled ? word || 'RPM x 1000' : ''; t.bstV = lt(this._hzGear()[1]); }
         if (pkOn) { t.bstL = settled ? word || 'RPM x 1000' : ''; t.bstV = this._pkGear()[1]; t.drv = this._pkDrv(); }     // 0.16.0: POKER's rpm unit, the card's corner letter, the drive mode      // 0.15.0: HORIZON's rpm unit, READY / OFF; the gear's number
-        if (this._routeCard(this.to.key)) {           // 0.9.10, the route card: the widget's keys cleared, then the turn in its four (0.12.2: a card in its own place clears nothing)
+        if (this._routeCard(this.to.key)) {           // 0.9.10, the route card: the turn in its four keys, none of them a page's (0.17.0: in every look)
             const wg = this._widgetGroup(this.to.key), rk = ROUTE_KEYS[wg], tn = (i.route && i.route.turn) || null;
-            if (!ROUTE_FIXED[wg]) clear(PAGE_KEYS[wg] || INFO_KEYS);
             const cut = (k, x) => Array.from(String(x || '')).slice(0, KEY_MAX[k] || 16).join('');
             const dist = tn && tn.dist ? tn.dist : null;
             t[rk[0]] = cut(rk[0], tn ? tn.say : 'ROUTE');
-            t[rk[1]] = cut(rk[1], dist ? dist + (rk[2] ? '' : ' ' + tn.unit) : DASH);
-            const inSet = (x) => { const w = lnOn ? FSET[lnGeo.fN](x) : hzOn ? lt(x) : x; return /[ -~]/.test(w) ? x : w; };      // (0.15.0: HORIZON's light set)      // LENS's unit in its numerals' set where the set has every letter
+            t[rk[1]] = cut(rk[1], dist ? (wg === 'm' ? sq(dist) : dist) + (rk[2] ? '' : ' ' + tn.unit) : DASH);      // (0.17.0, M: the speed's squared numerals)
+            const inSet = (x) => { const w = lnOn ? FSET[lnGeo.fN](x) : hzOn || cvOn ? lt(x) : x; return /[ -~]/.test(w) ? x : w; };      // LENS's unit in its numerals' set where the set has every letter (0.15.0: HORIZON's light set; 0.17.0: CURVE's)
             if (rk[2]) t[rk[2]] = dist ? inSet(cut(rk[2], tn.unit)) : '';
             t[rk[3]] = cut(rk[3], tn ? tn.road : '');
         }
@@ -2616,11 +2606,11 @@ class NskModel {
                 : cvOn && n >= 0 ? tone(n >= SCALE.n && n % SCALE.n * mTop / 4 >= red ? 'accent' : sl.tone)        // CURVE: the rpm's numerals from the ceiling in the accent
                 : nkC ? tone(nkC.k === null ? sl.tone : nkC.k >= red ? 'accent' : V.rpmOk && nkC.k === Math.round(V.rpm / 1000) ? 'ink' : 'inkDim')
                 : n >= 0 && !mScale && !ringOn && !lnOn && (n >= SCALE.n || twin) && n % SCALE.n >= red ? tone(band ? 'ink' : 'accent') : tone(sl.key === 'wrm' ? W.tone : sl.tone);     // the rev counter's numerals at the ceiling and past it in the accent (ID8, ID8 SPORT; WHITE RING: dark on the white band all the way)
-            if (A_KEYS.indexOf(sl.key) >= 0) {           // readings, whatever the info block's setting: green / grey, the sign's dark ink
+            if (A_KEYS.indexOf(sl.key) >= 0 && !(ringOn && sl.key === 'slV')) {           // readings, whatever the info block's setting: green / grey, the sign's dark ink (0.17.0: WHITE RING's slV is the route card's distance, an info key's)
                 const k = assistAt(this.to.key).chip ? CHIP_INK : sl.key === 'slV' ? SIGN_INK : ccColour(AS.cc, assistAt(this.to.key).g);     // (POKER: ivory in its chips' rings, 0.16.1)
                 c[0] = q(k[0] * lvl); c[1] = q(k[1] * lvl); c[2] = q(k[2] * lvl); c[3] = t[sl.key] ? sa : 0;
             }
-            if (n >= 0 || WR_KEYS.indexOf(sl.key) >= 0) c[3] = scaleOn && t[sl.key] ? sa : 0;
+            if (n >= 0 || (WR_KEYS.indexOf(sl.key) >= 0 && this.to.key !== 'id8')) c[3] = scaleOn && t[sl.key] ? sa : 0;      // (0.17.0: ID8's are its trip's units and the route card's: the info block's)
             if (pkOn && ((n >= 0 && n < SCALE.n) || sl.key === 'wr5') && !shown) c[3] = 0;      // 0.16.0: POKER's hand follows the info block's setting
             if (mScale && (M_INFOISH.indexOf(sl.key) >= 0 || (n >= 0 && n % 2 === 1 && n % SCALE.n < SCALE.n - 1)) && !shown) c[3] = 0;     // M: the tyres' temperatures and the bars' scales follow the info block's setting
             if (isBar && M_INFOISH.indexOf(sl.key) >= 0 && !shown) c[3] = 0;          // ID8 SPORT: the tyres' temperatures likewise
@@ -3027,7 +3017,7 @@ class NskModel {
 }
 
 module.exports = {
-    PAGES, PAGE_GROUP, parsePages, KEY_MAX, ROUTE_KEYS, ROUTE_FIXED, PAGE_KEYS, ROUTE_M, routeDraw,
+    PAGES, PAGE_GROUP, parsePages, KEY_MAX, ROUTE_KEYS, ROUTE_M, routeDraw,
     NskModel, MODES, DEFAULTS, MORPH_MS, STARTUP_MS, LAY, THEMES, INFO, INFO_SLOTS, INFO_LAYOUTS, DESIGNS,
     SCALE, SCALE_KEYS, M_KEYS, X_KEYS, A_KEYS, WR_KEYS, WR, ASSIST_AT, BOOST, M_SIDE, M_F, MFONT, sq, lt, mt, ax, LT_ADV, MT_ADV, AX_ADV, mY, CV_K, CV_A, LN, LNA, lnR, lnRo,
     IS_PW, psOf, HZ, hzY, HZ_RC, HZ_RU, PK, PK_RC, PK_RU, pkAt,

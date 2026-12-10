@@ -35,7 +35,7 @@ const WORST_M = { mGear: M.sq('8'), mSpeed: M.sq('388'), mUnit: 'km/h', mCoolL: 
     drv: 'COMFORT PLUS  \u00b7  S', bstL: 'BOOST', bstV: '254 kPa',      // 0.7.0: the drive label, the boost (SPORT's in kPa until Dec 7 2026)
     wrm: null };                                                          // 0.8.0: the warm-up line: the widest of WRM below
 // WHITE RING (Dec 5 2026): the temperatures without a space, the boost in bar without its unit
-const WORST_RING = { mCoolV: '215\u00b0C', mOilV: '215\u00b0C', bstV: '-0.8' };
+const WORST_RING = { mCoolV: '215\u00b0C', mOilV: '215\u00b0C', bstV: '-0.8', mCoolL: 'H', mOilL: 'C' };      // (0.17.0: the temperatures' dial's H and C in the M font)
 // M (Dec 5 2026): the temperatures' number over its unit, the rev counters' unit, the gear's number left of D; the tyres' temperatures
 const WORST_MS = { mCoolV: '215', mCoolL: '\u00b0F', mOilV: '215', mOilL: '\u00b0F', bstL: '1/min x 1000', bstV: M.sq('8'), mGear: M.sq('D'),
     wr0: '288\u00b0F', wr1: '288\u00b0F', wr2: '288\u00b0F', wr3: '288\u00b0F' };
@@ -50,12 +50,12 @@ const WORST_IS = { wr4: ['9999 km', '\u2014 km'], mCoolL: ['POWER \u00b7 hp'], m
 const TEMPS = ['-40\u00b0C', '288\u00b0F', '\u2014\u00b0F'], PRES = ['2.4', '240', '35', '\u2014'];
 const TRIP_LONG = '99:59 h  \u00b7  \u00d8 288 km/h', CONS_LONG = ['\u00d8 88.8 l/100km', '\u00d8 88.8 mpg', '\u00d8 88.8 km/l'];
 const PAGE_WORST = {
-    info: {
-        keys: INFO_KEYS_ALL(),
-        range: { lbl0: 'RANGE', val0: '4094 km', unit0: '255 l', sub0: CONS_LONG.concat(['\u00d8 \u2014']) },
+    info: {             // (0.17.0: val0 and unit0 the route card's: the range in ln2a and ln2b, the trip's units in wr0..wr3, the tyres' front temperatures in lbl0 and lbl2)
+        keys: INFO_KEYS_ALL().concat(['wr0', 'wr1', 'wr2', 'wr3']),
+        range: { lbl0: 'RANGE', ln2a: '4094 km', ln2b: '255 l', sub0: CONS_LONG.concat(['\u00d8 \u2014']) },
         trip: { lbl0: 'TRIP', lbl1: 'TIME', lbl2: '\u00d8 SPEED', sub0: '\u00d8 CONS.', tFL: '99999', tFR: '99:59', tRL: '288', tRR: '88.8',
-            val0: 'km', unit0: 'h', ln2a: ['km/h', 'mph'], ln2b: ['l/100km', 'mpg', 'km/l'] },
-        tyres: { lbl1: 'TYRES \u00b7 KPA', tFL: PRES, tFR: PRES, tRL: PRES, tRR: PRES, val0: TEMPS, unit0: TEMPS, ln2a: TEMPS, ln2b: TEMPS },
+            wr0: ['km', 'mi'], wr1: 'h', wr2: ['km/h', 'mph'], wr3: ['l/100km', 'mpg', 'km/l'] },
+        tyres: { lbl1: 'TYRES \u00b7 KPA', tFL: PRES, tFR: PRES, tRL: PRES, tRR: PRES, lbl0: TEMPS, lbl2: TEMPS, ln2a: TEMPS, ln2b: TEMPS },
         media: { lbl2: 'NOW PLAYING', ln2a: null, ln2b: null },
         off: {},
     },
@@ -101,17 +101,21 @@ const R_SAY = ['ROUNDABOUT \u00b7 EXIT 12', 'FOLLOW THE ROUTE', 'KEEP STRAIGHT',
 const R_DIST = ['1 500', '12.5', '999', '0.25'];
 const R_UNIT = ['km', 'mi', 'm', 'yd', 'ft'];
 const R_BOTH = ['1 500 ft', '12.5 km', '999 yd', '0.25 mi'];
-PAGE_WORST.info.route = { lbl2: R_SAY, val0: R_DIST, unit0: R_UNIT, ln2a: null };
-PAGE_WORST.m.route = { lbl0: R_SAY, val0: R_DIST, lbl2: R_UNIT, ln2a: null };
-PAGE_WORST.id8m.route = { lbl1: R_SAY, val0: R_BOTH, ln2a: null };
-PAGE_WORST.ring.route = { lbl2: R_SAY, bstV: R_BOTH, sub0: null };
-PAGE_WORST.curve.route = { lbl2: R_SAY, val0: R_DIST, unit0: R_UNIT, ln2a: null };
-// 0.12.2: LENS's and AMBER's card in its own place, over every page of their widget (ROUTE_FIXED: the page's strings and the card's at once); its
-// unit in bstV, in the look's numerals' set where it has every letter (as the model writes it)
-const R_UNIT_LN = R_UNIT.map((u) => (/[ -~]/.test(M.mt(u)) ? u : M.mt(u)));
-PAGE_WORST.lens.route = { lbl0: R_SAY, lbl1: R_DIST, bstV: R_UNIT_LN, sub0: null };       // (AMBER's too: the same object)
-// 0.15.0: HORIZON's on the left, its unit in wr4 (the light set where it has every letter)
-PAGE_WORST.hz.route = { lbl0: R_SAY, lbl1: R_DIST, wr4: R_UNIT.map((u) => (/[ -~]/.test(M.lt(u)) ? u : M.lt(u))), sub0: null };
+// 0.17.0 (the owner: "in every look the navigation's arrows static, not in the widgets"): every look's card in its own place, over every page of
+// its widget (the page's strings and the card's at once), in keys no page uses: the card's widest strings by key, measured first. The unit in
+// the look's numerals' set where it has every letter (as the model writes it): LENS's and AMBER's Montserrat, HORIZON's and CURVE's light set
+const inSet = (f) => R_UNIT.map((u) => (/[ -~]/.test(f(u)) ? u : f(u)));
+const R_WORST = {
+    info: { val0: R_SAY, wr4: R_DIST, wr5: R_UNIT, unit0: null },
+    m: { unit0: R_SAY, wr6: R_BOTH.concat(['1 500 km']).map((x) => M.sq(x.split(' ').slice(0, -1).join(' ')) + ' ' + x.split(' ').pop()), sub0: null },     // (the distance in the speed's squared numerals)
+    id8m: { lbl0: R_SAY, lbl2: R_DIST, unit0: R_UNIT, sub0: null },
+    ring: { ln2a: R_SAY, slV: R_BOTH, ln2b: null },
+    curve: { lbl0: R_SAY, lbl1: R_DIST, bstV: inSet(M.lt), sub0: null },
+    lens: { lbl0: R_SAY, lbl1: R_DIST, bstV: inSet(M.mt), sub0: null },
+    hz: { lbl0: R_SAY, lbl1: R_DIST, wr4: inSet(M.lt), sub0: null },
+    pk: { lbl0: R_SAY, lbl1: R_DIST, wr4: R_UNIT, sub0: null },
+};
+R_WORST.amber = R_WORST.lens;
 // 0.15.0, HORIZON's own (the gear's letter as it is: its number follows it, the test below), its number, the speed, the row's numbers at their widest (a dash without them), the drive mode's
 // widest names with S or M, the rev counter's unit or READY / OFF
 const WORST_HZ = { bstV: [M.lt('8')], mSpeed: [M.lt('288')], mUnit: ['KM/H'],
@@ -121,7 +125,6 @@ const WORST_HZ = { bstV: [M.lt('8')], mSpeed: [M.lt('288')], mUnit: ['KM/H'],
 // 0.16.0, POKER's widget top right (now playing, the trip: LENS's pages' strings), its hand of the four tyres always (the pressures, the label)
 PAGE_WORST.pk = { keys: INFO_KEYS_ALL(), media: Object.assign({ tFL: PRES, tFR: PRES, tRL: PRES, tRR: PRES }, PAGE_WORST.lens.media),
     trip: Object.assign({ tFL: PRES, tFR: PRES, tRL: PRES, tRR: PRES }, PAGE_WORST.lens.trip) };
-PAGE_WORST.pk.route = { lbl0: R_SAY, lbl1: R_DIST, wr4: R_UNIT, sub0: null };
 // 0.16.0, POKER's own: the gear's rank and letter, the speed, the drive mode's widest names, the rev counter's unit or READY / OFF, the stacks'
 // numbers and words, the hand's temperatures and its label (the drive mode's name as it is: its suits follow it, the test below)
 const WORST_PK = { mGear: ['8', 'P', 'N', '-'], bstV: ['D', 'S', 'M'], mSpeed: [M.mt('288')], mUnit: ['KM/H'],
@@ -163,8 +166,8 @@ function cases() {
             out.push({ design: design, mode: mode, base: mode });
             const g = M.PAGE_GROUP[mode === 'RING' ? 'ring' : mode === 'HORIZON' ? 'hz' : mode === 'POKER' ? 'pk' : mode.toLowerCase()];     // (CURVE: 'curve')
             M.PAGES[g].slice(1).forEach((pg) => out.push({ design: design, mode: mode, base: mode, page: g + ':' + pg }));      // 0.9.4: every page
-            out.push({ design: design, mode: mode, base: mode, route: true });            // 0.9.10: the route card
-            if (M.ROUTE_FIXED[g]) M.PAGES[g].slice(1).forEach((pg) => out.push({ design: design, mode: mode, base: mode, page: g + ':' + pg, route: true }));    // 0.12.2: over every page
+            out.push({ design: design, mode: mode, base: mode, route: true });            // 0.9.10: the route card (0.17.0: in its own place, over every page)
+            M.PAGES[g].slice(1).forEach((pg) => out.push({ design: design, mode: mode, base: mode, page: g + ':' + pg, route: true }));
         });
     });
     return out;
@@ -178,15 +181,11 @@ function problems(c) {
     const car = Object.assign({}, CAR, c.mode === 'CURVE' ? { speed: 288 } : c.mode === 'LENS' || c.mode === 'AMBER' ? { speed: 288, range: 9999, coolant: 150 } : {}, c.route ? R_CAR : {});
     for (let i = 0; i < 90; i++) m.step(33, car);
     const lb = m.layoutBoxes();
-    const grp = M.PAGE_GROUP[m.to.key], pg = m._page(m.to.key), fixed = c.route && M.ROUTE_FIXED[grp];
-    assert.strictEqual(pg, c.route && !fixed ? 'route' : c.page ? c.page.split(':')[1] : M.PAGES[grp][0], c.design + ' ' + c.mode + ' ' + c.page);
+    const grp = M.PAGE_GROUP[m.to.key], pg = m._page(m.to.key);
+    assert.strictEqual(pg, c.page ? c.page.split(':')[1] : M.PAGES[grp][0], c.design + ' ' + c.mode + ' ' + c.page);      // (0.17.0: the route card is no page)
     if (c.route) ['routeArrow', 'routeBar'].forEach((id) => assert.ok(lb.boxes.some((b) => b.id === id), c.design + ' ' + c.mode + ': a box for ' + id));
-    let PW = PAGE_WORST[grp] && PAGE_WORST[grp][pg] ? PAGE_WORST[grp] : null;          // 0.9.4: a page's own keys at their widest
-    if (fixed) {         // 0.12.2: the page's and the card's at once
-        const own = {};
-        own[pg] = Object.assign({}, PW[pg], PW.route);
-        PW = Object.assign({}, PW, own, { keys: PW.keys.concat(Object.keys(PW.route).filter((x) => PW.keys.indexOf(x) < 0)) });
-    }
+    const PW = PAGE_WORST[grp] && PAGE_WORST[grp][pg] ? PAGE_WORST[grp] : null;          // 0.9.4: a page's own keys at their widest
+    const RW = c.route ? R_WORST[grp] : null;                                           // 0.17.0: the route card's keys at their widest
     const items = lb.boxes.slice();
     const mm = m.to.key === 'm';
     const worst = Object.assign({}, WORST, WORST[mm ? 'side' : 'bottom']);
@@ -194,6 +193,11 @@ function problems(c) {
     m.slots().forEach((sl) => {
         // the info block for its widest strings; the scales' numerals as they are
         const mk = M.M_KEYS.indexOf(sl.key) >= 0 || M.X_KEYS.indexOf(sl.key) >= 0;
+        if (RW && RW[sl.key] !== undefined) {
+            const bs = (Array.isArray(RW[sl.key]) ? RW[sl.key] : [RW[sl.key]]).map((x) => textBox(sl, x));
+            items.push({ id: 'text ' + sl.key, layer: 'text', box: bs.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]) });
+            return;
+        }
         if (PW && PW.keys.indexOf(sl.key) >= 0) {
             const w = PW[pg][sl.key];
             if (w === undefined) return;

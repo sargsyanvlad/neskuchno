@@ -5,7 +5,7 @@ const { test, run } = require('./harness');
 const H = require('./helpers');
 const { MockCluster } = require('../bench/mock_cluster');
 const NskEngine = require('../shared/nsk_engine');
-const { GLYPH } = require('../shared/nsk_model');
+const { GLYPH, sq } = require('../shared/nsk_model');
 
 const ALLOWED_OPS = ['hello', 'asset', 'layer', 'bind', 'uniform', 'set', 'animate', 'stop', 'drop', 'font', 'text', 'status'];
 // the core scene's layers: the info block's plates come only with its text layers (a service whose hello has text 1)
@@ -67,6 +67,129 @@ test('starts OFF and draws nothing, whatever the car says', async () => {
     assert.strictEqual(f.mock.ops.length, 0, 'no op may reach cluster-render before Show');
     assert.strictEqual(f.mock.conns.length, 0, 'no connection before Show');
     await f.done();
+});
+
+// --- 0.17.0, the automatic Show (setting autoShow, off by default) ------------------------------------------------------------------
+// the automatic Show's clock: _autoTick() once per call after the fake clock moved (its timer runs once a second on the car)
+const autoTicks = async (f, n, dt) => { for (let i = 0; i < n; i++) { f.clock.t += dt || 1000; f.eng._autoTick(); } await H.sleep(5); };
+
+test('the automatic Show (0.17.0): off by default, nothing is drawn by itself, whatever the car says', async () => {
+    const f = await setup();
+    assert.strictEqual(f.settings.get('autoShow'), false, 'off by default (app.json)');
+    f.ready();
+    await autoTicks(f, 30);
+    await H.sleep(50);
+    assert.strictEqual(f.eng.state, 'off');
+    assert.strictEqual(f.mock.conns.length, 0, 'no connection');
+    assert.ok(!f.log.has(/automatic Show/));
+    await f.done();
+});
+
+test('the automatic Show (0.17.0): with the setting, it shows once the car has been ready 3 s; again after the car was switched off and on; the user\'s Hide holds it off until then', async () => {
+    const f = await setup({ settings: { autoShow: true } });
+    assert.ok(/Shows by itself when the car is ready/.test(f.eng.status()), f.eng.status());
+    await autoTicks(f, 5);
+    assert.strictEqual(f.eng.state, 'off', 'no vehicle state yet: nothing');
+    f.sig.condition('PARKEN_BN_IO');
+    await autoTicks(f, 5);
+    assert.strictEqual(f.eng.state, 'off', 'parked: nothing');
+    f.ready();
+    await autoTicks(f, 2);
+    assert.strictEqual(f.eng.state, 'off', 'ready under 3 s: not yet');
+    await autoTicks(f, 2);
+    await H.waitFor(() => f.eng.state === 'on', 3000, 'shown by itself');
+    assert.ok(f.log.has(/automatic Show \(try 1 of 6, vehicle state 10\)/), f.log.lines.join('\n'));
+    assert.ok(Number(f.settings.get('autoShowAt')) > 0, 'the guard\'s mark while it is young');
+    await autoTicks(f, 61);
+    assert.strictEqual(Number(f.settings.get('autoShowAt')), 0, 'a clean minute: the mark cleared');
+    assert.ok(f.log.has(/automatic Show: a clean minute/));
+    // the car switches off: the layers go (the fail-safe); the next drive shows again by itself
+    f.sig.condition('FAHRBEREITSCHAFT_BEENDEN');
+    assert.strictEqual(f.eng.state, 'failed');
+    assert.strictEqual(f.settings.get('autoShow'), true, 'a switch-off is no failure of ours');
+    await autoTicks(f, 10);
+    assert.strictEqual(f.eng.state, 'failed', 'not while it is switching off');
+    f.sig.condition('FAHREN');
+    await autoTicks(f, 4);
+    await H.waitFor(() => f.eng.state === 'on', 3000, 'shown again on the next drive');
+    // the user's Hide: off until the car is switched off and on (or Show)
+    f.eng.hide();
+    await autoTicks(f, 30);
+    assert.strictEqual(f.eng.state, 'off', 'Hide holds it off');
+    assert.strictEqual(Number(f.settings.get('autoShowAt')), 0);
+    f.sig.condition('WOHNEN'); f.sig.condition('FAHREN');
+    await autoTicks(f, 4);
+    await H.waitFor(() => f.eng.state === 'on', 3000, 'the next drive');
+    // the setting off: nothing by itself
+    f.eng.hide();
+    f.settings.set('autoShow', false);
+    f.sig.condition('WOHNEN'); f.sig.condition('FAHREN');
+    await autoTicks(f, 10);
+    assert.strictEqual(f.eng.state, 'off');
+    await f.done();
+});
+
+test('the automatic Show (0.17.0): a fail-safe within a minute of its layers coming up turns the setting off and it stays off; a later one keeps the setting but stays off this drive', async () => {
+    const f = await setup({ settings: { autoShow: true } });
+    f.ready();
+    await autoTicks(f, 4);
+    await H.waitFor(() => f.eng.state === 'on', 3000, 'shown by itself');
+    await autoTicks(f, 20);
+    f.eng.failSafe('layer bg error: a bench test');
+    assert.strictEqual(f.eng.state, 'failed');
+    assert.strictEqual(f.settings.get('autoShow'), false, 'turned off');
+    assert.strictEqual(Number(f.settings.get('autoShowAt')), 0);
+    assert.ok(f.log.has(/automatic Show turned off: a fail-safe 2\d s after its layers came up \(layer bg error: a bench test\)/), f.log.lines.join('\n'));
+    f.settings.set('autoShow', true);           // even with the setting back on: a fail-safe stays off this drive
+    await autoTicks(f, 30);
+    assert.strictEqual(f.eng.state, 'failed', 'no automatic Show after a fail-safe this drive');
+    // the user's Show; then a fail-safe after a clean minute keeps the setting (this drive stays off)
+    const g = await setup({ settings: { autoShow: true } });
+    g.ready();
+    await autoTicks(g, 4);
+    await H.waitFor(() => g.eng.state === 'on', 3000, 'shown by itself');
+    await autoTicks(g, 61);
+    g.eng.failSafe('the connection to cluster-render was lost');
+    assert.strictEqual(g.settings.get('autoShow'), true, 'after a clean minute the setting stays');
+    await autoTicks(g, 30);
+    assert.strictEqual(g.eng.state, 'failed', 'but this drive stays off');
+    await f.done(); await g.done();
+});
+
+test('the automatic Show (0.17.0): cluster-render not up yet is tried again, 10 s apart, 6 times a drive; then it waits for Show', async () => {
+    const f = await setup({ settings: { autoShow: true }, connectTimeoutMs: 100 });
+    await f.mock.stop();                          // no service yet (a boot)
+    f.ready();
+    await autoTicks(f, 3);
+    for (let i = 1; i <= 6; i++) {
+        await autoTicks(f, 1, i === 1 ? 1000 : 10000);
+        await H.waitFor(() => f.eng.state === 'failed', 3000, 'try ' + i + ' failed');
+        assert.ok(f.log.has(new RegExp('automatic Show \\(try ' + i + ' of 6')), 'try ' + i);
+        assert.strictEqual(f.settings.get('autoShow'), true, 'no answer is no failure of ours');
+    }
+    await autoTicks(f, 2, 10000);
+    assert.ok(f.log.has(/automatic Show: 6 tries this drive/), f.log.lines.join('\n'));
+    assert.strictEqual(f.eng.state, 'failed');
+    // the service comes up; the next drive tries again
+    await f.mock.start();
+    f.sig.condition('WOHNEN'); f.sig.condition('FAHREN');
+    await autoTicks(f, 4);
+    await H.waitFor(() => f.eng.state === 'on', 3000, 'shown on the next drive');
+    await f.done();
+});
+
+test('the automatic Show (0.17.0): a Show the app did not live through (its mark still in the settings at the start) turns the setting off', async () => {
+    const f = await setup({ settings: { autoShow: true, autoShowAt: 1700000000000 } });
+    assert.strictEqual(f.settings.get('autoShow'), false);
+    assert.strictEqual(Number(f.settings.get('autoShowAt')), 0);
+    assert.ok(f.log.has(/automatic Show turned off: the last one \(2023-11-14T22:13:20.000Z\) did not live a clean minute/), f.log.lines.join('\n'));
+    f.ready();
+    await autoTicks(f, 10);
+    assert.strictEqual(f.eng.state, 'off');
+    const g = await setup({ settings: { autoShow: false, autoShowAt: 1700000000000 } });
+    assert.strictEqual(Number(g.settings.get('autoShowAt')), 0, 'the mark goes');
+    assert.ok(!g.log.has(/turned off/));
+    await f.done(); await g.done();
 });
 
 test('subscribes only to the whitelisted fields (read-only), nothing else is called', async () => {
@@ -689,9 +812,9 @@ test('info block: the car\'s values reach the text layers in the car\'s units; w
     f.sig.units(1); f.sig.tyres(2.4, 2.4, 2.5, 2.6); f.sig.range(412, 38); f.sig.average(9.8, 51); f.sig.travel(0, 44, 37);
     await f.step(110, 33);                                         // past the start-up reveal
     assert.strictEqual(f.textOf('lbl0'), 'RANGE');                // 0.9.12: ID8's card on the right, its first page the range
-    assert.strictEqual(f.textOf('val0'), '412 km');
+    assert.strictEqual(f.textOf('ln2a'), '412 km');               // (0.17.0: in ln2a; val0 is the route card's)
     assert.strictEqual(f.textOf('sub0'), 'Ø 9.8 l/100km');
-    const t = f.eng.texts.filter((x) => x.key === 'val0')[0];
+    const t = f.eng.texts.filter((x) => x.key === 'ln2a')[0];
     const col = f.mock.layers.get(t.ref).opts.color;                // on the wire as 'r g b a'
     assert.strictEqual(Number(String(col).split(/[ ,]/).pop()), 1, 'fully shown after the start-up: ' + col);
     const page = async () => { f.sig.stalk(64); f.clock.t += 200; f.sig.stalk(0); await f.step(3, 33); };       // BC: the next page
@@ -711,7 +834,7 @@ test('info block: the car\'s values reach the text layers in the car\'s units; w
     // the trip computer's provider goes away: dashes at once
     f.sig.setAvailable(f.sig.I.KOMBI, false);
     await f.step(2);
-    assert.strictEqual(f.textOf('val0'), '—');
+    assert.strictEqual(f.textOf('ln2a'), '—');
     await f.done();
 });
 
@@ -949,7 +1072,7 @@ test('the BC button (0.9.4): a short press turns the shown look\'s widget to its
     assert.ok(f.log.has(/BC press \(180 ms, IndicatorSteeringColumn\): info page 2 of 5: trip/), f.log.lines.join('\n'));
     assert.strictEqual(f.settings.get('bcPage'), 'info:trip m:avg id8m:trip ring:boost curve:media lens:tyres amber:tyres hz:media pk:media');
     await f.step(3, 33);
-    assert.deepStrictEqual(['lbl0', 'tFL', 'val0'].map(f.textOf), ['TRIP', '\u2014', 'km'], 'the trip page on the panel (no trip sent: a dash)');
+    assert.deepStrictEqual(['lbl0', 'tFL', 'wr0'].map(f.textOf), ['TRIP', '\u2014', 'km'], 'the trip page on the panel (no trip sent: a dash; 0.17.0: its units in wr0..wr3)');
     f.clock.t += 300;
     f.sig.stalk(64); f.sig.stalk(64, 'IndicatorSteeringColumnComplete'); f.clock.t += 150;
     f.sig.stalk(0); f.sig.stalk(0, 'IndicatorSteeringColumnComplete');        // one press in both fields
@@ -984,7 +1107,7 @@ test('the BC button (0.9.4): a short press turns the shown look\'s widget to its
     await f.done();
 });
 
-test('the route card (0.9.10): a route runs, the one question is asked, the widget shows the next turn; nothing asked while hidden; the route over, the page is back', async () => {
+test('the route card (0.9.10): a route runs, the one question is asked, the card shows the next turn in its own place (0.17.0), the widget keeps its page; nothing asked while hidden; the route over, no card', async () => {
     const f = await setup({ hello: { text: 1 }, settings: { modeSource: 'manual', manualMode: 'M' } });
     const flush = () => new Promise((res) => setImmediate(res));
     const ask = async () => { f.eng.route.tick(); await flush(); await flush(); await f.step(3, 33); };
@@ -1000,7 +1123,8 @@ test('the route card (0.9.10): a route runs, the one question is asked, the widg
     await ask();
     assert.strictEqual(f.sig.queries.length, 1);
     assert.deepStrictEqual(f.sig.queries.map((q) => [q.iface, q.inst, q.method]), [['de.bmw.infotainment.navigation.guiding.GuidanceEventList', 'Main_Instance', 'queryContent']]);
-    assert.deepStrictEqual(['lbl0', 'val0', 'lbl2', 'ln2a'].map(f.textOf), ['TURN RIGHT', '350', 'm', 'Tverskaya St']);
+    assert.deepStrictEqual(['unit0', 'wr6', 'sub0'].map(f.textOf), ['TURN RIGHT', sq('350') + ' m', 'Tverskaya St'], 'M\'s card under the speed');
+    assert.strictEqual(f.textOf('lbl0'), avg, 'the averages stay');
     assert.strictEqual(f.u('route', 'u_ra')[3], 1, 'the arrow');
     assert.ok(f.log.has(/route flag CarPlay guiding: raw true -> yes/), f.log.lines.join('\n'));
     assert.ok(f.log.has(/route: next: TURN RIGHT \(intersection RIGHT\), street <12 chars> in 350 m/));
@@ -1010,19 +1134,19 @@ test('the route card (0.9.10): a route runs, the one question is asked, the widg
     f.sig.answer = null;
     f.clock.t += 3500;
     await ask();
-    assert.deepStrictEqual(['lbl0', 'val0'].map(f.textOf), ['ROUTE', '\u2014']);
+    assert.deepStrictEqual(['unit0', 'wr6'].map(f.textOf), ['ROUTE', '\u2014']);
     assert.strictEqual(f.u('route', 'u_ra')[3], 0);
-    // the setting off: the page is back and nothing more is asked
+    // the setting off: no card and nothing more is asked
     const n = f.sig.queries.length;
     f.settings.set('route', false);
     f.clock.t += 40000;
     await ask(); await f.step(10, 33);
-    assert.strictEqual(f.textOf('lbl0'), avg);
+    assert.deepStrictEqual(['unit0', 'wr6', 'sub0', 'lbl0'].map(f.textOf), ['', '', '', avg]);
     assert.strictEqual(f.sig.queries.length, n);
     f.settings.set('route', true);
     f.sig.carplayGuiding(false);
     await ask(); await f.step(10, 33);
-    assert.strictEqual(f.textOf('lbl0'), avg, 'the route over');
+    assert.deepStrictEqual(['unit0', 'wr6', 'sub0', 'lbl0'].map(f.textOf), ['', '', '', avg], 'the route over');
     assert.strictEqual(f.sig.queries.length, n);
     // Hide: no question, whatever the car says
     f.sig.bmwGuiding('GUIDANCE_STATE_ACTIVE');
@@ -1068,14 +1192,15 @@ test('the route card (0.9.14): CarPlay\'s route found by the guidance\'s provide
     f.sig.guidingProvider('CAR_PLAY');
     await ask();
     assert.strictEqual(f.sig.queries.length, 1, 'the provider says CarPlay guides: the question is asked');
-    assert.strictEqual(f.textOf('lbl0'), 'TURN LEFT');
+    assert.strictEqual(f.textOf('unit0'), 'TURN LEFT');
+    assert.strictEqual(f.textOf('lbl0'), avg, 'the averages stay (0.17.0: the card in its own place)');
     assert.ok(f.log.has(/route: a route runs \(provider CAR_PLAY\): asking/), f.log.lines.join('\n'));
     assert.ok(f.log.has(/route flag guiding provider: raw "CAR_PLAY" -> CAR_PLAY/));
     // the provider stays CAR_PLAY after a cancel: replies without a turn, and after 15 s the page is back
     f.sig.answer = () => ({ GuidanceEventListError: 'NO_ERROR', viewContent: [{ eventsInView: [] }] });
     for (let i = 0; i < 16; i++) { f.clock.t += 1000; await ask(); }
     await f.step(10, 33);
-    assert.strictEqual(f.textOf('lbl0'), avg, 'no turn for 15 s: M\'s averages again');
+    assert.deepStrictEqual(['unit0', 'lbl0'].map(f.textOf), ['', avg], 'no turn for 15 s: no card');
     assert.ok(f.log.has(/route: no turn for 15 s/));
     f.sig.guidingProvider(1);                     // by number: CAR_PLAY
     assert.strictEqual(f.eng.sig.routeWhy(), 'provider CAR_PLAY');

@@ -286,7 +286,8 @@ test('M (0.6.0; Dec 5 2026 after the ID7 Sport picture): the mside layer draws b
         const md = mk({ modeSource: 'manual', manualMode: 'M', design: d }, car);
         const iu = md.uniforms('info');
         assert.ok(iu.u_i1[1] === 0 || (iu.u_r0[3] === 0 && iu.u_r1[3] === 0 && iu.u_r2[3] === 0), d + ': no cards');      // 0.9.4: nothing to draw, nothing sent
-        md.slots().filter((x) => M.INFO_SLOTS.some((y) => y.key === x.key)).forEach((x) => assert.ok(x.x + x.w <= 500 || x.x >= 1460, d + ' ' + x.key + ' at ' + x.x));
+        md.slots().filter((x) => M.INFO_SLOTS.some((y) => y.key === x.key)).forEach((x) => assert.ok(M.ROUTE_KEYS.m.indexOf(x.key) >= 0     // (0.17.0: the route card's under the speed)
+            ? x.x >= 700 && x.x + x.w <= 1220 && x.y > 520 : x.x + x.w <= 500 || x.x >= 1460, d + ' ' + x.key + ' at ' + x.x));
     });
     // another look (ID8): the mside and mgauge layers are 1 px rectangles there
     const c = mk({ modeSource: 'manual', manualMode: 'ID8' }, car);
@@ -331,8 +332,9 @@ test('the 0.9.0 looks: each draws with its own layer (hexa: ID8; isport and isre
             assert.deepStrictEqual(M.SCALE_KEYS.concat(M.WR_KEYS).map((k) => inf[k].text).join(' '), '0 20 40 60 80 100 120 140 0 1 2 3 4 5 6 7 160 180 200 220 240 260 8');
             assert.ok(inf.wr5.color[3] > 0 && inf.wr6.color[3] > 0, mode + ': the scales\' numerals show');
             // 0.9.12: the range under the fuel (tRL), boost's 1.0 in unit0 (its dial is the widget, boost its first page)
-            assert.deepStrictEqual(['lbl0', 'val0', 'tRL', 'lbl1', 'tRR', 'tFL', 'tFR', 'unit0', 'lbl2', 'ln2a', 'ln2b'].map((k) => inf[k].text),
-                ['x1000 r/min', '50%', '\u2014 km', 'E', 'F', '-1.0', '0', '1.0', 'PRESS BAR', 'H', 'C']);
+            // (0.17.0: the temperatures' dial's H and C in mCoolL and mOilL, the M font; ln2a and ln2b the route card's, empty without a route)
+            assert.deepStrictEqual(['lbl0', 'val0', 'tRL', 'lbl1', 'tRR', 'tFL', 'tFR', 'unit0', 'lbl2', 'mCoolL', 'mOilL', 'ln2a', 'ln2b'].map((k) => inf[k].text),
+                ['x1000 r/min', '50%', '\u2014 km', 'E', 'F', '-1.0', '0', '1.0', 'PRESS BAR', 'H', 'C', '', '']);
             assert.ok(inf.val0.color[3] > 0 && inf.sub0.color[3] === 0, mode + ': the words whatever the info setting, the empty keys hidden');
             assert.deepStrictEqual([inf.mGear.text, inf.mCoolV.text, inf.bstL.text, inf.bstV.text], ['D6', '91\u00b0C', 'BOOST', '0.4']);
             const w = m.uniforms('wring');
@@ -675,18 +677,19 @@ test('info block: range, consumption, tyres in the car\'s unit, the trip, now pl
     inf = i8(base);
     const t = (k) => inf[k].text;
     assert.deepStrictEqual(Object.keys(inf), M.INFO_SLOTS.map((x) => x.key).concat(M.SCALE_KEYS, M.M_KEYS, M.X_KEYS, M.A_KEYS, M.WR_KEYS));
-    assert.deepStrictEqual(['lbl0', 'val0', 'sub0'].map(t), ['RANGE', '412 km', 'Ø 9.8 l/100km']);
-    assert.deepStrictEqual(['tFL', 'tFR', 'tRL', 'tRR', 'ln2a', 'ln2b'].map(t), ['', '', '', '', '', ''], 'the range page alone');
+    // (0.17.0: the range's value in ln2a, val0 and unit0 the route card's)
+    assert.deepStrictEqual(['lbl0', 'ln2a', 'sub0'].map(t), ['RANGE', '412 km', 'Ø 9.8 l/100km']);
+    assert.deepStrictEqual(['tFL', 'tFR', 'tRL', 'tRR', 'val0', 'unit0'].map(t), ['', '', '', '', '', ''], 'the range page alone');
     inf = pg8(base, 'tyres');
     assert.deepStrictEqual(['lbl1', 'tFL', 'tFR', 'tRL', 'tRR'].map(t), ['TYRES · BAR', '2.4', '2.4', '—', '2.5']);
     inf = pg8(base, 'trip');
-    assert.deepStrictEqual(['tFL', 'tFR', 'tRL', 'tRR', 'val0', 'unit0', 'ln2a', 'ln2b'].map(t), ['37', '1:04', '51', '9.8', 'km', 'h', 'km/h', 'l/100km']);
+    assert.deepStrictEqual(['tFL', 'tFR', 'tRL', 'tRR', 'wr0', 'wr1', 'wr2', 'wr3'].map(t), ['37', '1:04', '51', '9.8', 'km', 'h', 'km/h', 'l/100km']);      // (0.17.0: the units in wr0..wr3)
     inf = pg8(Object.assign({}, base, { pUnit: 'psi', tyres: { FL: 35.2, FR: 35, RL: 36, RR: 36 } }), 'tyres');
     assert.strictEqual(inf.lbl1.text, 'TYRES · PSI');
     assert.strictEqual(inf.tFL.text, '35', 'psi whole');
     const none = Object.assign({}, base, { range: null, cons: null, tyres: null, pUnit: null, tripKm: null, tripMin: null, avgSpeed: null });
     inf = i8(none);
-    assert.strictEqual(inf.val0.text, '—');
+    assert.strictEqual(inf.ln2a.text, '—');
     assert.strictEqual(inf.sub0.text, 'Ø —');
     inf = pg8(none, 'tyres');
     ['tFL', 'tFR', 'tRL', 'tRR'].forEach((k) => assert.strictEqual(inf[k].text, '—', k));

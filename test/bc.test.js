@@ -144,19 +144,24 @@ test('no pages without the text layers, the info block or the setting: each widg
     const m = mk({ manualMode: 'ID8', bcPage: saved });
     m.textLayers = false; m.step(33, CAR);
     assert.strictEqual(m.nextPage(), null, 'no text layers');
-    assert.deepStrictEqual(txt(mk({ manualMode: 'ID8', bcPage: saved, bcButton: false }), ['lbl0', 'val0', 'ln2a']), ['RANGE', '412 km', ''], 'the first page: the range');
+    assert.deepStrictEqual(txt(mk({ manualMode: 'ID8', bcPage: saved, bcButton: false }), ['lbl0', 'ln2a', 'val0']), ['RANGE', '412 km', ''], 'the first page: the range');
     assert.deepStrictEqual(txt(mk({ manualMode: 'RING', bcPage: saved, bcButton: false }), ['bstL', 'bstV', 'lbl2']), ['BOOST', '\u2014', 'PRESS BAR'], 'WHITE RING: boost (not sent here: a dash)');
 });
 
 test('ID8\'s card on the right (0.9.12): the range, the trip in four rows, the tyres round the car, now playing, nothing; dashes for what is not sent', () => {
     const m = mk({ manualMode: 'ID8' });
-    assert.deepStrictEqual(txt(m, INFO), ['RANGE', '412 km', '41 l', 'Ø 9.8 l/100km', '', '', '', '', '', '', '', ''], 'the range, the fuel, the consumption');
+    // (0.17.0: val0 and unit0 are the route card's: the range and the fuel in ln2a and ln2b, the trip's units in wr0..wr3 (the M font), the
+    // tyres' front temperatures in lbl0 and lbl2)
+    assert.deepStrictEqual(txt(m, INFO), ['RANGE', '', '', 'Ø 9.8 l/100km', '', '', '', '', '', '', '412 km', '41 l'], 'the range, the fuel, the consumption');
+    assert.deepStrictEqual(txt(m, ['wr0', 'wr1', 'wr2', 'wr3']), ['', '', '', '']);
     assert.strictEqual(m.uniforms('info').u_ik[3], 0, 'no car on the range');
     turn(m);
-    assert.deepStrictEqual(txt(m, INFO), ['TRIP', 'km', 'h', 'Ø CONS.', 'TIME', '37', '1:04', '51', '9.8', 'Ø SPEED', 'km/h', 'l/100km']);
+    assert.deepStrictEqual(txt(m, INFO), ['TRIP', '', '', 'Ø CONS.', 'TIME', '37', '1:04', '51', '9.8', 'Ø SPEED', '', '']);
+    assert.deepStrictEqual(txt(m, ['wr0', 'wr1', 'wr2', 'wr3']), ['km', 'h', 'km/h', 'l/100km'], 'the units');
     assert.strictEqual(m.uniforms('info').u_ik[3], 0, 'no car on the trip');
     turn(m);
-    assert.deepStrictEqual(txt(m, INFO), ['', '24°C', '—°C', '', 'TYRES · BAR', '2.4', '2.4', '—', '2.5', '', '25°C', '26°C']);
+    assert.deepStrictEqual(txt(m, INFO), ['24°C', '', '', '', 'TYRES · BAR', '2.4', '2.4', '—', '2.5', '—°C', '25°C', '26°C']);
+    assert.deepStrictEqual(txt(m, ['wr0', 'wr1', 'wr2', 'wr3']), ['', '', '', '']);
     const ik = m.uniforms('info').u_ik;
     assert.ok(ik[3] === 1 && Math.abs(ik[2] - 0.44 * 1.15) < 1e-9, 'the car in the card (1.15 times) ' + ik);
     turn(m);
@@ -231,7 +236,7 @@ test('WHITE RING (0.9.12): fuel and the range on the left always; the right dial
     turn(m);
     assert.deepStrictEqual(txt(m, ['lbl2', 'sub0', 'unit0']), ['NOW PLAYING', 'Midnight City', 'M83']);
     assert.strictEqual(m.uniforms('info').u_io[3], 1, 'the ring under them');
-    assert.deepStrictEqual(left().concat(txt(m, ['ln2a'])), L.concat(['H']), 'the other dials\' words stay');
+    assert.deepStrictEqual(left().concat(txt(m, ['mCoolL', 'mOilL'])), L.concat(['H', 'C']), 'the other dials\' words stay (0.17.0: H and C in the M font)');
     turn(m);
     assert.strictEqual(w()[1], -1, 'boost again');
 });

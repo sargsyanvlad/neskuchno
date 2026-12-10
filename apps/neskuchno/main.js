@@ -4,7 +4,8 @@
  * MIT. The app page has the Show / Hide controls and the live status; everything else is in the settings.
  *
  * Safe by construction: the app reads signals and draws; it writes nothing to the car. It starts OFF after every boot
- * (nothing is drawn until Show is pressed) and Hide gives BMW's own cluster back at once.
+ * (nothing is drawn until Show is pressed; 0.17.0: or, by the setting autoShow, off by default, until the car is ready: nsk_engine.js
+ * _autoTick, with its guard) and Hide gives BMW's own cluster back at once.
  * Log (0.6.0): the page shows the app's log, newest first, a page per press of Log (shared/nsk_logbook.js); the last page goes back.
  * 0.9.8: as QR codes, two a screen (shared/nsk_logqr.js; the owner: photographing the text pages is impossible for the log's size). The
  * photos are read back with tools/read_log_qr.py. The left column says which screen it is and shows its newest lines.
@@ -43,7 +44,8 @@ function startEngine(ctx) {
 }
 
 mgu.run({
-    // the platform starts the app at boot ("autostart"): the engine is made and reads signals, it draws NOTHING until Show
+    // the platform starts the app at boot ("autostart"): the engine is made and reads signals, it draws NOTHING until Show (0.17.0: or, with
+    // the user's setting autoShow, until the car is ready)
     background(bg) { return startEngine(bg); },
     start(ctx) {
         const lb = bookFor(ctx);

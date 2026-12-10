@@ -182,6 +182,9 @@ const KEYS = [
     { name: 'display data', re: /^assist DisplayDataServer2?( members)?: /, pri: [8, 8, 8, 8] },
     { name: 'tachometer word', re: /^tachometer word: /, pri: [7.5, 11.5] },                                  // 0.9.11: OFF / READY, with the state and the rpm
     { name: 'smoothness', re: /^smoothness: /, pri: [2.2, 7.8], quiet: true },  // 0.16.2: the frames' pace, the car's rpm and speed samples, the bars' lag (quiet: no row while not in the log)
+    // 0.17.0: the automatic Show (setting autoShow): the app's start with the setting on (did mgu Store start it at the boot?), its tries,
+    // its guard turning it off (quiet: no row while the setting was never on)
+    { name: 'automatic Show', re: /^(automatic Show|Neskuchno started: .*automatic Show)/, pri: [2.3, 3.2, 6.8, 9.8], quiet: true },
 ];
 const LINE = /^\d{4}-\d\d-\d\dT(\d\d:\d\d:\d\d)[.\d]*Z (\w+) ([\s\S]*)$/;
 
