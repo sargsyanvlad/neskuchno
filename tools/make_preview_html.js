@@ -83,6 +83,7 @@ const SECTIONS = [
         ['page_id8_media', 'ID8: now playing'],
         ['page_id8m_range', 'ID8 SPORT: the range, the fuel, the consumption'],
         ['page_id8m_media', 'ID8 SPORT: now playing'],
+        ['page_id8m_tyres', 'ID8 SPORT: the tyres round the car (0.14.0: a page of the widget in the plate)'],
         ['page_ring_trip', 'WHITE RING: the trip in the right dial'],
         ['page_ring_tyres', 'WHITE RING: the tyres round a small car'],
         ['page_ring_media', 'WHITE RING: now playing'],

@@ -130,12 +130,12 @@ footer { color: var(--muted); font-size: 12.5px; }
   </section>
 
   <section aria-label="Что умеет @@VERSION@@" class="facts">
-    <div><h3>ID8, CURVE и AMBER (0.13.0)</h3><p>ID8 и CURVE шире: шкалы скорости и оборотов ушли к краям панели, середина просторнее; у ID8 цифры теперь внутри шевронов, каждая на высоте своей риски. AMBER стал копией LENS по формам, шкалам и местам, только свет янтарный. У LENS и AMBER виджет в правом круге над передачей, навигация стоит сверху посередине над дорогой.</p></div>
-    <div><h3>Семь видов</h3><p>M: два «бумеранга» оборотов, сам в Sport и Sport+. ID8 SPORT: синяя плашка с машиной и шинами, сам в остальных режимах. ID8, White Ring, CURVE, LENS и AMBER вручную. Кнопка BC листает виджет вида: поездка, запас хода, шины, музыка.</p></div>
+    <div><h3>ID8 SPORT (0.14.0)</h3><p>Виджет переехал в синюю плашку, на место шин: поездка, запас хода, музыка, а шины вокруг машины стали его последней страницей (кнопка BC). Справа, где был виджет, мощность в л. с. и момент в Нм, числами и полосками до 340 л. с. и 450 Нм; мощность считается из момента и оборотов. У шкалы топлива запас хода в км.</p></div>
+    <div><h3>Семь видов</h3><p>M: два «бумеранга» оборотов, сам в Sport и Sport+. ID8 SPORT: синяя плашка с виджетом, мощность и момент справа, сам в остальных режимах. ID8, White Ring, CURVE, LENS и AMBER вручную. Кнопка BC листает виджет вида: поездка, запас хода, шины, музыка.</p></div>
     <div><h3>Поворот маршрута</h3><p>Во время маршрута CarPlay или навигации BMW виджет сам переходит на следующий поворот; в LENS и AMBER поворот стоит отдельно, сверху. Повороты CarPlay на машине показались (0.9.15).</p></div>
     <div><h3>Только чтение</h3><p>Приложение ничего не пишет в машину. Пока BMW показывает своё окно, слои Neskuchno прозрачные. При любой ошибке они убираются и остаётся родная приборка.</p></div>
   </section>
-  <footer>Неофициальный любительский проект, не связан с BMW AG. Проверено только на стенде, не в машине: 174 теста и попиксельная проверка зон.</footer>
+  <footer>Неофициальный любительский проект, не связан с BMW AG. Проверено только на стенде, не в машине: 175 тестов и попиксельная проверка зон.</footer>
 </div>
 
 <script>
@@ -277,7 +277,7 @@ return module.exports; })();
 
   // ---- the BC button (0.9.4): a short press turns the shown look's widget to its next page; the line under it lists the pages
   const PAGE_RU = { trip: 'поездка', tyres: 'шины', media: 'музыка', off: 'пусто', avg: 'средние', range: 'запас хода', boost: 'наддув', route: 'поворот' };
-  const WIDGET_RU = { info: 'Карточка ID8 справа', m: 'Правое крыло M', id8m: 'Виджет ID8 SPORT справа', ring: 'Правый круг White Ring', curve: 'Середина CURVE', lens: 'Правый круг LENS', amber: 'Правый круг AMBER' };
+  const WIDGET_RU = { info: 'Карточка ID8 справа', m: 'Правое крыло M', id8m: 'Виджет ID8 SPORT в плашке', ring: 'Правый круг White Ring', curve: 'Середина CURVE', lens: 'Правый круг LENS', amber: 'Правый круг AMBER' };
   let pageShown = '';
   function showPage() {
     const g = M.PAGE_GROUP[model.to.key], p = g ? model._page(model.to.key) || model.pages[g] : '', ra = model._routeActive();
@@ -352,6 +352,16 @@ return module.exports; })();
     car.oil = Math.min(108, car.oil + s * 0.8); car.coolant = Math.min(95, car.coolant + s * 0.6);
     car.tripKm += car.speed * s / 3600; car.tripMin += s / 60;
   }
+  // 0.14.0: the engine's torque (Nm), which the car sends and ID8 SPORT shows with the power made from it: under way the B58's full-load
+  // curve (450 Nm from 1500 to 5200 rpm, 340 PS at 6500) while speeding up, the road's load cruising, the engine braking (shown as 0)
+  // slowing down; standing or by hand a light load; nothing with the engine stopped
+  function torqueNow() {
+    const r = car.rpm;
+    if (!(r > 300)) return 0;
+    if (sim.drive && sim.phase === 'accel') return 0.92 * (r < 1500 ? 200 + 250 * Math.max(0, r - 800) / 700 : r <= 5200 ? 450 : 450 - (r - 5200) * 83 / 1300);
+    if (sim.drive && sim.phase === 'brake') return -25;
+    return 28 + (car.speed || 0) * 0.85 + Math.max(0, r - 800) * 0.01;
+  }
 
   // ---- text layers, as cluster-render lays them out: the font scaled to the layer's height, glyphs on whole pixels, the
   //      spacing between characters, aligned in the rect, cut at its edges (scissor)
@@ -414,8 +424,8 @@ return module.exports; })();
     routeStep(dt);
     const popup = now < sim.popupUntil;
     model.giveWay(now < sim.popupUntil + 1500);           // the engine holds the give-way 1.5 s after BMW's pop-up has gone
-    const input = Object.assign({}, car);
-    if (sim.stale) Object.assign(input, { rpm: null, speed: null, coolant: null, oil: null, stage: null, gear: null, range: null, fuel: null, cons: null,
+    const input = Object.assign({}, car, { torque: torqueNow() });
+    if (sim.stale) Object.assign(input, { rpm: null, speed: null, coolant: null, oil: null, stage: null, gear: null, range: null, fuel: null, cons: null, torque: null,
       tyres: null, tyreTemps: null, tripKm: null, tripMin: null, avgSpeed: null });
     input.route = route.on ? { active: true, turn: sim.stale ? null : routeTurn() } : null;       // stale: the card stays, dashes, no arrow
     model.step(dt, input);

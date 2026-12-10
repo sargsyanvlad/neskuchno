@@ -30,6 +30,25 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 10 2026 (0.14.0, on the bench only): **ID8 SPORT: the widget in the plate, the power and the torque where it was, the range by the fuel
+gauge** (the owner: "let's finish ID8 SPORT and add the details the real BMW cluster has and ours lacks: move the widgets to the middle, where the
+tyre values are now, and in their place show the current consumption, or propose another idea"; then, of the ideas offered, "Power and torque" and
+"Range by the fuel gauge").
+- **The widget** (the trip, the range, now playing, the route card) sits in the plate's left part, where the car and its tyres were, its lines
+  centred on one upright axis (`IS_WC`, x 330: the car moved there from the picture's x 407, so the trip's longest line fits between the plate's
+  left edges and the red stripe). The tyres round the car are its fourth page (`PAGES.id8m`: trip / range / media / tyres); the car is drawn only
+  on that page (`u_ic.w`). Its page dots under the car.
+- **The power and the torque** in the widget's old place right of the rev bar: `POWER · hp` and `TORQUE · Nm`, each a number (M's squared
+  numerals, in M's coolant and oil keys, which ID8 SPORT left empty) over a dashed bar from the rev bar's edge to the hairline's end, full at
+  340 PS and 450 Nm (the B58's figures). The torque is the car's own (`torque`, the signal the warm-up line already reads; not seen on this car);
+  the power is made from it and the rpm, P = T x n / 7023.5 (metric hp, `psOf`). The numbers are held 250 ms (`IS_PW.hold`: fewer text pushes),
+  the bars follow at once; under 0 (the engine braking) shows 0, over 999 a dash; no torque (or no rpm, for the power): dashes and empty bars at
+  once, never a last value. Drawn in `isrev` with its hairline, in one `put` (`u_pw`; 2991 tokens, under 3000).
+- **The range** in km right of the fuel gauge's foot (`wr4`, the M font), as BMW's own cluster puts it by the fuel gauge.
+- No new layer, no new signal. Not done: the current consumption (the owner chose the power and the torque).
+- Tests: `test/model.test.js` (the power and the torque: held numbers, live bars, dashes; the pages), `test/bc.test.js` (the tyres page, the car
+  only on it), `test/layout.test.js` (the tyres page, the bars, the range, the power and the torque at their widest).
+
 Dec 10 2026 (0.13.0, on the bench only): **three looks redone: AMBER a copy of LENS in AMBER's colours; ID8 and CURVE wider, their gauges at
 the panel's edges** (the owner: "redo three clusters: 1. ID8 wider at the edges, the numerals on the inner side instead of the outer if need be, the
 tachometer and the speedometer moved from the middle to the edges; 2. CURVE wider at the edges too, its tachometer and speedometer to the edges;

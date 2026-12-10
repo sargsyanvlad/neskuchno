@@ -620,12 +620,17 @@ test('info block: range, consumption, tyres in the car\'s unit, the trip, now pl
         tripKm: 37, tripMin: 64, avgSpeed: 51.4, speedUnit: 'km/h', title: null, artist: null });
     const i8 = (car) => mk({ modeSource: 'manual', manualMode: 'ID8' }, car).info();       // ID8: the info block (the bottom layout, larger)
     // ID8 SPORT (Dec 6 2026): the tyres, each pressure and its temperature (a dash where unknown; 0.10.2: the unit in one label over the car);
-    // 0.9.12: the widget on the right, on its first page the trip
-    let inf = mk({}, Object.assign({}, base, { driveMode: 4, tyreTemps: { FL: 24, FR: null, RL: 25, RR: 26 } })).info();
-    assert.deepStrictEqual(['tFL', 'tFR', 'tRL', 'tRR', 'lbl0', 'unit0', 'sub0', 'lbl2', 'wr0', 'wr1', 'wr2', 'wr3'].map((k) => inf[k].text),
-        ['2.4', '2.4', '\u2014', '2.5', 'TYRES \u00b7 BAR', '', '', '', '24\u00b0C', '\u2014\u00b0C', '25\u00b0C', '26\u00b0C']);
-    assert.deepStrictEqual(['val0', 'lbl1', 'ln2a', 'ln2b', 'mCoolV', 'mOilV'].map((k) => inf[k].text),
-        ['37 km', 'TRIP', '1:04 h  \u00b7  \u00d8 51 km/h', '\u00d8 9.8 l/100km', '', ''], 'ID8 SPORT: the trip in the widget on the right');
+    // 0.9.12: the widget on the right, on its first page the trip; 0.14.0: the widget in the plate, the tyres its last page, the power and the
+    // torque where it was (no torque here: dashes), the range by the fuel gauge (wr4)
+    const tt = { driveMode: 4, tyreTemps: { FL: 24, FR: null, RL: 25, RR: 26 } };
+    let inf = mk({}, Object.assign({}, base, tt)).info();
+    assert.deepStrictEqual(['tFL', 'tFR', 'tRL', 'tRR', 'lbl0', 'unit0', 'sub0', 'lbl2', 'wr0', 'wr1', 'wr2', 'wr3', 'wr4'].map((k) => inf[k].text),
+        ['', '', '', '', '', '', '', '', '', '', '', '', '412 km']);
+    assert.deepStrictEqual(['val0', 'lbl1', 'ln2a', 'ln2b', 'mCoolL', 'mCoolV', 'mOilL', 'mOilV'].map((k) => inf[k].text),
+        ['37 km', 'TRIP', '1:04 h  \u00b7  \u00d8 51 km/h', '\u00d8 9.8 l/100km', 'POWER \u00b7 hp', '\u2014', 'TORQUE \u00b7 Nm', '\u2014'], 'ID8 SPORT: the trip in the widget');
+    inf = mk({ bcPage: 'id8m:tyres' }, Object.assign({}, base, tt)).info();
+    assert.deepStrictEqual(['tFL', 'tFR', 'tRL', 'tRR', 'lbl1', 'lbl0', 'unit0', 'sub0', 'lbl2', 'wr0', 'wr1', 'wr2', 'wr3', 'val0'].map((k) => inf[k].text),
+        ['2.4', '2.4', '\u2014', '2.5', 'TYRES \u00b7 BAR', '', '', '', '', '24\u00b0C', '\u2014\u00b0C', '25\u00b0C', '26\u00b0C', ''], 'ID8 SPORT: the tyres\' page');
     // ID8 (0.9.12): one card on the right, as the G05's widget; its first page the range, the others by BC (bcPage)
     const pg8 = (car, page) => mk({ modeSource: 'manual', manualMode: 'ID8', bcPage: page ? 'info:' + page : '' }, car).info();
     inf = i8(base);
@@ -813,6 +818,38 @@ test('info block signals: pressure / consumption / speed units, tyre values, now
     const have = new Set(tf.glyphs.split(' ').map((g) => Number(g.split(':')[0])));
     'RANGE TYRES · BAR KPA PSI NOW PLAYING TRIP Ø — km l/100km mpg km/l km/h mph 0123456789 :.'.split('').forEach((c) => assert.ok(have.has(c.charCodeAt(0)), 'the font lacks ' + JSON.stringify(c)));
     for (let c = 0x410; c < 0x450; c++) assert.ok(have.has(c), 'the font lacks U+' + c.toString(16));
+});
+
+test('ID8 SPORT (0.14.0): the power (PS, from the car\'s torque and rpm) and the torque where the widget was, the numbers held 250 ms, the bars live; dashes without, never a last value', () => {
+    const car = Object.assign({}, CAR, { driveMode: 4, rpm: 2100, torque: 300 });
+    const m = mk({ modeSource: 'manual', manualMode: 'ID8M' }, car);
+    const nums = () => { const i = m.info(); return [i.mCoolV.text, i.mOilV.text]; };
+    const bars = () => m.uniforms('isrev').u_pw;
+    assert.strictEqual(M.psOf(300, 2100).toFixed(1), '89.7', 'P = T x n / 7023.5');
+    assert.deepStrictEqual(nums(), [M.sq('90'), M.sq('300')]);
+    assert.deepStrictEqual(bars(), [0.26, 0.67, M.IS_PW.bar[0], M.IS_PW.bar[1]], 'shares of 340 PS and 450 Nm, in hundredths');
+    m.step(33, Object.assign({}, car, { torque: null }));
+    m.step(33, car);                                             // a fresh value: shown at once, then held
+    m.step(33, Object.assign({}, car, { torque: 400 }));
+    assert.deepStrictEqual(nums(), [M.sq('90'), M.sq('300')], 'the numbers held');
+    assert.deepStrictEqual(bars().slice(0, 2), [0.35, 0.89], 'the bars at once');
+    for (let i = 0; i < 8; i++) m.step(33, Object.assign({}, car, { torque: 400 }));
+    assert.deepStrictEqual(nums(), [M.sq('120'), M.sq('400')], 'then the new ones');
+    m.step(33, Object.assign({}, car, { torque: null }));
+    assert.deepStrictEqual([nums(), bars().slice(0, 2)], [['\u2014', '\u2014'], [-1, -1]], 'no torque: dashes and the empty tracks at once');
+    m.step(33, Object.assign({}, car, { rpm: null }));
+    assert.deepStrictEqual([nums(), bars().slice(0, 2)], [['\u2014', M.sq('300')], [-1, 0.67]], 'no rpm: no power');
+    for (let i = 0; i < 9; i++) m.step(33, Object.assign({}, car, { torque: -60 }));
+    assert.deepStrictEqual([nums(), bars().slice(0, 2)], [[M.sq('0'), M.sq('0')], [0, 0]], 'the engine braking: 0');
+    for (let i = 0; i < 9; i++) m.step(33, Object.assign({}, car, { torque: 1400, rpm: 7000 }));
+    assert.deepStrictEqual([nums(), bars().slice(0, 2)], [['\u2014', '\u2014'], [1, 1]], 'more than 999: a dash (the bars full)');
+    const k = mk({ modeSource: 'manual', manualMode: 'ID8' }, car).info();
+    assert.deepStrictEqual([k.mCoolL.text, k.mOilL.text].filter((x) => /POWER|TORQUE/.test(x)), [], 'ID8 SPORT only (ID8\'s own coolant reading in these keys)');
+    // the shader's bars start where the model's widget edge is (262 px right of the rev bar's outer line) and end at the hairline's right end
+    const fs = require('../shared/nsk_shaders.js').layers.isrev.fs;
+    assert.ok(/w = u - 262\.0/.test(fs) && /e = u_gz\.w - p\.x/.test(fs), 'isrev: the bars from the widget\'s edge to the hairline\'s end');
+    const boxes = mk({ modeSource: 'manual', manualMode: 'ID8M' }, car).layoutBoxes().boxes.map((b) => b.id);
+    assert.ok(boxes.indexOf('powerBar') >= 0 && boxes.indexOf('torqueBar') >= 0 && boxes.indexOf('car') < 0, 'the bars in the layout; the car only on the tyres\' page');
 });
 
 test('one car in every look (the owner, Dec 6 2026): M, ID8 SPORT and the info block\'s tyre card draw shaders/car.glsl\'s car, and only those', () => {
