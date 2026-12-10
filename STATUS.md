@@ -30,6 +30,23 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 10 2026 (0.16.1, on the bench only): **POKER in lines** (the owner: "redo the poker look's background and the whole approach, I need
+line styles"; of two line-style concepts, A gold and ivory on black and B green neon, the owner chose "A").
+- **The table**: near black (a little lighter in the middle), no felt and no wood: the rail two gold lines, the betting line gold dots 11 px
+  apart (`bg`).
+- **The chips** of the rpm ring in lines: a lit chip its rim, eight notches and an inner ring in ivory (red past the predicted limit); an empty
+  place a dim gold rim (red past the limit) (`mgauge`).
+- **The cards** in lines: the gear's card and the hand's four an ivory outline over black, the suits outlines (ivory for spades and clubs,
+  red for hearts and diamonds); the hand's pressures and the gear's rank ivory, red on the red suits (`assist`). The deck a gold outline with
+  an inner frame and a lattice of thin gold lines; during a route its top card an ivory outline with a red diamond's outline (`info`).
+- **The stacks** in lines: each stack's two sides, each chip's lower edge, the top chip's outline with an inner ring over black; the coolant
+  red, the oil grey, the fuel gold (`temps`).
+- **The sign and the cruise control** chips in lines (a rim, eight notches, an inner ring), their numbers ivory; the cruise control's chip
+  keeps its colour (green while it holds the speed, grey in standby, white for the limiter).
+- Same places, readings and signals as 0.16.0; no new layer. Lighter shaders: `bg` 2460 tokens, `mgauge` 2714, `assist` 2301, `info` 2391,
+  `temps` 2922 (20 of 20 uniform vectors).
+- Tests: `test/model.test.js` (the chips' numbers ivory, the hand's colours on black); 179 tests.
+
 Dec 10 2026 (0.16.0, on the bench only): **POKER, a card table** (the owner, of HORIZON's three concepts and a fourth, a poker table:
 "make the poker theme a look of its own, but let's improve it"; the improved concept drawn and sent first). Mode `POKER`, key `pk`, by hand only,
 needs text layers.

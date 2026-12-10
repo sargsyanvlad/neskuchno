@@ -754,15 +754,15 @@ test('the assistants (0.9.0): the set speed green while it holds the speed, grey
         const m = mk({ modeSource: 'manual', manualMode: mode }, Object.assign({}, CAR, { cruise: { state: 'on', speed: 120 }, limitSign: 100 }));
         const inf = m.info();
         assert.strictEqual(inf.ccV.text, '120', mode);
-        const chip = !!M.ASSIST_AT[m.to.key].chip;          // 0.16.0: POKER's number dark on its chip's ivory middle (the chip green: u_cc)
-        assert.ok((chip ? inf.ccV.color[0] < 0.2 && inf.ccV.color[1] < 0.2 : green(inf.ccV.color)) && inf.ccV.color[3] === 1, mode + ' green ' + inf.ccV.color);
+        const chip = !!M.ASSIST_AT[m.to.key].chip, ivory = (c) => c[0] > 0.9 && c[1] > 0.9 && c[2] > 0.85;      // 0.16.1: POKER's numbers ivory in its chips' rings (the chip green: u_cc)
+        assert.ok((chip ? ivory(inf.ccV.color) : green(inf.ccV.color)) && inf.ccV.color[3] === 1, mode + ' green ' + inf.ccV.color);
         const u = m.uniforms('assist');
         if (mode === 'RING') {          // the owner (Dec 6 2026): no speed limit sign in WHITE RING, the speed in the speedometer's middle
             assert.ok(inf.slV.text === '' && u.u_sa[3] === 0 && u.u_ca[3] === 1 && green(u.u_cc), mode + ': no sign ' + JSON.stringify(u));
             const sp = m.slots().filter((x) => x.key === 'mSpeed')[0], d = m.uniforms('wring').u_wb;
             assert.ok(Math.abs(sp.x + sp.w / 2 - d[0]) < 1 && sp.align === 'center', 'the speed in the middle: ' + JSON.stringify(sp) + ' ' + d);
         } else {
-            assert.ok(inf.slV.text === '100' && inf.slV.color[3] === 1 && inf.slV.color[0] < 0.2, mode + ': the sign\'s dark number');
+            assert.ok(inf.slV.text === '100' && inf.slV.color[3] === 1 && (chip ? ivory(inf.slV.color) : inf.slV.color[0] < 0.2), mode + ': the sign\'s dark number (POKER: ivory)');
             assert.ok(u.u_sa[3] === 1 && u.u_ca[3] === 1 && green(u.u_cc), mode + ' ' + JSON.stringify(u));
         }
         const r = m.rect('assist');
@@ -920,8 +920,8 @@ test('POKER (0.16.0): a card table (bg), the rpm a ring of chips (mgauge), the c
     assert.deepStrictEqual([a.tFL, a.tFR, a.tRL, a.tRR, a.lbl2, a.ln2a], ['2.4', '2.4', '2.5', '2.5', 'NOW PLAYING', '—'], 'the hand, the widget');
     assert.deepStrictEqual(M.SCALE_KEYS.map((k) => a[k]), ['34°C', '34°C', '24°C', '25°C', 'FL', 'FR', 'RL', 'RR'].concat(['0', '1', '2', '3', '4', '5', '6', '7'].map(M.mt)), 'the hand\'s temperatures and wheels, the ring\'s 0..7');
     const c = m.info(), reddish = (k) => c[k].color[0] > 0.9 && c[k].color[1] < 0.5;
-    assert.ok(reddish('rn7') && !reddish('rn6') && !reddish('mGear') && c.tFR.color[0] > 0.7 && c.tFR.color[1] < 0.2 && c.tFL.color[0] < 0.2, 'red from the predicted limit; the hand\'s red suits\' pressures red');
-    const g = (prog, stage, gear) => { const x = mk({ modeSource: 'manual', manualMode: 'POKER' }, Object.assign({}, car, { program: prog, stage: stage, gear: gear })); const i = x.info(); return [i.mGear.text, i.bstV.text, x.uniforms('assist').u_pk[1], i.mGear.color[0] > 0.7 && i.mGear.color[1] < 0.2]; };
+    assert.ok(reddish('rn7') && !reddish('rn6') && !reddish('mGear') && reddish('tFR') && c.tFL.color[0] > 0.9 && c.tFL.color[1] > 0.9, 'red from the predicted limit; the hand\'s red suits\' pressures red, the black suits\' ivory (0.16.1: the cards in lines)');
+    const g = (prog, stage, gear) => { const x = mk({ modeSource: 'manual', manualMode: 'POKER' }, Object.assign({}, car, { program: prog, stage: stage, gear: gear })); const i = x.info(); return [i.mGear.text, i.bstV.text, x.uniforms('assist').u_pk[1], i.mGear.color[0] > 0.9 && i.mGear.color[1] < 0.5]; };
     assert.deepStrictEqual([g('S', 'D', 4), g('M', 'D', 3), g('D', 'P', 0), g('D', 'R', 0)], [['4', 'S', 1, true], ['3', 'M', 2, true], ['P', '', 3, false], ['R', '', 3, false]], 'S a heart, M a diamond (red), P / R / N a club');
     const rt = mk({ modeSource: 'manual', manualMode: 'POKER' }, Object.assign({}, car, { route: { active: true, turn: { kind: 'turn', angle: 90, other: 0, side: 'right', say: 'TURN RIGHT', dist: '300', unit: 'm', metres: 300, road: 'Tverskaya St' } } }));
     const r = t(rt);

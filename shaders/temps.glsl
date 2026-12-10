@@ -1,9 +1,10 @@
 // Neskuchno temperature rows, in the prototype's row style (small label, numeral, unit, a thin bar): coolant and oil. They sit
 // left of BMW's gear bracket, in the colours of the two lanes of the right-hand ribbon. A temperature that is not valid is
 // shown as dashes (the engine sends dash glyphs) and an empty bar.
-// POKER (0.16.0): the coolant's, the oil's and the fuel's stacks of chips in this layer too (its rows are text layers there): each as tall
-// as its share (12 chips at the top of its range), its chips 6 px apart from its foot at y 562, each an ellipse 28 x 9 px, the top one's
-// face lighter with a ring, the sides with ivory spots and a dark seam between the chips; none without a reading.
+// POKER (0.16.0; in lines since 0.16.1): the coolant's, the oil's and the fuel's stacks of chips in this layer too (its rows are text layers
+// there): each as tall as its share (12 chips at the top of its range), its chips 6 px apart from its foot at y 562, seen from the side in
+// lines: its two sides, each chip's lower edge (an ellipse 28 x 9 px; the foot's brighter), the top one's whole outline with an inner ring
+// over black; the coolant red, the oil grey, the fuel gold; none without a reading.
 uniform vec4 u_ta;   // coolant numeral: centre x, y, digit height px, weight px
 uniform vec4 u_tb;   // oil numeral
 uniform vec4 u_da;   // coolant digit glyph indices x3 (-1 none), valid
@@ -42,16 +43,18 @@ void main() {
     put(acc, u_c2.rgb, cov(abs(w.x) - 0.9) * cov(abs(w.y) - 4.0) * u_wm.y * u_c1.a);
     if (u_ps.w > 0.0) {
         vec4 z = vec4(0.0);
-        vec3 iv = vec3(0.984, 0.973, 0.945);
         float n = clamp(floor((p.x - 1377.5) / 105.0), 0.0, 2.0), f = n < 0.5 ? u_ps.x : n < 1.5 ? u_ps.y : u_ps.z;
-        vec3 sc = n < 0.5 ? vec3(0.784, 0.063, 0.18) : n < 1.5 ? vec3(0.106, 0.106, 0.122) : vec3(0.071, 0.478, 0.267);
+        vec3 sc = n < 0.5 ? vec3(1.0, 0.353, 0.353) : n < 1.5 ? vec3(0.725, 0.682, 0.592) : vec3(0.831, 0.69, 0.416);
         vec2 s = p - vec2(1430.0 + 105.0 * n, 562.0);
-        float top = -6.0 * max(ceil(f * 12.0) - 1.0, 0.0), e = 9.0 * sqrt(max(1.0 - s.x * s.x / 784.0, 0.0)), u = (s.y - top + e) / 6.0;
-        float k = step(0.0, f) * step(abs(s.y - clamp(s.y, top, 0.0)), e) * step(abs(s.x), 28.0), face = step(abs(s.y - top), e);
-        put(z, vec3(0.0), exp(-length(max(abs(s - vec2(2.0, top * 0.5 + 4.0)) - vec2(28.0, -top * 0.5 + 9.0), 0.0)) / 3.0) * 0.4 * step(0.0, f));
-        put(z, sc * mix(0.78, 1.15, face) * mix(1.0, 0.55, cov(abs(fract(u) - 0.02) * 6.0 - 0.5) * (1.0 - face)), k);
-        put(z, iv, k * (1.0 - face) * step(0.55, fract(s.x / 9.0 + 0.25)) * step(0.3, fract(u)) * step(fract(u), 0.8) * 0.75);
-        put(z, iv, k * face * cov(abs(length(vec2(s.x / 28.0, (s.y - top) / 9.0)) - 0.62) * 9.0 - 0.8) * 0.65);
+        float t = max(ceil(f * 12.0) - 1.0, 0.0), e = 9.0 * sqrt(max(1.0 - s.x * s.x / 784.0, 0.0));
+        float i = clamp(floor((e - s.y) / 6.0 + 0.5), 0.0, t), on = step(0.0, f);
+        vec2 c = vec2(s.x / 28.0, (s.y + 6.0 * t) / 9.0), w = vec2(s.x / 15.0, (s.y + 6.0 * t) / 4.8);
+        float dt = (length(c) - 1.0) * length(c) / max(length(c / vec2(28.0, 9.0)), 0.001), dw = (length(w) - 1.0) * length(w) / max(length(w / vec2(15.0, 4.8)), 0.001);
+        float arc = cov(abs(s.y + 6.0 * i - e) - mix(0.5, 0.8, step(i, 0.5))) * step(abs(s.x), 28.0) * mix(0.55, 1.0, step(i, 0.5));
+        put(z, vec3(0.0), cov(abs(s.x) - 28.0) * step(-6.0 * t, s.y) * step(s.y, e) * on);       // the stack's body black (the betting line behind it)
+        put(z, sc, (cov(abs(abs(s.x) - 28.0) - 0.8) * step(-6.0 * t, s.y) * step(s.y, 0.0) + arc) * step(0.0, dt) * on);
+        put(z, vec3(0.0), cov(dt) * on);
+        put(z, sc, (cov(abs(dt) - 0.9) + cov(abs(dw) - 0.55)) * on);
         acc = z * u_ps.w + acc * (1.0 - z.a * u_ps.w);
     }
     finish(acc, 1.0);

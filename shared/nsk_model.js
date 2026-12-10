@@ -88,9 +88,9 @@ const THEMES = {
     AMBER: { accent: '#ff2420', accent2: '#ffffff', accent3: '#ffa860', zoneA: '#fff1e2', zoneB: '#ffb46a', zoneC: '#cfc8c2', bg0: '#070607', bg1: '#000000', plate: '#1b1816', plateHi: '#33302c', card: '#13110f', ink: '#f8f7f5', inkDim: '#b2aca6', label: '#8f8983', sync: 0, dim: 1 },
     // HORIZON (0.15.0): a night-blue sky over a black floor (the rings layer draws both), white numerals, the words blue (zoneC) or grey (label)
     HORIZON: { accent: '#ff5a4f', accent2: '#ffffff', accent3: '#f2b46c', zoneA: '#dfe8f5', zoneB: '#7cc8ff', zoneC: '#5fb6ff', bg0: '#071226', bg1: '#010102', plate: '#14223a', plateHi: '#1d2a40', card: '#14223a', ink: '#f4f8ff', inkDim: '#9fb4d4', label: '#6f7f99', sync: 0, dim: 1 },
-    // POKER (0.16.0): the felt (the bg layer draws the table), ivory numerals, gold words (zoneC), on the cards the cards' black (zoneA) and red
-    // (zoneB) and a warm grey (plate)
-    POKER: { accent: '#ff5a5a', accent2: '#ffffff', accent3: '#f2b46c', zoneA: '#15130f', zoneB: '#c8102e', zoneC: '#d4b06a', bg0: '#0d5c3a', bg1: '#05301d', plate: '#6d665a', plateHi: '#2a5a40', card: '#0d5c3a', ink: '#fffdf6', inkDim: '#cfe3d6', label: '#b89a5c', sync: 0, dim: 1 },
+    // POKER (0.16.0; in lines since 0.16.1: the table black, the cards outlines): ivory numerals, gold words (zoneC), on the cards ivory
+    // (zoneA, the black suits'), red (zoneB, the red suits') and a warm grey (plate)
+    POKER: { accent: '#ff5a5a', accent2: '#ffffff', accent3: '#f2b46c', zoneA: '#f6f1e4', zoneB: '#ff5a5a', zoneC: '#d4b06a', bg0: '#0a0907', bg1: '#000000', plate: '#b9ae97', plateHi: '#5c4d2f', card: '#0a0907', ink: '#f6f1e4', inkDim: '#b9ae97', label: '#b9ae97', sync: 0, dim: 1 },
 };
 const AMBIENT = hex('#7fb2ff');   // the prototype's default ambient colour; the accents are pulled towards it by `sync`
 
@@ -1252,8 +1252,7 @@ const ASSIST_AT = {
     // cc's radius is the symbol's (0.6 of it, as every look's): the chip's 30 px
     pk: { sl: [790, 508, 30], cc: [1130, 508, 50], cv: [1130, 508, 12], sc: 0.4, chip: 1, lk: [960, 300, 15] },
 };
-const PK_LIM = [0.106, 0.106, 0.122];       // 0.16.0: POKER's speed limiter's chip (black)
-const CC_GREEN = [0.24, 0.86, 0.36], CC_GREY = [0.62, 0.64, 0.68], CC_LIM = [0.93, 0.94, 0.96], SIGN_INK = [0.06, 0.06, 0.07];
+const CC_GREEN = [0.24, 0.86, 0.36], CC_GREY = [0.62, 0.64, 0.68], CC_LIM = [0.93, 0.94, 0.96], SIGN_INK = [0.06, 0.06, 0.07], CHIP_INK = [0.965, 0.945, 0.894];
 const ccColour = (cc, g) => (cc && cc.state === 'on' ? (cc.lim ? CC_LIM : g || CC_GREEN) : CC_GREY);     // g: a look's own green
 const LK_W = 0.95;      // the lane mark's half width, of its half height
 const assistAt = (key) => ASSIST_AT[key] || ASSIST_AT.m;
@@ -1894,7 +1893,7 @@ class NskModel {
             u.u_sa = a.sl ? [a.sl[0], a.sl[1], a.sl[2], A.sign !== null ? 1 : 0] : [0, 0, 1, 0];
             u.u_ca = [a.cc[0], a.cc[1], a.cc[2] * 0.6, A.cc ? 1 : 0];
             const gr = a.g || CC_GREEN;                         // a look's own green (WHITE RING: the picture's lime)
-            u.u_cc = c4(a.chip && A.cc && A.cc.lim ? PK_LIM : ccColour(A.cc, a.g), A.cc && A.cc.lim ? 1 : 0);      // (POKER: the limiter's chip black)
+            u.u_cc = c4(ccColour(A.cc, a.g), A.cc && A.cc.lim ? 1 : 0);      // (POKER: its cruise control's chip in this colour)
             const lk = A.lane, line = (o) => (o ? c4(o.green ? gr : CC_GREY, o.dashed ? 1 : 0) : [0, 0, 0, -1]);
             u.u_la = [a.lk[0], a.lk[1], a.lk[2], lk ? 1 : 0];
             u.u_lc = line(lk && lk.left);
@@ -2575,7 +2574,7 @@ class NskModel {
                 : nkC ? tone(nkC.k === null ? sl.tone : nkC.k >= red ? 'accent' : V.rpmOk && nkC.k === Math.round(V.rpm / 1000) ? 'ink' : 'inkDim')
                 : n >= 0 && !mScale && !ringOn && !lnOn && (n >= SCALE.n || twin) && n % SCALE.n >= red ? tone(band ? 'ink' : 'accent') : tone(sl.key === 'wrm' ? W.tone : sl.tone);     // the rev counter's numerals at the ceiling and past it in the accent (ID8, ID8 SPORT; WHITE RING: dark on the white band all the way)
             if (A_KEYS.indexOf(sl.key) >= 0) {           // readings, whatever the info block's setting: green / grey, the sign's dark ink
-                const k = sl.key === 'slV' || assistAt(this.to.key).chip ? SIGN_INK : ccColour(AS.cc, assistAt(this.to.key).g);     // (POKER: on its chips' ivory)
+                const k = assistAt(this.to.key).chip ? CHIP_INK : sl.key === 'slV' ? SIGN_INK : ccColour(AS.cc, assistAt(this.to.key).g);     // (POKER: ivory in its chips' rings, 0.16.1)
                 c[0] = q(k[0] * lvl); c[1] = q(k[1] * lvl); c[2] = q(k[2] * lvl); c[3] = t[sl.key] ? sa : 0;
             }
             if (n >= 0 || WR_KEYS.indexOf(sl.key) >= 0) c[3] = scaleOn && t[sl.key] ? sa : 0;

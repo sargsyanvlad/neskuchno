@@ -9,8 +9,9 @@
 // HORIZON (0.15.0): its sky over the horizon's line (y = 468 + 16 ((x - 960) / 860)², shared/nsk_model.js's HZ), lighter downwards, its last
 // band brighter still, a black floor under it with faint lines to the vanishing point (19, fainter outwards) and four across; still too (its
 // light, the rpm, is the rings layer's).
-// POKER (0.16.0): the card table (shared/nsk_model.js's PK): a padded rail round the panel, a wooden racetrack with a gold edge, the felt
-// under a lamp (lighter in the middle, darker to the rail, its grain), a gold betting line round the play; still.
+// POKER (0.16.0; in lines since 0.16.1, the owner's pick of two line-style concepts): the card table (shared/nsk_model.js's PK) drawn
+// with lines only, no felt and no wood: near black, a little lighter in the middle; the rail two gold lines; the betting line gold dots
+// 11 px apart round the play; still.
 uniform sampler2D u_grain;
 uniform vec4 u_c0;   // floor colour in the middle (rgb), grain amount
 uniform vec4 u_c1;   // floor colour at the edge (rgb), vignette strength
@@ -59,14 +60,13 @@ void main() {
         h = mix(h, vec3(0.31, 0.659, 1.0), fl * step(2.0, hd)) + (h + 0.01) * g * u_w.z * 0.5;      // (the grain: no banding in the sky)
         c = mix(c, h, u_mw.z);
     }
-    if (u_mw.w > 0.0) {
-        float r = length(p - vec2(960.0, 400.0)) / 900.0, wd = sdBox(p - vec2(960.0, 327.0), vec2(914.0, 297.0), 297.0);
-        vec3 t = mix(c, mix(vec3(0.227, 0.133, 0.086), vec3(0.047, 0.024, 0.016), clamp((p.y + 4.0) / 650.0, 0.0, 1.0)), cov(sdBox(p - vec2(960.0, 321.0), vec2(950.0, 325.0), 325.0)));
-        t = mix(t, vec3(0.42, 0.267, 0.141) * (0.8 + 0.25 * g), cov(wd)) + vec3(0.831, 0.69, 0.416) * cov(abs(wd) - 0.75) * 0.6;
-        vec3 f = r < 0.45 ? mix(vec3(0.09, 0.522, 0.353), vec3(0.051, 0.361, 0.227), r / 0.45) : mix(vec3(0.051, 0.361, 0.227), vec3(0.02, 0.188, 0.114), clamp((r - 0.45) / 0.55, 0.0, 1.0));
-        f += vec3(0.16, 0.154, 0.136) * clamp(1.0 - r * 1.607, 0.0, 1.0) + (f + 0.02) * g * u_w.z * 1.4;
-        t = mix(t, f, cov(sdBox(p - vec2(960.0, 327.0), vec2(902.0, 287.0), 287.0)));
-        t = mix(t, vec3(0.831, 0.69, 0.416), cov(abs(sdBox(p - vec2(960.0, 327.0), vec2(810.0, 215.0), 215.0)) - 1.0) * 0.5);
+    if (u_mw.w > 0.0) {             // POKER (0.16.1, in lines): near black, the rail two gold lines, the betting line gold dots
+        vec2 o = p - vec2(960.0, 327.0);
+        float w1 = sdBox(o, vec2(914.0, 297.0), 297.0), w0 = sdBox(o, vec2(926.0, 309.0), 309.0), b = sdBox(o, vec2(810.0, 215.0), 215.0);
+        float al = abs(o.x) < 595.0 ? o.x : 215.0 * atan(o.y, abs(o.x) - 595.0);
+        vec3 t = mix(vec3(0.039, 0.035, 0.027), vec3(0.0), clamp(length(p - vec2(960.0, 380.0)) / 1000.0, 0.0, 1.0));
+        t = mix(t, vec3(0.831, 0.69, 0.416), clamp(cov(abs(w1) - 1.1) + cov(abs(w0) - 0.6) * 0.55, 0.0, 1.0));
+        t = mix(t, vec3(0.361, 0.302, 0.184), cov(length(vec2(b, max(abs(fract(al / 11.0) - 0.5) * 11.0 - 1.0, 0.0))) - 0.7) * 0.9);
         c = mix(c, t, u_mw.w);
     }
     put(acc, c, 1.0);
