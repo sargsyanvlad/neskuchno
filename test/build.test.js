@@ -93,7 +93,7 @@ test('the built app runs in the stub head unit: starts OFF and draws nothing; Sh
         [1, 2, 3].forEach((q) => { for (let x = c.x; x < c.x + c.w; x += 4) { const p = rgb(x, c.y + Math.round(c.h * q / 4)); if (p[0] + p[1] + p[2] > 90) n++; } });
         return n > 3;
     };
-    const others = PK.LOOKS.map((l, i) => i).slice(1);         // 0.10.0: six looks, CURVE among them; 0.11.0: seven, LENS; 0.12.0: eight, AMBER
+    const others = PK.LOOKS.map((l, i) => i).slice(1);         // 0.10.0: six looks, CURVE among them; 0.11.0: seven, LENS; 0.12.0: eight, AMBER; 0.15.0: nine, HORIZON
     await H.waitFor(() => lastFrame && lastFrame.w === 1600 && framed(0) && others.every((i) => !framed(i)), 3000, 'the look picker, AUTO chosen');
     assert.ok(others.every(pictured), 'the looks\' pictures on the page');
     // Log (0.6.0): a snapshot line first, then the log a screen per press (0.9.8: as QR codes, two a screen; 0.9.9: the key lines first),
@@ -118,17 +118,17 @@ test('the built app runs in the stub head unit: starts OFF and draws nothing; Sh
     assert.ok(mock.ops.slice(ops0).every((o) => o.op !== 'layer' && o.op !== 'drop'), 'reading the log draws nothing on the cluster');
     hu.ui.comp('BTN_HIDE').emit('action', {});
     await H.waitFor(() => eng.state === 'off' && mock.liveLayers().length === 0 && mock.conns.length === 0, 2000, 'Hide');
-    // the mode button cycles auto -> M -> ID8 -> ID8 M -> White Ring -> Curve -> Lens -> Amber -> auto (0.9.13: shared/nsk_picker.js CYCLE; 0.9.0: seven looks; Dec 5 2026: six,
-    // COMFORT gone; Dec 6 2026: five, FIVE DIAL gone; Dec 7 2026: four, SPORT gone; 0.10.0: five, CURVE; 0.11.0: six, LENS; 0.12.0: seven, AMBER)
+    // the mode button cycles auto -> M -> ID8 -> ID8 M -> White Ring -> Curve -> Lens -> Amber -> Horizon -> auto (0.9.13: shared/nsk_picker.js CYCLE; 0.9.0: seven looks; Dec 5 2026: six,
+    // COMFORT gone; Dec 6 2026: five, FIVE DIAL gone; Dec 7 2026: four, SPORT gone; 0.10.0: five, CURVE; 0.11.0: six, LENS; 0.12.0: seven, AMBER; 0.15.0: eight, HORIZON)
     const seen = [];
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 9; i++) {
         hu.ui.comp('BTN_MODE').emit('action', {});
         await H.sleep(30);
         seen.push(hu.settings.get('modeSource') === 'manual' ? hu.settings.get('manualMode') : 'AUTO');
         // the page frames the look chosen (here, the HMI's own PNG page, taps do not reach it: the Mode button stays)
         if (i === 0) await H.waitFor(() => framed(1) && !framed(0), 3000, 'M framed after Mode');
     }
-    assert.deepStrictEqual(seen, ['M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS', 'AMBER', 'AUTO']);     // 0.10.0: CURVE last; 0.11.0: LENS after it; 0.12.0: AMBER
+    assert.deepStrictEqual(seen, ['M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS', 'AMBER', 'HORIZON', 'AUTO']);     // 0.10.0: CURVE last; 0.11.0: LENS after it; 0.12.0: AMBER; 0.15.0: HORIZON
     assert.ok(!log.has(/^E /), 'no error logged: ' + log.lines.filter((l) => /^E /.test(l)).join(' | '));
     eng.stop();
     await mock.stop();

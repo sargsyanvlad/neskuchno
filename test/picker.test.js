@@ -39,7 +39,7 @@ test('the looks are the model\'s and the settings\' (and AUTO); the Mode button\
     assert.deepStrictEqual(ids.slice(1).sort(), Model.MODES.slice().sort());
     const opt = APP.settings.find((s) => s.key === 'manualMode').options.map((o) => o[0]);
     assert.deepStrictEqual(opt.slice().sort(), Model.MODES.slice().sort());
-    assert.deepStrictEqual(Picker.CYCLE, ['AUTO', 'M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS', 'AMBER']);     // 0.10.0: CURVE last; 0.11.0: LENS after it; 0.12.0: AMBER after LENS
+    assert.deepStrictEqual(Picker.CYCLE, ['AUTO', 'M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS', 'AMBER', 'HORIZON']);     // 0.10.0: CURVE last; 0.11.0: LENS after it; 0.12.0: AMBER after LENS; 0.15.0: HORIZON after AMBER
     assert.ok(APP.shared.indexOf('nsk_picker.js') >= 0 && APP.shared.indexOf('nsk_thumbs.js') >= 0, 'both ship');
 });
 
@@ -85,8 +85,8 @@ test('choosing: AUTO follows the car, any other look is the manual choice (the m
     assert.ok(!Picker.choose(s, 'COMFORT') && !Picker.choose(s, 'FIVE'), 'no look that went');
     assert.strictEqual(Picker.current(settings({ modeSource: 'manual', manualMode: 'SPORT' })), 'M');
     const seen = [];
-    for (let i = 0; i < 8; i++) seen.push(Picker.next(s));
-    assert.deepStrictEqual(seen, ['M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS', 'AMBER', 'AUTO'], 'the Mode button');
+    for (let i = 0; i < 9; i++) seen.push(Picker.next(s));
+    assert.deepStrictEqual(seen, ['M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS', 'AMBER', 'HORIZON', 'AUTO'], 'the Mode button');
 });
 
 test('the state: the words of the status card, the look on the cluster, what AUTO picks', () => {
@@ -169,7 +169,7 @@ test('the words fit: each name with its note in its place, the status card\'s li
     assert.strictEqual(Picker.fit(r, 'OFF', 44, 400, 'bold'), 'OFF');
 });
 
-test('the pictures go to the kit\'s pixel images once (ids 9101-9108) and every frame draws them by id', () => {
+test('the pictures go to the kit\'s pixel images once (ids 9101-9109) and every frame draws them by id', () => {
     const calls = [];
     const spy = (id, w, h, d) => { calls.push(id + ':' + w + 'x' + h); return rec.setImage(id, w, h, d); };
     const st = Picker.state(null, settings());

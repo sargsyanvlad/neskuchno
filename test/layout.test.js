@@ -89,6 +89,8 @@ const PAGE_WORST = {
     },
 };
 PAGE_WORST.amber = PAGE_WORST.lens;     // 0.12.0: AMBER's widget is LENS's (its own pages, the same places)
+// 0.15.0, HORIZON's widget on the right: now playing first, the trip, the tyres round the four wheels (LENS's pages, its own place)
+PAGE_WORST.hz = { keys: INFO_KEYS_ALL(), media: PAGE_WORST.lens.media, trip: PAGE_WORST.lens.trip, tyres: PAGE_WORST.lens.tyres };
 function INFO_KEYS_ALL() { return M.INFO_SLOTS.map((sl) => sl.key); }
 // 0.9.10, the route card: the widest words, distances (as the car may write them) and units; the street (null) at its whole rect
 const R_SAY = ['ROUNDABOUT \u00b7 EXIT 12', 'FOLLOW THE ROUTE', 'KEEP STRAIGHT', 'DESTINATION', 'SHARP RIGHT'];
@@ -104,6 +106,14 @@ PAGE_WORST.curve.route = { lbl2: R_SAY, val0: R_DIST, unit0: R_UNIT, ln2a: null 
 // unit in bstV, in the look's numerals' set where it has every letter (as the model writes it)
 const R_UNIT_LN = R_UNIT.map((u) => (/[ -~]/.test(M.mt(u)) ? u : M.mt(u)));
 PAGE_WORST.lens.route = { lbl0: R_SAY, lbl1: R_DIST, bstV: R_UNIT_LN, sub0: null };       // (AMBER's too: the same object)
+// 0.15.0: HORIZON's on the left, its unit in wr4 (the light set where it has every letter)
+PAGE_WORST.hz.route = { lbl0: R_SAY, lbl1: R_DIST, wr4: R_UNIT.map((u) => (/[ -~]/.test(M.lt(u)) ? u : M.lt(u))), sub0: null };
+// 0.15.0, HORIZON's own (the gear's letter as it is: its number follows it, the test below), its number, the speed, the row's numbers at their widest (a dash without them), the drive mode's
+// widest names with S or M, the rev counter's unit or READY / OFF
+const WORST_HZ = { bstV: [M.lt('8')], mSpeed: [M.lt('288')], mUnit: ['KM/H'],
+    drv: ['COMFORT PLUS  \u00b7  S', 'ECO PRO PLUS  \u00b7  M', 'SPORT PLUS  \u00b7  M', 'INDIVIDUAL  \u00b7  M', '\u2014'], bstL: ['RPM x 1000', 'READY', 'OFF'],
+    mCoolV: ['215', '-40', '888'].map(M.lt).concat(['\u2014']), mOilV: ['215', '-40', '888'].map(M.lt).concat(['\u2014']), wr1: ['999', '888'].map(M.lt).concat(['\u2014']),
+    wr3: ['999', '888'].map(M.lt).concat(['\u2014']) };
 const R_CAR = { route: { active: true, turn: { kind: 'turn', angle: 90, other: 0, side: 'right', say: 'TURN RIGHT', dist: '350', unit: 'm', metres: 350, road: 'Street' } } };
 // the assistants (0.9.0): the widest set speed and sign
 const WORST_A = { ccV: '210', slV: '130' };
@@ -137,7 +147,7 @@ function cases() {
     Object.keys(M.DESIGNS).forEach((design) => {
         M.MODES.forEach((mode) => {
             out.push({ design: design, mode: mode, base: mode });
-            const g = M.PAGE_GROUP[mode === 'RING' ? 'ring' : mode.toLowerCase()];     // (CURVE: 'curve')
+            const g = M.PAGE_GROUP[mode === 'RING' ? 'ring' : mode === 'HORIZON' ? 'hz' : mode.toLowerCase()];     // (CURVE: 'curve')
             M.PAGES[g].slice(1).forEach((pg) => out.push({ design: design, mode: mode, base: mode, page: g + ':' + pg }));      // 0.9.4: every page
             out.push({ design: design, mode: mode, base: mode, route: true });            // 0.9.10: the route card
             if (M.ROUTE_FIXED[g]) M.PAGES[g].slice(1).forEach((pg) => out.push({ design: design, mode: mode, base: mode, page: g + ':' + pg, route: true }));    // 0.12.2: over every page
@@ -205,6 +215,11 @@ function problems(c) {
             items.push({ id: 'text ' + sl.key, layer: 'text', box: bs.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]) });
             return;
         }
+        if (m.to.key === 'hz' && (WORST_HZ[sl.key] || sl.key === 'mGear')) {          // 0.15.0, HORIZON: its own at their widest (the gear's letter as shown)
+            const bs = (sl.key === 'mGear' ? [inf.mGear.text] : WORST_HZ[sl.key]).map((w) => textBox(sl, w));
+            items.push({ id: 'text ' + sl.key, layer: 'text', box: bs.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]) });
+            return;
+        }
         if (sl.key === 'wrm') {                     // always there to be shown: its widest string
             const bs = WRM.map((w) => textBox(sl, w));
             items.push({ id: 'text wrm', layer: 'text', box: bs.reduce((a, b) => (b[2] - b[0] > a[2] - a[0] ? b : a)) });
@@ -262,6 +277,20 @@ test('nothing sits on anything else: every reading clear of the others, of the r
     const all = [];
     cases().forEach((c) => { all.push.apply(all, problems(c)); });
     assert.ok(all.length === 0, all.length + ' overlaps:\n  ' + all.join('\n  '));
+});
+
+test('HORIZON (0.15.0): the gear\'s number follows its letter (D, S, M), 4 to 9 px after its ink, clear of the speed and of the widget', () => {
+    const bad = [];
+    ['D', 'S', 'M'].forEach((prog) => {
+        const m = new M.NskModel(atlas.meta, { modeSource: 'manual', manualMode: 'HORIZON' });
+        const car = Object.assign({}, CAR, { speed: 288, stage: 'D', gear: 8, program: prog });
+        for (let i = 0; i < 90; i++) m.step(33, car);
+        const inf = m.info(), sl = m.slots(), at = (k) => sl.filter((x) => x.key === k)[0];
+        CUT = [];
+        const g = textBox(at('mGear'), inf.mGear.text), n = textBox(at('bstV'), inf.bstV.text), s = textBox(at('mSpeed'), inf.mSpeed.text);
+        if (!(n[0] - g[2] >= 4 && n[0] - g[2] <= 9) || g[0] < s[2] + GAP || n[2] > 1375 - GAP || CUT.length) bad.push(prog + ': ' + JSON.stringify([s, g, n].map((b) => b.map(Math.round))) + ' ' + CUT.join(' '));
+    });
+    assert.ok(bad.length === 0, bad.join('\n'));
 });
 
 test('ID8 SPORT (Dec 6 2026): every drive mode\'s name, with S or M after it or not, fits inside its leaning box, measured with the font', () => {

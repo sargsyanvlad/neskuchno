@@ -25,7 +25,7 @@ MINI = (133, 50)                    # AUTO's two pictures (M, ID8 SPORT), side b
 AUTO_PARTS = ((10, 46) + MINI, (W - 10 - MINI[0], 46) + MINI)
 PANEL = (7, 8, 10)                  # the panel's own dark, as tools/render.py's backdrop
 SCENES = {'M': 'm_drive', 'ID8': 'id8_drive', 'ID8M': 'id8m_drive', 'RING': 'ring_drive', 'CURVE': 'curve_drive', 'LENS': 'lens_drive',
-          'AMBER': 'amber_drive'}
+          'AMBER': 'amber_drive', 'HORIZON': 'hz_drive'}
 OUT = os.path.join(ROOT, 'shared', 'nsk_thumbs.js')
 
 
@@ -49,7 +49,7 @@ def main():
     pics['AUTO'] = auto
     lines = []
     total = 0
-    for look in ('AUTO', 'M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS', 'AMBER'):
+    for look in ('AUTO', 'M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS', 'AMBER', 'HORIZON'):
         q = pics[look].quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
         pal = bytes(q.getpalette()[:256 * 3]).ljust(768, b'\0')
         idx = zlib.compress(q.tobytes(), 9)

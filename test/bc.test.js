@@ -93,18 +93,18 @@ test('the pages: each look\'s list, the saved text read back (anything unknown i
     // 0.9.12 (the owner, Dec 8 2026: "do it as the G05 does, the widget on the right in every look"): each look's widget on the right
     assert.deepStrictEqual(M.PAGES, { info: ['range', 'trip', 'tyres', 'media', 'off'], m: ['avg', 'trip', 'media'], id8m: ['trip', 'range', 'media', 'tyres'],
         ring: ['boost', 'trip', 'tyres', 'media'], curve: ['media', 'trip', 'range', 'tyres'], lens: ['tyres', 'media', 'trip'],
-        amber: ['tyres', 'media', 'trip'] });     // 0.10.0: CURVE's widget in the middle, now playing first (the owner's picture); 0.11.0: LENS's in the row under its right dial, the tyres first (the picture); 0.12.0: AMBER's as LENS's, its own page
+        amber: ['tyres', 'media', 'trip'], hz: ['media', 'trip', 'tyres'] });     // 0.10.0: CURVE's widget in the middle, now playing first (the owner's picture); 0.11.0: LENS's in the row under its right dial, the tyres first (the picture); 0.12.0: AMBER's as LENS's, its own page
     Object.keys(M.PAGES).forEach((g) => assert.ok(M.PAGES[g].indexOf('media') >= 0, g + ': now playing (the owner, Dec 6 2026)'));
-    assert.deepStrictEqual(M.PAGE_GROUP, { id8: 'info', m: 'm', id8m: 'id8m', ring: 'ring', curve: 'curve', lens: 'lens', amber: 'amber' });
-    assert.deepStrictEqual(M.parsePages(''), { info: 'range', m: 'avg', id8m: 'trip', ring: 'boost', curve: 'media', lens: 'tyres', amber: 'tyres' });
-    assert.deepStrictEqual(M.parsePages('info:trip m:media,id8m:range  ring:tyres curve:range lens:trip amber:media'), { info: 'trip', m: 'media', id8m: 'range', ring: 'tyres', curve: 'range', lens: 'trip', amber: 'media' });
+    assert.deepStrictEqual(M.PAGE_GROUP, { id8: 'info', m: 'm', id8m: 'id8m', ring: 'ring', curve: 'curve', lens: 'lens', amber: 'amber', hz: 'hz' });
+    assert.deepStrictEqual(M.parsePages(''), { info: 'range', m: 'avg', id8m: 'trip', ring: 'boost', curve: 'media', lens: 'tyres', amber: 'tyres', hz: 'media' });
+    assert.deepStrictEqual(M.parsePages('info:trip m:media,id8m:range  ring:tyres curve:range lens:trip amber:media hz:tyres'), { info: 'trip', m: 'media', id8m: 'range', ring: 'tyres', curve: 'range', lens: 'trip', amber: 'media', hz: 'tyres' });
     assert.deepStrictEqual(M.parsePages('info:fuel m:x foo:avg ring:'), M.parsePages(null));
     assert.deepStrictEqual(M.parsePages('info:main id8m:avg ring:fuel'), M.parsePages(''), '0.9.11\'s saved pages that are gone: the first page');
     assert.strictEqual(M.parsePages('id8m:tyres').id8m, 'tyres', '0.14.0: ID8 SPORT\'s tyres a page');
     const m = mk({ manualMode: 'ID8', bcPage: 'info:media ring:trip' });
-    assert.strictEqual(m.pagesText(), 'info:media m:avg id8m:trip ring:trip curve:media lens:tyres amber:tyres');
+    assert.strictEqual(m.pagesText(), 'info:media m:avg id8m:trip ring:trip curve:media lens:tyres amber:tyres hz:media');
     m.configure(Object.assign({}, m.cfg, { bcPage: 'm:trip' }));
-    assert.strictEqual(m.pagesText(), 'info:range m:trip id8m:trip ring:boost curve:media lens:tyres amber:tyres', 'a changed setting is read');
+    assert.strictEqual(m.pagesText(), 'info:range m:trip id8m:trip ring:boost curve:media lens:tyres amber:tyres hz:media', 'a changed setting is read');
 });
 
 test('a press turns the shown look\'s widget to its next page and round; each look keeps its own; the dots show, then fade', () => {
@@ -128,13 +128,13 @@ test('a press turns the shown look\'s widget to its next page and round; each lo
     m.configure(Object.assign({}, m.cfg, { manualMode: 'ID8' }));     // back: ID8 kept its page
     for (let i = 0; i < 80; i++) m.step(33, CAR);
     assert.strictEqual(m.nextPage().name, 'tyres');
-    assert.strictEqual(m.pagesText(), 'info:tyres m:trip id8m:trip ring:boost curve:media lens:tyres amber:tyres');
+    assert.strictEqual(m.pagesText(), 'info:tyres m:trip id8m:trip ring:boost curve:media lens:tyres amber:tyres hz:media');
 });
 
 test('no pages without the text layers, the info block or the setting: each widget on its first page, whatever was saved', () => {
-    const saved = 'info:trip m:media id8m:range ring:tyres curve:trip lens:media amber:trip';
+    const saved = 'info:trip m:media id8m:range ring:tyres curve:trip lens:media amber:trip hz:trip';
     [{ info: false }, { bcButton: false }].forEach((c) => {
-        ['ID8', 'M', 'ID8M', 'RING', 'CURVE', 'LENS', 'AMBER'].forEach((mode) => {
+        ['ID8', 'M', 'ID8M', 'RING', 'CURVE', 'LENS', 'AMBER', 'HORIZON'].forEach((mode) => {
             const m = mk(Object.assign({ manualMode: mode, bcPage: saved }, c));
             assert.strictEqual(m.nextPage(), null, mode + ' ' + JSON.stringify(c));
             assert.strictEqual(m._page(m.to.key), null);
