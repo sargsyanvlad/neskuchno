@@ -30,6 +30,21 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 11 2026 (0.17.1, on the bench only): **the KOMBI's display going away drops every layer; it turns the automatic Show off**
+(the owner: "да, делай 0.17.1", after a study of NamelsMissing/mgu-apps, a G21's apps, GPL-3.0: read for facts only).
+- **What was learnt**: that project's cluster app saw on the car (Nov 29 2026) the KOMBI restart two seconds after its heavy full-screen
+  intro shader reached it: cluster-render sent the panel target `unavailable` ("display service not available"), the cluster went black
+  and booted again; the same picture as 0.2.0's blanking here. cluster-render's README: layers too heavy for the KOMBI make it restart
+  1-3 s after they reach it, the display service comes back 8-60 s later and **the same layers are mapped again** (a loop, unless the app
+  drops them); its loss guard quarantines an app that did it twice within 10 min until the next ignition cycle (a `quarantine` event in
+  place of the hello); and `disabled`, the only target state Neskuchno dropped its layers on, is always 0 in its newer builds.
+- **The engine now**: the panel target `unavailable` after it was up on this connection is a fail-safe ("the KOMBI's display went away
+  under Neskuchno's layers"): every layer goes and the connection closes, so nothing of ours is mapped when the KOMBI is back; unavailable
+  before it was ever up (the KOMBI not up yet after a boot) is no failure, the layers wait for it as at any start. A `quarantine` event is
+  a fail-safe with its reason. Either turns the automatic Show off 10 s later, whenever it happens and whoever pressed Show, unless the car
+  switches off meanwhile (the KOMBI goes dark with the car). SAFETY.md rules 9 and 11. No new layer or signal.
+- Not seen on this car, and not to be provoked on purpose; whether this car's cluster-render has the loss guard is not known.
+
 Dec 10 2026 (0.17.0, on the bench only): **the route card static in every look; an automatic Show by a setting**
 (the owner: "in every look make the navigation's arrows static, not in the widgets"; "make it possible to turn the cluster on not every time but
 permanently").

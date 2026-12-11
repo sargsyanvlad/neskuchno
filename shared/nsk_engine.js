@@ -22,7 +22,10 @@
  *   - failSafe(reason) drops every layer and asset, closes the socket (the client's auto-reconnect and layer replay are
  *     stopped: close() sets it closed) and stays off. It is called on: a refused op, a layer 'error', the hello not offering
  *     what we need, the connection lost, the panel target disabled, VehicleState (the car switching off / drive readiness
- *     ending), no answer from cluster-render within 5 s, any exception in the tick, and the engine's own stop().
+ *     ending), no answer from cluster-render within 5 s, any exception in the tick, and the engine's own stop(); 0.17.1: the
+ *     KOMBI's display going away under our layers (the panel target `unavailable` after it was up on this connection: the KOMBI
+ *     restarting, which a shader too heavy for it causes; cluster-render maps the same layers again when it is back) and
+ *     cluster-render's quarantine (its loss guard keeping this app off the display); either also turns the automatic Show off.
  *   - the render-side deadman: u_a (alpha of every layer) is animated by the renderer from 1 to 0 over 0.8 s after 4.2 s and
  *     re-armed every 2.5 s while this process is alive; a hung or killed process leaves the cluster to fade back to BMW's
  *     own within ~5 s even if the socket stays open. If the service refuses the animation the engine runs without it
@@ -54,6 +57,14 @@ const AUTO_RETRY_MS = 10000;
 const AUTO_TRIES = 6;
 const AUTO_GUARD_MS = 60000;
 const CONNECT_FAIL = /^(cluster-render did not answer|could not connect|the connection to cluster-render was lost)/;
+// 0.17.1: the KOMBI's display service going away under our layers. cluster-render's target event `unavailable` (a G21's cluster app saw it on
+// the car two seconds after a heavy shader reached the KOMBI; cluster-render's README: layers too heavy for the KOMBI make it restart 1-3 s
+// after they reach it, it comes back 8-60 s later and the same layers are mapped again). Every layer goes at once (the fail-safe closes the
+// connection, so nothing of ours is mapped again), and the automatic Show turns off, unless the car switches off within AUTO_LOST_GRACE_MS
+// (the KOMBI goes dark with the car). cluster-render's own loss guard keeps an app that made it restart twice in 10 min off the display until
+// the next ignition cycle: a `quarantine` event in place of the hello, the same.
+const AUTO_LOST_GRACE_MS = 10000;
+const KOMBI_LOST = /^(the KOMBI's display went away|cluster-render keeps Neskuchno off the display)/;
 const DEADMAN_KEYS = '0:1 4200:1 5000:0';
 const DEADMAN_SCALE = '0:1,1,1 4200:1,1,1 5000:0,0,0';     // the text layers' deadman: they shrink away (their u_color is the client's)
 const DEADMAN_REARM_MS = 2500;
@@ -129,7 +140,10 @@ class NskEngine {
         // 0.17.0, the automatic Show: tries this drive, the last try, since when the car is ready, the user's Hide holding it off, whether
         // a fail-safe may be tried again (the car switching off, cluster-render not up yet), whether this connection is an automatic Show,
         // when its layers came up (the guard watches it a minute), whether giving up was logged
-        this.auto = { tries: 0, last: 0, readyAt: 0, held: false, retry: false, pending: false, onAt: 0, gaveUp: false };
+        // (0.17.1: lostAt / lostWhy, the KOMBI went away under our layers: the setting turns off AUTO_LOST_GRACE_MS later unless the car
+        // switches off meanwhile)
+        this.auto = { tries: 0, last: 0, readyAt: 0, held: false, retry: false, pending: false, onAt: 0, gaveUp: false, lostAt: 0, lostWhy: '' };
+        this.panelUp = false;           // 0.17.1: the panel target was up (a state other than unavailable) on this connection
         this.autoTimer = null;
         this.cr = null;
         this.hello = null;
@@ -283,6 +297,7 @@ class NskEngine {
         this.log.info('show: connecting to ' + this.socketPath);
         try {
             this.hello = null;
+            this.panelUp = false;
             const cr = new this.Client(this.appId, this.socketPath);
             this.cr = cr;
             // keep the service's hello as it came (the client keeps only parts of it): it goes to the log for the parked test
@@ -292,6 +307,8 @@ class NskEngine {
                 cr._event = function (ev) {
                     if (ev && ev.ev === 'hello') self.hello = ev;
                     if (ev && ev.ev === 'target') self.targetEv = ev;
+                    // 0.17.1: cluster-render's loss guard keeps this app off the display (the client does not know the event)
+                    if (ev && ev.ev === 'quarantine') return self._onQuarantine(cr, ev);
                     return orig.apply(this, arguments);
                 };
             }
@@ -339,6 +356,16 @@ class NskEngine {
         try {
             if (this.stopped) return;
             const now = this.now(), A = this.auto;
+            // 0.17.1: the KOMBI went away under our layers and the car did not switch off within the grace: the setting turns off
+            if (A.lostAt && now - A.lostAt >= AUTO_LOST_GRACE_MS) {
+                const why = A.lostWhy;
+                A.lostAt = 0;
+                A.lostWhy = '';
+                if (this.settings.get('autoShow') === true) {
+                    this.settings.set('autoShow', false);
+                    this.log.warn('automatic Show turned off: ' + why + '; press Show, and turn it on again in the settings if all is well');
+                }
+            }
             if (this.state === 'on' && A.onAt && now - A.onAt >= AUTO_GUARD_MS) {
                 A.onAt = 0;
                 A.pending = false;          // a Show the guard no longer watches
@@ -385,8 +412,16 @@ class NskEngine {
         const A = this.auto, now = this.now();
         const switchOff = /^the car is switching off/.test(reason);
         const connectFail = this.state === 'connecting' && CONNECT_FAIL.test(reason);
-        const guarded = A.pending && !switchOff && !connectFail && (!A.onAt || now - A.onAt < AUTO_GUARD_MS);
+        const kombiLost = KOMBI_LOST.test(reason);
+        const guarded = A.pending && !switchOff && !connectFail && !kombiLost && (!A.onAt || now - A.onAt < AUTO_GUARD_MS);
         A.retry = switchOff || (A.pending && connectFail);
+        // 0.17.1: the KOMBI went away under our layers, whenever, by an automatic Show or the user's: the setting turns off unless the car
+        // switches off within the grace (the KOMBI goes dark with it; _autoNewDrive)
+        if (kombiLost && this.settings.get('autoShow') === true) {
+            A.lostAt = now;
+            A.lostWhy = reason;
+            this.log.warn('automatic Show: the KOMBI went away under the layers; the setting turns off in ' + AUTO_LOST_GRACE_MS / 1000 + ' s unless the car is switching off');
+        }
         if (guarded && this.settings.get('autoShow') === true) {
             this.settings.set('autoShow', false);
             this.log.warn('automatic Show turned off: a fail-safe ' + (A.onAt ? Math.round((now - A.onAt) / 1000) + ' s after its layers came up' : 'before its layers came up') + ' (' + reason + '); press Show, and turn it on again in the settings if all is well');
@@ -396,7 +431,9 @@ class NskEngine {
 
     /** The car switched off (a vehicle state that drops the layers): the next drive may Show by itself again (the Hide's hold and the tries end). */
     _autoNewDrive() {
-        Object.assign(this.auto, { held: false, retry: true, tries: 0, last: 0, readyAt: 0, gaveUp: false });
+        // 0.17.1: the KOMBI went dark with the car switching off: no failure of ours, the setting stays
+        if (this.auto.lostAt) this.log.info('automatic Show stays on: the KOMBI went dark with the car switching off');
+        Object.assign(this.auto, { held: false, retry: true, tries: 0, last: 0, readyAt: 0, gaveUp: false, lostAt: 0, lostWhy: '' });
     }
 
     _teardown(state, reason) {
@@ -492,7 +529,24 @@ class NskEngine {
         const ev = this.targetEv && this.targetEv.target === name ? this.targetEv : null;
         const guide = ev ? (ev.guide_disabled === undefined ? '-' : String(ev.guide_disabled)) : (guideDisabled ? '1' : '-');
         this.log.info('target ' + name + ' ' + st + (holder ? ' holder ' + holder : '') + (reason ? ' (' + reason + ')' : '') + ' guide_disabled ' + guide + (disabled ? ' DISABLED' : ''));
-        if (name === 'panel' && disabled) this.failSafe('the panel target is disabled by cluster-render');
+        if (name !== 'panel') return;
+        // 0.17.1: the KOMBI's display went away under our layers (it was up on this connection): every layer goes at once. Unavailable
+        // before it was ever up (the KOMBI not up yet after a boot) is no failure: the layers wait for it, as at any start
+        if (st === 'unavailable') {
+            if (this.panelUp && (this.state === 'on' || this.state === 'connecting')) {
+                return this.failSafe('the KOMBI\'s display went away under Neskuchno\'s layers (target panel unavailable' + (reason ? ': ' + reason : '') + ')');
+            }
+        } else this.panelUp = true;
+        // (cluster-render's README: disabled is always 0 in its newer builds; kept for older ones)
+        if (disabled) this.failSafe('the panel target is disabled by cluster-render');
+    }
+
+    /** 0.17.1: cluster-render's loss guard keeps this app off the display until the next ignition cycle (twice within 10 min the KOMBI
+     *  restarted with this app the one suspect): nothing reaches the display; stay off, and the automatic Show turns off. */
+    _onQuarantine(cr, ev) {
+        if (this.cr !== cr) return undefined;
+        this.failSafe('cluster-render keeps Neskuchno off the display until the next ignition cycle (quarantine' + (ev && ev.reason ? ': ' + ev.reason : '') + ')');
+        return undefined;
     }
 
     _nameOf(ref) {
