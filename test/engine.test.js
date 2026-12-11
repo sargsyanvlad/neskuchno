@@ -192,6 +192,88 @@ test('the automatic Show (0.17.0): a Show the app did not live through (its mark
     await f.done(); await g.done();
 });
 
+// --- 0.17.1, the KOMBI's display going away under the layers ---------------------------------------------------------------------
+const PANEL = (state, reason) => ({ ev: 'target', target: 'panel', state: state, reason: reason || '' });
+
+test('the KOMBI\'s display going away under the layers (0.17.1): every layer goes at once and it stays off; unavailable before it was up, or another target, is no failure', async () => {
+    const f = await setup();
+    await f.show();
+    f.mock.send(PANEL('unavailable', 'display service not available'));
+    await f.sync(); await H.sleep(20);
+    assert.strictEqual(f.eng.state, 'on', 'not up yet on this connection (a boot): the layers wait for it');
+    f.mock.send(PANEL('shown'));
+    f.mock.send({ ev: 'target', target: 'map', state: 'unavailable', reason: 'display service not available' });
+    await f.sync(); await H.sleep(20);
+    assert.strictEqual(f.eng.state, 'on', 'the map target is not ours');
+    f.mock.send(PANEL('unavailable', 'display service not available'));
+    await H.waitFor(() => f.eng.state === 'failed', 3000, 'failed');
+    await H.waitFor(() => f.mock.liveLayers().length === 0 && f.mock.conns.length === 0, 3000, 'every layer gone, the connection closed');
+    assert.ok(/^the KOMBI's display went away under Neskuchno's layers \(target panel unavailable: display service not available\)$/.test(f.eng.reason), f.eng.reason);
+    assert.ok(!f.log.has(/automatic Show/), 'the setting is off: nothing about it');
+    // the next connection starts afresh: unavailable before it is up is again no failure
+    const r = f.eng.show();
+    assert.ok(r.ok, r.msg);
+    await H.waitFor(() => f.eng.state === 'on', 3000, 'on again by Show');
+    f.mock.send(PANEL('unavailable', 'display service not available'));
+    await f.sync(); await H.sleep(20);
+    assert.strictEqual(f.eng.state, 'on');
+    await f.done();
+});
+
+test('the KOMBI\'s display going away (0.17.1): the automatic Show turns off 10 s later, whenever it happens; not when the car switches off meanwhile', async () => {
+    const f = await setup({ settings: { autoShow: true } });
+    f.ready();
+    await autoTicks(f, 4);
+    await H.waitFor(() => f.eng.state === 'on', 3000, 'shown by itself');
+    f.mock.send(PANEL('shown'));
+    await f.sync();
+    await autoTicks(f, 90);                       // past the guard's first minute: a KOMBI loss counts whenever
+    f.mock.send(PANEL('unavailable', 'display service not available'));
+    await H.waitFor(() => f.eng.state === 'failed', 3000, 'failed');
+    assert.strictEqual(f.settings.get('autoShow'), true, 'not at once: the car may be switching off');
+    assert.ok(f.log.has(/automatic Show: the KOMBI went away under the layers; the setting turns off in 10 s/), f.log.lines.join('\n'));
+    await autoTicks(f, 9);
+    assert.strictEqual(f.settings.get('autoShow'), true);
+    await autoTicks(f, 2);
+    assert.strictEqual(f.settings.get('autoShow'), false, 'turned off');
+    assert.ok(f.log.has(/automatic Show turned off: the KOMBI's display went away under Neskuchno's layers/), f.log.lines.join('\n'));
+    await autoTicks(f, 30);
+    assert.strictEqual(f.eng.state, 'failed', 'stays off this drive');
+    // the KOMBI going dark with the car switching off: the setting stays, the next drive shows by itself
+    const g = await setup({ settings: { autoShow: true } });
+    g.ready();
+    await autoTicks(g, 4);
+    await H.waitFor(() => g.eng.state === 'on', 3000, 'shown by itself');
+    g.mock.send(PANEL('shown'));
+    await g.sync();
+    g.mock.send(PANEL('unavailable', 'display service not available'));
+    await H.waitFor(() => g.eng.state === 'failed', 3000, 'failed');
+    await autoTicks(g, 3);
+    g.sig.condition('FAHRBEREITSCHAFT_BEENDEN');
+    assert.ok(g.log.has(/automatic Show stays on: the KOMBI went dark with the car switching off/), g.log.lines.join('\n'));
+    await autoTicks(g, 15);
+    assert.strictEqual(g.settings.get('autoShow'), true);
+    g.sig.condition('FAHREN');
+    await autoTicks(g, 4);
+    await H.waitFor(() => g.eng.state === 'on', 3000, 'the next drive');
+    await f.done(); await g.done();
+});
+
+test('cluster-render\'s quarantine (0.17.1): it stays off with the reason, and the automatic Show turns off', async () => {
+    const f = await setup({ settings: { autoShow: true } });
+    f.ready();
+    await autoTicks(f, 4);
+    await H.waitFor(() => f.eng.state === 'on', 3000, 'shown by itself');
+    f.mock.send({ ev: 'quarantine', reason: 'the display service went away twice within 10 min after this app\'s layers' });
+    await H.waitFor(() => f.eng.state === 'failed', 3000, 'failed');
+    await H.waitFor(() => f.mock.liveLayers().length === 0, 3000, 'every layer gone');
+    assert.ok(/^cluster-render keeps Neskuchno off the display until the next ignition cycle \(quarantine: the display service went away twice/.test(f.eng.reason), f.eng.reason);
+    await autoTicks(f, 11);
+    assert.strictEqual(f.settings.get('autoShow'), false);
+    assert.strictEqual(f.eng.state, 'failed');
+    await f.done();
+});
+
 test('subscribes only to the whitelisted fields (read-only), nothing else is called', async () => {
     const f = await setup();
     const all = {};
