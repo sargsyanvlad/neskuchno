@@ -32,9 +32,9 @@ void chip(inout vec4 acc, vec2 q, float r, vec3 c, float k) {
 vec4 poker(vec2 p) {
     vec4 acc = vec4(0.0);
     vec3 iv = vec3(0.965, 0.945, 0.894), rd = vec3(1.0, 0.353, 0.353);
-    vec2 q = p - vec2(960.0, 432.0);
+    vec2 q = p - vec2(960.0, 416.0);
     float i = clamp(floor((atan(q.x, -q.y) + 2.1817) / 0.15583 + 0.5), 0.0, 28.0), t = i * 0.15583 - 2.1817, v = i / 28.0;
-    vec2 c = q - 288.0 * vec2(sin(t), -cos(t));
+    vec2 c = q - 278.0 * vec2(sin(t), -cos(t));
     float hot = step(u_pr.z, v + 0.0001), lit = clamp((u_pr.y - v) * 28.0 + 1.0, 0.0, 1.0) * step(0.03, u_pr.y);     // none under 210 rpm (READY)
     put(acc, mix(vec3(0.361, 0.302, 0.184), rd, hot), cov(abs(length(c) - 15.5) - 0.7) * (1.0 - lit) * mix(0.9, 0.75, hot));
     chip(acc, c, 15.5, mix(iv, rd, hot), lit);

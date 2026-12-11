@@ -34,8 +34,8 @@ float edgeOf(vec2 p, vec4 d, float k) { return length(p - d.xy) - d.z + step(k, 
 // 0.15.0, HORIZON (shared/nsk_model.js's HZ; test/model.test.js holds these numbers to it): its sky and floor are the bg layer's; here the
 // rpm as dawn on the horizon's line, y = 468 + 16 ((x - 960) / 860)²: the line lit from the middle both ways (its half width 860 px at 7000
 // rpm; red past the predicted limit), its glow over and under it, its reflection; the red ends from that limit to the 7; the ticks under the line (a thousand
-// every 860 / 7 px from the 1, lit by the dawn, red from the limit; quarters between); the row's four bars. The numerals, the speed and every
-// word are text layers.
+// every 860 / 7 px from the 1, lit by the dawn, red from the limit; quarters between); the row's four bars (0.17.2: 210 px, spread out). The
+// numerals, the speed and every word are text layers.
 vec4 horizon(vec2 p) {
     vec4 a = vec4(0.0);
     float dx = p.x - 960.0, ax = abs(dx) / 860.0, dy = p.y - 468.0 - 16.0 * ax * ax, lit = u_hz.y, on = clamp(lit * 12.0, 0.0, 1.0), e = step(ax, 1.003);     // (the light fades out under 600 rpm)
@@ -58,10 +58,10 @@ vec4 horizon(vec2 p) {
     put(a, mix(tc, vec3(1.0, 0.353, 0.31), step(u_hz.z * 7.0 - 0.01, q)), tk);
     put(a, vec3(0.255, 0.314, 0.416), tm * 0.9);
     // the row's bars: the coolant's and the oil's (blue) on the left, the power's and the torque's (white) on the right
-    float rt = step(960.0, p.x), bx = mix(mix(170.0, 370.0, step(345.0, p.x)), mix(1400.0, 1600.0, step(1575.0, p.x)), rt);
-    float bv = mix(mix(u_hb.x, u_hb.y, step(345.0, p.x)), mix(u_hb.z, u_hb.w, step(1575.0, p.x)), rt);
-    put(a, vec3(0.106, 0.149, 0.22), cov(sdBox(p - vec2(bx + 75.0, 633.5), vec2(75.0, 1.5), 1.5)));
-    put(a, mix(vec3(0.373, 0.714, 1.0), vec3(0.875, 0.91, 0.961), rt), cov(sdBox(p - vec2(bx + 75.0 * bv, 633.5), vec2(75.0 * bv, 1.5), 1.5)) * step(0.01, bv));
+    float rt = step(960.0, p.x), bx = mix(mix(150.0, 420.0, step(390.0, p.x)), mix(1290.0, 1560.0, step(1530.0, p.x)), rt);
+    float bv = mix(mix(u_hb.x, u_hb.y, step(390.0, p.x)), mix(u_hb.z, u_hb.w, step(1530.0, p.x)), rt);
+    put(a, vec3(0.106, 0.149, 0.22), cov(sdBox(p - vec2(bx + 105.0, 633.5), vec2(105.0, 1.5), 1.5)));
+    put(a, mix(vec3(0.373, 0.714, 1.0), vec3(0.875, 0.91, 0.961), rt), cov(sdBox(p - vec2(bx + 105.0 * bv, 633.5), vec2(105.0 * bv, 1.5), 1.5)) * step(0.01, bv));
     return a;
 }
 

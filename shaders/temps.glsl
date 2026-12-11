@@ -43,9 +43,9 @@ void main() {
     put(acc, u_c2.rgb, cov(abs(w.x) - 0.9) * cov(abs(w.y) - 4.0) * u_wm.y * u_c1.a);
     if (u_ps.w > 0.0) {
         vec4 z = vec4(0.0);
-        float n = clamp(floor((p.x - 1377.5) / 105.0), 0.0, 2.0), f = n < 0.5 ? u_ps.x : n < 1.5 ? u_ps.y : u_ps.z;
+        float n = clamp(floor((p.x - 1337.5) / 105.0), 0.0, 2.0), f = n < 0.5 ? u_ps.x : n < 1.5 ? u_ps.y : u_ps.z;
         vec3 sc = n < 0.5 ? vec3(1.0, 0.353, 0.353) : n < 1.5 ? vec3(0.725, 0.682, 0.592) : vec3(0.831, 0.69, 0.416);
-        vec2 s = p - vec2(1430.0 + 105.0 * n, 562.0);
+        vec2 s = p - vec2(1390.0 + 105.0 * n, 540.0);
         float t = max(ceil(f * 12.0) - 1.0, 0.0), e = 9.0 * sqrt(max(1.0 - s.x * s.x / 784.0, 0.0));
         float i = clamp(floor((e - s.y) / 6.0 + 0.5), 0.0, t), on = step(0.0, f);
         vec2 c = vec2(s.x / 28.0, (s.y + 6.0 * t) / 9.0), w = vec2(s.x / 15.0, (s.y + 6.0 * t) / 4.8);

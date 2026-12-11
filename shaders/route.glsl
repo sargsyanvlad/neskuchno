@@ -3,9 +3,10 @@
 // car's guidance). Neskuchno's own drawing: a turn (a stem, a bend, an arm at the turn's angle, its head), a U-turn, a roundabout (the ring,
 // the way round it lit, the exit), a fork or a lane to keep (the road not taken dim), the destination's flag (checkered; plain for a stop on
 // the way), the "follow the route" dot; under the distance a bar that empties over the last kilometre. White on a soft shadow, the bar in
-// the look's accent. Small: no loop, no texture read; a 1 px rectangle while no route card shows.
+// the look's accent. Small: no loop, no texture read; a 1 px rectangle while no route card shows. 0.17.2: HORIZON's range card (no route) in
+// the same places: a fuel pump for the arrow (kind 7), the fuel's share for the bar.
 uniform vec4 u_ra;   // the arrow: x, y of its middle, half its height (px), alpha (0: none)
-uniform vec4 u_rk;   // kind (1 turn, 2 U-turn, 3 roundabout, 4 fork, 5 flag, 6 dot), angle (rad, clockwise from straight on: a turn's, a
+uniform vec4 u_rk;   // kind (1 turn, 2 U-turn, 3 roundabout, 4 fork, 5 flag, 6 dot, 7 a fuel pump), angle (rad, clockwise from straight on: a turn's, a
                      // roundabout's exit), the other angle (a fork: the road not taken; a flag: 1 checkered), the traffic side (+1 right, -1 left)
 uniform vec4 u_rc;   // the arrow's colour (rgb), the dim parts' alpha
 uniform vec4 u_rh;   // the bar's colour (rgb), its alpha
@@ -49,6 +50,10 @@ void main() {
     } else if (k < 6.5) {                                 // follow the route: a dot in a ring
         b = length(q) - 0.26;
         dm = abs(length(q) - 0.6) - 0.06;
+    } else if (k < 7.5) {                                 // 0.17.2, HORIZON's range card: a fuel pump (its body's outline, the window, the hose)
+        vec2 c = q - vec2(-0.2, -0.04);
+        b = min(min(abs(sdBox(c, vec2(0.34, 0.6), 0.1)) - 0.06, sdBox(c - vec2(0.0, 0.3), vec2(0.18, 0.13), 0.03)),
+            max(abs(length(q - vec2(0.2, 0.02)) - 0.3) - 0.06, 0.2 - q.x));
     }
     float sh = min(b, dm) * S;
     put(acc, vec3(0.0), exp(-max(sh, 0.0) / 6.0) * 0.45 * step(0.5, k) * u_ra.w);

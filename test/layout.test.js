@@ -155,6 +155,7 @@ function textBox(sl, text) {
     const pad = (F.sdf + 1) * s;                   // the glyph boxes carry the field's margin: the ink is inside it
     return [Math.max(x0, sl.x), sl.y + top + pad, Math.min(x0 + w, sl.x + sl.w), sl.y + bot - pad];
 }
+const PK_IN = 10;                                // 0.17.2: POKER's cards, chips and words at least this far inside its betting line
 const meet = (a, b) => a[0] < b[2] + GAP && b[0] < a[2] + GAP && a[1] < b[3] + GAP && b[1] < a[3] + GAP;
 /** Distance from a box to a point. */
 function distBox(b, x, y) { const dx = Math.max(b[0] - x, 0, x - b[2]), dy = Math.max(b[1] - y, 0, y - b[3]); return Math.hypot(dx, dy); }
@@ -292,7 +293,15 @@ function problems(c) {
         Object.keys(V.ZONES).forEach((z) => { const q = V.ZONES[z]; if (meet(a.box, [q[0] + GAP, q[1] + GAP, q[2] - GAP, q[3] - GAP])) bad.push(name + ': ' + a.id + ' in the zone ' + z); });
         if (a.box[3] > 652) bad.push(name + ': ' + a.id + ' reaches BMW\'s bottom strip');
         if (a.box[1] < Math.max(V.visibleFromY(a.box[0]), V.visibleFromY(a.box[2])) + 8) bad.push(name + ': ' + a.id + ' is under the hood or the bezel');
+        if (m.to.key === 'pk') {             // 0.17.2, POKER: inside the betting line, nothing on it (its dots run on unbroken)
+            const b = a.box, d = Math.max.apply(null, [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]].map((q) => M.pkLine(2, q[0], q[1])));
+            if (d > -PK_IN) bad.push(name + ': ' + a.id + ' ' + JSON.stringify(b.map(Math.round)) + ' is ' + (-d).toFixed(1) + ' px inside the betting line (needs ' + PK_IN + ')');
+        }
     }
+    if (m.to.key === 'pk') lb.ribbons.forEach((r) => r.path.forEach((q) => {      // the ring of chips too
+        const d = M.pkLine(2, q[0], q[1]) + r.outer;
+        if (d > -PK_IN) bad.push(name + ': the ring ' + r.name + ' at ' + q.slice(0, 2).map(Math.round) + ' is ' + (-d).toFixed(1) + ' px inside the betting line (needs ' + PK_IN + ')');
+    }));
     return bad;
 }
 
@@ -330,6 +339,22 @@ test('POKER (0.16.0): the drive mode\'s two suits follow its name, clear of it, 
         if (m.uniforms('assist').u_pk[3] >= 170 || CUT.length) bad.push(dm + ': the suits at their limit, or ' + CUT.join(' '));
     });
     assert.ok(bad.length === 0, bad.join('\n'));
+});
+
+test('POKER (0.17.2): the table whole in what the driver sees: its rail\'s two lines and its betting line clear of the hood, the slanted corners and BMW\'s strip', () => {
+    const P = M.PK, bad = [];
+    [0, 1, 2].forEach((k) => {
+        const d = [0, P.in, P.bet][k], h = [P.rail[0] - d, P.rail[1] - d], r = h[1], s = h[0] - r;
+        for (let i = 0; i <= 720; i++) {                                    // round the line: the two half circles and the straight top and bottom
+            const t = i / 720 * 2 * Math.PI, sx = Math.sin(t) >= 0 ? 1 : -1, x = P.table[0] + sx * s + r * Math.sin(t), y = P.table[1] - r * Math.cos(t);
+            [[x, y], [P.table[0] + (i / 360 - 1) * s, P.table[1] - r], [P.table[0] + (i / 360 - 1) * s, P.table[1] + r]].forEach((q) => {
+                if (Math.abs(M.pkLine(k, q[0], q[1])) > 0.01) bad.push('line ' + k + ': the helper ' + M.pkLine(k, q[0], q[1]).toFixed(2) + ' at ' + q.map(Math.round));
+                if (q[1] < V.visibleFromY(q[0]) + 10) bad.push('line ' + k + ' at ' + q.map(Math.round) + ': ' + (q[1] - V.visibleFromY(q[0])).toFixed(1) + ' px under what the driver sees (needs 10)');
+                if (q[1] > 652 - 10) bad.push('line ' + k + ' at ' + q.map(Math.round) + ': on BMW\'s strip');
+            });
+        }
+    });
+    assert.ok(bad.length === 0, bad.slice(0, 12).join('\n') + (bad.length > 12 ? '\n... ' + bad.length : ''));
 });
 
 test('ID8 SPORT (Dec 6 2026): every drive mode\'s name, with S or M after it or not, fits inside its leaning box, measured with the font', () => {

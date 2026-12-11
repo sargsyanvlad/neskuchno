@@ -22,22 +22,22 @@ KOMBI's real limits are unknown; the marks below are other people's cars (see th
 
 | z | Layer | Shader | Largest rectangle x,y,w,h | Share of the panel | Layer bytes (JS source) |
 |---|---|---|---|---|---|
-| 0 | bg | bg | 0, 0, 1920, 652 | 91 % | 4576 |
+| 0 | bg | bg | 0, 0, 1920, 652 | 91 % | 4592 |
 | 1 | mside | mside | 458, 80, 1004, 566 | 41 % | 4696 |
-| 2 | mgauge | mgauge | 0, 120, 1920, 532 | 74 % | 4835 |
+| 2 | mgauge | mgauge | 0, 112, 1920, 540 | 75 % | 4835 |
 | 3 | hexa | hexa | 30, 56, 1860, 598 | 80 % | 3680 |
-| 4 | rings | rings | 0, 96, 1920, 556 | 77 % | 5115 |
+| 4 | rings | rings | 0, 96, 1920, 556 | 77 % | 5119 |
 | 5 | wring | wring | 0, 108, 1920, 532 | 74 % | 5069 |
 | 6 | isport | isport | 4, 98, 1516, 544 | 60 % | 4950 |
 | 7 | isrev | isrev | 1140, 104, 700, 546 | 28 % | 4275 |
 | 8 | curve | curve | 0, 60, 1920, 592 | 82 % | 4759 |
-| 9 | info | info | 240, 222, 1267, 318 | 29 % | 3181 |
-| 10 | route | route | 0, 0, 1, 1 | 0 % | 3365 |
+| 9 | info | info | 240, 206, 1485, 286 | 31 % | 3181 |
+| 10 | route | route | 225, 229, 329, 181 | 4 % | 3623 |
 | 11 | temps | temps | 186, 244, 1734, 317 | 40 % | 4346 |
 | 12 | read | read | 374, 242, 859, 294 | 18 % | 3912 |
 | 13 | gear | gear | 803, 242, 910, 384 | 25 % | 4081 |
 | 14 | shift | shift | 0, 14, 1920, 646 | 90 % | 6072 |
-| 15 | assist | assist | 240, 222, 1194, 380 | 33 % | 4888 |
+| 15 | assist | assist | 240, 214, 1194, 388 | 34 % | 4888 |
 
 No layer reaches y = 652: the bottom telltale strip is never painted (`test/engine.test.js`, `test/model.test.js`, `test/zones.test.js`).
 
@@ -45,22 +45,22 @@ No layer reaches y = 652: the bottom telltale strip is never painted (`test/engi
 
 | Layer | Tokens | Texture reads | Uniform vectors (declared / packed) | Loop load at the largest rectangle | Status |
 |---|---|---|---|---|---|
-| bg | 2460 | 1 | 10 / 9 | 2228 | under every Neskuchno margin |
+| bg | 2463 | 1 | 10 / 9 | 2230 | under every Neskuchno margin |
 | mside | 2737 | 0 | 13 / 13 | 1125 | under every Neskuchno margin |
-| mgauge | 2714 | 0 | 13 / 13 | 2005 | under every Neskuchno margin |
+| mgauge | 2714 | 0 | 13 / 13 | 2036 | under every Neskuchno margin |
 | hexa | 2131 | 0 | 16 / 16 | 1715 | under every Neskuchno margin |
 | rings | 2816 | 0 | 18 / 18 | 2175 | under every Neskuchno margin |
 | wring | 2893 | 0 | 15 / 15 | 2138 | under every Neskuchno margin |
 | isport | 2915 | 0 | 14 / 14 | 1739 | under every Neskuchno margin |
 | isrev | 2991 | 0 | 12 / 12 | 827 | under every Neskuchno margin |
 | curve | 2803 | 0 | 11 / 11 | 2305 | under every Neskuchno margin |
-| info | 2391 | 0 | 13 / 13 | 697 | under every Neskuchno margin |
-| route | 1955 | 0 | 8 / 8 | 0 | under every Neskuchno margin |
+| info | 2391 | 0 | 13 / 13 | 735 | under every Neskuchno margin |
+| route | 2136 | 0 | 8 / 8 | 92 | under every Neskuchno margin |
 | temps | 2922 | 6 | 20 / 19 | 1162 | under every Neskuchno margin |
 | read | 2431 | 6 | 18 / 16 | 444 | under every Neskuchno margin |
 | gear | 2429 | 8 | 20 / 19 | 614 | under every Neskuchno margin |
 | shift | 2687 | 0 | 20 / 20 | 2411 | under every Neskuchno margin |
-| assist | 2301 | 0 | 12 / 12 | 755 | under every Neskuchno margin |
+| assist | 2301 | 0 | 12 / 12 | 771 | under every Neskuchno margin |
 
 Tokens count every function inlined into `main`, loops once, object-like macros expanded. The ribbon shader (`dial`, layers `dial_l` and `dial_r`; 2990 tokens at the end) went in 0.9.6: no look drew it after SPORT went.
 The shaders were compiled by Chrome's ANGLE (SwiftShader, GLSL ES 1.00) in `tools/render.py`; glslangValidator was not installed here.

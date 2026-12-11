@@ -277,6 +277,9 @@ const want = (g) => {
     return ['TURN RIGHT', k[2] ? '350' : (g === 'm' ? M.sq('350') : '350') + ' m', k[2] ? u : null, 'Tverskaya St'];
 };
 const say = (m, k) => k.map((x) => (x ? m.info()[x].text : null));
+// 0.17.2: HORIZON's range card in the route card's keys while no route runs (RANGE, the range, km, FUEL)
+const RANGE_CARD = (car) => ['RANGE', car.range === null || car.range === undefined ? '\u2014' : String(Math.round(car.range)), M.lt('km'), 'FUEL  ' + (car.fuel === null || car.fuel === undefined ? '\u2014' : Math.round(car.fuel) + ' l')];
+const noCard = (mode, k) => (mode === 'HORIZON' ? RANGE_CARD(CAR) : k.map((x) => (x ? '' : null)));
 
 test('model (0.17.0): in every look the route card shows in its own place while the widget keeps its page (LENS and AMBER since 0.12.2): the words, the distance and its unit, the street, the arrow and the bar; the page\'s text as without a route', () => {
     LOOKS.forEach((mode) => {
@@ -292,8 +295,27 @@ test('model (0.17.0): in every look the route card shows in its own place while 
         assert.ok(m.rect('route')[2] > 100 && m.rect('route')[3] > 60, mode + ' ' + m.rect('route'));
         const changed = Object.keys(inf).filter((key) => k.indexOf(key) < 0 && inf[key].text !== inf0[key].text);
         assert.deepStrictEqual(changed, [], mode + ': the page under the card is the page without a route');
-        assert.ok(k.every((key) => !key || !inf0[key].text), mode + ': the card\'s keys are empty without a route');
+        assert.deepStrictEqual(say(bare, k), noCard(mode, k), mode + ': the card\'s keys are empty without a route (HORIZON: its range card, 0.17.2)');
         assert.ok(Object.keys(inf).every((key) => !inf[key].text || Array.from(inf[key].text).length <= (M.KEY_MAX[key] || 99)), mode + ': every text within its key');
+    });
+});
+
+test('model (0.17.2): HORIZON\'s range card on the left while no route runs, in the route card\'s keys and places: RANGE, the range, km, FUEL, a fuel pump for the arrow and the fuel\'s bar; dashes and an empty bar without data; none with the info block off; the turn over it during a route; no other look has one', () => {
+    const car = Object.assign({}, CAR, { range: 412, fuel: 54 });
+    const m = mk('HORIZON'); for (let i = 0; i < 80; i++) m.step(33, car);
+    const k = M.ROUTE_KEYS.hz, u = m.uniforms('route'), at = M.HZ_RC;
+    assert.deepStrictEqual(say(m, k), ['RANGE', '412', M.lt('km'), 'FUEL  54 l']);
+    assert.deepStrictEqual([u.u_ra, u.u_rk, u.u_rb], [at.arrow.concat([1]), [7, 0, 0, 1], at.bar.concat([Math.round(54 / M.HZ.tank * 100) / 100])], 'a pump, the fuel\'s share');
+    assert.ok(m.rect('route')[2] > 100, 'the route layer round them');
+    const n = mk('HORIZON'); for (let i = 0; i < 80; i++) n.step(33, Object.assign({}, car, { range: null, fuel: null }));
+    assert.deepStrictEqual([say(n, k), n.uniforms('route').u_rb[3]], [['RANGE', '\u2014', M.lt('km'), 'FUEL  \u2014'], 0], 'no data: dashes, an empty bar');
+    const off = mk('HORIZON', { info: false }); for (let i = 0; i < 80; i++) off.step(33, car);
+    assert.deepStrictEqual([off.rect('route'), off.info().lbl0.text], [[0, 0, 1, 1], ''], 'the info block off: none');
+    const r = mk('HORIZON'); for (let i = 0; i < 80; i++) r.step(33, Object.assign({}, car, { route: { active: true, turn: TURN } }));
+    assert.deepStrictEqual([say(r, k), r.uniforms('route').u_rk[0]], [want('hz'), 1], 'a route: the turn in its place');
+    LOOKS.filter((x) => x !== 'HORIZON').forEach((mode) => {
+        const o = mk(mode); for (let i = 0; i < 80; i++) o.step(33, car);
+        assert.ok(!o._hzRangeCard() && o.uniforms('route').u_ra[3] === 0 && o.uniforms('route').u_rk === undefined, mode + ': no range card');
     });
 });
 
@@ -350,8 +372,9 @@ test('model (0.17.0): BC turns every look\'s widget through its own pages under 
         assert.strictEqual(m.pagesText().indexOf('route'), -1, mode + ': the card is never saved');
         m.nextPage();
         m.step(33, withRoute(null));
-        assert.deepStrictEqual(say(m, k), k.map((x) => (x ? '' : null)), mode + ': the route over, no card');
-        assert.deepStrictEqual(m.rect('route'), [0, 0, 1, 1], mode);
+        assert.deepStrictEqual(say(m, k), noCard(mode, k), mode + ': the route over, no card (HORIZON: its range card again)');
+        if (mode !== 'HORIZON') assert.deepStrictEqual(m.rect('route'), [0, 0, 1, 1], mode);
+        else assert.deepStrictEqual(m.uniforms('route').u_rk, [7, 0, 0, 1], mode + ': the pump for the arrow');
         assert.strictEqual(m._page(m.to.key), P[2 % P.length], mode + ': the page stays');
     });
 });

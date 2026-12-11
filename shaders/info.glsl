@@ -34,9 +34,9 @@ void main() {
     vec2 p = u_box.xy + v_uv * u_box.zw;
     vec4 acc = vec4(0.0), k4 = vec4(0.0);
     if (u_ps.y > 0.0) {                             // POKER's deck: the card under, the top one; a face up card's diamond
-        deck(k4, p - vec2(321.0, 320.0), 1.0);
-        deck(k4, p - vec2(315.0, 326.0), 1.0 - u_ps.z);
-        vec2 a = abs(p - vec2(270.0, 264.0));
+        deck(k4, p - vec2(321.0, 304.0), 1.0);
+        deck(k4, p - vec2(315.0, 310.0), 1.0 - u_ps.z);
+        vec2 a = abs(p - vec2(270.0, 248.0));
         put(k4, vec3(1.0, 0.353, 0.353), cov(abs((a.x * 0.52 + a.y * 0.37 - 3.04) * 1.56) - 0.8) * u_ps.z);
         acc = k4 * u_ps.y;
     }
