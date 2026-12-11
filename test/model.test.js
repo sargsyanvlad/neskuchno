@@ -935,7 +935,13 @@ test('HORIZON (0.15.0): the rpm as dawn on the horizon (the rings layer; its sky
 test('POKER (0.16.0): a card table (bg), the rpm a ring of chips (mgauge), the cards (assist; the deck: info), the stacks (temps), the shaders\' numbers the model\'s; the gear card\'s rank, letter and suit; dashes without data', () => {
     const fs = require('fs'), path = require('path'), P = M.PK, H = P.hand, S = P.st, f1 = (v) => v.toFixed(1);
     const src = (n) => fs.readFileSync(path.join(__dirname, '..', 'shaders', n + '.glsl'), 'utf8');
-    const G = src('mgauge'), A = src('assist'), I = src('info'), T = src('temps');
+    const G = src('mgauge'), A = src('assist'), I = src('info'), T = src('temps'), B = src('bg');
+    // 0.17.2: the table's lines (bg): the outer rail, the inner one, the betting line, its dots a whole number a quarter round
+    const ln = [0, P.in, P.bet].map((d) => [P.rail[0] - d, P.rail[1] - d]), bs = ln[2][0] - ln[2][1], q4 = bs + ln[2][1] * Math.PI / 2, gap = q4 / Math.round(q4 / P.gap);
+    assert.ok(B.indexOf('vec2 o = p - vec2(' + f1(P.table[0]) + ', ' + f1(P.table[1]) + ')') >= 0 && ln.every((h) => B.indexOf('sdBox(o, vec2(' + f1(h[0]) + ', ' + f1(h[1]) + '), ' + f1(h[1]) + ')') >= 0)
+        && B.indexOf('q.x < ' + f1(bs) + ' ? q.x : ' + f1(bs) + ' + ' + f1(ln[2][1]) + ' * atan(q.x - ' + f1(bs) + ', q.y)') >= 0
+        && B.indexOf('fract(al / ' + gap.toFixed(4) + ') - 0.5) * ' + gap.toFixed(4)) >= 0 && Math.abs(gap - P.gap) < 0.2, 'bg: the table');
+    assert.ok(Array.isArray(P.dots) && P.dots.length === 2 && M.INFO_LAYOUTS.pk.dots === P.dots, 'the widget\'s page dots (not the betting line\'s inset)');
     const a0 = P.a0 * Math.PI / 180, st = 2 * a0 / (P.chips - 1);
     assert.ok(G.indexOf('p - vec2(' + f1(P.c[0]) + ', ' + f1(P.c[1]) + ')') >= 0 && G.indexOf(f1(P.R) + ' * vec2(sin(t), -cos(t))') >= 0, 'mgauge: the ring\'s middle and radius');
     assert.ok(G.indexOf('+ ' + a0.toFixed(4) + ') / ' + st.toFixed(5)) >= 0 && G.indexOf('i * ' + st.toFixed(5) + ' - ' + a0.toFixed(4)) >= 0 && G.indexOf('i / ' + f1(P.chips - 1)) >= 0,
@@ -954,7 +960,7 @@ test('POKER (0.16.0): a card table (bg), the rpm a ring of chips (mgauge), the c
     assert.deepStrictEqual(m.uniforms('temps').u_ps.map((v) => v.toFixed(3)), [(41 / 80).toFixed(3), '0.480', (54 / 83).toFixed(3), '1.000'], 'the stacks: the coolant 50..130, the oil 50..150, the fuel of 83 l');
     const ua = m.uniforms('assist'), ui = m.uniforms('info');
     assert.ok(ua.u_pk[0] === 1 && ua.u_pk[1] === 0 && ua.u_pk[3] > 60 && ua.u_pk[3] <= 170 && ua.u_ap[1] === 1 && ui.u_ps[1] === 1 && ui.u_ps[2] === 0, 'the cards, D a spade, the suits round COMFORT, the deck face down');
-    assert.deepStrictEqual([m.uniforms('bg').u_mw[3], m.rect('mgauge')], [1, [646, 120, 628, 512]], 'the table, the ring');
+    assert.deepStrictEqual([m.uniforms('bg').u_mw[3], m.rect('mgauge')], [1, [646, 112, 628, 496]], 'the table, the ring');
     const t = (mm) => { const i = mm.info(), o = {}; Object.keys(i).forEach((k) => { o[k] = i[k].text; }); return o; };
     const a = t(m);
     assert.deepStrictEqual([a.mSpeed, a.mUnit, a.mGear, a.bstV, a.bstL, a.drv], [M.mt('87'), 'KM/H', '6', 'D', 'RPM x 1000', 'COMFORT']);

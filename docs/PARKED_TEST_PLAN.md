@@ -195,6 +195,8 @@ ID8, WHITE RING и CURVE: кнопка BC до страницы шин): фот�
 
 **30. Защита от перезапуска KOMBI (новое в 0.17.1).** Специально не вызывать. Если приборка с Neskuchno когда-нибудь погаснет и загрузится заново (около 10-60 с): Neskuchno не должна появиться снова сама в эту поездку, а настройка **Show by itself** должна выключиться (если машину не выключали). **Log**: фото экрана ключевых строк (`target panel unavailable`, `automatic Show turned off`) и карточки статуса с причиной (`the KOMBI's display went away ...` или `quarantine`). Написать, какая была тема и что происходило.
 
+**31. POKER и HORIZON (новое в 0.17.2).** (а) POKER: весь стол виден целиком, его две золотые линии и пунктир нигде не обрываются (особенно в верхних углах, у козырька), ни одна карта, фишка или стопка не лежит на пунктире. (б) HORIZON без маршрута: слева карточка RANGE (колонка, запас хода, FUEL, полоска топлива), с маршрутом CarPlay на её месте поворот; крупные скорость, передача, виджет и нижний ряд читаются и не уходят под козырёк и в правые лампы. Фото обеих тем на ходу, днём и ночью.
+
 ## Условия остановки (STOP)
 Остановиться, нажать Hide, не ездить с Neskuchno, прислать фото, если:
 - хоть одна родная лампа или сообщение закрыты или затемнены нашими слоями;
@@ -399,6 +401,8 @@ lit edge without teeth (a close photo); LENS's lit glass a thin glow along the l
 **29. The route card in its place and the automatic Show (new in 0.17.0).** (a) A CarPlay route, in M, ID8, ID8 SPORT, WHITE RING and CURVE in turn: does the turn card stay in its own place (M and ID8 under the speed, ID8 SPORT in the plate's top band, WHITE RING under the speedometer, CURVE under its widget); do BC presses turn the widget while the card neither moves nor goes; is it readable, nothing on anything else? A photo of each. (b) Turn on **Show by itself** in the settings, restart the head unit (or switch the car off and on): does the cluster show by itself a few seconds after the car is ready? If not: **Log**, a photo of the key lines screen (the `automatic Show` lines: the app's start with the setting, the tries). (c) **Hide**, then switch the car off and on: does it show again? If the cluster flickers or goes dark: **Hide**, turn the setting off and report.
 
 **30. The KOMBI loss guard (new in 0.17.1).** Do not provoke it. If the cluster with Neskuchno ever goes dark and boots again (about 10-60 s): Neskuchno must not come back by itself this drive, and **Show by itself** must be off (unless the car was switched off). **Log**: a photo of the key lines screen (`target panel unavailable`, `automatic Show turned off`) and of the status card with the reason (`the KOMBI's display went away ...` or `quarantine`). Report the look and what was happening.
+
+**31. POKER and HORIZON (new in 0.17.2).** (a) POKER: the whole table is seen, its two gold lines and the dotted line nowhere cut off (above all at the top corners, by the hood), no card, chip or stack on the dotted line. (b) HORIZON without a route: on the left the RANGE card (the pump, the range, FUEL, the fuel's bar); during a CarPlay route the turn in its place; the larger speed, gear, widget and row readable, clear of the hood and the right-hand lamps. Photos of both looks while driving, by day and by night.
 
 ## STOP conditions
 Stop, press Hide, do not drive with Neskuchno, send photos, if:

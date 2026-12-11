@@ -30,6 +30,21 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 11 2026 (0.17.2, on the bench only): **POKER's table whole in what the driver sees; HORIZON larger, a range card on its left**
+(the owner: POKER's "lines break off and go off the cluster"; HORIZON "good on the whole, but too much free space").
+- **POKER**: the rail's two lines ran under the hood and the slanted corners (an oval 1852 x 618 px from y 18): the driver saw them cut off at
+  the top corners. The table is now the largest oval that stays 12 px inside what the driver sees (`shared/visible.js`): 1756 x 560 px, x 82..1838,
+  y 76..636 (`PK.table`, `rail`, `in`; `pkLine()`). The betting line follows it 30 px inside the outer rail (it ran under the hand of cards and the
+  stacks before), its dots a whole number a quarter round so they meet evenly; everything sits inside it, nothing on it: the ring of chips 10 px
+  smaller and 16 px higher, the pot's lines closer, the deck, the hand and the gear card 16 px higher, the hand 15 px right, the stacks 40 px left and
+  22 px higher. `test/layout.test.js`: the three lines in view (10 px from the hood, the corners and BMW's strip), every card, chip and word at least
+  10 px inside the betting line. No new layer or signal.
+- **HORIZON**: the speed 180 px (156), KM/H, the gear (82 px) and the drive mode larger; the widget 1.2 times (`HZ.wk`, `lnWidget`'s `G.wk`); the
+  scale's numerals 22 px; the row's words, numbers and bars larger (bars 210 px) and spread over the floor. On the left, while no route runs, a range
+  card in the route card's keys and places (`_hzRangeCard()`): RANGE, the range, km, FUEL and the litres; the route layer draws a fuel pump for the
+  arrow (a new kind, 7) and the fuel's share of 83 l for the bar (none without data: dashes and an empty bar). During a route the turn takes its place,
+  as before. BMW's G05 keeps the fuel and the range on the left too. The info block off: no card. No new layer or signal.
+
 Dec 11 2026 (0.17.1, on the bench only): **the KOMBI's display going away drops every layer; it turns the automatic Show off**
 (the owner: "да, делай 0.17.1", after a study of NamelsMissing/mgu-apps, a G21's apps, GPL-3.0: read for facts only).
 - **What was learnt**: that project's cluster app saw on the car (Nov 29 2026) the KOMBI restart two seconds after its heavy full-screen

@@ -46,17 +46,17 @@ float suit(vec2 q, float s, float k) {
 // or the drive mode's either side of its name)
 vec4 poker(vec2 p) {
     vec4 acc = vec4(0.0);
-    vec2 c = vec2(1353.0, 326.0), h = vec2(63.0, 90.0), sp = c - vec2(45.0, 38.0);
+    vec2 c = vec2(1353.0, 310.0), h = vec2(63.0, 90.0), sp = c - vec2(45.0, 38.0);
     float k = u_pk.y, ss = 18.0, j = 0.0;
     if (p.x < 700.0) {                           // the hand: the four tyres (front left, front right, rear left, rear right)
-        j = clamp(floor((p.x - 252.0) / 72.0), 0.0, 3.0);
+        j = clamp(floor((p.x - 267.0) / 72.0), 0.0, 3.0);
         h = vec2(43.0, 62.0);
-        if (sdBox(p - vec2(295.0 + 72.0 * j, 520.0 - 8.0 * step(abs(j - 1.5), 1.0)), h, 9.0) > 1.5) j = max(j - 1.0, 0.0);     // off it and its outline: the one left of it
-        c = vec2(295.0 + 72.0 * j, 520.0 - 8.0 * step(abs(j - 1.5), 1.0));
+        if (sdBox(p - vec2(310.0 + 72.0 * j, 504.0 - 8.0 * step(abs(j - 1.5), 1.0)), h, 9.0) > 1.5) j = max(j - 1.0, 0.0);     // off it and its outline: the one left of it
+        c = vec2(310.0 + 72.0 * j, 504.0 - 8.0 * step(abs(j - 1.5), 1.0));
         sp = c - vec2(28.0, 42.0); k = j; ss = 15.0 * u_ap.y;
     }
     if (p.x > 700.0 && p.x < 1220.0) {          // no card: the drive mode's suits (a gold spade, a red heart)
-        k = step(960.0, p.x); sp = vec2(960.0 + (k * 2.0 - 1.0) * u_pk.w, 560.0); ss = 18.0 * step(1.0, u_pk.w);
+        k = step(960.0, p.x); sp = vec2(960.0 + (k * 2.0 - 1.0) * u_pk.w, 538.0); ss = 18.0 * step(1.0, u_pk.w);
     } else if (p.x > 700.0 || u_ap.y > 0.5) card(acc, p - c, h);
     vec3 col = mix(vec3(0.965, 0.945, 0.894), vec3(1.0, 0.353, 0.353), step(0.5, k) * step(k, 2.5));
     if (p.x > 700.0 && p.x < 1220.0) col = mix(vec3(0.831, 0.69, 0.416), vec3(1.0, 0.353, 0.353), k);
