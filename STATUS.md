@@ -30,6 +30,58 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 12 2026 (0.18.0, on the bench only): **POKER redrawn after the owner's picture of a poker-chip cluster; 0.17.3 folded in**
+(the owner sent, with no words, a picture of a cluster with two dials ringed with poker chips; asked what to do with it, chose "redo POKER after it".
+0.17.3, below, was never merged on its own: it ships in 0.18.0.) The line-style card table of 0.16.1-0.17.2 is gone; POKER is now the picture's, 1:1 where
+the panel allows, in the same layers (64 of 64, no new layer or signal):
+- **Two dials** (`PK.dl` (371, 334), `PK.dr` (1549, 334)): a dark face to r 213, a band r 213-259 (the speedometer's dark red, bright red to the speed; the
+  rev counter's graphite, warm bronze to the rpm, dark and bright red from the predicted limit; a red glow outside the lit red), bronze rings at r 207 and 126
+  (`mgauge`, 2851 tokens); ticks every 500 rpm and 10 / 15 km/h, the long ones every other, and a glowing needle, red on the speedometer, bronze on the rev
+  counter (`hexa`, ID8's layer, `u_pv`; 2688); eight ivory chips round each dial at every 45 degrees, curved with the ring, each with a grey club
+  (`assist`, `u_pk`; 2638). The speed 0, 20 ... 140, 170, 200, 230, 260 over 275 degrees (`pkSpeedU`: the picture's scale, 20 km/h a step to 140, then 30), the
+  rpm 0-7 over 260 degrees; their numerals inside the ticks in Montserrat (`pkAt`), the rev counter's red from the predicted limit.
+- **In the dials**: the speed (cap 67) and km/h; the gear (`D`, `S4`, `M3`, LENS's) and x1000 rpm, or READY / OFF; the set speed over the speed.
+- **Between them**: the drive mode in a red hexagonal box with red lines either side (`assist`); three cards under it (`temps`, 2734): the oil (50-130 °C),
+  the boost (0-2 bar) and the coolant (50-120 °C), each its word, number and unit and a bar of five slanted segments, red to the value; their icons in white
+  lines (an oil can, a turbine, a thermometer: `assist`). BC turns them to now playing or the trip in one wide card (`PAGES.pk` gauges / media / trip; a saved
+  `pk:media` or `pk:trip` page reads as before). The route card over the box (`PK_RC`: the arrow left, the words, the distance and
+  its unit, the street, the bar), the cards staying.
+- **The row** (y 615): the pump and the fuel's bar of six segments (`temps`), the speed limit sign and the lane keeping (BMW's usual marks, `assist`),
+  separators; a road from a red horizon (y 530) to the strip (`bg`, 2380) with the car from behind on it (LENS's car, `isport`, `u_lv.z` its scale, 2968);
+  the tyres' pressures beside the four wheels (`car.glsl` at 0.34), their unit after them.
+- **Not drawn**: the picture's clock, outside temperature and range (BMW's strip under the panel shows them; 0.17.3), its M logos, its phone status and its
+  green telltale (BMW's own, never faked).
+- **The M font**: Montserrat's set (U+E100) now holds every letter, the digits, ` +-./` and the degree sign (254 glyphs, the 225 old ones byte for byte the same; the atlas 512 x 1416, under the 4 MiB the budget test allows), for the
+  cards' words and `x1000 rpm`.
+- `info` lost the deck (1344 tokens). The tests: `test/model.test.js` holds the shaders' numbers to `PK`; `test/layout.test.js` the dials whole in what the
+  driver sees and every drive mode's name inside its box; the pages and the route card in `test/bc.test.js`, `test/route.test.js`, `test/engine.test.js`.
+- Not seen on this car: the chips and the thin needle on the KOMBI, the dials' outer chips against the hood and the slanted corners, the cards' small words
+  readable, the boost's reading (the sport display's boost, 0.7.0: not known whether the car sends it).
+
+Dec 11 2026 (0.17.3, released in 0.18.0; on the bench only): **no reading BMW's strip already shows: the range went from every look; HORIZON's left a trip card**
+(the owner's photo of AMBER on the car, Dec 11 2026, at night, standing, the version on the car not known (0.17.1 or 0.17.2): our pump and `182 km` over
+the fuel's bar sat right over BMW's strip's own pump and `182km`. The owner: "in this cluster the fuel level shows twice; remove it. Our data and the
+factory cluster's are duplicated: look where else that happens and remove it. Except the drive modes"; then: keep the fuel gauges, keep the gear,
+HORIZON's left card the trip.)
+- **What BMW's strip shows** (under the panel, y 652 down, never painted): the range with a pump, the clock, the drive mode with the gear's letter, the
+  outside temperature. Neskuchno draws no clock and no outside temperature; the drive mode stays (the owner's word) and so does the gear (ours with its
+  number). So the range was the one duplicate, and it is gone from every look and page:
+  - LENS and AMBER: the row's range number and km left of the fuel's bar (`mOilV`, `mOilL`; the pump and the bar stay).
+  - WHITE RING: the range under the fuel's percent in the far left dial (`tRL`; the percent, E and F stay).
+  - ID8 SPORT: the range right of the fuel gauge (`wr4`, 0.14.0) and its widget's range page (`PAGES.id8m` trip / media / tyres).
+  - POKER: the range over the fuel's stack (`wr1`; the stack and its word stay).
+  - ID8: its card's range page, its first (`PAGES.info` trip / tyres / media / off; `ID8_CARD`, the trip the base layout).
+  - CURVE: its widget's range page (`PAGES.curve` media / trip / tyres).
+  - HORIZON: 0.17.2's range card on the left.
+  A saved range page reads as the group's first page (`parsePages`).
+- **HORIZON's trip card** in the range card's place, in the route card's keys while no route runs (`_hzTripCard()`): `TRIP · 3:17 h`, the trip's
+  length big with km after it, `Ø 86 km/h · Ø 9.8 l/100km` under it (dashes without data), a road running away for the arrow (the route layer's kind 7,
+  redrawn), no bar; its left edge at the row's (x 150; `HZ_RC`, `HZ_RU`). A route's turn takes its place as before. The trip page left HORIZON's widget
+  (`PAGES.hz` media / tyres): it would show the trip twice.
+- `test/model.test.js`: no look, page, route or none writes the range (every font set read back), the fuel's gauges still drawn. `test/route.test.js`:
+  HORIZON's trip card. `test/layout.test.js`: the trip card's widest strings (`TRIP · 99:59 h`, `99999`, the averages in mph and km/l) clear of the
+  speed, the sign and the lane mark. No new layer or signal. 193 tests.
+
 Dec 11 2026 (0.17.2, on the bench only): **POKER's table whole in what the driver sees; HORIZON larger, a range card on its left**
 (the owner: POKER's "lines break off and go off the cluster"; HORIZON "good on the whole, but too much free space").
 - **POKER**: the rail's two lines ran under the hood and the slanted corners (an oval 1852 x 618 px from y 18): the driver saw them cut off at

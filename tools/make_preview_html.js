@@ -20,7 +20,7 @@ const SECTIONS = [
         ['id8_cold', 'ID8 with cold oil: amber dashes from the predicted limit'],
         ['id8m_drive', 'ID8 SPORT (redrawn Dec 6 2026 after the owner\'s picture): the blue plate with the car and its tyres, a red stripe, D6 over the speed on the black band, the leaning rev bar to 8, the widget (the trip) right of it, the coolant and fuel gauges', 1],
         ['id8m_shift', 'ID8 SPORT near the shift point (6200 rpm, gear 3); past it the rev bar flashes white'],
-        ['ring_drive', 'WHITE RING: the big white-band rev counter with the gear and the speed in it, a speedometer dial left, fuel and the range far left, the widget in the right dial (boost its first page), the temperatures far right', 1],
+        ['ring_drive', 'WHITE RING: the big white-band rev counter with the gear and the speed in it, a speedometer dial left, fuel far left (no range since 0.17.3: BMW\'s strip shows it), the widget in the right dial (boost its first page), the temperatures far right', 1],
         ['ring_night', 'WHITE RING at night, now playing'],
     ]],
     ['CURVE (0.10.0)', 'After the owner\'s picture of BMW\'s curved-display cluster, chosen by hand: two glass chevrons with silver edges, the speed 0-220 on the left one (its band lit to the speed, the glass lit below a cut), the rpm 0-8 on the right one with the drive mode in a blue box at its foot, the speed big right of the left chevron, the gear left of the right one, now playing in the middle. Its own layer (curve: no texture read, no loop), the 64th of 64. Where it differs from the picture: the drive mode\'s name lies flat, the rpm where the picture has ePower, no song progress (the car sends none), a generic cover tile.', [
@@ -28,10 +28,9 @@ const SECTIONS = [
         ['curve_sport', 'CURVE in Sport+ with the gearbox in S: S4, 164 km/h, 6400 rpm near the red end'],
         ['curve_night', 'CURVE at night, nothing playing'],
         ['page_curve_trip', 'CURVE\'s widget, one BC press: the trip'],
-        ['page_curve_range', 'CURVE\'s widget: the range'],
         ['page_curve_tyres', 'CURVE\'s widget: the tyres round the car'],
     ]],
-    ['LENS (0.11.0)', 'After the owner\'s picture of a lens-shaped BMW cluster, chosen by hand: the two dials one glass outline measured from the picture, the speed 0-260 round the left lobe, the rpm 0-7 round the right one, the glass lit from the 0 to the value with a flare and a beam; a night road and a car from behind between them; the speed and the gear big in the lobes; the range, the coolant, the tyres and the assistants in the row under them. No layer of its own: it draws in M\'s shift layer (the dials, the horizon, the row) and ID8 SPORT\'s isport layer (the road, the car). Not drawn: the picture\'s clock, outside temperature, BMW logo and photo of an X5.', [
+    ['LENS (0.11.0)', 'After the owner\'s picture of a lens-shaped BMW cluster, chosen by hand: the two dials one glass outline measured from the picture, the speed 0-260 round the left lobe, the rpm 0-7 round the right one, the glass lit from the 0 to the value with a flare and a beam; a night road and a car from behind between them; the speed and the gear big in the lobes; the fuel\'s bar, the coolant, the tyres and the assistants in the row under them (0.17.3: no range number, BMW\'s strip shows it). No layer of its own: it draws in M\'s shift layer (the dials, the horizon, the row) and ID8 SPORT\'s isport layer (the road, the car). Not drawn: the picture\'s clock, outside temperature, BMW logo and photo of an X5.', [
         ['lens_drive', 'LENS as the owner\'s picture: 82 km/h, D, COMFORT, 1800 rpm', 1],
         ['lens_sport', 'LENS in Sport+ with the gearbox in S: S4, 171 km/h, 6600 rpm in the red end'],
         ['lens_night', 'LENS at night, low on fuel'],
@@ -44,19 +43,19 @@ const SECTIONS = [
         ['amber_night', 'AMBER at night, low on fuel'],
         ['page_amber_media', 'AMBER\'s widget, one BC press: now playing'],
     ]],
-    ['HORIZON (0.15.0)', 'Neskuchno\'s own design, chosen by the owner from three new concepts: the rpm as dawn on a horizon, the light spreading from the middle both ways (the red ends from the predicted limit), the speed big over it as the sun, the gear beside it, the route card on the left and the widget on the right (as BMW\'s G05), the coolant, the oil, the power and the torque under the horizon. The rings layer draws its light, ticks and bars, the bg layer its sky; no new layer.', [
-        ['hz_drive', 'HORIZON as its concept: 87 km/h, D6, COMFORT, 2100 rpm, now playing', 1],
+    ['HORIZON (0.15.0)', 'Neskuchno\'s own design, chosen by the owner from three new concepts: the rpm as dawn on a horizon, the light spreading from the middle both ways (the red ends from the predicted limit), the speed big over it as the sun, the gear beside it, the trip on the left (0.17.3; a route\'s turn takes its place) and the widget on the right (as BMW\'s G05), the coolant, the oil, the power and the torque under the horizon. The rings layer draws its light, ticks and bars, the bg layer its sky; no new layer.', [
+        ['hz_drive', 'HORIZON: 87 km/h, D6, COMFORT, 2100 rpm, the trip on the left, now playing on the right', 1],
         ['hz_sport', 'HORIZON in Sport+ with the gearbox in S: S4, 168 km/h, 6700 rpm, the light past the limit red'],
         ['hz_night', 'HORIZON at night, slow'],
-        ['page_hz_trip', 'HORIZON\'s widget, one BC press: the trip'],
         ['page_hz_tyres', 'HORIZON\'s widget: the tyres round the four wheels'],
     ]],
-    ['POKER (0.16.0)', 'Neskuchno\'s own design after the owner\'s word "make the poker theme a look of its own, but let\'s improve it": a card table (a padded rail, a wooden edge, the felt under a lamp, a gold line); the rpm a ring of chips round the pot, one every 250 rpm, ivory with blue spots up to the rpm and red from the predicted limit, the empty places printed on the felt; the speed in the pot, KM/H and RPM x 1000 under it; the drive mode between a spade and a heart; the sign and the cruise control as chips; the gear a playing card (its rank, the gearbox\'s letter and its suit: D spade, S heart, M diamond, P / R / N club); the route card dealt face up from a deck on the left; the tyres a hand of four cards; the coolant, the oil and the fuel stacks of chips; now playing or the trip top right.', [
-        ['pk_drive', 'POKER as its concept: 87 km/h, D6, COMFORT, 3400 rpm, now playing, the sign and the cruise control', 1],
-        ['pk_sport', 'POKER in Sport+ with the gearbox in S: S4 (a heart), 168 km/h, 6800 rpm past the predicted limit'],
-        ['pk_night', 'POKER at night, in M3 (a diamond), low on fuel'],
-        ['pk_park', 'POKER in P (a club), cold'],
-        ['page_pk_trip', 'POKER\'s widget, one BC press: the trip'],
+    ['POKER (0.18.0)', 'Redrawn after the owner\'s picture of a poker-chip cluster ("redo POKER after it"): two dials on black, each ringed with eight ivory chips with a club, a red band to the speed round the speedometer and a bronze band to the rpm round the rev counter (red from the predicted limit), ticks, numerals and a glowing needle; the speed and km/h in the left dial, the gear and x1000 rpm or READY / OFF in the right one; the drive mode in a red hexagonal box between them; three cards under it, the oil, the boost and the coolant, each with its bar; the row: the fuel\'s bar, the sign, the lane keeping, the car on the road, the tyres. Not drawn: the picture\'s clock, outside temperature and range (BMW\'s strip), its M logos, its phone status.', [
+        ['pk_drive', 'POKER as its picture: 82 km/h, D, SPORT+, 1300 rpm, the oil 104, the boost 1.2, the coolant 90, the sign 90', 1],
+        ['pk_sport', 'POKER in Sport+ with the gearbox in S: S4, 168 km/h, 6800 rpm past the predicted limit, the boost 1.9'],
+        ['pk_night', 'POKER at night, in M3, low on fuel, the boost under 0'],
+        ['pk_park', 'POKER in P, cold'],
+        ['page_pk_media', 'POKER\'s widget, one BC press: now playing in place of the cards'],
+        ['page_pk_trip', 'POKER\'s widget, two BC presses: the trip'],
     ]],
     ['Cruise control and speed limit (0.9.0)', 'The set speed of the cruise control (green when it holds it, grey in standby; the speed limiter white), the speed limit sign the car shows and the lane keeping (a steering wheel between two lane lines, green or grey, solid or dashed, as the car\'s own), on every look, from the car\'s display data (read only; whether this car sends them is not verified). While the car warns (a yellow or red wheel, a critical cruise control) Neskuchno draws nothing of its own: the warning is BMW\'s. While BMW shows its assisted driving view the layers turn see-through (setting assistView), as they do for BMW\'s pop-ups.', [
         ['assist_m', 'M: lane keeping (green), the sign and the set speed under the speed'],
@@ -68,12 +67,12 @@ const SECTIONS = [
         ['assist_lens', 'LENS: in the box under the road'],
         ['assist_amber', 'AMBER: in the box under the road, as LENS'],
         ['assist_hz', 'HORIZON: left of the speed, the sign over the set speed'],
-        ['assist_pk', 'POKER: the sign and the set speed as chips either side of KM/H, the lane keeping over the speed'],
+        ['assist_pk', 'POKER: the set speed over the speed, the sign and the lane keeping in the row'],
     ]],
     ['The route card (0.9.10; 0.17.0: static in every look)', 'During a route (CarPlay\'s or BMW\'s own) each look shows the next turn, read by one question to the car\'s guidance list (queryContent, a read that changes nothing): what to do, an arrow, the distance as the car writes it with a bar that empties over the last kilometre, the street. Since 0.17.0 (the owner: "in every look the navigation\'s arrows static, not in the widgets") the card stays in its own place in every look while BC turns the widget through its pages; the route over, the card goes. One small layer of its own (route: no texture read, no loop).', [
         ['route_m', 'M: turn right in 350 m, under the speed, on the road between its lines (the right wing keeps its averages)'],
         ['route_m_trip', 'M: the same card while BC has the right wing on the trip'],
-        ['route_id8', 'ID8: the roundabout, third exit, under the speed (the way round lit, the rest of the ring dim; the card on the right keeps the range)'],
+        ['route_id8', 'ID8: the roundabout, third exit, under the speed (the way round lit, the rest of the ring dim; the card on the right keeps its page)'],
         ['route_id8m', 'ID8 SPORT: a motorway exit on the right, in the plate\'s top band over the gear (the road not taken dim; the widget keeps the trip)'],
         ['route_ring', 'WHITE RING: the destination in 150 m, under the speedometer (the right dial keeps boost)'],
         ['route_ring_trip', 'WHITE RING: the same card while BC has the right dial on the trip'],
@@ -81,7 +80,7 @@ const SECTIONS = [
         ['route_lens', 'LENS: turn left in 200 m, over the road'],
         ['route_amber', 'AMBER: turn right in 350 m, over the road'],
         ['route_hz', 'HORIZON: turn right in 300 m, on the left (the widget on the right keeps its page)'],
-        ['route_pk', 'POKER: turn right in 300 m, the top card of the deck dealt face up with the arrow on it'],
+        ['route_pk', 'POKER: turn right in 300 m over the drive mode\'s box, the cards stay'],
     ]],
     ['READY and OFF in the tachometer (0.9.11)', 'As BMW\'s own cluster (the G05 owner\'s manual): READY in the rev counter while Auto Start/Stop has the engine stopped and the car is drive-ready (vehicle state 10, a valid rpm under 300 for 0.8 s), OFF with the ignition on and the engine off (state 7). The word takes the rev counter\'s unit text; ID8, which has none, shows it under its gear. A missing or stale rpm or an unknown state shows no word. Neither state has been seen with the engine stopped on this car.', [
         ['ready_m', 'M at a light: READY at the right rev counter\'s foot'],
@@ -92,18 +91,17 @@ const SECTIONS = [
         ['ready_lens', 'LENS: READY over the rpm\'s 0'],
         ['ready_amber', 'AMBER: READY over the rpm\'s 0'],
         ['ready_hz', 'HORIZON: READY under the horizon\'s middle, the light out'],
-        ['ready_pk', 'POKER: READY under KM/H, every chip of the ring empty'],
+        ['ready_pk', 'POKER: READY under the gear, the needle at 0'],
         ['off_m', 'M with the ignition on, the engine off: OFF'],
     ]],
     ['The app page: the look picker (0.9.13)', 'Not the cluster: the app\'s own page on the head unit, as the software path draws it (1600 x 520; the faint line is the part the car shows in the kit\'s full layout). A picture of each look; a tap (or the iDrive controller) chooses it; the status card bottom right. AUTO\'s place shows the look the car\'s drive mode picks lit and the other dimmed.', [
         ['page_picker', 'Showing, AUTO chosen and the car in Sport: M on the cluster'],
         ['page_picker_off', 'Off, WHITE RING chosen by hand; AUTO would show ID8 SPORT'],
     ]],
-    ['The widget on the right (0.9.12)', 'As BMW\'s own G05 cluster puts its on-board computer: the widget sits right of the middle in every look (the owner, Dec 8 2026). ID8: one card in the right chevron, the gear moved beside the speed; ID8 SPORT: right of the rev bar, the car and its tyres on the plate always; WHITE RING: the right dial, boost its first page, fuel and the range always in the far left dial; M: its right wing, as before. The BC button on the left stalk turns the widget to its next page; dots show which (WHITE RING\'s always). No new layer.', [
+    ['The widget on the right (0.9.12)', 'As BMW\'s own G05 cluster puts its on-board computer: the widget sits right of the middle in every look (the owner, Dec 8 2026). ID8: one card in the right chevron, the gear moved beside the speed; ID8 SPORT: right of the rev bar, the car and its tyres on the plate always; WHITE RING: the right dial, boost its first page, fuel always in the far left dial; M: its right wing, as before. The BC button on the left stalk turns the widget to its next page; dots show which (WHITE RING\'s always). No new layer.', [
         ['page_id8_trip', 'ID8: the trip, its time, the average speed and consumption'],
         ['page_id8_tyres', 'ID8: the tyres round the car'],
         ['page_id8_media', 'ID8: now playing'],
-        ['page_id8m_range', 'ID8 SPORT: the range, the fuel, the consumption'],
         ['page_id8m_media', 'ID8 SPORT: now playing'],
         ['page_id8m_tyres', 'ID8 SPORT: the tyres round the car (0.14.0: a page of the widget in the plate)'],
         ['page_ring_trip', 'WHITE RING: the trip in the right dial'],

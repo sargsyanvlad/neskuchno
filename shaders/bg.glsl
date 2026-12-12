@@ -9,17 +9,17 @@
 // HORIZON (0.15.0): its sky over the horizon's line (y = 468 + 16 ((x - 960) / 860)², shared/nsk_model.js's HZ), lighter downwards, its last
 // band brighter still, a black floor under it with faint lines to the vanishing point (19, fainter outwards) and four across; still too (its
 // light, the rpm, is the rings layer's).
-// POKER (0.16.0; in lines since 0.16.1, the owner's pick of two line-style concepts): the card table (shared/nsk_model.js's PK) drawn
-// with lines only, no felt and no wood: near black, a little lighter in the middle; the rail two gold lines; the betting line gold dots
-// about 11 px apart round the play (a whole number of them a quarter round: they meet evenly); still. 0.17.2: the table whole in what the
-// driver sees (the rail had run under the hood and the slanted corners: the owner, "the lines break off and go off the cluster").
+// POKER (0.18.0, redrawn after the owner's picture; a card table in lines from 0.16.0 to 0.17.3): near black, a dark red glow behind the
+// drive mode's box and the cards; between the dials' feet a red horizon over the road: its line flat over the middle and falling at its
+// ends, brightest in the middle, a red glow over it, darker under it, and the road's two edges from M's vanishing point (the car on it is
+// the isport layer's); still (shared/nsk_model.js's PK).
 uniform sampler2D u_grain;
 uniform vec4 u_c0;   // floor colour in the middle (rgb), grain amount
 uniform vec4 u_c1;   // floor colour at the edge (rgb), vignette strength
 uniform vec4 u_c2;   // accent (rgb), glow strength
 uniform vec4 u_c3;   // ambient (rgb), rim light strength
 uniform vec4 u_w;    // start-up scan: x px, strength, grain visibility, -
-uniform vec4 u_mw;   // M's wings' alpha, M's road's alpha, HORIZON's sky's alpha (0.15.0), POKER's table's (0.16.0)
+uniform vec4 u_mw;   // M's wings' alpha, M's road's alpha, HORIZON's sky's alpha (0.15.0), POKER's (0.16.0; 0.18.0 its horizon and road)
 
 // a streak of the road: a ray from the vanishing point with dx / dy = k, seen from y0 to y1, w px wide
 float ray(float m, float dy, float k, float y0, float y1, float w) {
@@ -61,13 +61,12 @@ void main() {
         h = mix(h, vec3(0.31, 0.659, 1.0), fl * step(2.0, hd)) + (h + 0.01) * g * u_w.z * 0.5;      // (the grain: no banding in the sky)
         c = mix(c, h, u_mw.z);
     }
-    if (u_mw.w > 0.0) {             // POKER (0.16.1, in lines): near black, the rail two gold lines, the betting line gold dots
-        vec2 o = p - vec2(960.0, 356.0), q = abs(o);
-        float w1 = sdBox(o, vec2(866.0, 268.0), 268.0), w0 = sdBox(o, vec2(878.0, 280.0), 280.0), b = sdBox(o, vec2(848.0, 250.0), 250.0);
-        float al = q.x < 598.0 ? q.x : 598.0 + 250.0 * atan(q.x - 598.0, q.y);      // along the betting line from the middle, the same in each quarter
-        vec3 t = mix(vec3(0.039, 0.035, 0.027), vec3(0.0), clamp(length(p - vec2(960.0, 380.0)) / 1000.0, 0.0, 1.0));
-        t = mix(t, vec3(0.831, 0.69, 0.416), clamp(cov(abs(w1) - 1.1) + cov(abs(w0) - 0.6) * 0.55, 0.0, 1.0));
-        t = mix(t, vec3(0.361, 0.302, 0.184), cov(length(vec2(b, max(abs(fract(al / 11.0078) - 0.5) * 11.0078 - 1.0, 0.0))) - 0.7) * 0.9);
+    if (u_mw.w > 0.0) {             // POKER (0.18.0): black, the red glow, the horizon's line (y 530 over x 720..1200, falling to 593 at 624 and 1296), the road
+        vec2 o = (p - vec2(960.0, 330.0)) / vec2(340.0, 175.0);
+        float x = abs(p.x - 960.0), e = p.y - 530.0 - max(x - 240.0, 0.0) * 0.656, dy = max(p.y - 448.4, 1.0);
+        vec3 t = vec3(0.012, 0.011, 0.013) * mix(1.0, 0.55, sstep(0.0, 40.0, e)) + vec3(0.17, 0.013, 0.01) * exp(-dot(o, o));
+        t += vec3(1.0, 0.1, 0.06) * (cov(abs(e) - 0.9) * sstep(420.0, 60.0, x) + exp(e / 24.0) * step(e, 0.0) * 0.22 * sstep(330.0, 0.0, x));
+        t += vec3(0.55, 0.56, 0.6) * cov(abs(x / dy - 0.69) * dy - 0.9) * sstep(548.0, 600.0, p.y);
         c = mix(c, t, u_mw.w);
     }
     put(acc, c, 1.0);

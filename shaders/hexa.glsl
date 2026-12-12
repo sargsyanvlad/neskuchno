@@ -7,6 +7,9 @@
 //     a warm glow in the glass, ticks inside; a faint triangle mesh behind the speed;
 //   the red end of the rpm scale from the ceiling, amber dashes from a lower predicted limit (cold oil); the coolant and
 //     oil bars in the left wedge. The numerals, the gear, the speed and every word are text layers.
+// POKER (0.18.0): its dials' ticks and needles in this layer too, each part skipped while its alpha is 0 (in a change between ID8 and POKER
+// both show): the ticks inside the bronze ring along each scale, every other one longer; the needle a glare from the inner disc to the ring at
+// the value, the speedometer's red, the rev counter's bronze (their faces and bands: the mgauge layer's; shared/nsk_model.js's PK).
 // Small and without a loop or a texture read, as cluster-render's author advises; every other look gives it a 1 px rectangle.
 uniform vec4 u_hg;   // T.x, T.y, V.x, V.y of the left chevron
 uniform vec4 u_hb;   // B.x, B.y, the wedge's inner x, the vertex's place on the scale (0..1)
@@ -21,6 +24,7 @@ uniform vec4 u_c2;   // amber (rgb), -
 uniform vec4 u_c3;   // the speed's light (rgb), -
 uniform vec4 u_c4;   // glass (rgb), -
 uniform vec4 u_c5;   // the rpm's light (rgb), -
+uniform vec4 u_pv;   // POKER (0.18.0): its alpha, the rpm's share of its scale (-1: none), the speed's (-1: none), -
 
 // a bar of the left wedge: track, red end, fill, the warm mark (red, wm: fractions)
 void bar(inout vec4 acc, vec2 q, vec4 b, float red, float wm, float a) {
@@ -32,8 +36,20 @@ void bar(inout vec4 acc, vec2 q, vec4 b, float red, float wm, float a) {
     put(acc, u_c2.rgb, step(abs(q.x - wm * b.z), 1.0) * step(abs(q.y), 6.0) * step(0.0, wm) * a);     // none at wm -1
 }
 
-void main() {
-    vec2 p = u_box.xy + v_uv * u_box.zw;
+// POKER: the ticks and the needle of the dial nearer p (s 1: the speedometer, its scale from a0 over sp, rad clockwise from the top, its
+// ticks st apart; f: the value's share of the scale, -1 none)
+vec4 poker(vec2 p) {
+    vec4 acc = vec4(0.0);
+    float s = step(p.x, 960.0), a0 = mix(-2.2689, -2.9671, s), sp = mix(4.5379, 4.7997, s), st = mix(0.32413, 0.21817, s), f = mix(u_pv.y, u_pv.z, s);
+    vec2 q = p - vec2(mix(1549.0, 371.0, s), 334.0), n = vec2(sin(a0 + f * sp), -cos(a0 + f * sp));
+    float l = length(q), t = atan(q.x, -q.y) - a0, k = t / st, mj = step(mod(floor(k + 0.5), 2.0), 0.5), al = dot(q, n), pd = abs(q.x * n.y - q.y * n.x);
+    put(acc, vec3(0.88), cov(abs(k - floor(k + 0.5)) * st * l - 0.6 - 0.4 * mj) * cov(abs(l - 198.0 + 4.0 * mj) - 4.0 - 4.0 * mj) * step(-0.001, t) * step(t, sp + 0.001));
+    put(acc, mix(vec3(0.78, 0.55, 0.36), vec3(0.93, 0.1, 0.07), s), (exp(-pd / (2.0 + al * 0.06)) + cov(pd - 1.1)) * sstep(122.0, 140.0, al) * sstep(212.0, 198.0, al) * step(0.0, f));
+    return acc;
+}
+
+// ID8's chevrons
+vec4 id8(vec2 p) {
     float right = step(960.0, p.x);
     vec2 q = vec2(mix(p.x, 1920.0 - p.x, right), p.y);
     vec2 T = u_hg.xy, V = u_hg.zw, B = u_hb.xy, a = q - V;
@@ -70,6 +86,13 @@ void main() {
     // the coolant and oil bars (the left wedge, words and numbers are text layers)
     bar(acc, p, u_b0, u_bz.x, -1.0, u_bz.z);
     bar(acc, p, u_b1, u_bz.y, u_bz.w, u_bz.z);
-    acc *= u_hv.y;
-    finish(acc, u_t.y);
+    return acc;
+}
+
+void main() {
+    vec2 p = u_box.xy + v_uv * u_box.zw;
+    vec4 acc = vec4(0.0), k = vec4(0.0);
+    if (u_hv.y > 0.0) acc = id8(p) * u_hv.y;
+    if (u_pv.x > 0.0) k = poker(p) * u_pv.x;
+    finish(k + acc * (1.0 - k.a), u_t.y);
 }
