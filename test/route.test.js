@@ -270,16 +270,20 @@ const withRoute = (r) => Object.assign({}, CAR, { route: r });
 const GROUP = { ID8: 'info', M: 'm', ID8M: 'id8m', RING: 'ring', CURVE: 'curve', LENS: 'lens', AMBER: 'amber', HORIZON: 'hz', POKER: 'pk' };
 const LOOKS = Object.keys(GROUP);
 // what each look's card says for TURN: the words, the distance (M's in the speed's squared numerals, with its unit where the look has no key for
-// it), the unit (in the look's numerals' set where it has every letter: LENS's and AMBER's Montserrat, CURVE's and HORIZON's light set), the street
-const UNIT_SET = { lens: M.mt, amber: M.mt, curve: M.lt, hz: M.lt };
+// it), the unit (in the look's numerals' set where it has every letter: LENS's, AMBER's and POKER's Montserrat, CURVE's and HORIZON's light set), the street
+const UNIT_SET = { lens: M.mt, amber: M.mt, pk: M.mt, curve: M.lt, hz: M.lt };
 const want = (g) => {
     const k = M.ROUTE_KEYS[g], f = UNIT_SET[g] || ((x) => x), u = /[ -~]/.test(f('m')) ? 'm' : f('m');
     return ['TURN RIGHT', k[2] ? '350' : (g === 'm' ? M.sq('350') : '350') + ' m', k[2] ? u : null, 'Tverskaya St'];
 };
 const say = (m, k) => k.map((x) => (x ? m.info()[x].text : null));
-// 0.17.2: HORIZON's range card in the route card's keys while no route runs (RANGE, the range, km, FUEL)
-const RANGE_CARD = (car) => ['RANGE', car.range === null || car.range === undefined ? '\u2014' : String(Math.round(car.range)), M.lt('km'), 'FUEL  ' + (car.fuel === null || car.fuel === undefined ? '\u2014' : Math.round(car.fuel) + ' l')];
-const noCard = (mode, k) => (mode === 'HORIZON' ? RANGE_CARD(CAR) : k.map((x) => (x ? '' : null)));
+// 0.17.3: HORIZON's trip card in the route card's keys while no route runs (TRIP and its time, the trip's length, km, the averages; 0.17.2: the range)
+const TRIP_CARD = (car) => {
+    const n = (v, f) => (v === null || v === undefined ? '\u2014' : f(v));
+    return ['TRIP  \u00b7  ' + n(car.tripMin, (v) => Math.floor(v / 60) + ':' + ('0' + Math.round(v % 60)).slice(-2)) + ' h', n(car.tripKm, (v) => String(Math.round(v))), M.lt('km'),
+        '\u00d8 ' + n(car.avgSpeed, (v) => String(Math.round(v))) + ' km/h  \u00b7  \u00d8 ' + n(car.cons, (v) => v.toFixed(1)) + ' l/100km'];
+};
+const noCard = (mode, k) => (mode === 'HORIZON' ? TRIP_CARD(CAR) : k.map((x) => (x ? '' : null)));
 
 test('model (0.17.0): in every look the route card shows in its own place while the widget keeps its page (LENS and AMBER since 0.12.2): the words, the distance and its unit, the street, the arrow and the bar; the page\'s text as without a route', () => {
     LOOKS.forEach((mode) => {
@@ -295,27 +299,28 @@ test('model (0.17.0): in every look the route card shows in its own place while 
         assert.ok(m.rect('route')[2] > 100 && m.rect('route')[3] > 60, mode + ' ' + m.rect('route'));
         const changed = Object.keys(inf).filter((key) => k.indexOf(key) < 0 && inf[key].text !== inf0[key].text);
         assert.deepStrictEqual(changed, [], mode + ': the page under the card is the page without a route');
-        assert.deepStrictEqual(say(bare, k), noCard(mode, k), mode + ': the card\'s keys are empty without a route (HORIZON: its range card, 0.17.2)');
+        assert.deepStrictEqual(say(bare, k), noCard(mode, k), mode + ': the card\'s keys are empty without a route (HORIZON: its trip card, 0.17.3)');
         assert.ok(Object.keys(inf).every((key) => !inf[key].text || Array.from(inf[key].text).length <= (M.KEY_MAX[key] || 99)), mode + ': every text within its key');
     });
 });
 
-test('model (0.17.2): HORIZON\'s range card on the left while no route runs, in the route card\'s keys and places: RANGE, the range, km, FUEL, a fuel pump for the arrow and the fuel\'s bar; dashes and an empty bar without data; none with the info block off; the turn over it during a route; no other look has one', () => {
-    const car = Object.assign({}, CAR, { range: 412, fuel: 54 });
-    const m = mk('HORIZON'); for (let i = 0; i < 80; i++) m.step(33, car);
+test('model (0.17.3): HORIZON\'s trip card on the left while no route runs (0.17.2\'s range card went: BMW\'s strip shows the range), in the route card\'s keys and places: TRIP and its time, the trip\'s length, km, the average speed and consumption, a road for the arrow, no bar; dashes without data; none with the info block off; the turn over it during a route; no other look has one', () => {
+    const car = Object.assign({}, CAR, { tripKm: 284.4, tripMin: 197, avgSpeed: 86.2, cons: 9.84, range: 412, fuel: 54 });
+    const m = run80(mk('HORIZON'), car);
     const k = M.ROUTE_KEYS.hz, u = m.uniforms('route'), at = M.HZ_RC;
-    assert.deepStrictEqual(say(m, k), ['RANGE', '412', M.lt('km'), 'FUEL  54 l']);
-    assert.deepStrictEqual([u.u_ra, u.u_rk, u.u_rb], [at.arrow.concat([1]), [7, 0, 0, 1], at.bar.concat([Math.round(54 / M.HZ.tank * 100) / 100])], 'a pump, the fuel\'s share');
-    assert.ok(m.rect('route')[2] > 100, 'the route layer round them');
-    const n = mk('HORIZON'); for (let i = 0; i < 80; i++) n.step(33, Object.assign({}, car, { range: null, fuel: null }));
-    assert.deepStrictEqual([say(n, k), n.uniforms('route').u_rb[3]], [['RANGE', '\u2014', M.lt('km'), 'FUEL  \u2014'], 0], 'no data: dashes, an empty bar');
-    const off = mk('HORIZON', { info: false }); for (let i = 0; i < 80; i++) off.step(33, car);
+    assert.deepStrictEqual(say(m, k), ['TRIP  \u00b7  3:17 h', '284', M.lt('km'), '\u00d8 86 km/h  \u00b7  \u00d8 9.8 l/100km']);
+    assert.deepStrictEqual([u.u_ra, u.u_rk, u.u_rb[2]], [at.arrow.concat([1]), [7, 0, 0, 1], 0], 'a road, no bar');
+    assert.ok(m.rect('route')[2] > 80 && m.rect('route')[2] < 160, 'the route layer round the road alone ' + m.rect('route'));
+    const n = run80(mk('HORIZON'), Object.assign({}, CAR, { tripKm: null, tripMin: null, avgSpeed: null, cons: null }));
+    assert.deepStrictEqual(say(n, k), ['TRIP  \u00b7  \u2014 h', '\u2014', M.lt('km'), '\u00d8 \u2014 km/h  \u00b7  \u00d8 \u2014 l/100km'], 'no data: dashes');
+    const off = run80(mk('HORIZON', { info: false }), car);
     assert.deepStrictEqual([off.rect('route'), off.info().lbl0.text], [[0, 0, 1, 1], ''], 'the info block off: none');
-    const r = mk('HORIZON'); for (let i = 0; i < 80; i++) r.step(33, Object.assign({}, car, { route: { active: true, turn: TURN } }));
-    assert.deepStrictEqual([say(r, k), r.uniforms('route').u_rk[0]], [want('hz'), 1], 'a route: the turn in its place');
+    const r = run80(mk('HORIZON'), Object.assign({}, car, { route: { active: true, turn: TURN } }));
+    assert.deepStrictEqual([say(r, k), r.uniforms('route').u_rk[0], r.uniforms('route').u_rb[2]], [want('hz'), 1, at.bar[2]], 'a route: the turn and its bar in its place');
+    assert.deepStrictEqual(M.PAGES.hz, ['media', 'tyres'], 'the widget on the right: now playing, the tyres');
     LOOKS.filter((x) => x !== 'HORIZON').forEach((mode) => {
-        const o = mk(mode); for (let i = 0; i < 80; i++) o.step(33, car);
-        assert.ok(!o._hzRangeCard() && o.uniforms('route').u_ra[3] === 0 && o.uniforms('route').u_rk === undefined, mode + ': no range card');
+        const o = run80(mk(mode), car);
+        assert.ok(!o._hzTripCard() && o.uniforms('route').u_ra[3] === 0 && o.uniforms('route').u_rk === undefined, mode + ': no trip card');
     });
 });
 
@@ -372,7 +377,7 @@ test('model (0.17.0): BC turns every look\'s widget through its own pages under 
         assert.strictEqual(m.pagesText().indexOf('route'), -1, mode + ': the card is never saved');
         m.nextPage();
         m.step(33, withRoute(null));
-        assert.deepStrictEqual(say(m, k), noCard(mode, k), mode + ': the route over, no card (HORIZON: its range card again)');
+        assert.deepStrictEqual(say(m, k), noCard(mode, k), mode + ': the route over, no card (HORIZON: its trip card again)');
         if (mode !== 'HORIZON') assert.deepStrictEqual(m.rect('route'), [0, 0, 1, 1], mode);
         else assert.deepStrictEqual(m.uniforms('route').u_rk, [7, 0, 0, 1], mode + ': the pump for the arrow');
         assert.strictEqual(m._page(m.to.key), P[2 % P.length], mode + ': the page stays');

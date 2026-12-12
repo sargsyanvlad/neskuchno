@@ -5,10 +5,13 @@
 //   psi = atan(Y / B, X / A) from the cold end (at the bottom, a blue mark) to the hot end (at the top, red from the hot mark): a white rim, a
 //   dark track with ticks, an inner line lit from the cold end up to the value with a glow inside it, a red needle across them at the value
 // The tyres are drawn neutral, never as a warning (the car's own tyre warning stays the car's).
-// POKER (0.16.0): its chips in this layer too, each part skipped while its alpha is 0 (in a change between M and POKER both show): the rpm
-// as a ring of chips round the pot (the speed), one every 250 rpm from 0 at the bottom left to 7000 at the bottom right; in lines since
-// 0.16.1: a chip up to the rpm its rim, eight notches and an inner ring in ivory, red past the predicted limit; an empty place a dim gold
-// rim (red past the limit). The numerals are text layers; the stacks are the temps layer's.
+// POKER (0.18.0, redrawn after the owner's picture, Dec 12 2026; a ring of chips round the speed from 0.16.0 to 0.17.3): its two dials in
+// this layer too, each part skipped while its alpha is 0 (in a change between M and POKER both show): the speedometer on the left, the rev
+// counter on the right (shared/nsk_model.js's PK), each a near-black face, a band of chips (its chips, ivory with a club, are the assist
+// layer's) over a shadow, a thin bronze ring inside the band, the ticks inside that (every other one longer), an inner disc with a bronze rim
+// and a needle: a glare from the disc to the ring at the value. The speedometer's band dark red, lit up to the speed, its needle red; the rev
+// counter's graphite, red from the predicted limit, its ring lit bronze up to the rpm, its needle bronze; both graphite past their scales.
+// The numerals, the speed and the gear are text layers.
 // Small and without a loop or a texture read; every other look gives it a 1 px rectangle. Only with text layers (its words are text).
 uniform vec4 u_ga;   // the left arc's middle x, y, A, B
 uniform vec4 u_gb;   // n, the cosine and the sine of its turn, the layer's alpha
@@ -19,25 +22,23 @@ uniform vec4 u_r1;   // the average speed's bar
 uniform vec4 u_c0;   // ink (rgb), -
 uniform vec4 u_c1;   // red (rgb), -
 uniform vec4 u_c2;   // blue (rgb), -
-uniform vec4 u_pr;   // POKER (0.16.0): its alpha, the rpm's share of 7000 (-1: none), the predicted limit's share, -
+uniform vec4 u_pr;   // POKER (0.18.0): its alpha, the rpm's share of 7000 (-1: none), the predicted limit's share, the speed's share of its scale (-1: none)
 
 const float P0 = 0.5236, PS = 2.2689;      // the cold end's psi (30 degrees) and the span to the hot end's (160 degrees)
 
-// POKER: a casino chip in lines (q: px from its middle, r its radius): its rim, eight notches on it, its inner ring
-void chip(inout vec4 acc, vec2 q, float r, vec3 c, float k) {
-    float l = length(q), an = floor((atan(q.y, q.x) - 0.3927) / 0.7854 + 0.5) * 0.7854 + 0.3927;
-    put(acc, c, (cov(abs(l - r) - 0.9) + cov(abs(l - r * 0.5) - 0.6) + cov(abs(q.x * sin(an) - q.y * cos(an)) - 1.1) * step(r * 0.71, l) * step(l, r)) * k);
-}
-// POKER: the ring of chips (the nearest place to each px)
-vec4 poker(vec2 p) {
+// POKER: the dial nearer p (s 1: the speedometer, its scale from a0 over sp, rad clockwise from the top; f: the value's share of the scale,
+// -1 none; the red's from u_pr.z, the rev counter's): its face, its band, its bronze rings (the ticks and the needle: the hexa layer's)
+vec4 dial(vec2 p) {
     vec4 acc = vec4(0.0);
-    vec3 iv = vec3(0.965, 0.945, 0.894), rd = vec3(1.0, 0.353, 0.353);
-    vec2 q = p - vec2(960.0, 416.0);
-    float i = clamp(floor((atan(q.x, -q.y) + 2.1817) / 0.15583 + 0.5), 0.0, 28.0), t = i * 0.15583 - 2.1817, v = i / 28.0;
-    vec2 c = q - 278.0 * vec2(sin(t), -cos(t));
-    float hot = step(u_pr.z, v + 0.0001), lit = clamp((u_pr.y - v) * 28.0 + 1.0, 0.0, 1.0) * step(0.03, u_pr.y);     // none under 210 rpm (READY)
-    put(acc, mix(vec3(0.361, 0.302, 0.184), rd, hot), cov(abs(length(c) - 15.5) - 0.7) * (1.0 - lit) * mix(0.9, 0.75, hot));
-    chip(acc, c, 15.5, mix(iv, rd, hot), lit);
+    float s = step(p.x, 960.0), f = mix(u_pr.y, u_pr.w, s);
+    vec2 q = p - vec2(mix(1549.0, 371.0, s), 334.0);
+    float l = length(q), u = (atan(q.x, -q.y) - mix(-2.2689, -2.9671, s)) / mix(4.5379, 4.7997, s), inS = step(0.0, u) * step(u, 1.0);
+    float lit = step(u, f) * step(0.0, f) * inS;
+    float red = max(s, step(u_pr.z, u)) * inS;      // the speedometer's band all red, the rev counter's from the predicted limit
+    put(acc, vec3(0.93, 0.1, 0.07), exp((259.0 - l) / 6.0) * step(259.0, l) * lit * red * 0.55);      // the lit red's glow outside the band
+    put(acc, mix(vec3(0.008), vec3(0.055, 0.052, 0.056), sstep(126.0, 212.0, l)), cov(l - 213.0));
+    put(acc, mix(mix(vec3(0.085, 0.085, 0.095), vec3(0.3, 0.025, 0.02), red), mix(vec3(0.36, 0.25, 0.17), vec3(0.93, 0.1, 0.07), red), lit) * (0.7 + 0.4 * sstep(214.0, 256.0, l)), cov(abs(l - 236.0) - 23.0));
+    put(acc, vec3(0.78, 0.55, 0.36), cov(abs(l - 207.0) - 0.8) * mix(0.45, 1.0, lit) + cov(abs(l - 126.0) - 0.8) * 0.9);
     return acc;
 }
 
@@ -85,6 +86,6 @@ void main() {
     vec2 p = u_box.xy + v_uv * u_box.zw;
     vec4 acc = vec4(0.0), k = vec4(0.0);
     if (u_gb.w > 0.0) acc = mgauge(p) * u_gb.w;
-    if (u_pr.x > 0.0) k = poker(p) * u_pr.x;
+    if (u_pr.x > 0.0) k = dial(p) * u_pr.x;
     finish(k + acc * (1.0 - k.a), u_t.y);
 }

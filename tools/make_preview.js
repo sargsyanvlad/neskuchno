@@ -72,12 +72,12 @@ const SCENES = [
         title: 'Nightcall', artist: 'Kavinsky' } },
     { name: 'hz_sport', cfg: { modeSource: 'manual', manualMode: 'HORIZON' }, car: { rpm: 6700, speed: 168, gear: 4, program: 'S', driveMode: 2, oil: 108, coolant: 98, torque: 440 } },
     { name: 'hz_night', cfg: { modeSource: 'manual', manualMode: 'HORIZON', dayNight: 'night' }, car: { rpm: 900, speed: 32, gear: 3, dayNight: 2, driveMode: 4, torque: 60 } },
-    // 0.16.0: POKER, as its concept (87 km/h, D6, COMFORT, 3400 rpm, now playing, the sign and the cruise control); a route, the deck face down
-    // under it; its sport (S4 past the limit), night and P; its widget's trip
-    { name: 'pk_drive', zones: 1, cfg: { modeSource: 'manual', manualMode: 'POKER' }, car: { rpm: 3400, speed: 87, gear: 6, program: 'D', driveMode: 4, oil: 98, coolant: 91, fuel: 54, range: 412,
-        title: 'Nightcall', artist: 'Kavinsky', limitSign: 60, cruise: { state: 'on', speed: 120 } } },
-    { name: 'pk_sport', cfg: { modeSource: 'manual', manualMode: 'POKER' }, car: { rpm: 6800, speed: 168, gear: 4, program: 'S', driveMode: 2, oil: 112, coolant: 99, fuel: 30, range: 210 } },
-    { name: 'pk_night', cfg: { modeSource: 'manual', manualMode: 'POKER', dayNight: 'night' }, car: { rpm: 900, speed: 32, gear: 3, program: 'M', dayNight: 2, driveMode: 4, fuel: 12, range: 74 } },
+    // 0.18.0: POKER, as the owner's picture (82 km/h, D, SPORT+, about 1300 rpm, the oil 104, boost 1.2 bar, the coolant 90, the tyres 2.5 / 2.6
+    // bar, the sign 90); its sport (S4 past the limit), night (M3) and P; its widget's other pages; a route
+    { name: 'pk_drive', zones: 1, cfg: { modeSource: 'manual', manualMode: 'POKER' }, car: { rpm: 1300, speed: 82, gear: 6, program: 'D', driveMode: 2, oil: 104, coolant: 90, fuel: 66, boost: 1.2,
+        tyres: { FL: 2.5, FR: 2.5, RL: 2.6, RR: 2.6 }, pUnit: 'bar', limitSign: 90, lane: { wheel: null, left: { green: false, dashed: false }, right: { green: false, dashed: false } } } },
+    { name: 'pk_sport', cfg: { modeSource: 'manual', manualMode: 'POKER' }, car: { rpm: 6800, speed: 168, gear: 4, program: 'S', driveMode: 2, oil: 112, coolant: 99, fuel: 30, boost: 1.9 } },
+    { name: 'pk_night', cfg: { modeSource: 'manual', manualMode: 'POKER', dayNight: 'night' }, car: { rpm: 900, speed: 32, gear: 3, program: 'M', dayNight: 2, driveMode: 4, fuel: 12, boost: -0.4 } },
     { name: 'pk_park', cfg: { modeSource: 'manual', manualMode: 'POKER' }, car: { rpm: 760, speed: 0, gear: 0, stage: 'P', coolant: 62, oil: 55, fuel: 70, range: 560 } },
     { name: 'assist_pk', cfg: { modeSource: 'manual', manualMode: 'POKER' }, car: { rpm: 2300, speed: 118, gear: 7, driveMode: 7, cruise: { state: 'on', speed: 120 }, limitSign: 120, fuel: 60,
         lane: { wheel: 'green', left: { green: true, dashed: false }, right: { green: true, dashed: true } } } },
@@ -89,25 +89,23 @@ const SCENES = [
     { name: 'amber_night', cfg: { modeSource: 'manual', manualMode: 'AMBER', dayNight: 'night' }, car: { rpm: 1500, speed: 46, gear: 4, dayNight: 2, driveMode: 4, fuel: 12, range: 96 } },
     { name: 'assist_amber', cfg: { modeSource: 'manual', manualMode: 'AMBER' }, car: { rpm: 2300, speed: 118, gear: 7, driveMode: 7, fuel: 60, range: 640, cruise: { state: 'on', speed: 120 }, limitSign: 120, lane: { wheel: 'green', left: { green: true, dashed: false }, right: { green: true, dashed: true } } } },
     { name: 'id8m_stale', pv: 0, cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: null, speed: null, coolant: null, oil: null, stage: null, gear: null, range: null, cons: null, tyres: null, tyreTemps: null, pUnit: null, tripKm: null, tripMin: null, avgSpeed: null } },
-    // 0.9.4, the BC button's pages: each widget one press past the page before it, so the page dots show too
-    { name: 'page_id8_trip', page: 'info:range', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 2700, speed: 104, gear: 6, driveMode: 1, tripKm: 284, tripMin: 197, avgSpeed: 86, cons: 9.6 } },
+    // 0.9.4, the BC button's pages: each widget one press past the page before it, so the page dots show too (0.17.3: the range pages went)
+    { name: 'page_id8_trip', page: 'info:off', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 2700, speed: 104, gear: 6, driveMode: 1, tripKm: 284, tripMin: 197, avgSpeed: 86, cons: 9.6 } },
     { name: 'page_id8_media', page: 'info:tyres', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 2700, speed: 104, gear: 6, driveMode: 1, title: 'Midnight City', artist: 'M83' } },
     { name: 'page_id8_tyres', page: 'info:trip', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 2400, speed: 96, gear: 6 } },
     { name: 'page_m_trip', page: 'm:avg', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { rpm: 1850, speed: 118, gear: 6, tripKm: 284, tripMin: 197 } },
     { name: 'page_m_media', page: 'm:trip', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { rpm: 1850, speed: 118, gear: 6, title: '\u0413\u0440\u0443\u043f\u043f\u0430 \u043a\u0440\u043e\u0432\u0438', artist: '\u041a\u0438\u043d\u043e' } },
     // 0.9.12: ID8 SPORT's widget on the right (its first page, the trip, is id8m_drive's), WHITE RING's in the right dial (its first, boost, is ring_drive's)
-    { name: 'page_id8m_range', page: 'id8m:trip', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 1900, speed: 118, gear: 6, driveMode: 1, fuel: 60 } },
-    { name: 'page_id8m_media', page: 'id8m:range', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 1900, speed: 118, gear: 6, driveMode: 1, fuel: 60, title: 'Nightcall', artist: 'Kavinsky' } },
+    { name: 'page_id8m_media', page: 'id8m:trip', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 1900, speed: 118, gear: 6, driveMode: 1, fuel: 60, title: 'Nightcall', artist: 'Kavinsky' } },
     { name: 'page_id8m_tyres', page: 'id8m:media', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 1900, speed: 118, gear: 6, driveMode: 1, fuel: 60, torque: 265,     // 0.14.0: the tyres a page
         tyres: { FL: 2.4, FR: 2.4, RL: 2.6, RR: 2.6 }, tyreTemps: { FL: 24, FR: 25, RL: 24, RR: 25 } } },
     { name: 'page_ring_trip', page: 'ring:boost', cfg: { modeSource: 'manual', manualMode: 'RING' }, car: { rpm: 2900, speed: 96, gear: 6, fuel: 52, boost: 0.4, tripKm: 284, tripMin: 197, avgSpeed: 86, cons: 9.6 } },
     { name: 'page_ring_tyres', page: 'ring:trip', cfg: { modeSource: 'manual', manualMode: 'RING' }, car: { rpm: 2900, speed: 96, gear: 6, fuel: 52, boost: 0.4 } },
     { name: 'page_curve_trip', page: 'curve:media', cfg: { modeSource: 'manual', manualMode: 'CURVE' }, car: { rpm: 2200, speed: 98, gear: 6, driveMode: 10, tripKm: 284, tripMin: 197, avgSpeed: 86, cons: 9.6 } },
-    { name: 'page_curve_range', page: 'curve:trip', cfg: { modeSource: 'manual', manualMode: 'CURVE' }, car: { rpm: 2200, speed: 98, gear: 6, driveMode: 10, fuel: 52 } },
-    { name: 'page_curve_tyres', page: 'curve:range', cfg: { modeSource: 'manual', manualMode: 'CURVE' }, car: { rpm: 2200, speed: 98, gear: 6, driveMode: 10 } },
+    { name: 'page_curve_tyres', page: 'curve:trip', cfg: { modeSource: 'manual', manualMode: 'CURVE' }, car: { rpm: 2200, speed: 98, gear: 6, driveMode: 10 } },
+    { name: 'page_pk_media', page: 'pk:gauges', cfg: { modeSource: 'manual', manualMode: 'POKER' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, fuel: 54, title: 'Nightcall', artist: 'Kavinsky' } },
     { name: 'page_pk_trip', page: 'pk:media', cfg: { modeSource: 'manual', manualMode: 'POKER' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, fuel: 54, tripKm: 284, tripMin: 197, avgSpeed: 86 } },
-    { name: 'page_hz_trip', page: 'hz:media', cfg: { modeSource: 'manual', manualMode: 'HORIZON' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, torque: 150, tripKm: 284, tripMin: 197, avgSpeed: 86 } },
-    { name: 'page_hz_tyres', page: 'hz:trip', cfg: { modeSource: 'manual', manualMode: 'HORIZON' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, torque: 150,
+    { name: 'page_hz_tyres', page: 'hz:media', cfg: { modeSource: 'manual', manualMode: 'HORIZON' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, torque: 150,
         tyres: { FL: 2.4, FR: 2.4, RL: 2.5, RR: 2.5 }, pUnit: 'bar' } },
     { name: 'page_lens_media', page: 'lens:tyres', cfg: { modeSource: 'manual', manualMode: 'LENS' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, fuel: 54, range: 780, title: 'Nightcall', artist: 'Kavinsky' } },
     { name: 'page_lens_trip', page: 'lens:media', cfg: { modeSource: 'manual', manualMode: 'LENS' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, fuel: 54, range: 780, tripKm: 284, tripMin: 197, avgSpeed: 86 } },

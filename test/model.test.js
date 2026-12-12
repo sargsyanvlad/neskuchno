@@ -331,10 +331,10 @@ test('the 0.9.0 looks: each draws with its own layer (hexa: ID8; isport and isre
         } else if (mode === 'RING') {  // WHITE RING (Dec 5 2026): 0..260 every 20 and 0..8; its dials' words in the info keys, shown with the info block off
             assert.deepStrictEqual(M.SCALE_KEYS.concat(M.WR_KEYS).map((k) => inf[k].text).join(' '), '0 20 40 60 80 100 120 140 0 1 2 3 4 5 6 7 160 180 200 220 240 260 8');
             assert.ok(inf.wr5.color[3] > 0 && inf.wr6.color[3] > 0, mode + ': the scales\' numerals show');
-            // 0.9.12: the range under the fuel (tRL), boost's 1.0 in unit0 (its dial is the widget, boost its first page)
+            // 0.9.12: boost's 1.0 in unit0 (its dial is the widget, boost its first page); the range under the fuel (tRL) until 0.17.3
             // (0.17.0: the temperatures' dial's H and C in mCoolL and mOilL, the M font; ln2a and ln2b the route card's, empty without a route)
             assert.deepStrictEqual(['lbl0', 'val0', 'tRL', 'lbl1', 'tRR', 'tFL', 'tFR', 'unit0', 'lbl2', 'mCoolL', 'mOilL', 'ln2a', 'ln2b'].map((k) => inf[k].text),
-                ['x1000 r/min', '50%', '\u2014 km', 'E', 'F', '-1.0', '0', '1.0', 'PRESS BAR', 'H', 'C', '', '']);
+                ['x1000 r/min', '50%', '', 'E', 'F', '-1.0', '0', '1.0', 'PRESS BAR', 'H', 'C', '', '']);
             assert.ok(inf.val0.color[3] > 0 && inf.sub0.color[3] === 0, mode + ': the words whatever the info setting, the empty keys hidden');
             assert.deepStrictEqual([inf.mGear.text, inf.mCoolV.text, inf.bstL.text, inf.bstV.text], ['D6', '91\u00b0C', 'BOOST', '0.4']);
             const w = m.uniforms('wring');
@@ -411,7 +411,7 @@ test('LENS and AMBER (0.12.1): their type in their own sets (Montserrat at U+E10
     const words = ['0123456789', '-- 1/2', 'km/h', 'km', '\u00b0C', '1/min x 1000', 'READY', 'OFF', 'D S1 S8 M1 M8 P R N',
         'COMFORT', 'COMFORT+', 'SPORT', 'SPORT+', 'ECO PRO', 'ECO PRO+', 'INDIVIDUAL', 'ADAPTIVE'];
     [[M.mt, 0xE100], [M.ax, 0xE180]].forEach((s) => words.forEach((w) => Array.from(s[0](w)).forEach((c) => assert.ok(c.charCodeAt(0) >= s[1] && g[c.charCodeAt(0)], JSON.stringify(w) + ': ' + c.charCodeAt(0).toString(16)))));
-    [[M.MT_ADV, 0xE100], [M.AX_ADV, 0xE180]].forEach((s) => Object.keys(s[0]).forEach((c) => assert.strictEqual(s[0][c], g[s[1] + c.charCodeAt(0)][6], 'the advance of ' + c)));
+    [[M.MT_ADV, 0xE100], [M.AX_ADV, 0xE180]].forEach((s) => Object.keys(s[0]).forEach((c) => assert.strictEqual(s[0][c], g[s[1] + (c === '\u00b0' ? 0x7F : c.charCodeAt(0))][6], 'the advance of ' + c)));     // (the degree sign at base + 0x7F)
     const at = (mode) => mk({ modeSource: 'manual', manualMode: mode }, Object.assign({}, CAR, { speed: 98, stage: 'D', program: 'D', driveMode: 'COMFORT' })).info();
     const l = at('LENS'), a = at('AMBER');
     assert.deepStrictEqual([l.mSpeed.text, l.mUnit.text, l.mGear.text, l.sn7.text, l.wr0.text], [M.mt('98'), M.mt('km/h'), M.mt('D'), M.mt('220'), M.mt('260')], 'LENS: Montserrat');
@@ -656,30 +656,30 @@ test('the geometry tables stay out of the zones at their end states (centres of 
 const S = require('../shared/nsk_signals');
 const DEC = S.decode;
 
-test('info block: range, consumption, tyres in the car\'s unit, the trip, now playing, each on its page; dashes for what is not valid', () => {
+test('info block: consumption, tyres in the car\'s unit, the trip, now playing, each on its page; dashes for what is not valid; no range (0.17.3: BMW\'s strip shows it)', () => {
     const base = Object.assign({}, CAR, { driveMode: 1, range: 412.4, cons: 9.84, consUnit: 'l/100km', tyres: { FL: 2.4, FR: 2.35, RL: null, RR: 2.5 }, pUnit: 'bar',
         tripKm: 37, tripMin: 64, avgSpeed: 51.4, speedUnit: 'km/h', title: null, artist: null });
     const i8 = (car) => mk({ modeSource: 'manual', manualMode: 'ID8' }, car).info();       // ID8: the info block (the bottom layout, larger)
     // ID8 SPORT (Dec 6 2026): the tyres, each pressure and its temperature (a dash where unknown; 0.10.2: the unit in one label over the car);
     // 0.9.12: the widget on the right, on its first page the trip; 0.14.0: the widget in the plate, the tyres its last page, the power and the
-    // torque where it was (no torque here: dashes), the range by the fuel gauge (wr4)
+    // torque where it was (no torque here: dashes); the range by the fuel gauge (wr4) until 0.17.3
     const tt = { driveMode: 4, tyreTemps: { FL: 24, FR: null, RL: 25, RR: 26 } };
     let inf = mk({}, Object.assign({}, base, tt)).info();
     assert.deepStrictEqual(['tFL', 'tFR', 'tRL', 'tRR', 'lbl0', 'unit0', 'sub0', 'lbl2', 'wr0', 'wr1', 'wr2', 'wr3', 'wr4'].map((k) => inf[k].text),
-        ['', '', '', '', '', '', '', '', '', '', '', '', '412 km']);
+        ['', '', '', '', '', '', '', '', '', '', '', '', '']);
     assert.deepStrictEqual(['val0', 'lbl1', 'ln2a', 'ln2b', 'mCoolL', 'mCoolV', 'mOilL', 'mOilV'].map((k) => inf[k].text),
         ['37 km', 'TRIP', '1:04 h  \u00b7  \u00d8 51 km/h', '\u00d8 9.8 l/100km', 'POWER \u00b7 hp', '\u2014', 'TORQUE \u00b7 Nm', '\u2014'], 'ID8 SPORT: the trip in the widget');
     inf = mk({ bcPage: 'id8m:tyres' }, Object.assign({}, base, tt)).info();
     assert.deepStrictEqual(['tFL', 'tFR', 'tRL', 'tRR', 'lbl1', 'lbl0', 'unit0', 'sub0', 'lbl2', 'wr0', 'wr1', 'wr2', 'wr3', 'val0'].map((k) => inf[k].text),
         ['2.4', '2.4', '\u2014', '2.5', 'TYRES \u00b7 BAR', '', '', '', '', '24\u00b0C', '\u2014\u00b0C', '25\u00b0C', '26\u00b0C', ''], 'ID8 SPORT: the tyres\' page');
-    // ID8 (0.9.12): one card on the right, as the G05's widget; its first page the range, the others by BC (bcPage)
+    // ID8 (0.9.12): one card on the right, as the G05's widget; its first page the trip (the range until 0.17.3), the others by BC (bcPage)
     const pg8 = (car, page) => mk({ modeSource: 'manual', manualMode: 'ID8', bcPage: page ? 'info:' + page : '' }, car).info();
     inf = i8(base);
     const t = (k) => inf[k].text;
     assert.deepStrictEqual(Object.keys(inf), M.INFO_SLOTS.map((x) => x.key).concat(M.SCALE_KEYS, M.M_KEYS, M.X_KEYS, M.A_KEYS, M.WR_KEYS));
-    // (0.17.0: the range's value in ln2a, val0 and unit0 the route card's)
-    assert.deepStrictEqual(['lbl0', 'ln2a', 'sub0'].map(t), ['RANGE', '412 km', 'Ø 9.8 l/100km']);
-    assert.deepStrictEqual(['tFL', 'tFR', 'tRL', 'tRR', 'val0', 'unit0'].map(t), ['', '', '', '', '', ''], 'the range page alone');
+    // (0.17.0: val0 and unit0 the route card's; 0.17.3: the trip the first page)
+    assert.deepStrictEqual(['lbl0', 'lbl1', 'lbl2', 'sub0', 'tFL', 'tFR', 'tRL', 'tRR', 'wr0', 'wr3'].map(t), ['TRIP', 'TIME', 'Ø SPEED', 'Ø CONS.', '37', '1:04', '51', '9.8', 'km', 'l/100km']);
+    assert.deepStrictEqual(['ln2a', 'ln2b', 'val0', 'unit0'].map(t), ['', '', '', ''], 'the trip page alone');
     inf = pg8(base, 'tyres');
     assert.deepStrictEqual(['lbl1', 'tFL', 'tFR', 'tRL', 'tRR'].map(t), ['TYRES · BAR', '2.4', '2.4', '—', '2.5']);
     inf = pg8(base, 'trip');
@@ -689,8 +689,7 @@ test('info block: range, consumption, tyres in the car\'s unit, the trip, now pl
     assert.strictEqual(inf.tFL.text, '35', 'psi whole');
     const none = Object.assign({}, base, { range: null, cons: null, tyres: null, pUnit: null, tripKm: null, tripMin: null, avgSpeed: null });
     inf = i8(none);
-    assert.strictEqual(inf.ln2a.text, '—');
-    assert.strictEqual(inf.sub0.text, 'Ø —');
+    assert.deepStrictEqual(['tFL', 'tFR', 'tRL', 'tRR'].map((k) => inf[k].text), ['—', '—', '—', '—']);
     inf = pg8(none, 'tyres');
     ['tFL', 'tFR', 'tRL', 'tRR'].forEach((k) => assert.strictEqual(inf[k].text, '—', k));
     inf = pg8(none, 'trip');
@@ -796,15 +795,14 @@ test('the assistants (0.9.0): the set speed green while it holds the speed, grey
         const m = mk({ modeSource: 'manual', manualMode: mode }, Object.assign({}, CAR, { cruise: { state: 'on', speed: 120 }, limitSign: 100 }));
         const inf = m.info();
         assert.strictEqual(inf.ccV.text, '120', mode);
-        const chip = !!M.ASSIST_AT[m.to.key].chip, ivory = (c) => c[0] > 0.9 && c[1] > 0.9 && c[2] > 0.85;      // 0.16.1: POKER's numbers ivory in its chips' rings (the chip green: u_cc)
-        assert.ok((chip ? ivory(inf.ccV.color) : green(inf.ccV.color)) && inf.ccV.color[3] === 1, mode + ' green ' + inf.ccV.color);
+        assert.ok(green(inf.ccV.color) && inf.ccV.color[3] === 1, mode + ' green ' + inf.ccV.color);
         const u = m.uniforms('assist');
         if (mode === 'RING') {          // the owner (Dec 6 2026): no speed limit sign in WHITE RING, the speed in the speedometer's middle
             assert.ok(inf.slV.text === '' && u.u_sa[3] === 0 && u.u_ca[3] === 1 && green(u.u_cc), mode + ': no sign ' + JSON.stringify(u));
             const sp = m.slots().filter((x) => x.key === 'mSpeed')[0], d = m.uniforms('wring').u_wb;
             assert.ok(Math.abs(sp.x + sp.w / 2 - d[0]) < 1 && sp.align === 'center', 'the speed in the middle: ' + JSON.stringify(sp) + ' ' + d);
         } else {
-            assert.ok(inf.slV.text === '100' && inf.slV.color[3] === 1 && (chip ? ivory(inf.slV.color) : inf.slV.color[0] < 0.2), mode + ': the sign\'s dark number (POKER: ivory)');
+            assert.ok(inf.slV.text === '100' && inf.slV.color[3] === 1 && inf.slV.color[0] < 0.2, mode + ': the sign\'s dark number');
             assert.ok(u.u_sa[3] === 1 && u.u_ca[3] === 1 && green(u.u_cc), mode + ' ' + JSON.stringify(u));
         }
         const r = m.rect('assist');
@@ -932,55 +930,97 @@ test('HORIZON (0.15.0): the rpm as dawn on the horizon (the rings layer; its sky
     assert.strictEqual(mkNoText({ modeSource: 'manual', manualMode: 'HORIZON' }, car).to.key, 'm', 'without text layers: M');
 });
 
-test('POKER (0.16.0): a card table (bg), the rpm a ring of chips (mgauge), the cards (assist; the deck: info), the stacks (temps), the shaders\' numbers the model\'s; the gear card\'s rank, letter and suit; dashes without data', () => {
-    const fs = require('fs'), path = require('path'), P = M.PK, H = P.hand, S = P.st, f1 = (v) => v.toFixed(1);
+test('POKER (0.18.0, after the owner\'s picture): two dials ringed with chips (mgauge, hexa, assist), the box and the row (assist), the cards (temps), the horizon and the road (bg), the car (isport), the shaders\' numbers the model\'s; the readings; dashes without data', () => {
+    const fs = require('fs'), path = require('path'), P = M.PK, C = P.cards, f1 = (v) => v.toFixed(1), rd = (d, n) => (d * Math.PI / 180).toFixed(n);
     const src = (n) => fs.readFileSync(path.join(__dirname, '..', 'shaders', n + '.glsl'), 'utf8');
-    const G = src('mgauge'), A = src('assist'), I = src('info'), T = src('temps'), B = src('bg');
-    // 0.17.2: the table's lines (bg): the outer rail, the inner one, the betting line, its dots a whole number a quarter round
-    const ln = [0, P.in, P.bet].map((d) => [P.rail[0] - d, P.rail[1] - d]), bs = ln[2][0] - ln[2][1], q4 = bs + ln[2][1] * Math.PI / 2, gap = q4 / Math.round(q4 / P.gap);
-    assert.ok(B.indexOf('vec2 o = p - vec2(' + f1(P.table[0]) + ', ' + f1(P.table[1]) + ')') >= 0 && ln.every((h) => B.indexOf('sdBox(o, vec2(' + f1(h[0]) + ', ' + f1(h[1]) + '), ' + f1(h[1]) + ')') >= 0)
-        && B.indexOf('q.x < ' + f1(bs) + ' ? q.x : ' + f1(bs) + ' + ' + f1(ln[2][1]) + ' * atan(q.x - ' + f1(bs) + ', q.y)') >= 0
-        && B.indexOf('fract(al / ' + gap.toFixed(4) + ') - 0.5) * ' + gap.toFixed(4)) >= 0 && Math.abs(gap - P.gap) < 0.2, 'bg: the table');
-    assert.ok(Array.isArray(P.dots) && P.dots.length === 2 && M.INFO_LAYOUTS.pk.dots === P.dots, 'the widget\'s page dots (not the betting line\'s inset)');
-    const a0 = P.a0 * Math.PI / 180, st = 2 * a0 / (P.chips - 1);
-    assert.ok(G.indexOf('p - vec2(' + f1(P.c[0]) + ', ' + f1(P.c[1]) + ')') >= 0 && G.indexOf(f1(P.R) + ' * vec2(sin(t), -cos(t))') >= 0, 'mgauge: the ring\'s middle and radius');
-    assert.ok(G.indexOf('+ ' + a0.toFixed(4) + ') / ' + st.toFixed(5)) >= 0 && G.indexOf('i * ' + st.toFixed(5) + ' - ' + a0.toFixed(4)) >= 0 && G.indexOf('i / ' + f1(P.chips - 1)) >= 0,
-        'mgauge: a chip every 250 rpm, from a0 left of the top to a0 right of it');
-    assert.ok(A.indexOf('vec2(' + f1(P.gcard[0]) + ', ' + f1(P.gcard[1]) + '), h = vec2(' + f1(P.card[0]) + ', ' + f1(P.card[1]) + ')') >= 0, 'assist: the gear\'s card');
-    assert.ok(A.indexOf('floor((p.x - ' + f1(H.x - H.w) + ') / ' + f1(H.dx) + ')') >= 0 && A.indexOf('vec2(' + f1(H.x) + ' + ' + f1(H.dx) + ' * j, ' + f1(H.y[0]) + ' - ' + f1(H.y[0] - H.y[1]) + ' * step(') >= 0
-        && A.indexOf('h = vec2(' + f1(H.w) + ', ' + f1(H.h) + ')') >= 0 && H.y[3] === H.y[0] && H.y[2] === H.y[1], 'assist: the hand');
-    assert.ok(A.indexOf('* u_pk.w, ' + f1(P.drv[1]) + ')') >= 0, 'assist: the drive mode\'s suits on its line');
-    assert.ok(I.indexOf('p - vec2(' + f1(P.rcard[0]) + ', ' + f1(P.rcard[1]) + ')') >= 0 && I.indexOf('p - vec2(' + f1(P.rcard[0] + 6) + ', ' + f1(P.rcard[1] - 6) + ')') >= 0
-        && I.indexOf('vec2(' + f1(P.card[0]) + ', ' + f1(P.card[1]) + '), 9.0)') >= 0, 'info: the deck');
-    assert.ok(T.indexOf('vec2(' + f1(S.x[0]) + ' + ' + f1(S.x[1] - S.x[0]) + ' * n, ' + f1(S.foot) + ')') >= 0 && S.x[2] - S.x[1] === S.x[1] - S.x[0]
-        && T.indexOf('(p.x - ' + f1(S.x[0] - (S.x[1] - S.x[0]) / 2) + ') / ' + f1(S.x[1] - S.x[0])) >= 0 && T.indexOf('ceil(f * ' + f1(S.n) + ')') >= 0, 'temps: the stacks');
-    const car = Object.assign({}, CAR, { rpm: 3500, fuel: 54, range: 412, tyres: { FL: 2.4, FR: 2.4, RL: 2.5, RR: 2.5 }, pUnit: 'bar', tyreTemps: { FL: 34, FR: 34, RL: 24, RR: 25 }, tUnit: 'C' });
-    const m = mk({ modeSource: 'manual', manualMode: 'POKER' }, car), red = m.view.redl.rpm / P.rpmMax;
-    assert.deepStrictEqual(m.uniforms('mgauge').u_pr.map((v) => v.toFixed(3)), [1, 0.5, red, 0].map((v) => v.toFixed(3)), 'the ring: its alpha, 3500 of 7000, the predicted limit');
-    assert.deepStrictEqual(m.uniforms('temps').u_ps.map((v) => v.toFixed(3)), [(41 / 80).toFixed(3), '0.480', (54 / 83).toFixed(3), '1.000'], 'the stacks: the coolant 50..130, the oil 50..150, the fuel of 83 l');
-    const ua = m.uniforms('assist'), ui = m.uniforms('info');
-    assert.ok(ua.u_pk[0] === 1 && ua.u_pk[1] === 0 && ua.u_pk[3] > 60 && ua.u_pk[3] <= 170 && ua.u_ap[1] === 1 && ui.u_ps[1] === 1 && ui.u_ps[2] === 0, 'the cards, D a spade, the suits round COMFORT, the deck face down');
-    assert.deepStrictEqual([m.uniforms('bg').u_mw[3], m.rect('mgauge')], [1, [646, 112, 628, 496]], 'the table, the ring');
+    const G = src('mgauge'), H = src('hexa'), A = src('assist'), T = src('temps'), B = src('bg');
+    const has = (s, str, what) => assert.ok(s.indexOf(str) >= 0, what + ': ' + str);
+    // the dials: their middles (level), scales, face, band, rings, ticks and chips
+    assert.ok(P.dl[1] === P.dr[1] && P.dl[0] + P.dr[0] === 1920, 'the dials level, either side of the middle');
+    const mid = 'vec2(mix(' + f1(P.dr[0]) + ', ' + f1(P.dl[0]) + ', s), ' + f1(P.dl[1]) + ')';
+    [G, H].forEach((S, j) => {
+        has(S, mid, ['mgauge', 'hexa'][j] + ': the dials\' middles');
+        has(S, 'mix(' + rd(P.rp.a0, 4) + ', ' + rd(P.sp.a0, 4) + ', s)', 'the scales\' starts');
+        has(S, 'mix(' + rd(P.rp.span, 4) + ', ' + rd(P.sp.span, 4) + ', s)', 'their spans');
+    });
+    has(H, 'mix(' + rd(P.rp.step, 5) + ', ' + rd(P.sp.step, 5) + ', s)', 'hexa: the ticks\' steps (500 rpm, 10 / 15 km/h)');
+    const tk = P.ticks, half = (tk[1] - tk[0]) / 4;
+    has(H, 'cov(abs(l - ' + f1(tk[1] - half) + ' + ' + f1(half) + ' * mj) - ' + f1(half) + ' - ' + f1(half) + ' * mj)', 'hexa: the ticks, the long ones every other');
+    has(G, 'cov(l - ' + f1(P.band[0]) + ')', 'mgauge: the face'); has(G, 'cov(abs(l - ' + f1((P.band[0] + P.band[1]) / 2) + ') - ' + f1((P.band[1] - P.band[0]) / 2) + ')', 'the band');
+    has(G, 'abs(l - ' + f1(P.ring) + ')', 'the bronze ring'); has(G, 'abs(l - ' + f1(P.disc) + ')', 'the inner disc\'s rim');
+    has(A, '(p.x < 960.0 ? ' + f1(P.dl[0]) + ' : ' + f1(P.dr[0]) + ', ' + f1(P.dl[1]) + ')', 'assist: the chips\' dials');
+    has(A, 'n * ' + f1(P.chipR), 'their radius'); has(A, 'vec2(' + f1(P.chip[0]) + ', ' + f1(P.chip[1]) + '), ' + f1(P.chip[2]) + ')', 'their size');
+    // the box, its lines, the row's separators and icons, the cards and the bars, the horizon
+    has(A, 'abs(p - vec2(' + f1(P.box[0]) + ', ' + f1(P.box[1]) + '))', 'the box'); has(A, 'max(h.y - ' + f1(P.box[2]) + ', (h.x + h.y - ' + f1(P.box[3]) + ')', 'its sides');
+    has(A, 'abs(p.y - ' + f1(P.lines[0]) + ')', 'its lines'); has(A, 'step(' + f1(P.lines[1]) + ', h.x) * sstep(' + f1(P.lines[2]) + ', ', 'their ends');
+    has(A, 'abs(p.x - ' + f1(P.sep[0]) + '), abs(p.x - ' + f1(P.sep[1]) + ')), abs(p.x - ' + f1(P.sep[2]) + ')', 'the separators'); has(A, 'abs(p.y - ' + f1(P.row) + ')', 'on the row');
+    has(A, 'vec2(' + f1(C.x[0] + C.icon[0]) + ' + ' + f1(C.x[1] - C.x[0]) + ' * j, ' + f1(C.y + C.icon[1]) + '), vec2(' + f1(P.pump[0]) + ', ' + f1(P.pump[1]) + ')', 'the icons');
+    assert.ok(C.x[2] - C.x[1] === C.x[1] - C.x[0] && C.x[1] === 960 && P.pump[1] === P.row, 'the cards evenly round the middle');
+    has(T, 'floor((p.x - ' + f1(C.x[0] - (C.x[1] - C.x[0]) / 2) + ') / ' + f1(C.x[1] - C.x[0]) + ')', 'temps: the card nearer');
+    has(T, 'vec2(mix(960.0, ' + f1(C.x[0]) + ' + ' + f1(C.x[1] - C.x[0]) + ' * j, w), ' + f1(C.y) + ')', 'their middles');
+    has(T, 'q - vec2(' + f1(C.bar[0]) + ', ' + f1(C.bar[1]) + '), p - vec2(' + f1(P.fuel[0]) + ', ' + f1(P.row) + ')', 'the bars');
+    has(T, 'sdBox(q, vec2(mix(' + f1(C.wide) + ', ' + f1(C.hw) + ', w), ' + f1(C.hh) + '), ' + f1(C.r) + ')', 'the cards\' size'); has(T, 'mix(' + f1(C.bar[2]) + ', ' + f1(P.fuel[1] - P.fuel[0]) + ', fu)', 'the bars\' lengths');
+    has(B, 'p.y - ' + f1(P.road.horizon) + ' - ', 'bg: the horizon');
+    const car = Object.assign({}, CAR, { rpm: 3500, speed: 82, oil: 104, coolant: 90, boost: 1.2, fuel: 66, driveMode: 2, tyres: { FL: 2.5, FR: 2.5, RL: 2.6, RR: 2.6 }, pUnit: 'bar' });
+    const m = mk({ modeSource: 'manual', manualMode: 'POKER' }, car), lim = m.view.redl.rpm / P.rp.max, sp = M.pkSpeedU(m.view.speedBar);
+    assert.deepStrictEqual([0, 20, 140, 170, 260, 400].map(M.pkSpeedU).map((v) => v.toFixed(4)), [0, 25 / 275, 175 / 275, 200 / 275, 1, 1].map((v) => v.toFixed(4)), 'the speed\'s scale');
+    const f3 = (a) => a.map((v) => v.toFixed(3));
+    assert.deepStrictEqual(f3(m.uniforms('mgauge').u_pr), f3([1, 0.5, lim, sp]), 'mgauge: its alpha, 3500 of 7000, the predicted limit, the speed');
+    assert.deepStrictEqual(f3(m.uniforms('hexa').u_pv), f3([1, 0.5, sp, 0]), 'hexa: the needles');
+    assert.deepStrictEqual(f3(m.uniforms('temps').u_ps), f3([54 / 80, 0.6, 40 / 70, 66 / 83]), 'the cards\' bars: the oil 50..130, the boost 0..2 bar, the coolant 50..120; the fuel of the tank');
+    assert.deepStrictEqual([m.uniforms('temps').u_wm.slice(2), m.uniforms('assist').u_pk, m.uniforms('bg').u_mw[3], m.uniforms('isport').u_lv], [[1, 1], [1, 1, 0, 0], 1, [1, 0, P.road.car[2], P.road.car[1]]]);
+    assert.deepStrictEqual([m.rect('mgauge'), m.rect('hexa')], [[100, 63, 1720, 542], [150, 113, 1620, 442]], 'the dials, their ticks');
     const t = (mm) => { const i = mm.info(), o = {}; Object.keys(i).forEach((k) => { o[k] = i[k].text; }); return o; };
     const a = t(m);
-    assert.deepStrictEqual([a.mSpeed, a.mUnit, a.mGear, a.bstV, a.bstL, a.drv], [M.mt('87'), 'KM/H', '6', 'D', 'RPM x 1000', 'COMFORT']);
-    assert.deepStrictEqual([a.mCoolL, a.mCoolV, a.mOilL, a.mOilV, a.wr0, a.wr1, a.wr5], ['COOLANT', '91°', 'OIL', '98°', 'FUEL', '412 km', 'TYRES · BAR']);
-    assert.deepStrictEqual([a.tFL, a.tFR, a.tRL, a.tRR, a.lbl2, a.ln2a], ['2.4', '2.4', '2.5', '2.5', 'NOW PLAYING', '—'], 'the hand, the widget');
-    assert.deepStrictEqual(M.SCALE_KEYS.map((k) => a[k]), ['34°C', '34°C', '24°C', '25°C', 'FL', 'FR', 'RL', 'RR'].concat(['0', '1', '2', '3', '4', '5', '6', '7'].map(M.mt)), 'the hand\'s temperatures and wheels, the ring\'s 0..7');
+    assert.deepStrictEqual([a.mSpeed, a.mUnit, a.mGear, a.bstL, a.drv], ['82', 'km/h', 'D', 'x1000 rpm', 'SPORT+'].map(M.mt), 'the dials\' middles, the box');
+    assert.deepStrictEqual([a.mOilL, a.mOilV, a.unit0, a.wr5, a.bstV, a.val0, a.mCoolL, a.mCoolV, a.lbl2], [M.mt('Oil Temp'), M.mt('104'), '°C', M.mt('Boost'), M.mt('1.2'), 'bar', M.mt('Coolant'), M.mt('90'), '°C'], 'the cards');
+    assert.deepStrictEqual([a.tFL, a.tFR, a.tRL, a.tRR, a.wr6], ['2.5', '2.5', '2.6', '2.6', M.mt('bar')], 'the tyres');
+    assert.deepStrictEqual(M.SCALE_KEYS.concat(['wr0', 'wr1', 'wr2', 'wr3']).map((k) => a[k]), ['0', '20', '40', '60', '80', '100', '120', '140', '0', '1', '2', '3', '4', '5', '6', '7', '170', '200', '230', '260'].map(M.mt), 'the scales');
     const c = m.info(), reddish = (k) => c[k].color[0] > 0.9 && c[k].color[1] < 0.5;
-    assert.ok(reddish('rn7') && !reddish('rn6') && !reddish('mGear') && reddish('tFR') && c.tFL.color[0] > 0.9 && c.tFL.color[1] > 0.9, 'red from the predicted limit; the hand\'s red suits\' pressures red, the black suits\' ivory (0.16.1: the cards in lines)');
-    const g = (prog, stage, gear) => { const x = mk({ modeSource: 'manual', manualMode: 'POKER' }, Object.assign({}, car, { program: prog, stage: stage, gear: gear })); const i = x.info(); return [i.mGear.text, i.bstV.text, x.uniforms('assist').u_pk[1], i.mGear.color[0] > 0.9 && i.mGear.color[1] < 0.5]; };
-    assert.deepStrictEqual([g('S', 'D', 4), g('M', 'D', 3), g('D', 'P', 0), g('D', 'R', 0)], [['4', 'S', 1, true], ['3', 'M', 2, true], ['P', '', 3, false], ['R', '', 3, false]], 'S a heart, M a diamond (red), P / R / N a club');
+    assert.ok(reddish('rn7') && !reddish('rn5') && !reddish('sn7') && !reddish('mGear'), 'the rev counter\'s numerals red from the predicted limit');
+    const g = (prog, stage, gear) => t(mk({ modeSource: 'manual', manualMode: 'POKER' }, Object.assign({}, car, { program: prog, stage: stage, gear: gear }))).mGear;
+    assert.deepStrictEqual([g('S', 'D', 4), g('M', 'D', 3), g('D', 'D', 5), g('D', 'P', 0), g('D', 'R', 0)], ['S4', 'M3', 'D', 'P', 'R'].map(M.mt), 'the gear as LENS\'s');
+    // the info block off: the gauges\' page, its units shown; the tyres not
+    const io = mk({ modeSource: 'manual', manualMode: 'POKER', info: false }, car).info();
+    assert.ok(['unit0', 'val0', 'lbl2', 'mOilV', 'bstV'].every((k) => io[k].color[3] > 0) && ['tFL', 'wr6'].every((k) => io[k].color[3] === 0), 'without the info block: the cards whole, no tyres');
+    // the widget\'s other pages: one wide card, no gauges
+    m.nextPage(); for (let i = 0; i < 3; i++) m.step(33, car);
+    const b = t(m);
+    assert.deepStrictEqual([m._page('pk'), b.lbl2, b.mOilL, b.mOilV, b.wr5, b.bstV, b.unit0, m.uniforms('temps').u_wm[3], m.uniforms('assist').u_pk[1]], ['media', 'NOW PLAYING', '', '', '', '', '', 0, 0], 'now playing');
     const rt = mk({ modeSource: 'manual', manualMode: 'POKER' }, Object.assign({}, car, { route: { active: true, turn: { kind: 'turn', angle: 90, other: 0, side: 'right', say: 'TURN RIGHT', dist: '300', unit: 'm', metres: 300, road: 'Tverskaya St' } } }));
     const r = t(rt);
-    assert.deepStrictEqual([rt.uniforms('info').u_ps[2], r.lbl0, r.lbl1, r.wr4, r.sub0, r.lbl2], [1, 'TURN RIGHT', '300', 'm', 'Tverskaya St', 'NOW PLAYING'], 'a route: the top card face up, the turn by it, the widget keeps its page');
-    const n = mk({ modeSource: 'manual', manualMode: 'POKER' }, Object.assign({}, car, { coolant: null, oil: null, rpm: null, fuel: null, range: null, stage: null, gear: null }));
+    assert.deepStrictEqual([rt.uniforms('route').u_ra.slice(0, 3), r.lbl0, r.lbl1, r.wr4, r.sub0, r.mOilL], [M.PK_RC.arrow, 'TURN RIGHT', '300', M.mt('m'), 'Tverskaya St', M.mt('Oil Temp')], 'a route: over the box, the cards stay');
+    const n = mk({ modeSource: 'manual', manualMode: 'POKER' }, Object.assign({}, car, { coolant: null, oil: null, rpm: null, fuel: null, boost: null, speed: null, stage: null, gear: null }));
     const d = t(n);
-    assert.deepStrictEqual([d.mCoolV, d.mOilV, d.wr1, d.mGear, d.bstV, n.uniforms('mgauge').u_pr[1], n.uniforms('temps').u_ps.slice(0, 3), n.uniforms('assist').u_pk[1]],
-        ['—°', '—°', '— km', '-', '', -1, [-1, -1, -1], -1], 'dashes, no chips lit, no stacks, no suit');
+    assert.deepStrictEqual([d.mCoolV, d.mOilV, d.bstV, d.mGear, n.uniforms('mgauge').u_pr[1], n.uniforms('mgauge').u_pr[3], n.uniforms('hexa').u_pv.slice(1, 3), n.uniforms('temps').u_ps],
+        ['—', '—', '—', M.mt('-'), -1, -1, [-1, -1], [-1, -1, -1, -1]], 'dashes, no needle, empty bars');
     const off = mk({ modeSource: 'manual', manualMode: 'M' }, car);
-    assert.deepStrictEqual([off.uniforms('mgauge').u_pr[0], off.uniforms('bg').u_mw[3], off.uniforms('temps').u_ps[3], (off.uniforms('info').u_ps || [1, 0])[1]], [0, 0, 0, 0], 'M: none of it (the info layer hidden: nothing sent)');
+    assert.deepStrictEqual([off.uniforms('mgauge').u_pr[0], off.uniforms('hexa').u_pv[0], off.uniforms('bg').u_mw[3], off.uniforms('temps').u_wm[2], off.uniforms('assist').u_pk[0], off.rect('hexa')], [0, 0, 0, 0, 0, [0, 0, 1, 1]], 'M: none of it');
     assert.strictEqual(mkNoText({ modeSource: 'manual', manualMode: 'POKER' }, car).to.key, 'm', 'without text layers: M');
+});
+
+test('no reading BMW\'s strip shows (0.17.3, the owner: "our data and the factory cluster\'s are shown twice: remove them, except the drive modes"): no look, page, route or no route, writes the range; the fuel\'s gauges stay', () => {
+    // BMW's strip under the panel: the range, the clock, the drive mode and the gear's letter, the outside temperature. The drive mode and the
+    // gear stay (the owner\'s word; ours with its number); nothing of ours writes a clock or an outside temperature
+    const car = Object.assign({}, CAR, { range: 7777, fuel: 54, tripKm: 37, tripMin: 64, cons: 9.8, avgSpeed: 51, tyres: { FL: 2.4, FR: 2.4, RL: 2.5, RR: 2.5 }, pUnit: 'bar', title: 'Song', artist: 'Band' });
+    const plain = (x) => String(x || '').replace(/[\ue000-\ue1ff]/g, (c) => String.fromCharCode((c.charCodeAt(0) - 0xe000) % 0x80));     // every set's glyphs read back
+    const seen = [];
+    ['ID8', 'M', 'ID8M', 'RING', 'CURVE', 'LENS', 'AMBER', 'HORIZON', 'POKER'].forEach((mode) => {
+        [null, { active: true, turn: null }].forEach((route) => {
+            const m = mk({ modeSource: 'manual', manualMode: mode }, Object.assign({}, car, { route: route }));
+            M.PAGES[M.PAGE_GROUP[m.to.key]].forEach(() => {
+                const inf = m.info();
+                Object.keys(inf).forEach((k) => { const t = plain(inf[k].text); if (/7777|RANGE/.test(t)) seen.push(mode + ' ' + m._page(m.to.key) + ' ' + k + ' ' + JSON.stringify(t)); });
+                m.nextPage(); for (let i = 0; i < 3; i++) m.step(33, Object.assign({}, car, { route: route }));
+            });
+        });
+    });
+    assert.deepStrictEqual(seen, []);
+    assert.ok(Object.keys(M.PAGES).every((g) => M.PAGES[g].indexOf('range') < 0), 'no range page');
+    // the fuel's gauges stay (the owner: "keep the gauges"): WHITE RING's dial, ID8 SPORT's gauge, POKER's bar (its stack until 0.18.0), LENS's and AMBER's bar
+    const lit = (mode, layer, key, j) => mk({ modeSource: 'manual', manualMode: mode }, car).uniforms(layer)[key][j];
+    assert.ok(lit('RING', 'wring', 'u_wa', 3) > 0 && lit('ID8M', 'isrev', 'u_g1', 3) > 0 && lit('POKER', 'temps', 'u_ps', 3) > 0 && lit('LENS', 'shift', 'u_lb', 0) > 0 && lit('AMBER', 'shift', 'u_lb', 0) > 0);
+    assert.strictEqual(mk({ modeSource: 'manual', manualMode: 'RING' }, car).info().val0.text, '65%', 'WHITE RING: the fuel\'s share');
 });
 
 test('one car in every look (the owner, Dec 6 2026): M, ID8 SPORT and the info block\'s tyre card draw shaders/car.glsl\'s car, and only those', () => {
@@ -988,10 +1028,10 @@ test('one car in every look (the owner, Dec 6 2026): M, ID8 SPORT and the info b
         const has = /void carIcon\(/.test(shaders.layers[l].fs), calls = /\bcarIcon\(acc/.test(shaders.layers[l].fs);
         assert.strictEqual(has && calls, ['mgauge', 'isport', 'info'].indexOf(l) >= 0, l);
     });
-    // the info block's car is shown on ID8's tyres page (0.9.12: its card on the right, 1.15 times: 0.506), not on its first page (the range)
+    // the info block's car is shown on ID8's tyres page (0.9.12: its card on the right, 1.15 times: 0.506), not on its first page (the trip)
     const u = mk({ modeSource: 'manual', manualMode: 'ID8', bcPage: 'info:tyres' }).uniforms('info');
     assert.ok(u.u_ik[3] === 1 && Math.abs(u.u_ik[2] - 0.44 * 1.15) < 1e-9, 'ID8 tyres ' + u.u_ik);
-    assert.strictEqual(mk({ modeSource: 'manual', manualMode: 'ID8' }).uniforms('info').u_ik[3], 0, 'ID8: no car on the range page');
+    assert.strictEqual(mk({ modeSource: 'manual', manualMode: 'ID8' }).uniforms('info').u_ik[3], 0, 'ID8: no car on the trip page');
     assert.strictEqual((mk({ modeSource: 'manual', manualMode: 'M' }).uniforms('info').u_ik || [0, 0, 0, 0])[3], 0, 'M: the mgauge layer\'s car');
 });
 
