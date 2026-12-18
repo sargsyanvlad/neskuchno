@@ -70,7 +70,7 @@ const WHITELIST = {
     [FES]: { statusFESVehicleDynamicSwitchHMI: 'rs', statusSwitchDriveDynamicSport2: 'rs',     // 0.7.0: the sport display's boost (WHITE RING's boost dial; SPORT's right bar until Dec 7 2026)
         statusActualValueTorque2: 'rs' },                                                          // 0.8.0: the engine's torque (the turbo cool-down's load)
     [VEHICLE]: { statusDayNightChangeOver: 'rs', statusNewCurrentUnitsStatusExt: 'rs' },
-    [VCOND]: { VehicleCondition: 's' },
+    [VCOND]: { VehicleCondition: 's', vehicleConditionNoCrc: 's' },     // 0.18.1: the copy without a CRC (some cars send only it)
     [TPMS]: { statusTyrePressure: 'rs', statusTyreTemperature: 'rs' },     // Dec 5 2026: the tyres' temperatures (M's left wing)
     [KOMBI]: { statusRangeTankStatus: 'rs', statusBordcomputerAverage: 'rs', statusBordcomputerTravelData: 'rs' },
     [MEDIA]: { playerMetadata: 'rs' },
@@ -313,7 +313,7 @@ function mediaOf(v) {
 class Signals {
     /**
      * ctx: { signals (the kit's: only .watch is used), log }.  opts: { now: () => ms (tests), limits: overrides }
-     * `onVehicleCondition(raw)` is called with VehicleCondition's raw value (nsk VehicleState guard); `onStalk(field, raw)` with the left stalk's
+     * `onVehicleCondition(raw, noCrc)` is called with VehicleCondition's raw value, noCrc true for its copy vehicleConditionNoCrc (0.18.1; nsk VehicleState guard); `onStalk(field, raw)` with the left stalk's
      * (the BC button, 0.9.4).
      */
     constructor(ctx, opts) {
@@ -443,7 +443,7 @@ class Signals {
             this._once('dn ' + x, 'day / night value: ' + JSON.stringify(x));
             if (c === 1 || c === 2) this._put('dayNight', c);
         } };
-        handlers[VCOND] = { VehicleCondition: (v) => this.onVehicleCondition(v) };
+        handlers[VCOND] = { VehicleCondition: (v) => this.onVehicleCondition(v), vehicleConditionNoCrc: (v) => this.onVehicleCondition(v, true) };
         // the info block (0.3.0). The units are read with the day / night on the same interface.
         handlers[VEHICLE].statusNewCurrentUnitsStatusExt = (v) => {
             const u = pressureUnitOf(v && v.unitOfMeasurementAirPressure);

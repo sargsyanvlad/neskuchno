@@ -284,7 +284,7 @@ test('subscribes only to the whitelisted fields (read-only), nothing else is cal
         'de.bmw.infrastructure.VehicleInformation': ['DataPowerTrain2', 'statusGearboxDrive'],
         'de.bmw.infotainment.drivingexcitement.FES': ['statusActualValueTorque2', 'statusFESVehicleDynamicSwitchHMI', 'statusSwitchDriveDynamicSport2'],
         'de.bmw.infotainment.vehicle.Vehicle': ['statusDayNightChangeOver', 'statusNewCurrentUnitsStatusExt'],
-        'de.bmw.infrastructure.VehicleCondition': ['VehicleCondition'],
+        'de.bmw.infrastructure.VehicleCondition': ['VehicleCondition', 'vehicleConditionNoCrc'],     // 0.18.1: the copy without a CRC
         'de.bmw.infotainment.vehicle.TPMS': ['statusTyrePressure', 'statusTyreTemperature'],     // Dec 5 2026: the tyres' temperatures (M)
         'de.bmw.infotainment.KombiIF': ['statusBordcomputerAverage', 'statusBordcomputerTravelData', 'statusRangeTankStatus'],
         'de.bmw.infotainment.hmi.hmimediastate.HmiMediaState': ['playerMetadata'],
@@ -705,6 +705,57 @@ test('vehicle state 5 (off) while showing drops everything too', async () => {
     await f.done();
 });
 
+// 0.18.1: some cars send the vehicle state only as vehicleConditionNoCrc (cauliflowermossgrape/idrive7-apps kit/runtime/condition.js)
+test('a car that sends only the copy without a CRC: Show allowed by it, switch-off drops by it', async () => {
+    const f = await setup();
+    f.sig.conditionNoCrc('FAHREN'); f.sig.speed(0); f.sig.rpm(0); f.sig.gear('P');
+    await H.sleep(20);
+    assert.ok(f.log.has(/vehicle state: read from vehicleConditionNoCrc/), f.log.lines.join('\n'));
+    assert.ok(f.eng.show().ok, 'the copy without a CRC lets Show');
+    await H.waitFor(() => f.eng.state === 'on');
+    f.sig.conditionNoCrc('FAHRBEREITSCHAFT_BEENDEN');
+    await H.waitFor(() => f.eng.state === 'failed');
+    assert.ok(/switching off/.test(f.eng.reason));
+    await H.waitFor(() => f.mock.liveLayers().length === 0);
+    await f.done();
+});
+
+test('both copies: the one with a CRC is read once it names a state; the other one is then ignored', async () => {
+    const VehicleState = require('../shared/vehicle_state');
+    const lines = [];
+    const log = { info: (m) => lines.push(m), warn: (m) => lines.push(m) };
+    // the copy with a CRC unfilled (15), the one without names the state: the one without is read, the 15 ignored
+    let vs = new VehicleState(log);
+    vs.feed({ statusConditionVehicle: 15 });
+    assert.ok(vs.hold(), 'nothing known yet: an unknown state holds, as before');
+    vs.feed({ statusConditionVehicle: 'FAHREN' }, true);
+    assert.ok(!vs.hold() && !vs.drop(), 'the copy without a CRC names 10');
+    vs.feed({ statusConditionVehicle: 15 });
+    assert.ok(!vs.hold(), 'the copy with a CRC still unfilled: not read');
+    vs.feed({ statusConditionVehicle: 'FAHRBEREITSCHAFT_BEENDEN' }, true);
+    assert.ok(vs.drop(), 'switch-off from the copy without a CRC');
+    vs.stop();
+    // both send: the one with a CRC is read; a stale value of the other changes nothing
+    vs = new VehicleState(log);
+    vs.feed({ statusConditionVehicle: 'FAHREN' }, true);
+    vs.feed({ statusConditionVehicle: 'FAHREN' });
+    vs.feed({ statusConditionVehicle: 'WOHNEN' }, true);
+    assert.ok(!vs.drop() && !vs.hold(), 'the copy with a CRC took over: the other is not read');
+    vs.feed({ statusConditionVehicle: 'FAHRBEREITSCHAFT_BEENDEN' });
+    assert.ok(vs.drop(), 'switch-off from the copy with a CRC');
+    vs.feed({ statusConditionVehicle: 15 });
+    assert.ok(vs.hold(), 'an unknown state of the copy read holds, as before');
+    vs.stop();
+    // a car with the copy with a CRC only (this car, Dec 7 2026): as before 0.18.1
+    vs = new VehicleState(log);
+    vs.feed({ statusConditionVehicle: 'FAHREN' });
+    assert.ok(!vs.hold());
+    vs.feed({ statusConditionVehicle: 'WOHNEN' });
+    assert.ok(vs.drop());
+    vs.stop();
+    assert.ok(lines.some((l) => /read from VehicleCondition$/.test(l)) && lines.some((l) => /read from vehicleConditionNoCrc/.test(l)), lines.join('\n'));
+});
+
 test('an exception in the draw loop drops everything', async () => {
     const f = await setup();
     await f.show();
@@ -1025,6 +1076,30 @@ test('a pop-up of BMW\'s own (slot 0x202 shown in the slot table): every layer t
     assert.strictEqual(f.u('bg', 'u_t')[3], 0, 'held a moment after it went');
     await f.step(30, 33);                                             // 2 s: back
     NAMES.forEach((n) => assert.strictEqual(f.u(n, 'u_t')[3], shown[n], n + ' back'));
+    await f.done();
+});
+
+// 0.18.1: cluster-render 0.9.0's loss guard puts its strikes, quarantines and the apps let back one at a time in the status text
+test('cluster-render\'s loss guard lines are logged as they change (a Log view key line), nothing else follows from them', async () => {
+    const f = await setup();
+    await f.show();
+    await f.sync();
+    assert.ok(!f.log.has(/cluster-render loss guard/), 'no line while the guard says nothing');
+    f.mock.slotTable = 'loss guard: robertn_waze_cluster: 1 strike of 2, the last 1800 ms after its layer map\nslot 0x203 status 2: 0x10004f8 class 0 map 1';
+    await f.sync();
+    await f.step(3, 33);
+    assert.ok(f.log.has(/^I cluster-render loss guard: robertn_waze_cluster: 1 strike of 2, the last 1800 ms after its layer map$/), f.log.lines.join('\n'));
+    const n = f.log.lines.filter((l) => /cluster-render loss guard/.test(l)).length;
+    await f.sync();
+    assert.strictEqual(f.log.lines.filter((l) => /cluster-render loss guard/.test(l)).length, n, 'the same lines are not logged again');
+    f.mock.slotTable = 'slot 0x203 status 2: 0x10004f8 class 0 map 1';
+    await f.sync();
+    assert.ok(f.log.has(/^I cluster-render loss guard: no strikes now$/), f.log.lines.join('\n'));
+    assert.strictEqual(f.eng.state, 'on', 'a line of the guard is only logged');
+    const QR = require('../shared/nsk_logqr');
+    const keys = QR.keyLines(f.log.lines.slice().reverse().map((l) => '2026-12-17T10:00:00.000Z INFO ' + l.slice(2)));
+    const k = keys.filter((x) => x.name === 'loss guard')[0];
+    assert.ok(k && k.items.length >= 1, JSON.stringify(keys.map((x) => x.name)));
     await f.done();
 });
 

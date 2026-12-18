@@ -91,6 +91,11 @@ const SLOT_LOGS = 60;
 const TURN_SLOTS = ['103', '105'];
 const TURN_CONTENT = /\b0x0*1000310\b/i;
 const TURN_LOGS = 40;
+// 0.18.1: cluster-render 0.9.0's loss guard (its README, PROTOCOL.md; src/loss_guard.cpp status_text: facts only) puts lines `loss guard: <app>:
+// N strike(s) of 2, ...`, `loss guard: <app> quarantined until the next ignition cycle: ...` and `loss guard: the apps let back one at a time ...`
+// in the status text this engine reads twice a second: logged as their set changes (another app's strike, a KOMBI loss), 20 lines a Show at most.
+const GUARD_LOGS = 20;
+const GUARD_LINE = /^loss guard: /;
 const LAYERS = [                       // draw order = z
     { name: 'bg', shader: 'bg', samplers: { u_grain: 'grain' } },        // (the ribbons dial_l and dial_r came next until 0.9.6: no look drew them after SPORT went)
     { name: 'mside', shader: 'mside', samplers: {} },                // the M look's rev counters (0.6.0; a 1 px rectangle in the other looks)
@@ -171,6 +176,8 @@ class NskEngine {
         this.slotLogs = 0;
         this.turnRow = null;            // 0.9.8: the CarPlay turn box's rows last logged (null: not seen this Show), and how many such lines
         this.turnLogs = 0;
+        this.guardRow = '';             // 0.18.1: cluster-render's loss guard lines last logged ('' none), and how many such lines this Show
+        this.guardLogs = 0;
         this.targetEv = null;           // 0.9.7: cluster-render's last target event as it came (its guide_disabled is logged)
         this.last = 0;
         this.frames = 0;
@@ -184,7 +191,7 @@ class NskEngine {
         this.wordWas = null;            // 0.9.11: the tachometer's word last logged
         this.wordLogs = 0;
         this.bc = new BcButton({ log: this.log, now: this.now, onPress: (held, field) => this._bcPress(held, field) });
-        this.sig = new Signals({ signals: ctx.signals, log: this.log }, { now: this.now, limits: d.limits, onVehicleCondition: (v) => this.vs.feed(v),
+        this.sig = new Signals({ signals: ctx.signals, log: this.log }, { now: this.now, limits: d.limits, onVehicleCondition: (v, noCrc) => this.vs.feed(v, noCrc),
             onStalk: (f, v) => this.bc.feed(f, v) });
         // 0.9.10: the route's turns are asked for only while a route runs, Neskuchno shows with its info block and the setting wants the card
         this.route = new Route({ signals: ctx.signals, log: this.log }, { now: this.now, routing: () => this.sig.routing(),
@@ -448,6 +455,8 @@ class NskEngine {
         this.slotLogs = 0;
         this.turnRow = null;
         this.turnLogs = 0;
+        this.guardRow = '';
+        this.guardLogs = 0;
         try { this.model.giveWay(false); } catch (e) { /* the model is plain data */ }
         this.cr = null;
         if (cr) {
@@ -661,8 +670,9 @@ class NskEngine {
         if (this.cr !== cr || typeof text !== 'string') return;
         const pop = this.settings.get('giveWay') !== false, adv = this.settings.get('assistView') !== false;
         let slot = '', advRow = '';
-        const shownIds = [], turn = [];
+        const shownIds = [], turn = [], guard = [];
         text.split(/\r?\n/).forEach((line) => {
+            if (GUARD_LINE.test(line)) { guard.push(line.replace(GUARD_LINE, '').trim()); return; }
             const m = /slot 0x0*([0-9a-f]+) status \d+:(.*)$/i.exec(line);
             if (!m) return;
             const id = m[1].toLowerCase(), shown = /map [12]\b/.test(m[2]);
@@ -691,6 +701,14 @@ class NskEngine {
                 (this.turnLogs === TURN_LOGS ? ' (the last such line this Show)' : ''));
         }
         this.turnRow = turnKey;
+        // cluster-render's loss guard (0.18.1): its strikes, quarantines and the apps let back one at a time, as they change
+        const guardKey = guard.join('; ');
+        if (guardKey !== this.guardRow && this.guardLogs < GUARD_LOGS) {
+            this.guardLogs++;
+            this.log.info('cluster-render loss guard: ' + (guardKey ? guardKey.slice(0, 400) : 'no strikes now') +
+                (this.guardLogs === GUARD_LOGS ? ' (the last such line this Show)' : ''));
+        }
+        this.guardRow = guardKey;
         if (!slot) return;
         // a new give-way, or another slot in one (a BMW pop-up while the assisted driving view keeps it going): logged and counted
         if (!this.popup.last || this.now() - this.popup.last >= POPUP_HOLD_MS || slot !== this.popup.slot) {

@@ -63,6 +63,25 @@ test('every shader stays light: 0.2.0\'s ribbon shader blanked the cluster on it
     });
 });
 
+// 0.18.1: cluster-render's PROTOCOL.md keeps u_mvp, u_mv, u_m, u_v, u_p and u_normal for the renderer (mat4); a shader that declared
+// u_p as its own did not compile on another app's car (ANIMOTION, Dec 10 2026). None of ours may use those names, in any shader.
+const RESERVED_UNIFORMS = /\bu_(mvp|mv|m|v|p|normal)\b/;
+test('no shader uses a uniform name cluster-render keeps for itself (u_mvp, u_mv, u_m, u_v, u_p, u_normal)', () => {
+    Object.keys(shaders.layers).forEach((k) => {
+        const l = shaders.layers[k];
+        Object.keys(l).forEach((part) => {           // the source and the uniforms the engine sends it
+            const m = RESERVED_UNIFORMS.exec(typeof l[part] === 'string' ? l[part] : JSON.stringify(l[part]));
+            assert.ok(!m, k + ' (' + part + ') uses ' + (m && m[0]) + ', a name cluster-render keeps for itself');
+        });
+    });
+    const fs = require('fs');
+    fs.readdirSync(path.join(ROOT, 'shaders')).filter((f) => /\.glsl$/.test(f)).forEach((f) => {
+        const m = RESERVED_UNIFORMS.exec(fs.readFileSync(path.join(ROOT, 'shaders', f), 'utf8'));
+        assert.ok(!m, 'shaders/' + f + ' uses ' + (m && m[0]));
+    });
+    assert.ok(RESERVED_UNIFORMS.test('uniform vec4 u_p;') && !RESERVED_UNIFORMS.test('uniform vec4 u_pk;'), 'the check itself');
+});
+
 test('traffic: nothing sent while nothing changes; the worst case stays far under what a socket carries', async () => {
     const t = await measureTraffic();
     assert.strictEqual(t.steady.messages, 0);

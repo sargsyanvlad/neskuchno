@@ -72,7 +72,8 @@ anything BMW draws is higher than our layers. That is the parked test.
    notes; without it WHITE RING's boost dial (SPORT's bar until Dec 7 2026) is empty and its value a dash. So are **the engine torque** (0.8.0, `FES.statusActualValueTorque2`) and **the gearbox oil**
    (`analytics.BasicDataSet`, subscribed only): without them the turbo estimate goes by the rpm (and the boost), the warm-up by the engine oil.
 4. **The `VehicleCondition` values** (1, 2, 3, 5, 7, 8, 10, 12) are from other projects' notes. A value we do not know holds the layers (no new Show)
-   and is logged once.
+   and is logged once. Since 0.18.1 the state is read from either copy the car sends (`VehicleCondition`, or `vehicleConditionNoCrc` while only it names
+   a known state; some cars send only that one), so the switch-off guard does not go blind on such a car.
 5. **The KOMBI's GPU limits.** The marks are other people's cars (tokens 8748 held / 8724 crashed; texture reads 32 held / 38 restarted). Neskuchno is
    far under both by those counts, **and yet 0.2.0 blanked the whole cluster about 1.5 s after its layers appeared on its first real run** (4844 tokens in its ribbon shader, a heavy per-pixel loop
    over a large rectangle). So the counts above are not a safe limit; the cause is a hypothesis (the KOMBI display service restarting under one heavy shader). 0.2.1 has a much lighter ribbon shader (2963 tokens,
