@@ -30,6 +30,28 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 17 2026 (0.18.1, on the bench only): **what changed round the app since Dec 1: the vehicle state's second copy, cluster-render's loss guard in the log, its reserved uniform names**
+(the owner: "study what changed in mgu Store and the other repositories meanwhile", then "do it" for the three points taken from it. Read on GitHub Dec 17 2026:
+mgu Store 0.9.60, cluster-render 0.9.10 (0.8.20 on Dec 1), mgu-deploy 0.8.47, mgu-render 0.6.34; nothing there changes what Neskuchno relies on. Facts only from
+GPL code.) No look changed; no new layer; one new field of an interface already read.
+- **The vehicle state's second copy.** The car sends VehicleCondition twice, `VehicleCondition` and `vehicleConditionNoCrc`, and some cars only the copy without
+  a CRC (cauliflowermossgrape/idrive7-apps `kit/runtime/condition.js`, MIT). Both are now subscribed (`_optional`, as the interface was); one is read
+  (`shared/vehicle_state.js`, `feed(v, noCrc)`): the copy with a CRC once it names a known state, the one without while only it has; before either has, both
+  as one (an unknown state holds, as before). Logged: `vehicle state: read from ...`, each copy's raw values once. This car sent the copy with a CRC (Dec 7
+  2026), so on it nothing changes; on a car with the other copy only, the switch-off guard and READY / OFF had nothing to go by.
+- **cluster-render's loss guard in the log.** cluster-render 0.9.0 puts its strikes, quarantines and the apps let back one at a time after a KOMBI loss
+  (`loss guard: ...`) in the status text the engine reads twice a second: logged as they change (`cluster-render loss guard: ...`, 20 lines a Show at most;
+  `no strikes now` when they go), a quiet key line in the Log view (`loss guard`). Nothing else follows from them (the fail-safes of 0.17.1 stay as they were).
+  With Maps on cluster also drawing, a KOMBI loss strikes neither app (two suspects) and lets them back one at a time: Neskuchno's socket may close then.
+- **Reserved uniform names.** cluster-render's PROTOCOL.md keeps `u_mvp`, `u_mv`, `u_m`, `u_v`, `u_p` and `u_normal` for itself (mat4); a `u_p` of
+  another app's own did not compile on its owner's car (ANIMOTION, Dec 10 2026). None of ours uses them; `test/budget.test.js` now refuses them in every
+  shader source and uniform list.
+- Also learnt, nothing to change: cluster-render 0.9.0 sends new shaders to the KOMBI in bursts of up to 16, then one every 125 ms (ours are 16 plus the
+  text layers' one: one layer may wait about 0.1 s at Show); 0.8.24 refuses head units without vsomeip 3 (2019 software); mgu-render 0.6.32 may free a
+  background app's pictures and close it (the kit reconnects after 3 s and sends everything again: the picker's pictures come back). Hyperionism's
+  Cockpit+ ships its own cluster-render 2.9.11 and asks to keep only its source: not tried with Neskuchno.
+- Not seen on the car: the copy without a CRC (this car is not expected to need it), the loss guard's lines (they show only after a KOMBI loss).
+
 Dec 12 2026 (0.18.0, on the bench only): **POKER redrawn after the owner's picture of a poker-chip cluster; 0.17.3 folded in**
 (the owner sent, with no words, a picture of a cluster with two dials ringed with poker chips; asked what to do with it, chose "redo POKER after it".
 0.17.3, below, was never merged on its own: it ships in 0.18.0.) The line-style card table of 0.16.1-0.17.2 is gone; POKER is now the picture's, 1:1 where

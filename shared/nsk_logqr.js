@@ -185,6 +185,8 @@ const KEYS = [
     // 0.17.0: the automatic Show (setting autoShow): the app's start with the setting on (did mgu Store start it at the boot?), its tries,
     // its guard turning it off (quiet: no row while the setting was never on)
     { name: 'automatic Show', re: /^(automatic Show|Neskuchno started: .*automatic Show)/, pri: [2.3, 3.2, 6.8, 9.8], quiet: true },
+    // 0.18.1: cluster-render's loss guard: strikes, quarantines, apps let back one at a time (quiet: no row while it never spoke)
+    { name: 'loss guard', re: /^cluster-render loss guard: /, pri: [2.4, 8.5], quiet: true },
 ];
 const LINE = /^\d{4}-\d\d-\d\dT(\d\d:\d\d:\d\d)[.\d]*Z (\w+) ([\s\S]*)$/;
 

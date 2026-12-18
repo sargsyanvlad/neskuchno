@@ -74,6 +74,7 @@ function makeSignals() {
     s.program = (v) => s.feed(I.MDRIVE, 'dataDisplayGearbox', { displayProgramGearbox: v, displayGear: 4 });     // 0.10.1: the programme the cluster shows
     s.dayNight = (v) => s.feed(I.V, 'statusDayNightChangeOver', v);
     s.condition = (v) => s.feed(I.VCOND, 'VehicleCondition', { statusConditionVehicle: v });
+    s.conditionNoCrc = (v) => s.feed(I.VCOND, 'vehicleConditionNoCrc', { statusConditionVehicle: v });     // 0.18.1: the copy without a CRC
     // the info block (0.3.0), raw as the car sends them
     s.units = (p, t) => s.feed(I.V, 'statusNewCurrentUnitsStatusExt', t === undefined ? { unitOfMeasurementAirPressure: p } : { unitOfMeasurementAirPressure: p, unitOfMeasurementTemperature: t });
     s.tyres = (fl, fr, rl, rr) => s.feed(I.TPMS, 'statusTyrePressure', { actualValuePressureTyreFLH: Math.round(fl * 10), actualValuePressureTyreFRH: Math.round(fr * 10),

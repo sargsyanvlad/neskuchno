@@ -201,6 +201,8 @@ ID8, WHITE RING и CURVE: кнопка BC до страницы шин): фот�
 
 **33. POKER по картинке (новое в 0.18.0).** Вручную выбрать POKER. (а) Оба круга целиком видны: восемь фишек вокруг каждого не уходят под козырёк, в скошенные углы и в лампы справа; нижние фишки выше полосы BMW. (б) Спидометр: красная полоса доходит до скорости и совпадает с заводским спидометром; тахометр: бронзовая полоса до оборотов, красное с прогнозируемой отсечки; стрелки видны и не мерцают. (в) Режим движения в красной плашке совпадает с режимом машины; три карточки (масло, наддув, охлаждающая жидкость) читаются, у наддува число или прочерк (если машина его не шлёт); кнопка BC: музыка, поездка, снова карточки. (г) Маршрут CarPlay: поворот над плашкой, карточки на месте. (д) Внизу: полоса топлива, знак, машина на дороге, давление шин; ничего не лежит на полосе BMW. Фото днём и ночью, на ходу.
 
+**34. Состояние машины и защита cluster-render (новое в 0.18.1).** Ничего специально делать не нужно. При обычной поездке в **Log** среди строк должна быть `vehicle state: read from VehicleCondition` (машина шлёт обычную копию состояния), выключение машины по-прежнему снимает слои. Если приборка когда-нибудь погаснет и загрузится заново: фото ключевых строк, среди них `loss guard` (что cluster-render записал на чей счёт).
+
 ## Условия остановки (STOP)
 Остановиться, нажать Hide, не ездить с Neskuchno, прислать фото, если:
 - хоть одна родная лампа или сообщение закрыты или затемнены нашими слоями;
@@ -411,6 +413,8 @@ lit edge without teeth (a close photo); LENS's lit glass a thin glow along the l
 **32. No reading twice (new in 0.17.3, released in 0.18.0).** The range (km with the pump) shows only in BMW's bottom strip: no Neskuchno look shows it any more (AMBER and LENS: only the pump and the bar by the fuel; WHITE RING: nothing under the fuel's percent; ID8 SPORT: nothing right of the fuel gauge; POKER: only the pump and the bar by the fuel; no range page in ID8, ID8 SPORT and CURVE). HORIZON without a route: the TRIP card on the left (the time, the length, the average speed and consumption); during a route the turn in its place. Photos of AMBER at night with BMW's strip (as the photo of Dec 11) and of HORIZON.
 
 **33. POKER after the picture (new in 0.18.0).** Choose POKER by hand. (a) Both dials whole in view: the eight chips round each clear of the hood, the slanted corners and the right-hand lamps; the lower chips above BMW's strip. (b) The speedometer: the red band reaches the speed and agrees with the factory speedometer; the rev counter: the bronze band to the rpm, red from the predicted limit; the needles seen, not flickering. (c) The drive mode in the red box agrees with the car's; the three cards (the oil, the boost, the coolant) readable, the boost a number or a dash (if the car does not send it); BC: now playing, the trip, the cards again. (d) A CarPlay route: the turn over the box, the cards in place. (e) The row: the fuel's bar, the sign, the car on the road, the tyres' pressures; nothing on BMW's strip. Photos by day and by night, while driving.
+
+**34. The vehicle state and cluster-render's guard (new in 0.18.1).** Nothing to do on purpose. On an ordinary drive the **Log** has `vehicle state: read from VehicleCondition` (the car sends the usual copy of the state), and switching the car off still drops the layers. If the cluster ever goes dark and boots again: a photo of the key lines, among them `loss guard` (what cluster-render put down to whom).
 
 ## STOP conditions
 Stop, press Hide, do not drive with Neskuchno, send photos, if:
