@@ -1,5 +1,9 @@
 # Neskuchno - STATUS
 
+Dec 22 2026 (0.19.0, bench only) — HORIZON can host a live map in its left card. Off by default.
+The phone and head unit must supply an independent stream for background navigation.
+See [the map checks](docs/MAP.md) before a parked test.
+
 Updated at every milestone. "Bench" means: against `bench/mock_cluster.js` (a mock of the cluster-render socket), in the mgu kit's stub head unit, or in a
 software WebGL renderer (Chrome / SwiftShader) that draws the app's real GLSL. **What has run on the car:** 0.2.0 once (it blanked the whole cluster about 1.5 s
 after its layers appeared) and 0.2.1 once, parked, for about 18 s (Dec 1 2026, the owner's video and photo: it did **not** blank the cluster). Nothing longer, nothing

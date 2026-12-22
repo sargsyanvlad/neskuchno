@@ -8,6 +8,12 @@ with fresh air (engine on in steps 6 to 9), ideally with a second person who can
 
 ---
 
+### 0.19.0 · HORIZON
+
+На стоянке с выключенным автопоказом сначала проверьте штатную приборку, затем пройдите [проверку карты](MAP.md). При потере видео должны вернуться поворот или Trip. Убедитесь, что Hide возвращает штатную панель.
+
+Parked with automatic Show off, first test the stock cluster, then follow the [map procedure](MAP.md). Check that the turn or Trip returns on video loss and Hide restores BMW’s cluster.
+
 # Часть 1. По-русски
 
 Почти ничего из этого не проверено на машине. Версию 0.2.0 запускали на машине один раз: **вся приборка погасла примерно через 1,5 с после появления слоёв**.

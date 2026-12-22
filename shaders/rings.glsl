@@ -65,8 +65,13 @@ vec4 horizon(vec2 p) {
     return a;
 }
 
+uniform vec4 u_map; // the left card only opens once hosted video advances
 void main() {
     vec2 p = u_box.xy + v_uv * u_box.zw;
+    if (u_map.z > 0.0 && all(greaterThanEqual(p, u_map.xy)) && all(lessThan(p, u_map.xy + u_map.zw))) {
+        gl_FragColor = vec4(0.0);
+        return;
+    }
     vec4 acc = vec4(0.0);
     if (u_hz.x > 0.0) acc = horizon(p) * u_hz.x;
     if (u_rv.y > 0.0) {

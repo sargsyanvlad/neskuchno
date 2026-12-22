@@ -175,6 +175,7 @@ const KEYS = [
     { name: 'route flags', re: /^route flag /, pri: [1, 4.5, 5.5] },                                          // 0.9.10: a route runs (raw); 0.9.14: the provider
     { name: 'route', re: /^route: (a route runs|the route ended|the first turn|no turn for)/, pri: [1.5, 6] },  // 0.9.14: the route's start and end, the card
     { name: 'route list', re: /^route: (reply|the list says|asking failed|asking without|this kit)/, pri: [2, 6.5] },        // 0.9.10: what queryContent answered; 0.9.15: the kinds the unit refused
+    { name: 'map window', re: /^map window: /, pri: [1.6, 7.5], quiet: true },
     { name: 'CarPlay turn box', re: /^CarPlay turn box \(/, pri: [2.5, 9, 11] },
     { name: 'KOMBI slots shown', re: /^KOMBI slots shown: /, pri: [3, 9.5] },
     { name: 'cluster-render target', re: /^target \S+ .*guide_disabled /, pri: [3.5, 10] },

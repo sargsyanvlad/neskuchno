@@ -1369,4 +1369,89 @@ test('the route card (0.9.14): CarPlay\'s route found by the guidance\'s provide
     await f.done();
 });
 
+test('HORIZON: map requires an advancing hosted video, follows placement and yields to BMW', async () => {
+    const f = await setup({ hello: { text: 1 }, settings: { modeSource: 'manual', manualMode: 'HORIZON' } });
+    const rect = require('../shared/nsk_map').BOX;
+    const closed = [0, 0, 0, 0];
+    function video(n) {
+        return 'layer 72 video of waze-on-cluster on panel, content z 0: shown\n  ' + n + ' sent, 1 unchanged, 0 within threshold';
+    }
+    const windowIs = (box) => {
+        assert.deepStrictEqual(f.u('bg', 'u_map'), box, 'the sky');
+        assert.deepStrictEqual(f.u('rings', 'u_map'), box, 'the dawn');
+    };
+    try {
+        await f.show();
+        await f.step(22, 200);
+        assert.strictEqual(f.mock.opsOf('host').length, 0, 'opt in only');
+        f.settings.set('clusterMap', true);
+        await f.step(2);
+        assert.strictEqual(f.mock.opsOf('host').length, 1);
+        assert.strictEqual(f.mock.liveLayers().length, 64, 'no extra layer owned by the panel');
+        assert.ok(/^TRIP/.test(f.textOf('lbl0')));
+        windowIs(closed);
+        f.mock.slotTable = video(10);
+        await f.sync();
+        await f.step(2);
+        windowIs(closed);
+        f.mock.slotTable = video(12);
+        await f.sync();
+        await f.step(2);
+        windowIs(rect);
+        assert.strictEqual(f.textOf('lbl0'), '');
+        assert.deepStrictEqual(f.eng.model.rect('route').slice(2), [1, 1]);
+        f.eng._bcPress(130, 'test');
+        await f.step(2);
+        windowIs(rect);
+        assert.strictEqual(f.mock.opsOf('host').length, 1, 'BC does not move the map');
+        f.mock.slotTable = video(13) + '\nslot 0x202 status 2: 0x1000351 class 0 map 1';
+        await f.sync();
+        await f.step(1, 100);
+        windowIs(closed);
+        const h = f.mock.opsOf('host')[1];
+        assert.strictEqual(h.shown, 0);
+        assert.strictEqual(h.hide, 1);
+        f.mock.slotTable = video(14);
+        await f.step(10, 200);
+        windowIs(closed);
+        f.mock.slotTable = video(15);
+        await f.sync();
+        await f.step(1);
+        windowIs(rect);
+        f.mock.slotTable = video(15).replace('shown', 'stalled');
+        await f.sync();
+        await f.step(1);
+        windowIs(closed);
+        assert.ok(/^TRIP/.test(f.textOf('lbl0')));
+        f.settings.set('manualMode', 'M');
+        await f.step(1);
+        assert.strictEqual(f.mock.opsOf('unhost').length, 1);
+        f.settings.set('manualMode', 'HORIZON');
+        await f.step(20, 150);
+        assert.strictEqual(f.mock.opsOf('host').length, 4);
+        f.eng.hide();
+        await H.waitFor(() => !f.mock.conns.length, 1500);
+        assert.strictEqual(f.eng.model.mapRect, null);
+        assert.strictEqual(f.mock.liveLayers().length, 0);
+    } finally { await f.done(); }
+});
+
+test('HORIZON refuses a map host without hidden-host support, and fails safe on a rejected request', async () => {
+    const settings = { modeSource: 'manual', manualMode: 'HORIZON', clusterMap: true };
+    const f = await setup({ hello: { text: 1, host_hide: 0 }, settings });
+    try {
+        await f.show(); await f.step(22, 200);
+        assert.strictEqual(f.mock.opsOf('host').length, 0);
+        assert.ok(/^TRIP/.test(f.textOf('lbl0')));
+    } finally { await f.done(); }
+    const g = await setup({ hello: { text: 1 }, settings });
+    try {
+        g.mock.refuse('host', 'rejected');
+        await g.show(); await g.step(22, 200);
+        await H.waitFor(() => g.eng.state === 'failed', 1500);
+        assert.strictEqual(g.eng.model.mapRect, null);
+        await H.waitFor(() => !g.mock.liveLayers().length, 1500);
+    } finally { await g.done(); }
+});
+
 run('engine.test.js').then((n) => process.exit(n ? 1 : 0));

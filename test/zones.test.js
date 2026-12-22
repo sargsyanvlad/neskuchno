@@ -43,4 +43,9 @@ test('mode changes caught in the middle (every ordered pair of base modes, 35 % 
     assert.ok(/0 violations/.test(out), out);
 }, 240000);
 
+test('HORIZON: the actual map hole passes every changing pixel only inside the card', () => {
+    if (!haveTools()) return;
+    cp.execFileSync(PY, ['-I', path.join(ROOT, 'tools/map_check.py')], { cwd: ROOT, stdio: 'inherit' });
+}, 60000);
+
 run('zones.test.js').then((n) => process.exit(n ? 1 : 0));

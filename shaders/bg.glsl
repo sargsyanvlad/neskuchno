@@ -26,8 +26,13 @@ float ray(float m, float dy, float k, float y0, float y1, float w) {
     return cov(abs(m - k) * dy - w) * sstep(y0 - 6.0, y0 + 12.0, dy + 448.4) * sstep(y1 + 3.0, y1 - 9.0, dy + 448.4);
 }
 
+uniform vec4 u_map; // the left card only opens once hosted video advances
 void main() {
     vec2 p = u_box.xy + v_uv * u_box.zw;
+    if (u_map.z > 0.0 && all(greaterThanEqual(p, u_map.xy)) && all(lessThan(p, u_map.xy + u_map.zw))) {
+        gl_FragColor = vec4(0.0);
+        return;
+    }
     vec4 acc = vec4(0.0);
     vec2 d = p - vec2(960.0, 330.0);
     vec3 c = mix(u_c0.rgb, u_c1.rgb, clamp(length(d) / 1150.0, 0.0, 1.0));

@@ -37,6 +37,7 @@
  */
 const { ClusterRender, DEFAULT_PATH } = require('./cluster_render_client.js');
 const VehicleState = require('./vehicle_state');
+const { MapWindow } = require('./nsk_map');
 const Signals = require('./nsk_signals');
 const { NskModel } = require('./nsk_model');
 const shaders = require('./nsk_shaders');
@@ -184,6 +185,7 @@ class NskEngine {
         this.tk = newTicks();
         this.messages = 0;
         this.failCount = 0;
+        this.mapWindow = null;
         this.model = new NskModel(atlas.meta, this._modelCfg());
 
         this.vs = new VehicleState(this.log, () => this._vehicleChanged());
@@ -459,6 +461,11 @@ class NskEngine {
         this.guardLogs = 0;
         try { this.model.giveWay(false); } catch (e) { /* the model is plain data */ }
         this.cr = null;
+        if (this.mapWindow) {
+            try { this.mapWindow.request('off'); } catch (e) { /* closing the socket also releases the host */ }
+            this.mapWindow = null;
+            this.model.mapRect = null;
+        }
         if (cr) {
             // layers first (an asset a layer samples cannot be dropped before it), then the assets; then the socket: the
             // service removes whatever is left of this connection when it closes
@@ -507,8 +514,7 @@ class NskEngine {
         const backend = String(h.backend !== undefined ? h.backend : cr.backend || '');
         if (backend !== 'id7') return this.failSafe('hello: backend is "' + backend + '", Neskuchno is made for iDrive 7 (id7)');
         if (!/(^|,)panel:1920x720(,|$)/.test(targets)) return this.failSafe('hello: no 1920x720 panel target (targets: ' + targets + ')');
-        // every feature we use is part of the base protocol (effect layers, R8 assets, uniforms, animate); text layers (hello.text) and
-        // hosting are NOT used. A service whose hello is missing entirely (old / odd build) is not trusted.
+        // Text and hosting are optional. A service with no readable hello is not trusted.
         if (!this.hello) return this.failSafe('hello: the service sent no hello we could read');
         if (h.proto !== undefined && Number(h.proto) !== 1) return this.failSafe('hello: protocol ' + h.proto + ', Neskuchno speaks protocol 1');
         try { this._build(cr); } catch (e) { this.failSafe('building the layers failed: ' + (e && e.stack || e)); }
@@ -573,6 +579,12 @@ class NskEngine {
     _build(cr) {
         this.infoOn = this._infoWanted(cr);
         this.textOn = !!cr.texts;
+        this.mapWindow = new MapWindow(cr, this.hello);
+        this.mapNote = null;
+        this.mapLogs = 0;
+        cr.on('hosting', (target, ev) => {
+            if (this.cr === cr && this.mapWindow) this.mapWindow.hosting(target, ev);
+        });
         this.model.textLayers = this.textOn;      // without text layers M keeps the shaders' gear, speed and temperature rows
         this.layers = LAYERS.filter((L) => (!L.info || this.infoOn) && (!L.text || this.textOn));
         if (this.layers.length + (this.textOn ? this.model.slots().length : 0) > MAX_LAYERS || 4 > MAX_ASSETS) throw new Error('budget');     // the atlas, the grain, the two fonts' atlases
@@ -608,9 +620,15 @@ class NskEngine {
         this.last = this.now();
         this.timer = setInterval(() => this._tick(), this.tickMs);
         if (this.timer.unref) this.timer.unref();
-        if (this.settings.get('giveWay') !== false || this.settings.get('assistView') !== false) {
+        if (this.settings.get('giveWay') !== false || this.settings.get('assistView') !== false ||
+            (this.mapWindow.supported && this.infoOn)) {
             cr.on('status', (text) => this._onStatus(cr, text));
-            this.statusTimer = setInterval(() => { try { if (this.cr === cr && this.state === 'on') cr.status(); } catch (e) { /* gone */ } }, STATUS_MS);
+            this.statusTimer = setInterval(() => {
+                try {
+                    if (this.cr === cr && this.state === 'on' && (this.settings.get('giveWay') !== false ||
+                        this.settings.get('assistView') !== false || this.mapWindow.mode !== 'off')) cr.status();
+                } catch (e) { /* gone */ }
+            }, STATUS_MS);
             if (this.statusTimer.unref) this.statusTimer.unref();
         }
         this.log.info('Neskuchno on the cluster: ' + this.layers.length + ' layers, 2 assets' + (this.textOn ? ', ' + this.texts.length + ' text layers and 2 fonts' : ', no text layers (the service draws none)')
@@ -668,6 +686,7 @@ class NskEngine {
      */
     _onStatus(cr, text) {
         if (this.cr !== cr || typeof text !== 'string') return;
+        if (this.mapWindow) this.mapWindow.status(text, this.now());
         const pop = this.settings.get('giveWay') !== false, adv = this.settings.get('assistView') !== false;
         let slot = '', advRow = '';
         const shownIds = [], turn = [], guard = [];
@@ -821,6 +840,19 @@ class NskEngine {
             if (this.vs.drop()) return this.failSafe('the car is switching off (vehicle state ' + this.vs.text() + ')');
             this.model.giveWay(this._givingWay());
             this._stepModel(dt);
+            const map = this.infoOn && this.settings.get('info') !== false && this.settings.get('clusterMap') === true;
+            this.model.mapRect = this.mapWindow.step(t, map, this.model, this._givingWay());
+            if (map && this.mapLogs < 40) {
+                const win = this.mapWindow;
+                const note = !win.supported ? 'hosting unavailable' : win.mode !== 'show' ? win.mode :
+                    !win.live ? 'waiting for host' : !win.prev ? 'waiting for map video' :
+                        (this.model.mapRect ? 'open ' : 'waiting for frames ') + win.prev.key;
+                if (note !== this.mapNote) {
+                    this.mapNote = note;
+                    this.mapLogs++;
+                    this.log.info('map window: ' + note);
+                }
+            }
             this._logWord();
             this._pushUniforms(false);
             this._pushInfo();
@@ -887,6 +919,7 @@ class NskEngine {
             ', messages ' + this.messages + ', pop-ups ' + this.popup.count + ', fail-safes ' + this.failCount + ', deadman ' + (this.deadman.ok ? 'on' : 'off') +
             ', text layers ' + (this.textOn ? 'yes' : 'no') + ', rss ' + rss + ' MB, BC presses ' + this.bc.presses + (this.bc.longs ? ' (+' + this.bc.longs + ' long)' : '') +
             ' [' + this.model.pagesText() + '] | ' + this.signalsLine() + ' | ' + this.warmLine() +
+            (this.mapWindow && this.settings.get('clusterMap') ? ' | map ' + this.mapWindow.summary() + (m.mapRect ? ' open' : ' closed') : '') +
             ' | turn box ' + (this.turnRow === null ? 'not read' : this.turnRow ? this.turnRow.slice(0, 160) : 'no row') + ' | ' + this.route.status();
     }
 

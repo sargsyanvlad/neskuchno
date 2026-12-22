@@ -262,6 +262,15 @@ class MockCluster extends EventEmitter {
             }
             return this._error(conn, m, 'no such ref');
         }
+        case 'host':
+            if (m.target !== 'map' || m.into !== 'panel' || !this.hello.host_layers ||
+                (m.hide && !this.hello.host_hide) || m.w < 64 || m.h < 32 || m.x < 0 || m.y < 0 ||
+                m.x + m.w > 1920 || m.y + m.h > 720) return this._error(conn, m, 'invalid map host');
+            conn.mapHost = m;
+            return this.send({ev: 'hosting', target: 'map', into: 'panel', state: 'live'}, conn);
+        case 'unhost':
+            conn.mapHost = null;
+            return undefined;
         case 'status':
             // tests put the KOMBI's slot table rows here, as the service prints them: 'slot 0x202 status 2: 0x1000351 class 0 map 1'
             return this.send({ ev: 'status', text: 'mock: ' + this.liveLayers().length + ' layers' + (this.slotTable ? '\n' + this.slotTable : '') }, conn);

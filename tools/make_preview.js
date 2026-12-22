@@ -193,58 +193,73 @@ function dump(name, m, def) {
 const flags = process.argv.slice(2).filter((a) => /^--/.test(a));
 const want = process.argv.slice(2).filter((a) => !/^--/.test(a));
 const out = [];
-if (flags.indexOf('--morphs') >= 0) {
-    // every ordered pair of base modes caught at 35 % and 65 % of the morph: the zone check runs on these too
-    const BASES = require('../shared/nsk_model.js').MODES;      // 0.9.0: seven looks, 42 ordered pairs; Dec 5 2026: six (COMFORT gone), 30
-    const car = Object.assign({}, CAR, { rpm: 3100, speed: 95, gear: 4 });
-    BASES.forEach((a) => BASES.forEach((b) => {
-        if (a === b) return;
-        [0.35, 0.65].forEach((t) => {
-            const m = new NskModel(atlas.meta, { modeSource: 'manual', manualMode: a });
-            for (let i = 0; i < 20; i++) m.step(33, car);
-            m.configure({ modeSource: 'manual', manualMode: b });
-            for (let i = 0; i < 200 && m.morphT < t; i++) m.step(10, car);
-            out.push(dump('morph_' + a + '_' + b + '_' + Math.round(t * 100), m, { pv: 0 }));
-        });
-    }));
+// Standalone pixel test, without changing the saved scene collection.
+if (flags.indexOf('--map-test') >= 0) {
+    const rect = require('../shared/nsk_map').BOX;
+    const scenes = ['hz_drive', 'route_hz', 'assist_hz', 'hz_night'].map((name) => {
+        const def = SCENES.find((d) => d.name === name);
+        const m = sceneFor(def);
+        const closed = dump(name, m, def);
+        m.mapRect = rect;
+        return { closed, open: dump(name, m, def) };
+    });
+    process.stdout.write(JSON.stringify({ rect, scenes }));
+} else writeCollection();
+
+function writeCollection() {
+    if (flags.indexOf('--morphs') >= 0) {
+        // every ordered pair of base modes caught at 35 % and 65 % of the morph: the zone check runs on these too
+        const BASES = require('../shared/nsk_model.js').MODES;      // 0.9.0: seven looks, 42 ordered pairs; Dec 5 2026: six (COMFORT gone), 30
+        const car = Object.assign({}, CAR, { rpm: 3100, speed: 95, gear: 4 });
+        BASES.forEach((a) => BASES.forEach((b) => {
+            if (a === b) return;
+            [0.35, 0.65].forEach((t) => {
+                const m = new NskModel(atlas.meta, { modeSource: 'manual', manualMode: a });
+                for (let i = 0; i < 20; i++) m.step(33, car);
+                m.configure({ modeSource: 'manual', manualMode: b });
+                for (let i = 0; i < 200 && m.morphT < t; i++) m.step(10, car);
+                out.push(dump('morph_' + a + '_' + b + '_' + Math.round(t * 100), m, { pv: 0 }));
+            });
+        }));
+        fs.mkdirSync(path.join(__dirname, 'generated'), { recursive: true });
+        fs.writeFileSync(path.join(__dirname, 'generated', 'scenes_morph.json'), JSON.stringify(out));
+        console.log('wrote tools/generated/scenes_morph.json: ' + out.length + ' scenes');
+        process.exit(0);
+    }
+    if (flags.indexOf('--designs') >= 0) {
+        // the design candidates (DESIGNS in the model) side by side: every design in ID8 and M (a song each; SPORT until Dec 7 2026)
+        const { DESIGNS } = require('../shared/nsk_model.js');
+        const cases = [
+            { mode: 'ID8', car: { rpm: 4750, speed: 142, gear: 4, program: 'S', oil: 106, coolant: 94, fuel: 38, title: '\u0413\u0440\u0443\u043f\u043f\u0430 \u043a\u0440\u043e\u0432\u0438', artist: '\u041a\u0438\u043d\u043e' } },
+            { mode: 'M', car: { rpm: 4300, speed: 134, gear: 4, program: 'S', oil: 104, coolant: 93, fuel: 38, title: 'Nightcall', artist: 'Kavinsky' } },
+        ];
+        Object.keys(DESIGNS).forEach((dz) => cases.forEach((c) => {
+            const def = { cfg: { modeSource: 'manual', manualMode: c.mode, design: dz }, car: c.car };
+            out.push(dump('design_' + dz + '_' + c.mode.toLowerCase(), sceneFor(def), def));
+        }));
+        fs.mkdirSync(path.join(__dirname, 'generated'), { recursive: true });
+        fs.writeFileSync(path.join(__dirname, 'generated', 'scenes_designs.json'), JSON.stringify(out));
+        console.log('wrote tools/generated/scenes_designs.json: ' + out.length + ' scenes');
+        process.exit(0);
+    }
+    SCENES.forEach((d) => { if (!want.length || want.indexOf(d.name) >= 0) out.push(dump(d.name, sceneFor(d), d)); });
+    STARTUP.forEach((s) => {
+        if (want.length && want.indexOf(s.name) < 0) return;
+        const m = sceneFor({ cfg: {}, car: { rpm: 780, speed: 0, gear: 0, stage: 'P', coolant: 40, oil: 38 } });
+        m.startupStart(true);
+        for (let i = 0; i < 200 && m.startup.t < s.t; i++) m.step(10, Object.assign({}, CAR, { rpm: 780, speed: 0, gear: 0, stage: 'P', coolant: 40, oil: 38 }));
+        out.push(dump(s.name, m, { startup: 1 }));
+    });
+    // a morph caught in the middle: ID8M (the car's Comfort, since Dec 5 2026; COMFORT before) -> M (the car's Sport: SPORT until Dec 7 2026)
+    if (!want.length || want.indexOf('morph_id8m_m') >= 0) {
+        const m = new NskModel(atlas.meta, {});
+        const car = Object.assign({}, CAR, { rpm: 3200, speed: 90, gear: 4 });
+        for (let i = 0; i < 40; i++) m.step(33, car);
+        car.driveMode = 1; car.program = 'S';
+        for (let i = 0; i < 16; i++) m.step(33, car);
+        out.push(dump('morph_id8m_m', m));
+    }
     fs.mkdirSync(path.join(__dirname, 'generated'), { recursive: true });
-    fs.writeFileSync(path.join(__dirname, 'generated', 'scenes_morph.json'), JSON.stringify(out));
-    console.log('wrote tools/generated/scenes_morph.json: ' + out.length + ' scenes');
-    process.exit(0);
+    fs.writeFileSync(path.join(__dirname, 'generated', 'scenes.json'), JSON.stringify(out));
+    console.log('wrote tools/generated/scenes.json: ' + out.map((s) => s.name).join(', '));
 }
-if (flags.indexOf('--designs') >= 0) {
-    // the design candidates (DESIGNS in the model) side by side: every design in ID8 and M (a song each; SPORT until Dec 7 2026)
-    const { DESIGNS } = require('../shared/nsk_model.js');
-    const cases = [
-        { mode: 'ID8', car: { rpm: 4750, speed: 142, gear: 4, program: 'S', oil: 106, coolant: 94, fuel: 38, title: '\u0413\u0440\u0443\u043f\u043f\u0430 \u043a\u0440\u043e\u0432\u0438', artist: '\u041a\u0438\u043d\u043e' } },
-        { mode: 'M', car: { rpm: 4300, speed: 134, gear: 4, program: 'S', oil: 104, coolant: 93, fuel: 38, title: 'Nightcall', artist: 'Kavinsky' } },
-    ];
-    Object.keys(DESIGNS).forEach((dz) => cases.forEach((c) => {
-        const def = { cfg: { modeSource: 'manual', manualMode: c.mode, design: dz }, car: c.car };
-        out.push(dump('design_' + dz + '_' + c.mode.toLowerCase(), sceneFor(def), def));
-    }));
-    fs.mkdirSync(path.join(__dirname, 'generated'), { recursive: true });
-    fs.writeFileSync(path.join(__dirname, 'generated', 'scenes_designs.json'), JSON.stringify(out));
-    console.log('wrote tools/generated/scenes_designs.json: ' + out.length + ' scenes');
-    process.exit(0);
-}
-SCENES.forEach((d) => { if (!want.length || want.indexOf(d.name) >= 0) out.push(dump(d.name, sceneFor(d), d)); });
-STARTUP.forEach((s) => {
-    if (want.length && want.indexOf(s.name) < 0) return;
-    const m = sceneFor({ cfg: {}, car: { rpm: 780, speed: 0, gear: 0, stage: 'P', coolant: 40, oil: 38 } });
-    m.startupStart(true);
-    for (let i = 0; i < 200 && m.startup.t < s.t; i++) m.step(10, Object.assign({}, CAR, { rpm: 780, speed: 0, gear: 0, stage: 'P', coolant: 40, oil: 38 }));
-    out.push(dump(s.name, m, { startup: 1 }));
-});
-// a morph caught in the middle: ID8M (the car's Comfort, since Dec 5 2026; COMFORT before) -> M (the car's Sport: SPORT until Dec 7 2026)
-if (!want.length || want.indexOf('morph_id8m_m') >= 0) {
-    const m = new NskModel(atlas.meta, {});
-    const car = Object.assign({}, CAR, { rpm: 3200, speed: 90, gear: 4 });
-    for (let i = 0; i < 40; i++) m.step(33, car);
-    car.driveMode = 1; car.program = 'S';
-    for (let i = 0; i < 16; i++) m.step(33, car);
-    out.push(dump('morph_id8m_m', m));
-}
-fs.mkdirSync(path.join(__dirname, 'generated'), { recursive: true });
-fs.writeFileSync(path.join(__dirname, 'generated', 'scenes.json'), JSON.stringify(out));
-console.log('wrote tools/generated/scenes.json: ' + out.map((s) => s.name).join(', '));

@@ -1571,6 +1571,7 @@ class NskModel {
         this.pw = null; this.pwAge = 0;     // 0.14.0: ID8 SPORT's power and torque numbers as shown ({ ps, nm }), held IS_PW.hold ms
         this.dayLevel = 1;
         this.shiftPhase = 0;
+        this.mapRect = null;         // opened only by the engine after fresh, hosted frames
         this.giving = false;            // a BMW pop-up is showing: every layer of ours turns transparent (the engine decides, giveWay())
         this.vis = 1;                   // 1 - how far we have given way (0.12 s each way)
         this.startup = { on: false, t: 0, sweep: false };
@@ -1778,6 +1779,7 @@ class NskModel {
         const L = V.L, th = L.th, lay = L.lay;
         const u = {};
         u.u_box = this.rect(layer);
+        if (layer === 'bg' || layer === 'rings') u.u_map = this.mapRect || [0, 0, 0, 0];
         // u_t.x is not used by any shader; it is sent as 0 so it never costs a message (the shift pulse runs on the CPU)
         u.u_t = [0, this.reveal, clamp(this.dayLevel * (this.cfg.brightness / 100), 0.2, 1), this.vis];      // w: 0 while giving way to a BMW pop-up
         const nl = this.cfg.nightLevel;
@@ -2147,9 +2149,9 @@ class NskModel {
     /** 0.9.10: a route runs and its turns can be read (shared/nsk_route.js), the setting wants the card and the widgets can show it. */
     _routeActive() { return this.cfg.route !== false && !!(this.in.route && this.in.route.active) && this.textLayers && this._infoShown(); }
     /** Whether a look shows the route card now: in its own place while a route runs (0.12.2 LENS's and AMBER's; 0.17.0 every look's). */
-    _routeCard(key) { return !!this._widgetGroup(key) && this._routeActive(); }
+    _routeCard(key) { return !(key === 'hz' && this.mapRect) && !!this._widgetGroup(key) && this._routeActive(); }
     /** 0.17.3: HORIZON's trip card on the left (0.17.2's range card's places): its widget shown and no route card in its place. */
-    _hzTripCard() { return this.to.key === 'hz' && !!this._widgetGroup('hz') && !this._routeActive(); }
+    _hzTripCard() { return !this.mapRect && this.to.key === 'hz' && !!this._widgetGroup('hz') && !this._routeActive(); }
     /** The page a look's widget shows, or null (no pages: the look's own layout). */
     _page(key) {
         const g = this._pageGroup(key);
