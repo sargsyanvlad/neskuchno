@@ -44,6 +44,7 @@ const atlas = require('./nsk_atlas');
 const textfont = require('./nsk_textfont');
 const textfontM = require('./nsk_textfont_m');      // 0.6.0: the M look's squared numerals and words
 const BcButton = require('./nsk_bc');                // 0.9.4: the BC button's presses turn the widgets' pages
+const { MapWindow } = require('./nsk_map');           // 0.19.0: the phone's map in HORIZON's window (setting mapWindow, off by default)
 const Route = require('./nsk_route');                // 0.9.10: the route's next turn (the one question the owner allowed), for the widgets' route card
 
 const TICK_MS = 33;
@@ -196,6 +197,10 @@ class NskEngine {
         // 0.9.10: the route's turns are asked for only while a route runs, Neskuchno shows with its info block and the setting wants the card
         this.route = new Route({ signals: ctx.signals, log: this.log }, { now: this.now, routing: () => this.sig.routing(),
             wanted: () => this.state === 'on' && this.infoOn && this.settings.get('route') !== false, why: () => this.sig.routeWhy() });
+        // 0.19.0: the map window: asks cluster-render for the map target's video under our layers, and gives it back
+        this.map = new MapWindow({ log: this.log, now: this.now,
+            host: (r) => (this.cr ? this.cr.host('panel', { target: 'map', x: r[0], y: r[1], w: r[2], h: r[3], shown: true }) : false),
+            unhost: () => { try { if (this.cr) this.cr.unhost('map'); } catch (e) { /* gone */ } } });
         this.stopped = false;
         this.settings.onChange(() => this._settingsChanged());
     }
@@ -324,6 +329,7 @@ class NskEngine {
             cr.on('refused', (op, ref, reason, line) => this._onRefused(cr, op, ref, reason, line));
             cr.on('layer', (ref, st, reason) => this._onLayer(cr, ref, st, reason));
             cr.on('target', (name, st, holder, reason, guideDisabled, disabled) => this._onTarget(cr, name, st, holder, reason, guideDisabled, disabled));
+            cr.on('hosting', (target, ev) => { if (this.cr === cr) this.map.onHosting(ev); });     // 0.19.0
             cr.on('budget', (cap, max, reason) => this.log.info('cluster-render budget: ' + cap + '/' + max + ' KB/s ' + (reason || '')));
             cr.connect();
             this.connectTimer = setTimeout(() => {
@@ -457,7 +463,10 @@ class NskEngine {
         this.turnLogs = 0;
         this.guardRow = '';
         this.guardLogs = 0;
-        try { this.model.giveWay(false); } catch (e) { /* the model is plain data */ }
+        try { this.model.giveWay(false); this.model.mapWindow(false); } catch (e) { /* the model is plain data */ }
+        // 0.19.0: the map goes back to its own target before our layers go (a hosted video is under them)
+        try { if (cr && this.map.state !== 'off') cr.unhost('map'); } catch (e) { /* gone */ }
+        this.map.reset();
         this.cr = null;
         if (cr) {
             // layers first (an asset a layer samples cannot be dropped before it), then the assets; then the socket: the
@@ -507,8 +516,8 @@ class NskEngine {
         const backend = String(h.backend !== undefined ? h.backend : cr.backend || '');
         if (backend !== 'id7') return this.failSafe('hello: backend is "' + backend + '", Neskuchno is made for iDrive 7 (id7)');
         if (!/(^|,)panel:1920x720(,|$)/.test(targets)) return this.failSafe('hello: no 1920x720 panel target (targets: ' + targets + ')');
-        // every feature we use is part of the base protocol (effect layers, R8 assets, uniforms, animate); text layers (hello.text) and
-        // hosting are NOT used. A service whose hello is missing entirely (old / odd build) is not trusted.
+        // every feature we need is part of the base protocol (effect layers, R8 assets, uniforms, animate); text layers (hello.text) and, since
+        // 0.19.0, hosting (hello.host_layers, the map window) are used only where the hello offers them. A service whose hello is missing entirely (old / odd build) is not trusted.
         if (!this.hello) return this.failSafe('hello: the service sent no hello we could read');
         if (h.proto !== undefined && Number(h.proto) !== 1) return this.failSafe('hello: protocol ' + h.proto + ', Neskuchno speaks protocol 1');
         try { this._build(cr); } catch (e) { this.failSafe('building the layers failed: ' + (e && e.stack || e)); }
@@ -521,6 +530,8 @@ class NskEngine {
             this._deadmanOff('cluster-render refused the animation (' + reason + ')');
             return;
         }
+        // 0.19.0: the map window is an extra too: without it HORIZON keeps its card
+        if (op === 'host' || op === 'unhost') { if (op === 'host') { this.map.refused(reason); this.model.mapWindow(false); } return; }
         this.failSafe('cluster-render refused ' + op + ': ' + reason);
     }
 
@@ -608,7 +619,8 @@ class NskEngine {
         this.last = this.now();
         this.timer = setInterval(() => this._tick(), this.tickMs);
         if (this.timer.unref) this.timer.unref();
-        if (this.settings.get('giveWay') !== false || this.settings.get('assistView') !== false) {
+        // (0.19.0: asked for whatever the settings say: the map window needs it, and may be turned on while showing)
+        {
             cr.on('status', (text) => this._onStatus(cr, text));
             this.statusTimer = setInterval(() => { try { if (this.cr === cr && this.state === 'on') cr.status(); } catch (e) { /* gone */ } }, STATUS_MS);
             if (this.statusTimer.unref) this.statusTimer.unref();
@@ -668,6 +680,7 @@ class NskEngine {
      */
     _onStatus(cr, text) {
         if (this.cr !== cr || typeof text !== 'string') return;
+        this.map.onStatus(text);
         const pop = this.settings.get('giveWay') !== false, adv = this.settings.get('assistView') !== false;
         let slot = '', advRow = '';
         const shownIds = [], turn = [], guard = [];
@@ -785,6 +798,15 @@ class NskEngine {
         if (s.on && s.sweep && !this._standstill(this.sig.read())) { s.sweep = false; this.log.info('start-up sweep ended early (the car is not parked)'); }
     }
 
+    /** 0.19.0, the map window: wanted with the setting on, a service that hosts from layers, the info block, HORIZON settled, its start-up over and
+     *  nothing of BMW's to give way to (our layers are see-through then: a map left under them would lie over BMW's pop-up). Both ways at once:
+     *  the window closes in the frame the map goes. */
+    _stepMap() {
+        const cr = this.cr, on = this.settings.get('mapWindow') === true && !!cr.hostLayers && this.infoOn && !this._givingWay() && this.model.mapFits();
+        this.map.step(on, this.sig.read().speed);
+        this.model.mapWindow(on && this.map.open());
+    }
+
     /** What the model is stepped with: the signals, the route card's turn (0.9.10) and the vehicle state (0.9.11: the last known one as a number,
      *  null when the state is not known, for the tachometer's OFF / READY). */
     _input() {
@@ -820,6 +842,7 @@ class NskEngine {
             if (tk.n > 1) { tk.gapMax = Math.max(tk.gapMax, gap); if (gap > 50) tk.over50++; if (gap > 100) tk.over100++; }
             if (this.vs.drop()) return this.failSafe('the car is switching off (vehicle state ' + this.vs.text() + ')');
             this.model.giveWay(this._givingWay());
+            this._stepMap();
             this._stepModel(dt);
             this._logWord();
             this._pushUniforms(false);
@@ -887,7 +910,7 @@ class NskEngine {
             ', messages ' + this.messages + ', pop-ups ' + this.popup.count + ', fail-safes ' + this.failCount + ', deadman ' + (this.deadman.ok ? 'on' : 'off') +
             ', text layers ' + (this.textOn ? 'yes' : 'no') + ', rss ' + rss + ' MB, BC presses ' + this.bc.presses + (this.bc.longs ? ' (+' + this.bc.longs + ' long)' : '') +
             ' [' + this.model.pagesText() + '] | ' + this.signalsLine() + ' | ' + this.warmLine() +
-            ' | turn box ' + (this.turnRow === null ? 'not read' : this.turnRow ? this.turnRow.slice(0, 160) : 'no row') + ' | ' + this.route.status();
+            ' | turn box ' + (this.turnRow === null ? 'not read' : this.turnRow ? this.turnRow.slice(0, 160) : 'no row') + ' | ' + this.route.status() + ' | ' + this.map.status();
     }
 
     /** 0.16.2 (the owner: the rpm's and the speed's runners were not smooth): a line a minute with the frames' own pace since the last one
