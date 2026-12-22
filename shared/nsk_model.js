@@ -1015,6 +1015,7 @@ INFO_LAYOUTS.amber = LNA_PAGES.tyres;
 // (0.17.2: larger; without a route the range card in its places. 0.17.3: the trip card instead, the card's left end at the row's, x 150)
 const HZ_RC = { slots: [SLJ('lbl0', 370, 226, 440, 15, 'left', 'zoneC'), SLJ('lbl1', 351, 298, 230, 54, 'right', 'ink'), SLJ('sub0', 370, 372, 440, 22, 'left', 'inkDim')],
     arrow: [192, 296, 44], bar: [150, 406, 300] };
+const HZ_MAP = [168, 220, 408, 180];     // 0.19.0: the map window in the card's place (shared/nsk_map.js's RECT; test/map.test.js holds them together)
 const HZ_RU = [474, 312, 24];         // the unit's left end, middle (on the distance's baseline) and cap
 // HORIZON's widget on the right, as LENS's (its label blue, its dots under it): now playing, the tyres round the four wheels (the trip on the
 // left since 0.17.3)
@@ -1571,6 +1572,7 @@ class NskModel {
         this.pw = null; this.pwAge = 0;     // 0.14.0: ID8 SPORT's power and torque numbers as shown ({ ps, nm }), held IS_PW.hold ms
         this.dayLevel = 1;
         this.shiftPhase = 0;
+        this.mapOn = false;             // 0.19.0: HORIZON's map window is open (the engine decides, mapWindow())
         this.giving = false;            // a BMW pop-up is showing: every layer of ours turns transparent (the engine decides, giveWay())
         this.vis = 1;                   // 1 - how far we have given way (0.12 s each way)
         this.startup = { on: false, t: 0, sweep: false };
@@ -1631,6 +1633,12 @@ class NskModel {
 
     /** A pop-up of BMW's own is showing (true) or gone (false): the layers turn transparent while it shows, the slot stays ours. */
     giveWay(on) { this.giving = !!on; }
+    /** 0.19.0, HORIZON's map window (shared/nsk_map.js decides): open, the left card gives its place to the phone's map, drawn under our layers. */
+    mapWindow(on) { this.mapOn = !!on; }
+    /** Whether the look shown now has a place for it: HORIZON, chosen and settled, its start-up over, its widgets on. */
+    mapFits() { return this.to.key === 'hz' && this.chosenMode() === 'HORIZON' && this._settled() && !this.startup.on && !!this._widgetGroup('hz'); }
+    _settled() { return !this.from || this.morphT >= 1; }
+    _mapOpen() { return this.mapOn && this.mapFits(); }
 
     /** Begin the start-up animation. sweep: also sweep the needle (only ever at a standstill, decided by the engine). */
     startupStart(sweep) {
@@ -1805,6 +1813,7 @@ class NskModel {
             u.u_c3 = c4(th.ambient, 0.85 * clamp(1 - L.ms - L.ln - L.pk, 0, 1));   // the rim lights; M (Dec 5 2026), LENS and POKER have none
             const sc = this.startup.on ? clamp(this.startup.t / 0.5, 0, 1) : 1;
             u.u_w = [sc * 2100 - 90, this.startup.on && sc < 1 ? 0.26 * (1 - sc * 0.5) : 0, mix(0.6, 0.3, kNight), 0];
+            u.u_mp = this._mapOpen() ? HZ_MAP.slice() : [0, 0, 0, 0];      // 0.19.0: HORIZON's map window, see-through
             u.u_mw = [L.ms, L.ms, L.hz, L.pk];                 // M's wings and road; 0.15.0: HORIZON's sky and floor; 0.16.0: POKER's table
         } else if (layer === 'mside') {
             // M's rev counters (Dec 5 2026, after the ID7 Sport picture): the measured edges, the rpm along the rim, the red end and the amber under it.
@@ -1937,6 +1946,7 @@ class NskModel {
                 // 0.15.0, HORIZON: its alpha, the rpm's share of HZ.rpmMax (the light's half width; -1 none), where the red ends start (the
                 // predicted limit); the row's bars (the coolant, the oil, the power, the torque: each 0..1, -1 none)
                 const pw = this.pw, R = HZ.row, f = (v, j, ok) => (ok && isNum(v) ? clamp((v - R.lo[j]) / (R.hi[j] - R.lo[j]), 0, 1) : -1);
+                u.u_mp = this._mapOpen() ? HZ_MAP.slice() : [0, 0, 0, 0];      // 0.19.0: the dawn's glow stays off the map
                 u.u_hz = [hz, V.rpmOk || sweep ? clamp(V.rpm / HZ.rpmMax, 0, 1) : -1, clamp(V.redl.rpm / HZ.rpmMax, 0, 1), 0];
                 u.u_hb = [f(this.in.coolant, 0, V.coolOk), f(this.in.oil, 1, V.oilOk), f(pw && Math.max(pw.ps, 0), 2, !!pw), f(pw && Math.max(pw.nm, 0), 3, !!pw)];
             }
@@ -2147,9 +2157,9 @@ class NskModel {
     /** 0.9.10: a route runs and its turns can be read (shared/nsk_route.js), the setting wants the card and the widgets can show it. */
     _routeActive() { return this.cfg.route !== false && !!(this.in.route && this.in.route.active) && this.textLayers && this._infoShown(); }
     /** Whether a look shows the route card now: in its own place while a route runs (0.12.2 LENS's and AMBER's; 0.17.0 every look's). */
-    _routeCard(key) { return !!this._widgetGroup(key) && this._routeActive(); }
+    _routeCard(key) { return !!this._widgetGroup(key) && this._routeActive() && !this._mapOpen(); }      // (0.19.0: the map in its place)
     /** 0.17.3: HORIZON's trip card on the left (0.17.2's range card's places): its widget shown and no route card in its place. */
-    _hzTripCard() { return this.to.key === 'hz' && !!this._widgetGroup('hz') && !this._routeActive(); }
+    _hzTripCard() { return this.to.key === 'hz' && !!this._widgetGroup('hz') && !this._routeActive() && !this._mapOpen(); }
     /** The page a look's widget shows, or null (no pages: the look's own layout). */
     _page(key) {
         const g = this._pageGroup(key);
@@ -2665,7 +2675,7 @@ class NskModel {
     /** The boxes of what the reading layers draw in a look's layout (see layoutBoxes); kept on the look, which never changes. A box `hidden`: its
      *  layer draws it with alpha 0 in this look (M's text layers stand in), so it counts for the layer's rectangle but not for the layout. */
     _boxesOf(L) {
-        const key = this.cfg.design + (this.textLayers ? ' text' : '') + ' ' + this._page(L.key) + (this._pageGroup(L.key) ? ' dots' : '') + (this._routeCard(L.key) ? ' route' : '');      // 0.9.4: and its page (0.12.2: and a route card in its own place)
+        const key = this.cfg.design + (this.textLayers ? ' text' : '') + ' ' + this._page(L.key) + (this._pageGroup(L.key) ? ' dots' : '') + (this._routeCard(L.key) ? ' route' : '') + (this._mapOpen() ? ' map' : '');      // 0.9.4: and its page (0.12.2: and a route card in its own place)
         if (L._boxes && L._boxesFor === key) return L._boxes;
         const lay = L.lay, D = designOf(this.cfg), meta = this.meta, mt = this._mt(L) >= 1;
         const em = (meta.glyphPt || 211.37) / (meta.digitH || 145);
@@ -3051,6 +3061,6 @@ module.exports = {
     PAGES, PAGE_GROUP, parsePages, KEY_MAX, ROUTE_KEYS, ROUTE_M, routeDraw,
     NskModel, MODES, DEFAULTS, MORPH_MS, STARTUP_MS, LAY, THEMES, INFO, INFO_SLOTS, INFO_LAYOUTS, DESIGNS,
     SCALE, SCALE_KEYS, M_KEYS, X_KEYS, A_KEYS, WR_KEYS, WR, ASSIST_AT, BOOST, M_SIDE, M_F, MFONT, sq, lt, mt, ax, LT_ADV, MT_ADV, AX_ADV, mY, CV_K, CV_A, LN, LNA, lnR, lnRo,
-    IS_PW, psOf, HZ, hzY, HZ_RC, HZ_RU, PK, PK_RC, PK_RU, PK_SPEED, pkAt, pkSpeedU,
+    IS_PW, psOf, HZ, hzY, HZ_RC, HZ_RU, HZ_MAP, PK, PK_RC, PK_RU, PK_SPEED, pkAt, pkSpeedU,
     modeFromDrive, driveName, predictRedline, oilReadyAt, layoutText, layoutTab, layoutTemp, layoutNum, layoutSlots, numStyle, lerpTree, look, GLYPH, blendLook,
 };

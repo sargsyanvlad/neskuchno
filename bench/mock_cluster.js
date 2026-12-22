@@ -3,7 +3,7 @@
  * mock_cluster.js - a stand-in for cluster-render's socket (protocol v1) for the bench and the automated tests.
  * MIT. It speaks the framing of shared/cluster_render_client.js (u32le length, u8 type 'J' JSON / 'F' frame) and
  * answers like the service for the ops Neskuchno uses: hello, layer (effect, text), asset, font, text, bind, uniform, set, animate,
- * stop, drop, status, and asset frames. It is NOT the real service: it checks sizes, ref bookkeeping and the
+ * stop, drop, status, host / unhost from layers (0.19.0), and asset frames. It is NOT the real service: it checks sizes, ref bookkeeping and the
  * limits it is told about, and it can be told to misbehave (refuse an op, send a layer error, drop the
  * connection, never answer the hello, leave out a hello field).
  *
@@ -61,6 +61,8 @@ class MockCluster extends EventEmitter {
         this.assets = new Map();
         this.fonts = new Map();
         this.slotTable = '';
+        this.source = null;                  // 0.19.0: a map producer of another app (mapSource())
+        this.hosted = null;                  // the host from layers of `map`: { conn, m }
         this.refusals = [];
         this.warnings = [];
         this.t0 = Date.now();
@@ -102,6 +104,23 @@ class MockCluster extends EventEmitter {
 
     killConnections() { this.conns.slice().forEach((c) => c.sock.destroy()); }
 
+    /** 0.19.0: another app's video on `map`, as Maps on cluster's: it follows a host into the panel (follows: false: an old client that does
+     *  not) and its counters are in the status text. frame(): a new picture; repeat(): the same one again. Its state is what the test sets. */
+    mapSource(o) {
+        const s = Object.assign({ app: 'waze-on-cluster', state: 'shown', follows: true, sent: 1, same: 0 }, o || {});
+        s.frame = () => { s.sent++; };
+        s.repeat = () => { s.same++; };
+        this.source = s;
+        return s;
+    }
+    _sourceText() {
+        const s = this.source;
+        if (!s) return '';
+        const into = this.hosted && s.follows ? this.hosted.m.into : 'map';
+        return '\nlayer 900 video of ' + s.app + ' on ' + into + ', content z 0: ' + s.state + (s.state === 'waiting' ? ' - target parked: parked behind stock' : '') +
+            '\n  ' + s.sent + ' sent, ' + s.same + ' unchanged, 0 within threshold, 0 superseded, 0 settled, 0 failed (0 refused), 9 KB, 1 whole, 0 partial, 0 rects, 0 packed, 0 back to exact, 0 budget holds';
+    }
+
     /** ops of one kind, optionally for one ref */
     opsOf(op, ref) { return this.ops.filter((o) => o.op === op && (ref === undefined || o.ref === ref)); }
 
@@ -120,6 +139,7 @@ class MockCluster extends EventEmitter {
         sock.on('error', () => {});
         sock.on('close', () => {
             this.conns = this.conns.filter((c) => c !== conn);
+            if (this.hosted && this.hosted.conn === conn.id) this.hosted = null;       // a host ends with its connection
             // what a connection made goes with it
             this.layers.forEach((l, ref) => { if (l.conn === conn.id && l.state !== 'dropped') l.state = 'dropped'; });
             this.assets.forEach((a, ref) => { if (a.conn === conn.id) this.assets.delete(ref); });
@@ -146,7 +166,7 @@ class MockCluster extends EventEmitter {
         });
     }
 
-    _error(conn, m, reason) { this.send({ ev: 'error', op: m.op, ref: m.ref, reason: reason }, conn); }
+    _error(conn, m, reason) { this.send(Object.assign({ ev: 'error', op: m.op, ref: m.ref, reason: reason }, m.into ? { target: m.target, into: m.into } : {}), conn); }
 
     _json(conn, m) {
         this.ops.push(Object.assign({ t: Date.now() - this.t0, conn: conn.id }, m));
@@ -262,9 +282,17 @@ class MockCluster extends EventEmitter {
             }
             return this._error(conn, m, 'no such ref');
         }
+        case 'host':           // PROTOCOL.md "Hosting from layers"
+            if (m.into !== 'panel' || m.target !== 'map' || !(m.w >= 64 && m.h >= 32)) return this._error(conn, m, 'bad host');
+            this.hosted = { conn: conn.id, m: m };
+            if (this.hostAnswer !== false) this.send({ ev: 'hosting', target: 'map', into: 'panel', state: 'live', reason: '', by: '' }, conn);
+            return undefined;
+        case 'unhost':
+            this.hosted = null;
+            return undefined;
         case 'status':
             // tests put the KOMBI's slot table rows here, as the service prints them: 'slot 0x202 status 2: 0x1000351 class 0 map 1'
-            return this.send({ ev: 'status', text: 'mock: ' + this.liveLayers().length + ' layers' + (this.slotTable ? '\n' + this.slotTable : '') }, conn);
+            return this.send({ ev: 'status', text: 'mock: ' + this.liveLayers().length + ' layers' + (this.slotTable ? '\n' + this.slotTable : '') + this._sourceText() }, conn);
         default:
             this.warnings.push('op not known to the mock: ' + m.op);
             return this._error(conn, m, 'unknown op ' + m.op);

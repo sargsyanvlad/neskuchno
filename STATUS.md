@@ -30,6 +30,19 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 22 2026 (0.19.0, on the bench only): **HORIZON's map window, a prototype** (setting `mapWindow`, off by default)
+- The phone's map (Maps on cluster's video on cluster-render's `map` target) in the left card's place, x 168, y 220, 408 x 180, by cluster-render's
+  "Hosting from layers"; `shared/nsk_map.js` decides, the bg and rings layers leave the place see-through (`u_mp`). No new layer, no new signal.
+- Whether the picture comes is read from the status text the engine already asks for twice a second (each video's owner, target, state and frame
+  counters); `hosting` `live` alone does not open the window. It closes after 3 s without a frame, or 10 s of the same picture while the car moves; then
+  the route's turn, or the trip, is back in its place.
+- The map goes back to its own target on a BMW pop-up (a hosted video lies under our layers, which are see-through then), another look, Hide, a fail-safe.
+- **Known limit: the deadman does not cover it.** If the app hangs with its socket open, our layers fade out but the map stays over BMW's own gauges until
+  the app is stopped (cluster-render counts an effect layer as seen whatever its alpha). Parked use only until that is solved.
+- **The source for this car is CarPlay Map Mirror, 0.2.0 on** (0.1.3 does not follow a window; Maps on cluster says `Not supported` on 07/2020.30). It copies the
+  centre screen, so the map is there only while CarPlay's Dashboard is; off it the window closes within about half a second and the turn or the trip is
+  back, on it again it opens as fast. Both apps were run together against cluster-render 0.11.0's own service on a computer (mirror repo, `tests/joint.js`).
+
 Dec 17 2026 (0.18.1, on the bench only): **what changed round the app since Dec 1: the vehicle state's second copy, cluster-render's loss guard in the log, its reserved uniform names**
 (the owner: "study what changed in mgu Store and the other repositories meanwhile", then "do it" for the three points taken from it. Read on GitHub Dec 17 2026:
 mgu Store 0.9.60, cluster-render 0.9.10 (0.8.20 on Dec 1), mgu-deploy 0.8.47, mgu-render 0.6.34; nothing there changes what Neskuchno relies on. Facts only from

@@ -19,12 +19,16 @@ uniform vec4 u_c1;   // floor colour at the edge (rgb), vignette strength
 uniform vec4 u_c2;   // accent (rgb), glow strength
 uniform vec4 u_c3;   // ambient (rgb), rim light strength
 uniform vec4 u_w;    // start-up scan: x px, strength, grain visibility, -
+uniform vec4 u_mp;   // 0.19.0: HORIZON's map window (x, y, w, h; w 0: none): see-through, the phone's map is drawn under this layer
 uniform vec4 u_mw;   // M's wings' alpha, M's road's alpha, HORIZON's sky's alpha (0.15.0), POKER's (0.16.0; 0.18.0 its horizon and road)
 
 // a streak of the road: a ray from the vanishing point with dx / dy = k, seen from y0 to y1, w px wide
 float ray(float m, float dy, float k, float y0, float y1, float w) {
     return cov(abs(m - k) * dy - w) * sstep(y0 - 6.0, y0 + 12.0, dy + 448.4) * sstep(y1 + 3.0, y1 - 9.0, dy + 448.4);
 }
+
+// 0.19.0, HORIZON's map window (rect r: x, y, w, h; w 0: none): how much of a layer stays at p: nothing inside it (corners of 14 px), all outside
+float outOf(vec4 r, vec2 p) { return 1.0 - cov(sdBox(p - r.xy - 0.5 * r.zw, 0.5 * r.zw, 14.0)) * step(1.0, r.z); }
 
 void main() {
     vec2 p = u_box.xy + v_uv * u_box.zw;
@@ -69,6 +73,8 @@ void main() {
         t += vec3(0.55, 0.56, 0.6) * cov(abs(x / dy - 0.69) * dy - 0.9) * sstep(548.0, 600.0, p.y);
         c = mix(c, t, u_mw.w);
     }
+    c = mix(c, vec3(0.17, 0.27, 0.42), cov(abs(sdBox(p - u_mp.xy - 0.5 * u_mp.zw, 0.5 * u_mp.zw + 2.0, 16.0)) - 1.0) * step(1.0, u_mp.z));      // its frame
     put(acc, c, 1.0);
+    acc *= outOf(u_mp, p);
     finish(acc, sstep(0.0, 0.3, u_t.y));
 }

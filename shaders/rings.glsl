@@ -25,6 +25,7 @@ uniform vec4 u_c1;   // red (rgb), -
 uniform vec4 u_c2;   // amber (rgb), -
 uniform vec4 u_c3;   // the rings' light (rgb), -
 uniform vec4 u_c4;   // the faces (rgb), -
+uniform vec4 u_mp;   // 0.19.0: HORIZON's map window (x, y, w, h; w 0: none): the glow stays off it
 uniform vec4 u_hz;   // HORIZON (0.15.0): its alpha, the rpm's share of 7000 (-1: none), where the red ends start (a share of 7000), -
 uniform vec4 u_hb;   // HORIZON's row: the coolant's, the oil's, the power's and the torque's bars, each 0..1 (-1: none)
 
@@ -65,10 +66,13 @@ vec4 horizon(vec2 p) {
     return a;
 }
 
+// 0.19.0, HORIZON's map window (rect r: x, y, w, h; w 0: none): how much of a layer stays at p: nothing inside it (corners of 14 px), all outside
+float outOf(vec4 r, vec2 p) { return 1.0 - cov(sdBox(p - r.xy - 0.5 * r.zw, 0.5 * r.zw, 14.0)) * step(1.0, r.z); }
+
 void main() {
     vec2 p = u_box.xy + v_uv * u_box.zw;
     vec4 acc = vec4(0.0);
-    if (u_hz.x > 0.0) acc = horizon(p) * u_hz.x;
+    if (u_hz.x > 0.0) acc = horizon(p) * u_hz.x * outOf(u_mp, p);
     if (u_rv.y > 0.0) {
     // the dial of this pixel
     vec4 D = u_d0;
