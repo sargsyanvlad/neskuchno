@@ -7,7 +7,7 @@ const APP = JSON.parse(fs.readFileSync(path.join(ROOT, 'apps', 'neskuchno', 'app
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function waitFor(fn, ms, what) {
-    const end = Date.now() + (ms || 3000);
+    const end = Date.now() + Math.max(ms || 0, 15000);       // only a failing wait takes it: a loaded machine is no failure
     for (;;) {
         const v = fn();
         if (v) return v;

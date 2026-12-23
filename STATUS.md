@@ -30,6 +30,36 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 23 2026 (0.19.1, on the bench only): **a whole review of the app (the owner: "study the project, improve it as far as possible"): faults fixed, nothing new to look at**
+- What the driver reads:
+  - A song's title, its artist and a street are made to fit (`shared/nsk_fit.js`): a letter the font lacks becomes its plain one (CURVE's capitals lost
+    the Ü of `FÜR ELISE`), what is too wide ends in `…` after a whole word (before: cut through a letter, at both ends where centred).
+  - `TURBO COOL-DOWN · 1:05` lost its last glyphs (the layer drew 16); the LIMIT chip's four digits touched.
+  - Warm oil that goes a degree or two back stays warm (3 °C): WARM-UP, READY and LIMIT came by turns. The boost's number holds 250 ms, never `-0.0`.
+  - The setting **Maximum rpm** at 6000 or 8000: ID8's bar stood off its numerals, every look's bar stopped at 6000, M's and ID8 SPORT's numerals kept
+    their old places until another look was chosen.
+  - After a pause of the app the bars could stand on an old value; after Hide and Show, or the car off and on, the turbo's cool-down went on from the
+    heat of before.
+  - LENS's and AMBER's widget off the gear, HORIZON's row's words off their numbers, ID8 SPORT's limit sign inside its plate.
+- Values: one the car itself reports as none (its "no value" number) is a dash after half a second; what a provider sends only on a change is none once
+  that provider was away 5 s, until it is sent again; `INVALID` numbers of rpm, speed, temperatures, gear, range, fuel, consumption, trip, boost and torque.
+- Guards (docs/SAFETY.md rules 5, 6, 9, 11, 12, 13):
+  - The engine's clock was the head unit's date: a jump of it during the boot could end the automatic Show's guard early, hold the layers see-through, or
+    leave the map window open. It is a clock that only goes forward now.
+  - cluster-render that stops answering with its socket open is a fail-safe after 15 s (30 status requests); before, nothing noticed.
+  - Our layers came back over a BMW pop-up when a status reply was late; they wait for the reply that says it went. The first status is asked at once.
+  - The car no longer ready between Show and cluster-render's answer: no layer is made.
+  - A refused deadman animation turned the deadman off until the app's restart; now for that connection only, and its setting takes effect while showing.
+  - The user's Show before cluster-render is up no longer ends the automatic Show's tries (setting on); an orderly end of the app within a minute of an
+    automatic Show no longer turns the setting off.
+- The app page shows a fail-safe's reason (it kept Show's own `Connecting to cluster-render`); the Log view has it as its first key line (`fail-safe`).
+- The route: a question never answered is given up after 10 s (no turn came again until the app's restart); a roundabout without its angle is a dot.
+- The Log view's key lines come from the whole log, not its last 400 lines.
+- The settings' names fit their rows; two said what was no longer so.
+- A frame of the model takes about a third less time (Node 8.16.2, on a computer: about 120 -> 85 us), with less garbage. COMFORT's shift lights' code went.
+- Tests: 29 more; every look and every layer (before: two looks, four layers); the files run side by side; the old timing flake of `engine.test.js` gone (the
+  test drives the engine's timers). On Node 8.16.2 too.
+
 Dec 22 2026 (0.19.0, on the bench only): **HORIZON's map window, a prototype** (setting `mapWindow`, off by default)
 - The phone's map (Maps on cluster's video on cluster-render's `map` target) in the left card's place, x 168, y 220, 408 x 180, by cluster-render's
   "Hosting from layers"; `shared/nsk_map.js` decides, the bg and rings layers leave the place see-through (`u_mp`). No new layer, no new signal.

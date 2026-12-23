@@ -43,6 +43,7 @@ const shaders = require('./nsk_shaders');
 const atlas = require('./nsk_atlas');
 const textfont = require('./nsk_textfont');
 const textfontM = require('./nsk_textfont_m');      // 0.6.0: the M look's squared numerals and words
+const { Fitter } = require('./nsk_fit');              // 0.19.1: titles and streets made to fit their text layers
 const BcButton = require('./nsk_bc');                // 0.9.4: the BC button's presses turn the widgets' pages
 const { MapWindow } = require('./nsk_map');           // 0.19.0: the phone's map in HORIZON's window (setting mapWindow, off by default)
 const Route = require('./nsk_route');                // 0.9.10: the route's next turn (the one question the owner allowed), for the widgets' route card
@@ -73,6 +74,9 @@ const DEADMAN_REARM_MS = 2500;
 // ours transparent (the slot stays ours, nothing is dropped), and they come back this long after it went. 0x201 and 0x202 are the
 // cluster's pop-up slots (cluster-render.conf; the media and list pop-ups, as other apps for this unit saw on cars).
 const STATUS_MS = 500;
+// 0.19.1: this many status requests in a row without a reply (15 s; a service that has answered on this connection): it does not read us any
+// more, though the socket is open. Counted in requests, so a stall of this process is none
+const STATUS_LOST = 30;
 const newTicks = () => ({ n: 0, gapMax: 0, over50: 0, over100: 0, workMax: 0 });       // 0.16.2: the frames' pace for the smoothness line
 const HEALTH_MS = 60000;           // 0.6.0: a health line in the log every minute while showing (shared/nsk_logbook.js)
 const POPUP_HOLD_MS = 1500;
@@ -121,6 +125,9 @@ const q3 = (v) => (typeof v === 'number' && isFinite(v) ? Math.round(v * 1000) /
 const SENDABLE = {};          // 0.16.2: shader -> { uniform name: true } for every declared uniform that is not a sampler
 const sendableOf = (shader) => SENDABLE[shader] || (SENDABLE[shader] = shaders.layers[shader].uniforms.reduce((o, d) => { if (d.type !== 'sampler2D') o[d.name] = true; return o; }, {}));
 
+// ms that only go forward: the car sets its clock during the boot, and every age, hold and guard here is a difference of two times
+const monotonic = () => { const t = process.hrtime(); return t[0] * 1000 + Math.round(t[1] / 1e6) + 1; };
+
 class NskEngine {
     /**
      * ctx: { log, settings (kit Settings: get/set/onChange), spec, signals (the kit's, watch only) }
@@ -132,7 +139,8 @@ class NskEngine {
         this.log = ctx.log;
         this.settings = ctx.settings;
         this.Client = d.Client || ClusterRender;
-        this.now = d.now || Date.now;
+        this.now = d.now || monotonic;
+        this.manual = !!d.manual;          // tests: no timer of the engine's own, the test drives _tick, _askStatus, _armDeadman, _autoTick and route.tick
         this.tickMs = d.tickMs || TICK_MS;
         this.connectTimeoutMs = d.connectTimeoutMs || CONNECT_TIMEOUT_MS;
         const cfg = (ctx.spec && ctx.spec.config) || {};
@@ -170,7 +178,10 @@ class NskEngine {
         this.rearm = null;
         this.connectTimer = null;
         this.statusTimer = null;
-        this.popup = { last: 0, slot: '', count: 0 };
+        this.popup = { last: 0, now: false, slot: '', count: 0 };       // now (0.19.1): the last reply had it on the display
+        this.unanswered = 0;            // 0.19.1: status requests since the last reply, and whether any reply came on this connection
+        this.answered = false;
+        this.carWasOff = false;         // 0.19.1: the car switched off since the last Show (the turbo is cold)
         this.advRow = '';               // 0.9.0: the assisted driving view's slot row last seen (logged as it changes)
         this.advLogs = 0;
         this.slotsShown = null;         // 0.9.7: the KOMBI's shown slots last logged, and how many such lines this Show
@@ -186,6 +197,7 @@ class NskEngine {
         this.messages = 0;
         this.failCount = 0;
         this.model = new NskModel(atlas.meta, this._modelCfg());
+        this.model.fit = new Fitter({ j: textfont, m: textfontM });
 
         this.vs = new VehicleState(this.log, () => this._vehicleChanged());
         this.bcLogs = 0;
@@ -220,21 +232,38 @@ class NskEngine {
                 this.log.warn('automatic Show turned off: the last one (' + new Date(at).toISOString() + ') did not live a clean minute (the app or the head unit stopped while it showed); press Show, and turn it on again in the settings if all is well');
             }
         }
-        this.autoTimer = setInterval(() => this._autoTick(), AUTO_TICK_MS);
-        if (this.autoTimer.unref) this.autoTimer.unref();
+        this.autoTimer = this._every(() => this._autoTick(), AUTO_TICK_MS);
         if (this.settings.get('autoShow') === true) this.reason = 'Shows by itself when the car is ready (setting), or press Show';
-        this.route.start();
+        if (!this.manual) this.route.start();
         return this.sig.start().then(() => undefined, (e) => this.log.warn('signals: ' + (e && e.message || e)));
     }
 
-    stop() {
+    /** The process ends. orderly (0.19.1): MainApp asked for it (exit code 0; a crash exits with 1): no sign of trouble for the automatic Show's guard. */
+    stop(orderly) {
         this.stopped = true;
+        try { if (orderly && this.settings.get('autoShowAt')) this.settings.set('autoShowAt', 0); } catch (e) { /* exiting */ }
         if (this.autoTimer) clearInterval(this.autoTimer);
         this.autoTimer = null;
         try { this._teardown('off', 'engine stopped'); } catch (e) { /* exiting */ }
         this.sig.stop();
         this.route.stop();
         this.vs.stop();
+    }
+
+    _every(fn, ms) {
+        if (this.manual) return null;
+        const t = setInterval(fn, ms);
+        if (t.unref) t.unref();
+        return t;
+    }
+
+    /** Twice a second: the service's status text. STATUS_LOST in a row unanswered: it does not read us any more. */
+    _askStatus() {
+        const cr = this.cr;
+        if (!cr || this.state !== 'on') return;
+        if (this.answered && this.unanswered >= STATUS_LOST) { this.failSafe('cluster-render stopped answering (' + STATUS_LOST * STATUS_MS / 1000 + ' s without a status reply)'); return; }
+        this.unanswered++;
+        try { cr.status(); } catch (e) { /* gone */ }
     }
 
     _num(key, dflt) { const v = Number(this.settings.get(key)); return isFinite(v) ? v : dflt; }
@@ -246,14 +275,13 @@ class NskEngine {
             manualMode: String(s.get('manualMode') || 'M'),
             indAccent: s.get('indAccent') || 'violet',
             dayNight: s.get('dayNight') || 'auto',
-            nightStealth: s.get('nightStealth') === true,
             brightness: this._num('brightness', 100),
             ceiling: this._num('ceiling', 6500),
             rpmMax: this._num('rpmMax', 7000),
             shiftBefore: this._num('shiftBefore', 400),
             predictive: s.get('predictive') !== false,
             warmup: s.get('warmup') !== false,
-            info: s.get('info') !== false,
+            info: s.get('info') !== false && (this.state !== 'on' || this.infoOn),       // turned on while showing: its plates come with the next Show
             design: s.get('design') || 'bold',
             bcButton: s.get('bcButton') !== false,          // 0.9.4: the BC button turns the widgets' pages
             bcPage: String(s.get('bcPage') || ''),          // each widget's page, as the last press left it (not a setting of the settings screen)
@@ -278,6 +306,7 @@ class NskEngine {
     _settingsChanged() {
         try {
             this.model.configure(this._modelCfg());
+            this._deadmanSetting();
             if (this.settings.get('replayStart') === true) {
                 this.settings.set('replayStart', false);
                 this.replayStartup();
@@ -406,7 +435,7 @@ class NskEngine {
         if (!this.auto.pending) return;
         this.auto.onAt = this.now();
         this.auto.tries = 0;
-        this.settings.set('autoShowAt', this.auto.onAt);
+        this.settings.set('autoShowAt', Date.now());      // a date (the log says it at the next start), not the engine's clock
         this.log.info('automatic Show: on (the guard watches it a minute)');
     }
 
@@ -423,11 +452,12 @@ class NskEngine {
      *  (or before they came up) turns the setting off. Every fail-safe keeps the state off for the rest of this drive (rule 9). */
     _autoFail(reason) {
         const A = this.auto, now = this.now();
-        const switchOff = /^the car is switching off/.test(reason);
+        const switchOff = /^the car is (switching off|not ready for a new layer)/.test(reason);
         const connectFail = this.state === 'connecting' && CONNECT_FAIL.test(reason);
         const kombiLost = KOMBI_LOST.test(reason);
         const guarded = A.pending && !switchOff && !connectFail && !kombiLost && (!A.onAt || now - A.onAt < AUTO_GUARD_MS);
-        A.retry = switchOff || (A.pending && connectFail);
+        A.retry = switchOff || connectFail;       // whoever pressed Show: cluster-render not up yet is no failure
+        if (connectFail) A.last = now;
         // 0.17.1: the KOMBI went away under our layers, whenever, by an automatic Show or the user's: the setting turns off unless the car
         // switches off within the grace (the KOMBI goes dark with it; _autoNewDrive)
         if (kombiLost && this.settings.get('autoShow') === true) {
@@ -503,13 +533,14 @@ class NskEngine {
         // the car switching off or drive readiness ending: drop what is up, stay off (no retry when it comes back; 0.17.0: an automatic Show,
         // when the setting asks for it, once the car is ready again)
         if (this.vs.drop() && (this.state === 'on' || this.state === 'connecting')) this.failSafe('the car is switching off (vehicle state ' + this.vs.text() + ')');
-        if (this.vs.drop()) this._autoNewDrive();
+        if (this.vs.drop()) { this.carWasOff = true; this._autoNewDrive(); }
     }
 
     // ------------------------------------------------------------------------------------------ service events
     _onReady(cr) {
         if (this.cr !== cr || this.state !== 'connecting') return;
         if (this.connectTimer) { clearTimeout(this.connectTimer); this.connectTimer = null; }
+        if (this.vs.hold()) return this.failSafe('the car is not ready for a new layer any more (vehicle state ' + this.vs.text() + ')');       // rule 12: it changed while connecting
         const h = this.hello || {};
         this.log.info('cluster-render hello: ' + JSON.stringify(h) + ' (client backend=' + cr.backend + ' targets=' + cr.targets + ')');
         const targets = String(h.targets !== undefined ? h.targets : cr.targets || '');
@@ -582,7 +613,9 @@ class NskEngine {
 
     // ------------------------------------------------------------------------------------------ scene
     _build(cr) {
+        this.deadman = { ok: true, armed: false };       // a new connection: asked for again
         this.infoOn = this._infoWanted(cr);
+        this.model.configure(this._modelCfg());
         this.textOn = !!cr.texts;
         this.model.textLayers = this.textOn;      // without text layers M keeps the shaders' gear, speed and temperature rows
         this.layers = LAYERS.filter((L) => (!L.info || this.infoOn) && (!L.text || this.textOn));
@@ -593,7 +626,9 @@ class NskEngine {
         this.assetRefs = { atlas: a, grain: g };
         cr.pixels(a, null, atlas.atlas.bytes());
         cr.pixels(g, null, atlas.grain.bytes());
-        // a first frame of the model so the first uniforms are real (a start-up animation may follow)
+        // a first frame of the model so the first uniforms are real (a start-up animation may follow); the model stood still since the last Show
+        this.model.wake(this.carWasOff ? Infinity : this.now() - this.last);
+        this.carWasOff = false;
         this._stepModel(this.tickMs);
         this.refs = [];
         for (let i = 0; i < this.layers.length; i++) {
@@ -612,18 +647,19 @@ class NskEngine {
         if (this.textOn && !this._buildInfo(cr)) return undefined;
         this._startup();
         if (this._deadmanWanted()) this._armDeadman(true);
-        else this.log.info('the render-side deadman is off in the settings');
+        else { this.deadman.user = true; this.log.info('the render-side deadman is off in the settings'); }
         this.state = 'on';
         this.reason = 'Showing';
         this._autoOn();                 // 0.17.0: an automatic Show's layers are up: the guard watches it
         this.last = this.now();
-        this.timer = setInterval(() => this._tick(), this.tickMs);
-        if (this.timer.unref) this.timer.unref();
+        this.timer = this._every(() => this._tick(), this.tickMs);
         // (0.19.0: asked for whatever the settings say: the map window needs it, and may be turned on while showing)
         {
             cr.on('status', (text) => this._onStatus(cr, text));
-            this.statusTimer = setInterval(() => { try { if (this.cr === cr && this.state === 'on') cr.status(); } catch (e) { /* gone */ } }, STATUS_MS);
-            if (this.statusTimer.unref) this.statusTimer.unref();
+            this.unanswered = 0;
+            this.answered = false;
+            this.statusTimer = this._every(() => this._askStatus(), STATUS_MS);
+            this._askStatus();              // at once: a pop-up of BMW's may be up already
         }
         this.log.info('Neskuchno on the cluster: ' + this.layers.length + ' layers, 2 assets' + (this.textOn ? ', ' + this.texts.length + ' text layers and 2 fonts' : ', no text layers (the service draws none)')
             + (this.infoOn ? ', the info block' : ', no info block (' + (this.settings.get('info') === false ? 'off in the settings' : 'the service draws no text layers') + ')') + ', mode ' + this.model.mode);
@@ -636,8 +672,8 @@ class NskEngine {
         if (!this.fontRef) { this.failSafe('the info block\'s font was refused by the client'); return false; }
         this.fontRefM = cr.font({ target: 'panel', w: textfontM.w, h: textfontM.h, pixels: textfontM.bytes(), line: textfontM.line, glyphs: textfontM.glyphs, sdf: textfontM.sdf });
         if (!this.fontRefM) { this.failSafe('the M look\'s font was refused by the client'); return false; }
-        const inf = this.model.info();
         const slots = this.model.slots();
+        const inf = this.model.info(slots);
         this.texts = [];
         for (let i = 0; i < slots.length; i++) {
             const sl = slots[i], v = inf[sl.key] || { text: '', color: [0, 0, 0, 0] };
@@ -653,8 +689,8 @@ class NskEngine {
     _pushInfo() {
         const cr = this.cr;
         if (!cr || !this.texts.length) return;
-        const inf = this.model.info();
         const slots = {}, all = this.model.slots();
+        const inf = this.model.info(all);
         for (let i = 0; i < all.length; i++) slots[all[i].key] = all[i];
         // 0.16.2: compared as numbers and fields, no strings made each frame
         for (let i = 0; i < this.texts.length; i++) {
@@ -680,6 +716,8 @@ class NskEngine {
      */
     _onStatus(cr, text) {
         if (this.cr !== cr || typeof text !== 'string') return;
+        this.unanswered = 0;
+        this.answered = true;
         this.map.onStatus(text);
         const pop = this.settings.get('giveWay') !== false, adv = this.settings.get('assistView') !== false;
         let slot = '', advRow = '';
@@ -722,6 +760,7 @@ class NskEngine {
                 (this.guardLogs === GUARD_LOGS ? ' (the last such line this Show)' : ''));
         }
         this.guardRow = guardKey;
+        this.popup.now = !!slot;          // until a reply says it went: a late reply is no word that it did
         if (!slot) return;
         // a new give-way, or another slot in one (a BMW pop-up while the assisted driving view keeps it going): logged and counted
         if (!this.popup.last || this.now() - this.popup.last >= POPUP_HOLD_MS || slot !== this.popup.slot) {
@@ -733,7 +772,7 @@ class NskEngine {
     }
 
     /** True while a pop-up of BMW's own shows, and POPUP_HOLD_MS after it went. */
-    _givingWay() { return !!this.popup.last && this.now() - this.popup.last < POPUP_HOLD_MS; }
+    _givingWay() { return !!this.popup.now || !!this.popup.last && this.now() - this.popup.last < POPUP_HOLD_MS; }
 
     _deadmanWanted() { return this.settings.get('deadman') !== false; }
 
@@ -753,6 +792,20 @@ class NskEngine {
         this.anim = {};
     }
 
+    /** 0.19.1: the deadman's setting changed while the layers are up (until then it took the next Show). */
+    _deadmanSetting() {
+        if (this.state !== 'on') return;
+        if (!this._deadmanWanted() && this.deadman.armed) {
+            if (this.rearm) clearInterval(this.rearm);
+            this.rearm = null;
+            this._deadmanOff('off in the settings');
+            this.deadman.user = true;
+        } else if (this._deadmanWanted() && this.deadman.user) {
+            this.deadman = { ok: true, armed: false };
+            this._armDeadman(true);
+        }
+    }
+
     _armDeadman(first) {
         const cr = this.cr;
         if (!cr) return;
@@ -768,8 +821,7 @@ class NskEngine {
         });
         this.deadman.armed = true;
         if (first) {
-            this.rearm = setInterval(() => { try { if (this.state === 'on') this._armDeadman(false); } catch (e) { this.log.warn('deadman: ' + (e && e.message || e)); } }, DEADMAN_REARM_MS);
-            if (this.rearm.unref) this.rearm.unref();
+            this.rearm = this._every(() => { try { if (this.state === 'on') this._armDeadman(false); } catch (e) { this.log.warn('deadman: ' + (e && e.message || e)); } }, DEADMAN_REARM_MS);
         }
     }
 
@@ -896,8 +948,8 @@ class NskEngine {
         const sig = this.sig;
         const bad = ['rpm', 'speed'].filter((k) => !sig.sig(k).valid);
         return 'SHOWING ' + m.mode + (this.settings.get('modeSource') === 'manual' ? ' (manual)' : ' (follows the car)') +
-            (bad.length ? ' | no data: ' + bad.join(', ') : '') + (this.deadman.ok ? '' : ' | deadman unavailable') + (this._givingWay() ? ' | giving way to ' + (ASSIST_SLOTS.indexOf(this.popup.slot) >= 0 ? 'BMW\'s assisted driving view' : 'a BMW pop-up') : '') + (this.infoOn ? '' : ' | no info block' + (this.settings.get('info') === false ? ' (off)' : ' (no text layers)')) +
-            (Object.keys(this.layerState).some((r) => this.layerState[r] !== 'shown') ? ' | layers: ' + Object.keys(this.layerState).map((r) => (this._nameOf(Number(r)) || r) + '=' + this.layerState[r]).join(' ') : '');
+            (bad.length ? ' | no data: ' + bad.join(', ') : '') + (this.deadman.ok ? '' : ' | deadman unavailable') + (this._givingWay() ? ' | giving way to ' + (ASSIST_SLOTS.indexOf(this.popup.slot) >= 0 ? 'BMW\'s assisted driving view' : 'a BMW pop-up') : '') + (this.infoOn ? '' : ' | no info block' + (this.settings.get('info') === false ? ' (off)' : this.textOn ? ' (from the next Show)' : ' (no text layers)')) +
+            (Object.keys(this.layerState).some((r) => this.layerState[r] !== 'shown') ? ' | layers: ' + Object.keys(this.layerState).filter((r) => this.layerState[r] !== 'shown').map((r) => (this._nameOf(Number(r)) || r) + '=' + this.layerState[r]).join(' ') : '');
     }
 
     /** One line for the app's page: what the car delivers right now ('--' = not valid, nothing is guessed). */
@@ -907,7 +959,7 @@ class NskEngine {
         let rss = 0;
         try { rss = Math.round(process.memoryUsage().rss / 1048576); } catch (e) { /* no process info */ }
         return 'health: ' + this.state + ', mode ' + m.mode + ', ' + this.layers.length + ' layers + ' + this.texts.length + ' text, frames ' + this.frames +
-            ', messages ' + this.messages + ', pop-ups ' + this.popup.count + ', fail-safes ' + this.failCount + ', deadman ' + (this.deadman.ok ? 'on' : 'off') +
+            ', messages ' + this.messages + ', pop-ups ' + this.popup.count + ', fail-safes ' + this.failCount + ', deadman ' + (this.deadman.armed ? 'on' : 'off') +
             ', text layers ' + (this.textOn ? 'yes' : 'no') + ', rss ' + rss + ' MB, BC presses ' + this.bc.presses + (this.bc.longs ? ' (+' + this.bc.longs + ' long)' : '') +
             ' [' + this.model.pagesText() + '] | ' + this.signalsLine() + ' | ' + this.warmLine() +
             ' | turn box ' + (this.turnRow === null ? 'not read' : this.turnRow ? this.turnRow.slice(0, 160) : 'no row') + ' | ' + this.route.status() + ' | ' + this.map.status();

@@ -33,7 +33,8 @@ const WAIT_MS = [0, 0, 2000, 5000, 10000, 30000];       // after 0, 1, 2 ... fai
 const TYPES = Object.freeze(['INCLUDE_ACTIVE_MANEUVERS', 'INCLUDE_LANE_GUIDINGS', 'INCLUDE_ALONG_MAIN_ROAD', 'INCLUDE_DESTINATIONS']);
 // the refusal of a kind, as this car's binding words it: "viewConfigs: [0]: viewport: includedTypes: [2]: Enum 'X' not found"
 const UNKNOWN_TYPE = /includedTypes: \[\d+\]: Enum ['"]?([A-Za-z0-9_]+)['"]? not found/;
-const LOG_LINES = 200, LOG_SHAPES = 6;
+const LOG_LINES = 200, LOG_TURNS = 200, LOG_SHAPES = 6;      // 0.19.1: the turns' lines have a limit of their own, so the route's start, end and failures are logged on a long day too
+const HANG_MS = 10000;        // 0.19.1: a question neither answered nor refused for so long (the kit gives it up after TIMEOUT_MS) counts as failed
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const isNum = (v) => typeof v === 'number' && isFinite(v);
@@ -118,7 +119,7 @@ function turnOf(e) {
     else if (u.kind === 'roundabout') {
         // exitNumber (a byte: 255 and such mean none), exitAngle (degrees clockwise from straight on), driveDirection: the side of the road
         // traffic keeps to (RIGHT: the roundabout is driven round anticlockwise; unknown: right)
-        const n = Number(b.exitNumber), a = Number(b.exitAngle), sd = named(E.side, b.driveDirection);
+        const n = Number(b.exitNumber), a = b.exitAngle === null || b.exitAngle === '' ? NaN : Number(b.exitAngle), sd = named(E.side, b.driveDirection);
         m.exit = isFinite(n) && n > 0 && n < 100 ? Math.round(n) : null;
         m.side = sd === 'LEFT' ? 'left' : 'right';
         m.say = 'ROUNDABOUT' + (m.exit ? ' · EXIT ' + m.exit : '');
@@ -208,6 +209,9 @@ class Route {
         this.waitUntil = -Infinity;
         this.counts = { asked: 0, replies: 0, errors: 0 };
         this.lines = 0;
+        this.turnLines = 0;
+        this.askNo = 0;              // 0.19.1: the question waited for (a late answer to one given up is dropped)
+        this.askAt = 0;
         this.shapes = 0;
         this.lastLine = '';
         this.lastKinds = '';
@@ -216,7 +220,7 @@ class Route {
         this.timer = null;
     }
 
-    _note(m) { if (this.lines < LOG_LINES) { this.lines++; try { this.log.info('route: ' + m); } catch (e) { /* no log */ } } }
+    _note(m) { if (this.lines < LOG_LINES + this.turnLines) { this.lines++; try { this.log.info('route: ' + m); } catch (e) { /* no log */ } } }
     _flag(f) { try { return !!f(); } catch (e) { return false; } }
 
     start() {
@@ -240,6 +244,7 @@ class Route {
                 this.seen = false;
                 if (this._flag(this.wanted)) this._note('no turn for ' + END_MS / 1000 + ' s: the widgets show their pages until a turn comes');
             }
+            if (this.asking && now - this.askAt > HANG_MS) { this.asking = false; this.askNo++; this._failed(new Error('no answer for ' + HANG_MS / 1000 + ' s')); }
             if (!on || this.asking || now < this.waitUntil || !this._flag(this.wanted)) return;
             if (!this.signals || typeof this.signals.query !== 'function') {
                 if (!this.errs['no query']) { this.errs['no query'] = 1; this._note('this kit cannot ask the route list (no query): no route card'); }
@@ -248,10 +253,11 @@ class Route {
             if (!this.types.length) return;         // 0.9.15: the unit refused every kind (said once, in _failed)
             this.asking = true;
             this.counts.asked++;
-            const askedAt = now, types = this.types.slice();
+            const askedAt = now, types = this.types.slice(), no = ++this.askNo, mine = (f) => (x) => { if (no === this.askNo) f(x); };
+            this.askAt = now;
             Promise.resolve().then(() => this.signals.query(IFACE, INST, METHOD, request(types), TIMEOUT_MS))
-                .then((r) => this._reply(r, askedAt), (e) => this._failed(e))
-                .then(() => { this.asking = false; }, () => { this.asking = false; });
+                .then(mine((r) => this._reply(r, askedAt)), mine((e) => this._failed(e)))
+                .then(mine(() => { this.asking = false; }), mine(() => { this.asking = false; }));
         } catch (e) {
             this.asking = false;
             this._note('error ' + (e && e.message || e));
@@ -283,7 +289,7 @@ class Route {
             this.turnSeenAt = now;
         }
         const line = r.turn ? r.turn.say + ' (' + r.turn.raw + ')' + (r.turn.road ? ', street <' + Array.from(r.turn.road).length + ' chars>' : '') : 'no turn ahead';
-        if (line !== this.lastLine) { this.lastLine = line; this._note('next: ' + line + (r.turn && r.turn.dist ? ' in ' + r.turn.dist + ' ' + r.turn.unit : '')); }
+        if (line !== this.lastLine && this.turnLines < LOG_TURNS) { this.lastLine = line; this.turnLines++; this._note('next: ' + line + (r.turn && r.turn.dist ? ' in ' + r.turn.dist + ' ' + r.turn.unit : '')); }
     }
 
     _failed(e) {

@@ -7,6 +7,8 @@
  * and a snapshot whenever the log is opened, so a drive leaves a trace the owner can read back or send. The book also keeps the latest
  * lines in memory, for a unit (or a bench) where the file cannot be written.
  * Read: lines() gives the newest first, from the file's tail (and the rotated part's when the file is short), else from memory;
+ * all() reads both files whole (0.19.1): the Log view's key lines, some of them logged once per start of the app, went out of the tail
+ * after 40 to 60 minutes of showing.
  * page() cuts them into pages of whole rows for the app page's Log view.
  *
  * Read-only towards the car like everything else: it reads and writes only the app's own data directory.
@@ -17,6 +19,7 @@ const path = require('path');
 
 const KEEP = 400;              // lines kept in memory
 const TAIL = 96 * 1024;        // bytes read from the end of each log file
+const WHOLE = 320 * 1024;      // 0.19.1: all() reads up to this much of each (the kit rotates the file at 256 KB)
 
 /** The last `bytes` of a file as text (whole lines only), or '' when it cannot be read. */
 function tail(file, bytes) {
@@ -73,6 +76,12 @@ class LogBook {
         if (f && text.length < TAIL / 2) text = tail(f + '.1', TAIL) + text;
         const ls = text ? text.split('\n').filter((l) => l.trim() !== '') : this.ring.slice();
         return ls.reverse();
+    }
+
+    /** Every line the two files hold, newest first (0.19.1), else the lines kept in memory. */
+    all() {
+        const f = this.file, text = f ? tail(f + '.1', WHOLE) + tail(f, WHOLE) : '';
+        return (text ? text.split('\n').filter((l) => l.trim() !== '') : this.ring.slice()).reverse();
     }
 }
 

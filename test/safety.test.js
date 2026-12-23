@@ -12,7 +12,7 @@ const Route = require('../shared/nsk_route');
 const rd = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 /** source without comments and string contents of // and block comments (good enough for token scans) */
 const code = (f) => rd(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"\\])\/\/.*$/gm, '$1');
-const OWN = ['apps/neskuchno/main.js', 'shared/nsk_engine.js', 'shared/nsk_model.js', 'shared/nsk_warmup.js', 'shared/nsk_signals.js', 'shared/nsk_bc.js', 'shared/nsk_route.js', 'shared/nsk_map.js', 'shared/vehicle_state.js',
+const OWN = ['apps/neskuchno/main.js', 'shared/nsk_engine.js', 'shared/nsk_model.js', 'shared/nsk_warmup.js', 'shared/nsk_fit.js', 'shared/nsk_signals.js', 'shared/nsk_bc.js', 'shared/nsk_route.js', 'shared/nsk_map.js', 'shared/vehicle_state.js',
     'shared/nsk_shaders.js', 'shared/nsk_atlas.js', 'shared/nsk_picker.js', 'shared/nsk_thumbs.js'];
 
 // the one question the owner allowed (Dec 8 2026, "разрешаю queryContent"): the route's next turn; nothing else may be asked

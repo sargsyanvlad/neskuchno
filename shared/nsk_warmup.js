@@ -17,6 +17,9 @@
  *              to cool it: 'TURBO COOL-DOWN  ·  1:05'; when that runs out there, 'TURBO COOLED' for 8 s. No temperature of the turbo
  *              is read: it is advice from an estimate, not a rule (the B58 also runs an electric coolant pump after switch-off).
  *
+ * Warm once, the oil (and the gearbox oil) counts as cold again only WARM.back degrees lower (0.19.1): a reading that goes to and fro over the
+ * threshold showed WARM-UP, READY and the LIMIT chip by turns.
+ *
  * Nothing stands for a reading: without a valid oil temperature there is no warm-up line, without a valid rpm no line at all.
  * Plain Node 8: no optional chaining, no ??, no object spread.
  */
@@ -24,7 +27,7 @@ const isNum = (v) => typeof v === 'number' && isFinite(v);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
 // running: rpm from which the engine counts as running; the rest as described above
-const WARM = { gearbox: 60, sampleMs: 10000, windowMs: 240000, spanMs: 90000, minRate: 0.3, maxEta: 20, running: 400 };
+const WARM = { gearbox: 60, back: 3, sampleMs: 10000, windowMs: 240000, spanMs: 90000, minRate: 0.3, maxEta: 20, running: 400 };
 const HEAT = { up: 40, gentle: 60, other: 300, min: 0.12, show: 5, gentleRpm: 2500, kw: [60, 170], boost: [0.6, 1.3], rpm: [3800, 5600] };
 const FLASH_MS = 8000;
 const DOT = '  ·  ';
@@ -64,12 +67,21 @@ class Warmup {
         this.samples = [];          // [ms, oil, gearbox | null], one every WARM.sampleMs while the engine runs
         this.nextAt = 0;
         this.eta = null;            // minutes until warm, worked out at each sample (null: not known)
+        this.oilWarm = false;       // the oil has reached oilReady, and is no more than WARM.back under it
+        this.gbWarm = false;        // the gearbox oil likewise (true too while the car does not send it)
         this.seenCold = false;      // a warm-up was seen (READY follows it)
         this.readyAt = -1;
         this.heat = 0;              // the turbo's estimated heat, 0..1
         this.cooling = false;       // the cool-down line is up
         this.cooledAt = -1;
         this.state = NONE;
+    }
+
+    /** 0.19.1: ms went by without a step (Neskuchno was hidden, or the car was off): the turbo cooled, the samples and the notes are old. */
+    away(ms) {
+        const heat = this.heat * Math.exp(-Math.max(0, ms || 0) / 1000 / HEAT.gentle);
+        this.reset();
+        this.heat = heat;
     }
 
     /**
@@ -79,6 +91,8 @@ class Warmup {
     step(dtMs, s, oilReady) {
         const dt = Math.max(0, dtMs || 0), k = dt / 1000;
         this.t += dt;
+        this.oilWarm = isNum(s.oil) && s.oil >= oilReady - (this.oilWarm ? WARM.back : 0);
+        this.gbWarm = !isNum(s.gearbox) || s.gearbox >= WARM.gearbox - (this.gbWarm ? WARM.back : 0);
         const rpmOk = isNum(s.rpm), running = rpmOk && (s.rpm >= WARM.running || s.stage === 'D');
         // the turbo's heat
         const L = rpmOk && s.rpm >= WARM.running ? loadOf(s) : 0;
@@ -101,8 +115,8 @@ class Warmup {
     /** Minutes until the oil (and the gearbox oil, when it is sent and cold) is warm, from the samples; null when it cannot be told yet. */
     _eta(s, oilReady) {
         const need = [];
-        if (s.oil < oilReady) need.push([this.samples.map((p) => [p[0], p[1]]), s.oil, oilReady]);
-        if (isNum(s.gearbox) && s.gearbox < WARM.gearbox) need.push([this.samples.filter((p) => p[2] !== null).map((p) => [p[0], p[2]]), s.gearbox, WARM.gearbox]);
+        if (!this.oilWarm) need.push([this.samples.map((p) => [p[0], p[1]]), s.oil, oilReady]);
+        if (!this.gbWarm) need.push([this.samples.filter((p) => p[2] !== null).map((p) => [p[0], p[2]]), s.gearbox, WARM.gearbox]);
         let eta = 0;
         for (let i = 0; i < need.length; i++) {
             const pts = need[i][0];
@@ -121,7 +135,7 @@ class Warmup {
         if (parked && left >= HEAT.show) { this.cooling = true; return { phase: 'cooldown', text: 'TURBO COOL-DOWN' + DOT + mmss(left), tone: 'accent3' }; }
         if (this.cooling) { this.cooling = false; if (parked) this.cooledAt = t; }
         // the warm-up
-        const oilOk = isNum(s.oil), oilCold = oilOk && s.oil < oilReady, gbCold = isNum(s.gearbox) && s.gearbox < WARM.gearbox;
+        const oilOk = isNum(s.oil), oilCold = oilOk && !this.oilWarm, gbCold = !this.gbWarm;
         if (running && oilOk && (oilCold || gbCold)) {
             this.seenCold = true;
             this.readyAt = -1;

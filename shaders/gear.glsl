@@ -52,8 +52,8 @@ void main() {
     }
     vec3 zb = vec3(u_c1.a, u_c2.a, u_c3.a);                                // the palette's second zone colour (rides in the unused alphas)
     if (u_lp.w > 0.01) {                                                   // predicted limit chip, one line: LIMIT 4250 . COLD OIL
-        float h = u_lp.z, ls = 0.42, pw = 0.70 * h;                        // ls: the label scale, nsk_model.js LBL.lim
-        float dn = num4(p - u_lp.xy, u_lg, vec4(-1.5, -0.5, 0.5, 1.5) * pw, h, 1.3);
+        float h = u_lp.z, ls = 0.42, pw = 0.76 * h;                        // ls: the label scale, nsk_model.js LBL.lim
+        float dn = num4(p - u_lp.xy, u_lg, vec4(-1.5, -0.5, 0.5, 1.5) * pw, h, 1.0);
         float dk = label(p - u_lp.xy + vec2(2.0 * pw + 0.5 * SP_LIMIT.z * ls + 7.0, 0.0), SP_LIMIT, ls);
         float dc = label(p - u_lp.xy - vec2(2.0 * pw + 0.5 * u_lr.z * ls + 7.0, 0.0), u_lr, ls);
         put(acc, zb, max(max(cov(-dn - 0.22), cov(-dc)), cov(-dk)) * 0.9 * u_lp.w);

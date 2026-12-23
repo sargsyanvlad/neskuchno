@@ -171,6 +171,7 @@ function drawScreen(cv, exp, n, cache) {
 // order they get room in (the first of each kind first), they are shown grouped as listed. 0.9.14: the route's lines first (the arrows did
 // not show on 0.9.12, the owner, Dec 8 2026: which link of the chain broke), and what this unit lacks (the build leaves it out)
 const KEYS = [
+    { name: 'fail-safe', re: /^FAIL-SAFE: (?!the car is switching off)/, pri: [0.3, 3.1], quiet: true },     // 0.19.1: why Neskuchno went off by itself (every drive's own end is no failure; quiet: no row while it never did)
     { name: 'unit lacks', re: /^this unit has no /, pri: [0.5, 7] },                                          // 0.9.14: interfaces and fields the build left out
     { name: 'route flags', re: /^route flag /, pri: [1, 4.5, 5.5] },                                          // 0.9.10: a route runs (raw); 0.9.14: the provider
     { name: 'route', re: /^route: (a route runs|the route ended|the first turn|no turn for)/, pri: [1.5, 6] },  // 0.9.14: the route's start and end, the card

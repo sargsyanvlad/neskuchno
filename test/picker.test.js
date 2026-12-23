@@ -17,7 +17,7 @@ function settings(init) {
 function fakeEng(o) {
     o = o || {};
     return {
-        state: o.state || 'off',
+        state: o.state || 'off', reason: o.reason,
         model: { mode: o.mode || 'M', chosenMode: () => o.pick || 'M', in: { driveMode: o.drive }, textLayers: o.text !== false },
         status: () => o.status || 'cluster-render 0.8.18, text 1',
         signalsLine: () => 'signals: rpm 800, speed 0',
@@ -110,7 +110,11 @@ test('the state: the words of the status card, the look on the cluster, what AUT
     assert.strictEqual(Picker.state(fakeEng({ state: 'failed' }), settings()).word, 'OFF (fail-safe)');
     assert.strictEqual(Picker.state(null, settings()).word, 'NOT RUNNING');
     assert.ok(/did not start/.test(Picker.state(null, settings()).status));
-    assert.strictEqual(Picker.state(fakeEng({ state: 'off' }), settings(), 'Refused: the car is switching off').status, 'Refused: the car is switching off', 'Show\'s answer');
+    const no = 'Refused: the car is switching off';
+    assert.strictEqual(Picker.state(fakeEng({ state: 'off', reason: no }), settings(), no).status, no, 'Show\'s answer');
+    // 0.19.1: a fail-safe after a Show: the reason, not that Show's old answer (it hid every reason until 0.19.0)
+    const why = 'OFF (fail-safe): layer isrev error';
+    assert.strictEqual(Picker.state(fakeEng({ state: 'failed', reason: 'layer isrev error', status: why }), settings(), 'Connecting to cluster-render').status, why);
 });
 
 test('the page: a target per look (a tap chooses it), the chosen look framed, the pictures drawn, the status in words', () => {

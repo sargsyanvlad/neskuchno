@@ -255,6 +255,13 @@ test('the key lines (0.9.14): what the unit lacks and the route\'s lines come fi
     assert.deepStrictEqual(none.rows.slice(0, 4).map((r) => r.text), ['unit lacks: not in the log', 'route flags: not in the log', 'route: not in the log', 'route list: not in the log']);
 });
 
+test('a fail-safe\'s reason is a key line (0.19.1), the first of them; the end of a drive is not', () => {
+    const lines = [at('18:50:00', 'FAIL-SAFE: layer isrev error: GL: link failed -> all layers dropped, factory cluster restored, staying off', 'WARN')].concat(KEYLOG);
+    const k = LogQR.keyLines(lines);
+    assert.deepStrictEqual(k[0].items.map((i) => i.time), ['18:50:00'], 'not 18:29:57, the car switching off');
+    assert.ok(/^FAIL-SAFE: layer isrev error/.test(LogQR.keyRows(new Canvas(1600, 520), k).rows[0].text));
+});
+
 test('the smoothness lines are key lines (0.16.2): the newest two, on the first screen', () => {
     const sm = (t, n) => at(t, 'smoothness: frames ' + n + ' (longest gap 64 ms, over 50 ms 3, over 100 ms 0, longest work 4 ms) | car rpm 598 samples (usual gap 100 ms, longest 410 ms), speed 301 samples (usual gap 200 ms, longest 2000 ms) | bars run 125 / 250 ms behind');
     const k = LogQR.keyLines([sm('18:42:00', 1799), sm('18:41:00', 1798), sm('18:40:00', 1797)].concat(KEYLOG));
