@@ -19,8 +19,8 @@ test('drive mode mapping (0.7.0; COMFORT gone Dec 5 2026, SPORT Dec 7 2026): Spo
     const want = { 1: 'M', SPORT_DYNAMIC: 'M', 2: 'M', SPORT_EXPERT: 'M', 3: 'ID8M', 4: 'ID8M', 5: 'ID8M', 6: 'ID8M', 7: 'ID8M', ECO_PRO_EFFICIENT: 'ID8M', 8: 'ID8M', 9: 'ID8M', 10: 'ID8M' };
     Object.keys(want).forEach((k) => assert.strictEqual(M.modeFromDrive(isNaN(k) ? k : Number(k)), want[k], 'drive mode ' + k));
     [null, undefined, 0, 11, 99, 'NOPE'].forEach((v) => assert.strictEqual(M.modeFromDrive(v), null, String(v)));
-    assert.deepStrictEqual(M.MODES, ['M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS', 'AMBER', 'HORIZON', 'POKER']);     // 0.9.0: four more, by hand only; Dec 5 2026: COMFORT gone; Dec 6 2026: FIVE DIAL gone; Dec 7 2026: SPORT gone; 0.10.0: CURVE; 0.11.0: LENS; 0.12.0: AMBER; 0.16.0: POKER
-    for (let v = 0; v <= 12; v++) assert.ok([null, 'M', 'ID8M'].indexOf(M.modeFromDrive(v)) >= 0, 'drive mode ' + v + ': ID8, RING, CURVE and LENS only by hand');
+    assert.deepStrictEqual(M.MODES, ['M', 'ID8', 'ID8M', 'RING', 'CURVE', 'AMBER', 'HORIZON', 'POKER']);     // 0.9.0: four more, by hand only; Dec 5 2026: COMFORT gone; Dec 6 2026: FIVE DIAL gone; Dec 7 2026: SPORT gone; 0.10.0: CURVE; 0.12.0: AMBER; 0.16.0: POKER; 0.19.2: LENS (0.11.0) gone
+    for (let v = 0; v <= 12; v++) assert.ok([null, 'M', 'ID8M'].indexOf(M.modeFromDrive(v)) >= 0, 'drive mode ' + v + ': ID8, RING, CURVE and AMBER only by hand');
     assert.strictEqual(M.DEFAULTS.manualMode, 'M');
     const names = { 1: 'SPORT', 2: 'SPORT PLUS', 3: 'INDIVIDUAL', 4: 'COMFORT', 5: 'COMFORT PLUS', 6: 'INDIVIDUAL', 7: 'ECO PRO', 8: 'ECO PRO PLUS', 9: 'INDIVIDUAL', 10: 'ADAPTIVE', SPORT_EXPERT: 'SPORT PLUS' };
     Object.keys(names).forEach((k) => assert.strictEqual(M.driveName(isNaN(k) ? k : Number(k)), names[k], 'name of ' + k));
@@ -393,24 +393,22 @@ test('CURVE (0.10.0): its numerals, speed, gear and units in the light set (Inte
     assert.strictEqual(inf.bstL.text, '', '0.10.2 (the owner): no km/h after the scale\'s 220, no 1/min x 1000 (READY / OFF still show there)');
 });
 
-test('LENS and AMBER (0.12.1, "check that no line is crooked"): each glass line convex, no hollow; joined to the bottom\'s line by the fillet, no step', () => {
-    [['LENS', M.LN], ['AMBER', M.LNA]].forEach((e) => {
-        const G = e[1], k = (a) => { const h = 1e-3, r = M.lnR(a, G), r1 = (M.lnR(a + h, G) - M.lnR(a - h, G)) / (2 * h), r2 = (M.lnR(a + h, G) - 2 * r + M.lnR(a - h, G)) / (h * h); return (r * r + 2 * r1 * r1 - r * r2) / Math.pow(r * r + r1 * r1, 1.5); };
-        for (let d = -95; d <= 113; d += 0.5) assert.ok(k(d * Math.PI / 180) >= -1e-5, e[0] + ': the glass line bends inwards (a hollow) at ' + d + ' degrees');
-        // the line drawn: on the series away from the bottom, on the bottom's line past the corner, and no jump between
-        let last = null;
-        for (let d = -125; d <= -40; d += 0.25) {
-            const a = d * Math.PI / 180, r = M.lnRo(a, G), y = M.LN.c[1] - Math.sin(a) * r;
-            assert.ok(r <= M.lnR(a, G) + 1e-6 && y <= G.bot + 1e-6, e[0] + ': the drawn line outside the series or under the bottom\'s line at ' + d);
-            if (last !== null) assert.ok(Math.abs(r - last) < 1.5, e[0] + ': the drawn line jumps at ' + d + ' degrees');
-            last = r;
-        }
-        assert.ok(Math.abs(M.LN.c[1] - Math.sin(-120 * Math.PI / 180) * M.lnRo(-120 * Math.PI / 180, G) - G.bot) < 0.01, e[0] + ': past the corner the line is the bottom\'s');
-        assert.ok(Math.abs(M.lnRo(-40 * Math.PI / 180, G) - M.lnR(-40 * Math.PI / 180, G)) < 0.01, e[0] + ': away from the corner the line is the series');
-    });
+test('AMBER (0.12.1, "check that no line is crooked"): the glass line convex, no hollow; joined to the bottom\'s line by the fillet, no step', () => {
+    const G = M.LN, k = (a) => { const h = 1e-3, r = M.lnR(a), r1 = (M.lnR(a + h) - M.lnR(a - h)) / (2 * h), r2 = (M.lnR(a + h) - 2 * r + M.lnR(a - h)) / (h * h); return (r * r + 2 * r1 * r1 - r * r2) / Math.pow(r * r + r1 * r1, 1.5); };
+    for (let d = -95; d <= 113; d += 0.5) assert.ok(k(d * Math.PI / 180) >= -1e-5, 'the glass line bends inwards (a hollow) at ' + d + ' degrees');
+    // the line drawn: on the series away from the bottom, on the bottom's line past the corner, and no jump between
+    let last = null;
+    for (let d = -125; d <= -40; d += 0.25) {
+        const a = d * Math.PI / 180, r = M.lnRo(a), y = G.c[1] - Math.sin(a) * r;
+        assert.ok(r <= M.lnR(a) + 1e-6 && y <= G.bot + 1e-6, 'the drawn line outside the series or under the bottom\'s line at ' + d);
+        if (last !== null) assert.ok(Math.abs(r - last) < 1.5, 'the drawn line jumps at ' + d + ' degrees');
+        last = r;
+    }
+    assert.ok(Math.abs(G.c[1] - Math.sin(-120 * Math.PI / 180) * M.lnRo(-120 * Math.PI / 180) - G.bot) < 0.01, 'past the corner the line is the bottom\'s');
+    assert.ok(Math.abs(M.lnRo(-40 * Math.PI / 180) - M.lnR(-40 * Math.PI / 180)) < 0.01, 'away from the corner the line is the series');
 });
 
-test('LENS and AMBER (0.12.1): their type in their own sets (Montserrat at U+E100, Saira Expanded at U+E180): every glyph they write is in the M font, the digits\' advances are the font\'s', () => {
+test('AMBER (0.12.1): its type in its own set (Montserrat at U+E100; Saira Expanded at U+E180, AMBER\'s until 0.13.0, still in the font): every glyph is in the M font, the digits\' advances are the font\'s', () => {
     const f = require('../shared/nsk_textfont_m'), g = {};
     f.glyphs.split(' ').forEach((x) => { const c = x.split(':'); g[Number(c[0])] = c[1].split(',').map(Number); });
     assert.deepStrictEqual([f.mtBase, f.axBase], [0xE100, 0xE180]);
@@ -420,10 +418,9 @@ test('LENS and AMBER (0.12.1): their type in their own sets (Montserrat at U+E10
     [[M.mt, 0xE100], [M.ax, 0xE180]].forEach((s) => words.forEach((w) => Array.from(s[0](w)).forEach((c) => assert.ok(c.charCodeAt(0) >= s[1] && g[c.charCodeAt(0)], JSON.stringify(w) + ': ' + c.charCodeAt(0).toString(16)))));
     [[M.MT_ADV, 0xE100], [M.AX_ADV, 0xE180]].forEach((s) => Object.keys(s[0]).forEach((c) => assert.strictEqual(s[0][c], g[s[1] + (c === '\u00b0' ? 0x7F : c.charCodeAt(0))][6], 'the advance of ' + c)));     // (the degree sign at base + 0x7F)
     const at = (mode) => mk({ modeSource: 'manual', manualMode: mode }, Object.assign({}, CAR, { speed: 98, stage: 'D', program: 'D', driveMode: 'COMFORT' })).info();
-    const l = at('LENS'), a = at('AMBER');
-    assert.deepStrictEqual([l.mSpeed.text, l.mUnit.text, l.mGear.text, l.sn7.text, l.wr0.text], [M.mt('98'), M.mt('km/h'), M.mt('D'), M.mt('220'), M.mt('260')], 'LENS: Montserrat');
-    assert.deepStrictEqual([a.mSpeed.text, a.mUnit.text, a.mGear.text, a.sn7.text, a.wr0.text], [M.mt('98'), M.mt('km/h'), M.mt('D'), M.mt('220'), M.mt('260')], 'AMBER (0.13.0): LENS\'s type');
-    assert.deepStrictEqual([l.bstL.text, a.bstL.text, l.drv.text, a.drv.text], [M.mt('1/min x 1000'), M.mt('1/min x 1000'), M.mt('COMFORT'), M.mt('COMFORT')], 'the rpm\'s unit and the drive mode Montserrat in both');
+    const a = at('AMBER');
+    assert.deepStrictEqual([a.mSpeed.text, a.mUnit.text, a.mGear.text, a.sn7.text, a.wr0.text], [M.mt('98'), M.mt('km/h'), M.mt('D'), M.mt('220'), M.mt('260')], 'Montserrat (0.13.0)');
+    assert.deepStrictEqual([a.bstL.text, a.drv.text], [M.mt('1/min x 1000'), M.mt('COMFORT')], 'the rpm\'s unit and the drive mode Montserrat');
 });
 
 test('ID8 (0.13.0, the owner: "widen it to the edges, the numerals inside if need be"; "they run into each other"): the chevrons 110 px further out, their numerals inside, each level with its tick and a step apart, the widget in the right wedge', () => {
@@ -477,7 +474,7 @@ test('CURVE (0.10.2): the chevrons 1.07 times as large; the shader scales them r
     });
 });
 
-test('LENS (0.11.0): the shaders draw the model\'s outline (LN: its middle, series, press, knots); the scales\' values; the lamps\' zone as visible.js\'s', () => {
+test('AMBER (0.12.0): the shaders draw the model\'s outline (LN: its middle, series, press, knots); the scales\' values; the lamps\' zone as visible.js\'s', () => {
     const fs = require('fs'), path = require('path'), L = M.LN;
     const src = fs.readFileSync(path.join(__dirname, '..', 'shaders', 'shift.glsl'), 'utf8');
     const c = /const vec2 LC = vec2\(([\d.]+), ([\d.]+)\);/.exec(src), k = /const float LW = ([\d.]+), KY = ([\d.]+), AY = ([\d.]+), LL = ([\d.]+);/.exec(src);
@@ -488,7 +485,7 @@ test('LENS (0.11.0): the shaders draw the model\'s outline (LN: its middle, seri
     const road = fs.readFileSync(path.join(__dirname, '..', 'shaders', 'isport.glsl'), 'utf8');
     assert.ok(road.indexOf(L.ay.toFixed(1) + ' + (p.y - ' + L.ay.toFixed(1) + ') / ' + L.ky) >= 0, 'the road pressed as the dials');
     assert.deepStrictEqual(L.lamps, require('../shared/visible').ZONES.lamps, 'the lamps\' zone (the model does not require visible.js)');
-    const at = (car) => { const m = mk({ modeSource: 'manual', manualMode: 'LENS' }, Object.assign({}, CAR, car)); return m.uniforms('shift'); };
+    const at = (car) => { const m = mk({ modeSource: 'manual', manualMode: 'AMBER' }, Object.assign({}, CAR, car)); return m.uniforms('shift'); };
     const u = at({ speed: 220, rpm: 7000 });
     assert.deepStrictEqual([u.u_lf, u.u_lg, u.u_lh], [L.cs.slice(0, 4), L.sn.slice(0, 4), [L.c0, L.cs[4], L.cs[5], L.sn[4]]], 'the outline\'s series');
     const kn = u.u_k0.concat(u.u_k1);
@@ -497,26 +494,11 @@ test('LENS (0.11.0): the shaders draw the model\'s outline (LN: its middle, seri
     assert.ok(Math.abs(at({ speed: 82 }).u_la[0] - 3.55) < 1e-9, '82 km/h between 60 and 100');
     assert.ok(Math.abs(at({ speed: 40 }).u_la[0] - 2) < 1e-9 && Math.abs(at({ speed: 999 }).u_la[0] - 8) < 1e-9, '40 at the second knot; past 260 at the end');
     assert.deepStrictEqual(at({ speed: null, rpm: null }).u_la.slice(0, 2), [-1, -1], 'no speed, no rpm: nothing lit');
-    assert.deepStrictEqual(mk({ modeSource: 'manual', manualMode: 'M' }, CAR).uniforms('shift').u_la, [-1, -1, 0, 0], 'M: no LENS');
+    assert.deepStrictEqual(mk({ modeSource: 'manual', manualMode: 'M' }, CAR).uniforms('shift').u_la, [-1, -1, 0, 0], 'M: no AMBER');
 });
 
-test('AMBER (0.13.0, the owner: "a copy of LENS with AMBER\'s colours"): LENS\'s outline, knots, scales, ticks, notch, bottom, box, row, places and type; only its light amber; a change between them blends the light', () => {
-    const A = M.LNA, L = M.LN;
-    Object.keys(L).filter((k) => k !== 'id' && k !== 'warm').forEach((k) => assert.deepStrictEqual(A[k], L[k], 'AMBER\'s ' + k + ' is LENS\'s'));
-    assert.deepStrictEqual([L.warm, A.warm, A.id], [0, 1, 'amber']);
-    const at = (mode, car) => { const m = mk({ modeSource: 'manual', manualMode: mode }, Object.assign({}, CAR, car)); return m; };
-    [{ speed: 82, rpm: 1800 }, { speed: 260, rpm: 7000 }, { speed: null, rpm: null }].forEach((car) => {
-        const a = at('AMBER', car).uniforms('shift'), l = at('LENS', car).uniforms('shift');
-        Object.keys(l).filter((k) => k !== 'u_lc' && !/^u_c\d$/.test(k)).forEach((k) => assert.deepStrictEqual(a[k], l[k], k + ': LENS\'s (its own colours only: u_c0..)'));
-        assert.deepStrictEqual([l.u_lc, a.u_lc], [[2, 2, 0, 0], [2, 2, 0, 1]], 'LENS\'s ticks, no bezel; the light only');
-    });
-    const sl = (mode) => at(mode, CAR).slots().map((x) => [x.key, x.x, x.y, x.w, x.h, x.align, x.font || 'j']);
-    assert.deepStrictEqual(sl('AMBER'), sl('LENS'), 'every text layer in LENS\'s place');
-    const ia = at('AMBER', CAR).info(), il = at('LENS', CAR).info();
-    Object.keys(il).forEach((k) => assert.strictEqual(ia[k].text, il[k].text, k + ': LENS\'s text'));
-    const lv = (mode) => at(mode, CAR).uniforms('isport').u_lv;
-    assert.deepStrictEqual([lv('LENS'), lv('AMBER')], [[1, 0, 0, 0], [1, 1, 0, 0]], 'the road\'s layer: the warm sky only');
-    // the shader: LENS's notch, bottom, box and bars for both; AMBER's own drawing gone (no bezel)
+test('AMBER (0.13.0: LENS\'s shapes in its own light; 0.19.2, LENS gone): the shader draws the model\'s notch, bottom, box, ticks and row; one light, no blend; a change to it from another look only fades', () => {
+    const L = M.LN;
     const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'shaders', 'shift.glsl'), 'utf8');
     const f = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(Math.round(v * 100) / 100)), sp = (d) => Math.pow(6 * d / 145, 2);
     const has = (str, what) => assert.ok(src.indexOf(str) >= 0, what + ': ' + str);
@@ -529,16 +511,26 @@ test('AMBER (0.13.0, the owner: "a copy of LENS with AMBER\'s colours"): LENS\'s
     has('p.y -= 8.0;', 'the row'); assert.ok(L.bar === 641 + 8 && L.icons[0][1] === 622 + 8, 'the row\'s bars and icons');
     has('hw = mix(' + f((L.fuel[1] - L.fuel[0]) / 2) + ', ' + f((L.cool[1] - L.cool[0]) / 2) + ', rt)', 'the bars\' half widths');
     has('vec2(' + f((L.fuel[0] + L.fuel[1]) / 2) + ', ' + f(L.bar - 8) + '), vec2(' + f((L.cool[0] + L.cool[1]) / 2) + ', ' + f(L.bar - 8) + ')', 'the bars\' middles');
-    has('mj = mix(5.0, 8.0, big)', 'LENS\'s ticks'); has('cov(abs(t - 7.0 - mj) - mj)', 'from 7 px in');
-    assert.ok(src.indexOf('u_lc.z') < 0, 'no bezel');
-    // LENS -> AMBER: only the light blends, every uniform a number
-    const m = mk({ modeSource: 'manual', manualMode: 'LENS' }, CAR);
+    has('mj = mix(5.0, 8.0, big)', 'the ticks'); has('cov(abs(t - 7.0 - mj) - mj)', 'from 7 px in');
+    assert.ok(!/u_lc/.test(src) && src.indexOf('vec3 GLW') < 0, 'no second light');
+    const at = (mode, car) => mk({ modeSource: 'manual', manualMode: mode }, Object.assign({}, CAR, car));
+    assert.deepStrictEqual(at('AMBER', CAR).uniforms('isport').u_lv, [1, 0, 0, 0], 'the road\'s layer');
+    // from another look: the outline's own numbers at once, only the alpha runs
+    const m = at('M', CAR), end = at('AMBER', CAR).uniforms('shift');
     m.configure({ modeSource: 'manual', manualMode: 'AMBER' });
     for (let i = 0; i < 300 && m.morphT < 0.5; i++) m.step(10, CAR);
     const h = m.uniforms('shift');
-    assert.ok(h.u_lc[3] > 0 && h.u_lc[3] < 1, JSON.stringify(h.u_lc));
-    assert.deepStrictEqual([h.u_lf, h.u_lg, h.u_lh], [L.cs.slice(0, 4), L.sn.slice(0, 4), [L.c0, L.cs[4], L.cs[5], L.sn[4]]], 'one outline');
+    assert.ok(h.u_la[3] > 0 && h.u_la[3] < 1, JSON.stringify(h.u_la));
+    ['u_lf', 'u_lg', 'u_lh', 'u_k0', 'u_k1', 'u_s0', 'u_s1', 'u_r0', 'u_r1', 'u_q0', 'u_q1'].forEach((k) => assert.deepStrictEqual(h[k], end[k], k));
     Object.keys(h).forEach((k) => (Array.isArray(h[k]) ? h[k] : [h[k]]).forEach((x) => assert.ok(isFinite(x), k)));
+});
+
+test('LENS (0.11.0) went in 0.19.2 (the owner: "remove the LENS look"): no mode, theme, layout or page of it; a saved choice of it shows M, by hand and while AUTO waits for the drive mode', () => {
+    assert.ok(M.MODES.indexOf('LENS') < 0 && !M.THEMES.LENS && !M.LAY.LENS && !M.PAGES.lens && !M.ROUTE_KEYS.lens && !M.INFO_LAYOUTS.lens && !M.ASSIST_AT.lens);
+    const m = mk({ modeSource: 'manual', manualMode: 'LENS', bcPage: 'lens:media' }, CAR);
+    assert.deepStrictEqual([m.chosenMode(), m.mode, m.to.key], ['M', 'M', 'm']);
+    assert.strictEqual(mk({ modeSource: 'auto', manualMode: 'LENS' }, Object.assign({}, CAR, { driveMode: null })).chosenMode(), 'M');
+    assert.deepStrictEqual(m.uniforms('shift').u_la, [-1, -1, 0, 0], 'M\'s rail alone in the shift layer');
 });
 
 test('the shift cue needs a valid rpm, a forward gear in D, and the (predicted) redline within the margin', () => {
@@ -986,7 +978,7 @@ test('POKER (0.18.0, after the owner\'s picture): two dials ringed with chips (m
     const c = m.info(), reddish = (k) => c[k].color[0] > 0.9 && c[k].color[1] < 0.5;
     assert.ok(reddish('rn7') && !reddish('rn5') && !reddish('sn7') && !reddish('mGear'), 'the rev counter\'s numerals red from the predicted limit');
     const g = (prog, stage, gear) => t(mk({ modeSource: 'manual', manualMode: 'POKER' }, Object.assign({}, car, { program: prog, stage: stage, gear: gear }))).mGear;
-    assert.deepStrictEqual([g('S', 'D', 4), g('M', 'D', 3), g('D', 'D', 5), g('D', 'P', 0), g('D', 'R', 0)], ['S4', 'M3', 'D', 'P', 'R'].map(M.mt), 'the gear as LENS\'s');
+    assert.deepStrictEqual([g('S', 'D', 4), g('M', 'D', 3), g('D', 'D', 5), g('D', 'P', 0), g('D', 'R', 0)], ['S4', 'M3', 'D', 'P', 'R'].map(M.mt), 'the gear as AMBER\'s');
     // the info block off: the gauges\' page, its units shown; the tyres not
     const io = mk({ modeSource: 'manual', manualMode: 'POKER', info: false }, car).info();
     assert.ok(['unit0', 'val0', 'lbl2', 'mOilV', 'bstV'].every((k) => io[k].color[3] > 0) && ['tFL', 'wr6'].every((k) => io[k].color[3] === 0), 'without the info block: the cards whole, no tyres');
@@ -1012,7 +1004,7 @@ test('no reading BMW\'s strip shows (0.17.3, the owner: "our data and the factor
     const car = Object.assign({}, CAR, { range: 7777, fuel: 54, tripKm: 37, tripMin: 64, cons: 9.8, avgSpeed: 51, tyres: { FL: 2.4, FR: 2.4, RL: 2.5, RR: 2.5 }, pUnit: 'bar', title: 'Song', artist: 'Band' });
     const plain = (x) => String(x || '').replace(/[\ue000-\ue1ff]/g, (c) => String.fromCharCode((c.charCodeAt(0) - 0xe000) % 0x80));     // every set's glyphs read back
     const seen = [];
-    ['ID8', 'M', 'ID8M', 'RING', 'CURVE', 'LENS', 'AMBER', 'HORIZON', 'POKER'].forEach((mode) => {
+    ['ID8', 'M', 'ID8M', 'RING', 'CURVE', 'AMBER', 'HORIZON', 'POKER'].forEach((mode) => {
         [null, { active: true, turn: null }].forEach((route) => {
             const m = mk({ modeSource: 'manual', manualMode: mode }, Object.assign({}, car, { route: route }));
             M.PAGES[M.PAGE_GROUP[m.to.key]].forEach(() => {
@@ -1024,9 +1016,9 @@ test('no reading BMW\'s strip shows (0.17.3, the owner: "our data and the factor
     });
     assert.deepStrictEqual(seen, []);
     assert.ok(Object.keys(M.PAGES).every((g) => M.PAGES[g].indexOf('range') < 0), 'no range page');
-    // the fuel's gauges stay (the owner: "keep the gauges"): WHITE RING's dial, ID8 SPORT's gauge, POKER's bar (its stack until 0.18.0), LENS's and AMBER's bar
+    // the fuel's gauges stay (the owner: "keep the gauges"): WHITE RING's dial, ID8 SPORT's gauge, POKER's bar (its stack until 0.18.0), AMBER's bar
     const lit = (mode, layer, key, j) => mk({ modeSource: 'manual', manualMode: mode }, car).uniforms(layer)[key][j];
-    assert.ok(lit('RING', 'wring', 'u_wa', 3) > 0 && lit('ID8M', 'isrev', 'u_g1', 3) > 0 && lit('POKER', 'temps', 'u_ps', 3) > 0 && lit('LENS', 'shift', 'u_lb', 0) > 0 && lit('AMBER', 'shift', 'u_lb', 0) > 0);
+    assert.ok(lit('RING', 'wring', 'u_wa', 3) > 0 && lit('ID8M', 'isrev', 'u_g1', 3) > 0 && lit('POKER', 'temps', 'u_ps', 3) > 0 && lit('AMBER', 'shift', 'u_lb', 0) > 0);
     assert.strictEqual(mk({ modeSource: 'manual', manualMode: 'RING' }, car).info().val0.text, '65%', 'WHITE RING: the fuel\'s share');
 });
 

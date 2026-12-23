@@ -298,11 +298,11 @@ const TURN = T(ev('intersection', Object.assign({ direction: 'RIGHT' }, dist('35
 const mk = (mode, cfg) => new M.NskModel(atlas.meta, Object.assign({ modeSource: 'manual', manualMode: mode }, cfg || {}));
 const run80 = (m, car) => { for (let i = 0; i < 80; i++) m.step(33, car); return m; };
 const withRoute = (r) => Object.assign({}, CAR, { route: r });
-const GROUP = { ID8: 'info', M: 'm', ID8M: 'id8m', RING: 'ring', CURVE: 'curve', LENS: 'lens', AMBER: 'amber', HORIZON: 'hz', POKER: 'pk' };
+const GROUP = { ID8: 'info', M: 'm', ID8M: 'id8m', RING: 'ring', CURVE: 'curve', AMBER: 'amber', HORIZON: 'hz', POKER: 'pk' };
 const LOOKS = Object.keys(GROUP);
 // what each look's card says for TURN: the words, the distance (M's in the speed's squared numerals, with its unit where the look has no key for
-// it), the unit (in the look's numerals' set where it has every letter: LENS's, AMBER's and POKER's Montserrat, CURVE's and HORIZON's light set), the street
-const UNIT_SET = { lens: M.mt, amber: M.mt, pk: M.mt, curve: M.lt, hz: M.lt };
+// it), the unit (in the look's numerals' set where it has every letter: AMBER's and POKER's Montserrat, CURVE's and HORIZON's light set), the street
+const UNIT_SET = { amber: M.mt, pk: M.mt, curve: M.lt, hz: M.lt };
 const want = (g) => {
     const k = M.ROUTE_KEYS[g], f = UNIT_SET[g] || ((x) => x), u = /[ -~]/.test(f('m')) ? 'm' : f('m');
     return ['TURN RIGHT', k[2] ? '350' : (g === 'm' ? M.sq('350') : '350') + ' m', k[2] ? u : null, 'Tverskaya St'];
@@ -316,7 +316,7 @@ const TRIP_CARD = (car) => {
 };
 const noCard = (mode, k) => (mode === 'HORIZON' ? TRIP_CARD(CAR) : k.map((x) => (x ? '' : null)));
 
-test('model (0.17.0): in every look the route card shows in its own place while the widget keeps its page (LENS and AMBER since 0.12.2): the words, the distance and its unit, the street, the arrow and the bar; the page\'s text as without a route', () => {
+test('model (0.17.0): in every look the route card shows in its own place while the widget keeps its page (AMBER since 0.12.2): the words, the distance and its unit, the street, the arrow and the bar; the page\'s text as without a route', () => {
     LOOKS.forEach((mode) => {
         const m = run80(mk(mode), withRoute({ active: true, turn: TURN })), bare = run80(mk(mode), withRoute(null));
         const g = GROUP[mode], k = M.ROUTE_KEYS[g], inf = m.info(), inf0 = bare.info();
@@ -399,7 +399,7 @@ test('model (0.17.0): BC turns every look\'s widget through its own pages under 
             assert.deepStrictEqual(at(), place, mode + ' ' + pg + ': the card in the same place');
             assert.deepStrictEqual(m.uniforms('route').u_ra, arrow.concat([1]), mode + ' ' + pg + ': the arrow too');
             assert.deepStrictEqual(m.uniforms('route').u_rb.slice(0, 3), bar, mode + ' ' + pg + ': and the bar');
-            if (g === 'lens' || g === 'amber') assert.ok(place.every((p) => p[2] < 300 && p[1] > 700 && p[1] + p[3] < 1250), mode + ': in the middle over the road ' + JSON.stringify(place));
+            if (g === 'amber') assert.ok(place.every((p) => p[2] < 300 && p[1] > 700 && p[1] + p[3] < 1250), mode + ': in the middle over the road ' + JSON.stringify(place));
             const r = m.nextPage();
             assert.deepStrictEqual(r, { group: g, index: (j + 1) % P.length, n: P.length, name: P[(j + 1) % P.length] }, mode);
             m.step(33, withRoute({ active: true, turn: TURN }));

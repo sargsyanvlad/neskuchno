@@ -78,7 +78,7 @@ test('the status text: videos with their app, target, state and counters; other 
 
 test('off by default, and never asked for without a service that hosts, in another look, or without a source whose frames come', async () => {
     assert.strictEqual(H.APP.settings.filter((s) => s.key === 'mapWindow')[0].default, false);
-    for (const o of [{ settings: { mapWindow: false } }, { hello: { host_layers: 0 } }, { settings: { manualMode: 'LENS' } }]) {
+    for (const o of [{ settings: { mapWindow: false } }, { hello: { host_layers: 0 } }, { settings: { manualMode: 'AMBER' } }]) {
         const f = await setup(o), src = f.mock.mapSource();
         await f.show(); await f.run(3000, src.frame);
         assert.strictEqual(f.n('host'), 0, JSON.stringify(o));
@@ -203,7 +203,7 @@ test('a BMW pop-up: the map leaves the panel at once (our layers are see-through
 test('another look, the setting off, Hide, a fail-safe, the car switching off: the map given back, the layers after it', async () => {
     let f = await setup();
     await f.live();
-    f.settings.set('manualMode', 'LENS');
+    f.settings.set('manualMode', 'AMBER');
     await f.run(500, f.src.frame);
     assert.ok(!f.mock.hosted && f.u('bg', 'u_mp')[2] === 0, 'another look');
     await f.run(3000, f.src.frame);

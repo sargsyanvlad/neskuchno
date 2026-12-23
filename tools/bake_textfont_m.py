@@ -11,7 +11,7 @@ Two sets of glyphs in one R8 distance-field atlas, in cluster-render's `font` fo
   - 0.10.0, CURVE's light numerals and words (BMW's curved-display cluster writes them in a thin round grotesque): Inter (opsz 32, wght 300,
     SIL OFL 1.1, licenses/OFL-Inter.txt), only what CURVE writes (the digits, - . /, km/h, 1/min x 1000, the gears D S M P R N, READY,
     OFF: a small atlas is a quick Show), at U+E080 + the ASCII code (lt() in the model picks them).
-  - 0.12.1, the lens-shaped looks' type, after their pictures: Montserrat (wght 400, SIL OFL 1.1, licenses/OFL-Montserrat.txt) at U+E100
+  - 0.12.1, the lens-shaped looks' type, after their pictures (AMBER's; LENS went in 0.19.2): Montserrat (wght 400, SIL OFL 1.1, licenses/OFL-Montserrat.txt) at U+E100
     + the ASCII code (mt(): LENS's numerals, speed, gear and words, AMBER's scale numerals and row), and Saira Expanded (wdth 125, wght 400,
     AX_X times as wide) at U+E180 + the ASCII code (ax(): AMBER's speed, gear, km/h, drive mode and rev counter's unit); only what they
     write (the digits, - . / +, km/h, 1/min x 1000, the gears, READY, OFF, the drive modes' names, the degree sign at base + 0x7F).
