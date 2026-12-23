@@ -30,6 +30,20 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 23 2026 (0.19.2, on the bench only): **LENS taken out** (the owner: "remove the LENS look"). Eight looks: M, ID8 SPORT, ID8, WHITE RING, CURVE, AMBER,
+HORIZON, POKER.
+- **LENS (0.11.0) is gone**: its mode, theme, layout, widget pages (`lens:` in the saved pages is dropped), route card, assistants' places, its picture on the
+  app page, its item in the settings. A saved choice of it shows M (as COMFORT's, SPORT's and FIVE DIAL's).
+- **AMBER stays as it was**, now the only owner of the lens-shaped outline: `LN` is its geometry, the helpers take no look any more (`LNA`, `lnG` went),
+  `shaders/shift.glsl` draws its light alone (`u_lc` and the white and blue light went: 2481 tokens, was 2687; 19 uniform vectors, was 20),
+  `shaders/isport.glsl` its warm horizon alone (2940, was 2968).
+- **The look picker** is five by two again (`ROWS` 2): nine pictures, 296 x 111 (288 x 108 with 0.16.0's third row), and the status card in the tenth place.
+- Compared with 0.19.1 on the bench: every other look's scenes (75 of 82) and changes send the same numbers, AMBER's (7) differ only in the numbers of the
+  light that went; 12 pictures of AMBER, POKER, ID8 SPORT, M and HORIZON the same to 1 of 255.
+- Kept: the M font (its Montserrat is AMBER's and POKER's). No new layer, signal or text layer.
+- Tests: 238 (`model`, `picker`, `bc`: a saved LENS shows M, its page is dropped, no picture of it), also on Node 8.16.2; zones: 0 violations on 83 scenes and
+  112 mid-change ones. The web demo is without LENS too (its source also carries 0.19.1's notes and the "Für Elise" track).
+
 Dec 23 2026 (0.19.1, on the bench only): **a whole review of the app (the owner: "study the project, improve it as far as possible"): faults fixed, nothing new to look at**
 - What the driver reads:
   - A song's title, its artist and a street are made to fit (`shared/nsk_fit.js`): a letter the font lacks becomes its plain one (CURVE's capitals lost

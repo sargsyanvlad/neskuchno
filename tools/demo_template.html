@@ -55,7 +55,7 @@ button.chip:focus-visible, select:focus-visible, input:focus-visible { outline: 
 label.sl { display: grid; grid-template-columns: 86px 1fr 64px; gap: 10px; align-items: center; font-size: 13.5px; color: var(--muted); }
 label.sl output { font-family: var(--f-num); font-variant-numeric: tabular-nums; color: var(--ink); text-align: right; font-size: 15px; }
 input[type='range'] { width: 100%; accent-color: var(--blue); }
-select { font: inherit; font-size: 13.5px; color: var(--ink); background: var(--ground); border: 1px solid var(--rule); border-radius: 8px; padding: 6px 8px; min-height: 36px; }
+select { font: inherit; font-size: 13.5px; color: var(--ink); background: var(--ground); border: 1px solid var(--rule); border-radius: 8px; padding: 6px 8px; min-height: 36px; max-width: 100%; min-width: 0; text-overflow: ellipsis; }
 .hint { color: var(--muted); font-size: 12.5px; margin: 0; }
 
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px 28px; }
@@ -125,19 +125,22 @@ footer { color: var(--muted); font-size: 12.5px; }
       <div class="row">
         <button class="chip hot" id="route" aria-pressed="false">Маршрут CarPlay</button>
       </div>
-      <p class="hint" id="routeHint" aria-live="polite">Поворот стоит на своём месте в каждой теме: стрелка, что сделать, расстояние, улица. В M и ID8 под скоростью, в ID8 SPORT в верхней полосе плиты, в WHITE RING под спидометром, в CURVE под виджетом, в LENS и AMBER над дорогой, в HORIZON слева, в POKER над плашкой режима; виджет листается дальше.</p>
+      <p class="hint" id="routeHint" aria-live="polite">Поворот стоит на своём месте в каждой теме: стрелка, что сделать, расстояние, улица. В M и ID8 под скоростью, в ID8 SPORT в верхней полосе плиты, в WHITE RING под спидометром, в CURVE под виджетом, в AMBER над дорогой, в HORIZON слева, в POKER над плашкой режима; виджет листается дальше.</p>
     </div>
   </section>
 
   <section aria-label="Что умеет @@VERSION@@" class="facts">
+    <div><h3>LENS убран (0.19.2)</h3><p>Вид LENS удалён. AMBER с той же формой приборов остался как был. Если в приложении был выбран LENS, покажется M.</p></div>
+    <div><h3>Проверка всего приложения (0.19.1)</h3><p>Исправлены найденные ошибки, новых тем нет. Длинные названия песен и улиц кончаются многоточием после целого слова, а буквы, которых нет в шрифте, заменяются простыми: выберите в списке «Für Elise». WARM-UP и LIMIT не мигают у порога прогрева, цифры LIMIT не слипаются. Если cluster-render 15 секунд не отвечает, слои снимаются, а причина видна на странице приложения.</p></div>
+    <div><h3>Карта в HORIZON, прототип (0.19.0)</h3><p>На месте левой карточки может стоять карта с телефона: нужен отдельный CarPlay Map Mirror, настройка по умолчанию выключена, и только на стоянке. Если приложение зависнет, карта останется поверх приборов BMW. В этом демо карты нет: здесь нет её видео.</p></div>
     <div><h3>POKER по картинке (0.18.0)</h3><p>POKER перерисован по присланной картинке: два круга, вокруг каждого восемь фишек с трефами, красная полоса скорости и бронзовая полоса оборотов до стрелки, красные с прогнозируемой отсечки. В середине режим в шестиугольной плашке, под ним три карточки: масло, наддув, охлаждающая жидкость. Внизу полоса топлива, знак, разметка, машина на дороге и давление шин. Кнопка BC меняет карточки на музыку или поездку.</p></div>
-    <div><h3>Без двойных показаний (0.17.3)</h3><p>Нижняя полоса BMW сама показывает запас хода, поэтому ни одна тема его больше не дублирует: ушли километры у топлива в AMBER и LENS, в WHITE RING, ID8 SPORT и POKER, страницы запаса хода в ID8, ID8 SPORT и CURVE. Шкалы топлива остались. В HORIZON слева теперь поездка: пробег, время, средняя скорость и расход.</p></div>
+    <div><h3>Без двойных показаний (0.17.3)</h3><p>Нижняя полоса BMW сама показывает запас хода, поэтому ни одна тема его больше не дублирует: ушли километры у топлива в AMBER, в WHITE RING, ID8 SPORT и POKER, страницы запаса хода в ID8, ID8 SPORT и CURVE. Шкалы топлива остались. В HORIZON слева теперь поездка: пробег, время, средняя скорость и расход.</p></div>
     <div><h3>Страховка экрана приборки (0.17.1)</h3><p>Если экран приборки (KOMBI) пропадает, пока на нём слои Neskuchno, приложение сразу убирает все слои и не включается до конца поездки, чтобы они не легли на экран снова, когда тот вернётся. Так же, если cluster-render ставит приложение на карантин. В обоих случаях через 10 секунд выключается и «Show by itself», если машину за это время не заглушили. Нарочно это не проверяется.</p></div>
     <div><h3>Поворот на месте и автопоказ (0.17.0)</h3><p>Поворот маршрута больше не страница виджета: в каждой теме у него своё место, а кнопка BC листает виджет под ним. Новая настройка «Show by itself» (по умолчанию выключена): приборка показывается сама, когда машина готова, и снова после выключения-включения машины; после Hide ждёт следующей поездки, а сбой в первую минуту выключает настройку.</p></div>
-    <div><h3>Девять видов</h3><p>M: два «бумеранга» оборотов, сам в Sport и Sport+. ID8 SPORT: синяя плашка с виджетом, мощность и момент справа, сам в остальных режимах. ID8, White Ring, CURVE, LENS, AMBER, HORIZON и POKER вручную. Кнопка BC листает виджет вида: поездка, шины, музыка.</p></div>
+    <div><h3>Восемь видов</h3><p>M: два «бумеранга» оборотов, сам в Sport и Sport+. ID8 SPORT: синяя плашка с виджетом, мощность и момент справа, сам в остальных режимах. ID8, White Ring, CURVE, AMBER, HORIZON и POKER вручную. Кнопка BC листает виджет вида: поездка, шины, музыка.</p></div>
     <div><h3>Только чтение</h3><p>Приложение ничего не пишет в машину. Пока BMW показывает своё окно, слои Neskuchno прозрачные. При любой ошибке они убираются и остаётся родная приборка.</p></div>
   </section>
-  <footer>Неофициальный любительский проект, не связан с BMW AG. Проверено только на стенде, не в машине: 192 тестов и попиксельная проверка зон.</footer>
+  <footer>Неофициальный любительский проект, не связан с BMW AG. Проверено только на стенде, не в машине: 238 тестов и попиксельная проверка зон.</footer>
 </div>
 
 <script>
@@ -145,6 +148,9 @@ footer { color: var(--muted); font-size: 12.5px; }
 /*@@DATA@@*/
 const WARMUP = (function () { const module = { exports: {} }; const exports = module.exports;
 /*@@WARMUP@@*/
+return module.exports; })();
+const FIT = (function () { const module = { exports: {} }; const exports = module.exports;
+/*@@FIT@@*/
 return module.exports; })();
 const MODEL = (function () { const module = { exports: {} }; const exports = module.exports;
   const require = (n) => { if (n === './nsk_warmup') return WARMUP; throw new Error('demo: no module ' + n); };
@@ -214,20 +220,22 @@ return module.exports; })();
   const GL = glyphTable(D.text), GLM = glyphTable(D.textm);
 
   // ---- the car (a simulation of what the signals would say)
-  const TRACKS = [['Группа крови', 'Кино'], ['Midnight City', 'M83'], ['Нас не догонят', 't.A.T.u.'], ['Nightcall', 'Kavinsky']];
+  const TRACKS = [['Группа крови', 'Кино'], ['Midnight City', 'M83'], ['Нас не догонят', 't.A.T.u.'], ['Nightcall', 'Kavinsky'],
+    ['Für Elise (Bagatelle No. 25 in A minor, WoO 59)', 'Ludwig van Beethoven']];      // a long title with a letter some of the looks' type lacks
   const car = { rpm: 2100, speed: 98, coolant: 91, oil: 98, stage: 'D', gear: 6, program: 'D', driveMode: 4, dayNight: 1, boost: 0.4, vstate: 10,
     range: 412, fuel: 38, cons: 9.8, consUnit: 'l/100km', tyres: { FL: 2.4, FR: 2.4, RL: 2.5, RR: 2.5 }, pUnit: 'bar', tripKm: 37, tripMin: 44,
     tyreTemps: { FL: 34, FR: 34, RL: 24, RR: 25 }, tUnit: 'C',
     avgSpeed: 51, speedUnit: 'km/h', title: TRACKS[0][0], artist: TRACKS[0][1] };
   const cfg = { modeSource: 'manual', manualMode: 'AMBER', design: 'neon', dayNight: 'day', info: true };       // the newest look first
   const model = new M.NskModel(D.meta, cfg);
+  model.fit = new FIT.Fitter({ j: D.text, m: D.textm });           // 0.19.1: as the engine does
   const sim = { drive: false, phase: 'accel', hold: 0, stale: false, popupUntil: -1e9, music: true, track: 0 };
   const RATIO = [0, 118, 74, 52, 40, 32, 26, 21.5, 18];          // rpm per km/h in each gear of an eight-speed box (near enough)
 
   // ---- controls
   // the looks as the app page's picker lists them (AUTO follows the drive mode: Sport and Sport+ M, the others ID8 SPORT), and the car's
   // drive modes (wire numbers as the car sends them)
-  const LOOKS = [['AUTO', 'AUTO'], ['M', 'M'], ['ID8M', 'ID8 SPORT'], ['ID8', 'ID8'], ['RING', 'White Ring'], ['CURVE', 'CURVE'], ['LENS', 'LENS'], ['AMBER', 'AMBER'], ['HORIZON', 'HORIZON'], ['POKER', 'POKER']];
+  const LOOKS = [['AUTO', 'AUTO'], ['M', 'M'], ['ID8M', 'ID8 SPORT'], ['ID8', 'ID8'], ['RING', 'White Ring'], ['CURVE', 'CURVE'], ['AMBER', 'AMBER'], ['HORIZON', 'HORIZON'], ['POKER', 'POKER']];
   const DRIVES = [['4', 'COMFORT'], ['7', 'ECO PRO'], ['1', 'SPORT'], ['2', 'SPORT+']];
   function chips(host, list, current, onPick) {
     host.innerHTML = '';
@@ -279,7 +287,7 @@ return module.exports; })();
 
   // ---- the BC button (0.9.4): a short press turns the shown look's widget to its next page; the line under it lists the pages
   const PAGE_RU = { trip: 'поездка', tyres: 'шины', media: 'музыка', off: 'пусто', gauges: 'приборы', avg: 'средние', range: 'запас хода', boost: 'наддув', route: 'поворот' };
-  const WIDGET_RU = { info: 'Карточка ID8 справа', m: 'Правое крыло M', id8m: 'Виджет ID8 SPORT в плашке', ring: 'Правый круг White Ring', curve: 'Середина CURVE', lens: 'Правый круг LENS', amber: 'Правый круг AMBER', hz: 'Правая колонка HORIZON', pk: 'Карточки POKER между кругами' };
+  const WIDGET_RU = { info: 'Карточка ID8 справа', m: 'Правое крыло M', id8m: 'Виджет ID8 SPORT в плашке', ring: 'Правый круг White Ring', curve: 'Середина CURVE', amber: 'Правый круг AMBER', hz: 'Правая колонка HORIZON', pk: 'Карточки POKER между кругами' };
   let pageShown = '';
   function showPage() {
     const g = M.PAGE_GROUP[model.to.key], p = g ? model._page(model.to.key) || model.pages[g] : '', ra = model._routeActive();
@@ -287,7 +295,7 @@ return module.exports; })();
     if (k === pageShown) return;
     pageShown = k;
     const list = g ? M.PAGES[g] : [];                                              // 0.17.0: the turn is no page in any look: it stays in its own place
-    const AT = { info: 'под скоростью', m: 'под скоростью', id8m: 'в верхней полосе плиты', ring: 'под спидометром', curve: 'под виджетом', lens: 'над дорогой', amber: 'над дорогой', hz: 'слева', pk: 'над плашкой режима' };
+    const AT = { info: 'под скоростью', m: 'под скоростью', id8m: 'в верхней полосе плиты', ring: 'под спидометром', curve: 'под виджетом', amber: 'над дорогой', hz: 'слева', pk: 'над плашкой режима' };
     $('bcHint').textContent = g ? WIDGET_RU[g] + ': ' + list.map((x) => (x === p ? '[ ' + PAGE_RU[x] + ' ]' : PAGE_RU[x])).join(' · ') + (ra ? '; поворот ' + AT[g] + ' стоит на месте' : '') : '';
   }
   $('bc').addEventListener('click', () => { model.nextPage(); flash('bc', 400); showPage(); });

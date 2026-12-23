@@ -39,7 +39,7 @@ test('the looks are the model\'s and the settings\' (and AUTO); the Mode button\
     assert.deepStrictEqual(ids.slice(1).sort(), Model.MODES.slice().sort());
     const opt = APP.settings.find((s) => s.key === 'manualMode').options.map((o) => o[0]);
     assert.deepStrictEqual(opt.slice().sort(), Model.MODES.slice().sort());
-    assert.deepStrictEqual(Picker.CYCLE, ['AUTO', 'M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS', 'AMBER', 'HORIZON', 'POKER']);     // 0.10.0: CURVE last; 0.11.0: LENS after it; 0.12.0: AMBER after LENS; 0.15.0: HORIZON after AMBER; 0.16.0: POKER
+    assert.deepStrictEqual(Picker.CYCLE, ['AUTO', 'M', 'ID8', 'ID8M', 'RING', 'CURVE', 'AMBER', 'HORIZON', 'POKER']);     // 0.10.0: CURVE last; 0.12.0: AMBER after it; 0.15.0: HORIZON after AMBER; 0.16.0: POKER
     assert.ok(APP.shared.indexOf('nsk_picker.js') >= 0 && APP.shared.indexOf('nsk_thumbs.js') >= 0, 'both ship');
 });
 
@@ -82,11 +82,12 @@ test('choosing: AUTO follows the car, any other look is the manual choice (the m
     assert.ok(Picker.choose(s, 'AUTO'));
     assert.strictEqual(s.v.modeSource, 'auto');
     assert.strictEqual(s.v.manualMode, 'ID8', 'AUTO keeps the manual look (shown while the drive mode is not known)');
-    assert.ok(!Picker.choose(s, 'COMFORT') && !Picker.choose(s, 'FIVE'), 'no look that went');
+    assert.ok(!Picker.choose(s, 'COMFORT') && !Picker.choose(s, 'FIVE') && !Picker.choose(s, 'LENS'), 'no look that went');
     assert.strictEqual(Picker.current(settings({ modeSource: 'manual', manualMode: 'SPORT' })), 'M');
+    assert.strictEqual(Picker.current(settings({ modeSource: 'manual', manualMode: 'LENS' })), 'M', '0.19.2: LENS went');
     const seen = [];
-    for (let i = 0; i < 10; i++) seen.push(Picker.next(s));
-    assert.deepStrictEqual(seen, ['M', 'ID8', 'ID8M', 'RING', 'CURVE', 'LENS', 'AMBER', 'HORIZON', 'POKER', 'AUTO'], 'the Mode button');
+    for (let i = 0; i < 9; i++) seen.push(Picker.next(s));
+    assert.deepStrictEqual(seen, ['M', 'ID8', 'ID8M', 'RING', 'CURVE', 'AMBER', 'HORIZON', 'POKER', 'AUTO'], 'the Mode button');
 });
 
 test('the state: the words of the status card, the look on the cluster, what AUTO picks', () => {
