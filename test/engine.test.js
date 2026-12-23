@@ -23,18 +23,22 @@ async function setup(o) {
     const sig = H.makeSignals();
     const clock = { t: 1000000 };
     const eng = new NskEngine({ log: log, settings: settings, signals: sig, spec: APP_SPEC }, {
-        socketPath: mock.path, now: () => clock.t, tickMs: 2000000000, connectTimeoutMs: x.connectTimeoutMs || 5000, limits: x.limits_signals,
+        socketPath: mock.path, now: () => clock.t, manual: true, connectTimeoutMs: x.connectTimeoutMs || 20000, limits: x.limits_signals,
     });
     await eng.start();
     const f = { mock, log, settings, sig, clock, eng };
     // sync(): a round trip through the socket (status op), so everything sent before has reached the mock
-    f.sync = () => new Promise((res) => {
+    f.sync = async () => {
         const cr = eng.cr;
-        if (!cr || eng.state !== 'on') return setTimeout(res, 25);
-        const t = setTimeout(res, 500);
-        cr.once('status', () => { clearTimeout(t); res(); });
+        if (!cr || eng.state !== 'on') return H.sleep(25);
+        await H.waitFor(() => eng.unanswered === 0 || eng.cr !== cr, 0, 'the engine\'s own status answered');      // else its reply would end this wait early
+        if (eng.cr !== cr) return undefined;
+        let got = false;
+        cr.once('status', () => { got = true; });
         cr.status();
-    });
+        await H.waitFor(() => got || eng.cr !== cr, 0, 'a status reply');        // a fail-safe closes the connection: no reply comes
+        return undefined;
+    };
     // step(n, dt, feed): n ticks of dt ms of the fake clock; feed() is called before every tick (a car re-sends its cyclic signals)
     f.step = async (n, dt, feed) => { for (let i = 0; i < (n || 1); i++) { if (feed) feed(i); clock.t += dt || 33; eng._tick(); } await f.sync(); };
     f.layer = (name) => mock.layers.get(eng.refs[eng.layers.map((l) => l.name).indexOf(name)]);
@@ -51,7 +55,7 @@ async function setup(o) {
         const made = 2 + (eng.textOn ? 2 : 0);          // the atlas and the grain; the two fonts' atlases where the service draws text
         await H.waitFor(() => mock.assets.size >= made
             && Array.from(mock.assets.values()).every((a) => a.bytes && a.bytes.length === a.opts.w * a.opts.h), 3000, 'every asset\'s pixels');
-        await H.sleep(30);
+        await f.sync();
     };
     f.done = async () => { eng.stop(); await mock.stop(); };
     return f;
@@ -170,7 +174,8 @@ test('the automatic Show (0.17.0): cluster-render not up yet is tried again, 10 
     await autoTicks(f, 2, 10000);
     assert.ok(f.log.has(/automatic Show: 6 tries this drive/), f.log.lines.join('\n'));
     assert.strictEqual(f.eng.state, 'failed');
-    // the service comes up; the next drive tries again
+    // the service comes up; the next drive tries again (with the usual time to answer)
+    f.eng.connectTimeoutMs = 20000;
     await f.mock.start();
     f.sig.condition('WOHNEN'); f.sig.condition('FAHREN');
     await autoTicks(f, 4);
@@ -199,11 +204,11 @@ test('the KOMBI\'s display going away under the layers (0.17.1): every layer goe
     const f = await setup();
     await f.show();
     f.mock.send(PANEL('unavailable', 'display service not available'));
-    await f.sync(); await H.sleep(20);
+    await f.sync();
     assert.strictEqual(f.eng.state, 'on', 'not up yet on this connection (a boot): the layers wait for it');
     f.mock.send(PANEL('shown'));
     f.mock.send({ ev: 'target', target: 'map', state: 'unavailable', reason: 'display service not available' });
-    await f.sync(); await H.sleep(20);
+    await f.sync();
     assert.strictEqual(f.eng.state, 'on', 'the map target is not ours');
     f.mock.send(PANEL('unavailable', 'display service not available'));
     await H.waitFor(() => f.eng.state === 'failed', 3000, 'failed');
@@ -215,7 +220,7 @@ test('the KOMBI\'s display going away under the layers (0.17.1): every layer goe
     assert.ok(r.ok, r.msg);
     await H.waitFor(() => f.eng.state === 'on', 3000, 'on again by Show');
     f.mock.send(PANEL('unavailable', 'display service not available'));
-    await f.sync(); await H.sleep(20);
+    await f.sync();
     assert.strictEqual(f.eng.state, 'on');
     await f.done();
 });
@@ -299,9 +304,12 @@ test('subscribes only to the whitelisted fields (read-only), nothing else is cal
     const NAMED = { [f.sig.I.MEDIA]: 'HMI_CID', [f.sig.I.CARPLAY]: 'CarPlayManagerInst1', [f.sig.I.GUIDANCE]: 'Main_Instance' };
     f.sig.calls.forEach((c) => assert.strictEqual(c.inst, NAMED[c.iface] || '1', c.iface + ' instance'));
     assert.strictEqual(f.sig.queries.length, 0, 'no question asked without a route');
-    // polled (a getter read, never a write): the speed every 2 s, the engine values 5 s, the tyres and the trip computer 10 s
+    // polled (a getter read, never a write): the speed and the engine values every second (0.19.1), the tyres and the trip computer 10 s
     const poll = {}; f.sig.calls.forEach((c) => { poll[c.iface] = c.opts && c.opts.pollMs; });
-    assert.strictEqual(poll[f.sig.I.V2], 2000);
+    assert.deepStrictEqual([poll[f.sig.I.V2], poll[f.sig.I.CDS]], [1000, 1000]);
+    // a value only the read refreshes stays inside its own age limit, one lost read included (it blinked to a dash at a steady speed)
+    const S = require('../shared/nsk_signals');
+    ['speed', 'rpm'].forEach((k) => assert.ok(poll[k === 'speed' ? f.sig.I.V2 : f.sig.I.CDS] * 1.9 < S.LIMITS[k], k));
     assert.strictEqual(poll[f.sig.I.TPMS], 10000);
     assert.strictEqual(poll[f.sig.I.KOMBI], 10000);
     assert.strictEqual(poll[f.sig.I.BDS], undefined);
@@ -404,6 +412,86 @@ test('the gearbox programme: the one the cluster shows (MDrive) wins; without it
 });
 
 // 0.10.1 (the owner, Dec 9 2026: the lane assistant on, nothing of it shown): every new lane keeping value is in the log, whatever else came
+test('a value the car itself reports as none (0.19.1) is gone half a second later, a passing one is not seen; the gear only by the message that gave it', async () => {
+    const Signals = require('../shared/nsk_signals');
+    const fake = H.makeSignals(), clock = { t: 100000 }, I = fake.I;
+    const s = new Signals({ signals: fake, log: H.makeLog() }, { now: () => clock.t });
+    await s.start();
+    const now = () => { const r = s.read(); return [r.rpm, r.speed, r.coolant, r.oil, r.stage, r.gear, r.range, r.fuel, r.tripKm, r.tripMin, r.cons, r.avgSpeed, r.torque]; };
+    const good = () => { fake.rpm(0); fake.speed(0); fake.temps(90, 95); fake.gear('D', 5); fake.range(400, 50); fake.travel(1, 5, 30); fake.average(9.5, 40); fake.torque(200); };
+    const all = [0, 0, 90, 95, 'D', 5, 400, 50, 30, 65, 9.5, 40, 200], none = all.map(() => null);
+    const bad = () => {
+        fake.feed(I.CDS, 'statusEngineSpeed2', { actualValueRPMEngineCrankshaft: 65535 });
+        fake.feed(I.V2, 'statusCarSpeed2', { speedVehicleCentreOfGravity: 65535 });
+        fake.feed(I.CDS, 'statusEngineTemperature', { temperatureEngineDrive: 255, temperatureEngineOilDrive: 255 });
+        fake.feed(I.VINFO, 'statusGearboxDrive', { statusActualGearDrive: 'SIGNAL_UNGUELTIG', statusActualStageDrive: 'SIGNAL_UNGUELTIG' });
+        fake.feed(I.KOMBI, 'statusRangeTankStatus', { range: 4095, fluidLevelFuelTank: 255 });
+        fake.feed(I.KOMBI, 'statusBordcomputerTravelData', { rideDurationHours: 65535, rideDurationMinutes: 255, wayPassed: 65535 });
+        fake.feed(I.KOMBI, 'statusBordcomputerAverage', { consumptionAverage1BC1: 65535, speedAverage1BC1: 65535 });
+        fake.feed(I.FES, 'statusActualValueTorque2', { actualValueTorqueCrankshaft: 4095 });
+    };
+    good();
+    assert.deepStrictEqual(now(), all);
+    bad(); clock.t += 200;
+    assert.deepStrictEqual(now(), all, 'a gear change may pass through a value of none');
+    good(); clock.t += 600;
+    assert.deepStrictEqual(now(), all, 'it did');
+    bad(); clock.t += 300; bad(); clock.t += 250;
+    assert.deepStrictEqual(now(), none, 'none for half a second: dashes, the standstill\'s 0 too');
+    good();
+    assert.deepStrictEqual(now(), all, 'a value again shows at once');
+    // two messages carry the gear: one that has none says nothing about the other's
+    fake.feed(I.VINFO, 'DataPowerTrain2', { statusGearSelectionDrive: '_6' });
+    fake.feed(I.VINFO, 'statusGearboxDrive', { statusActualGearDrive: 'SIGNAL_UNGUELTIG', statusActualStageDrive: 'SIGNAL_UNGUELTIG' });
+    clock.t += 1000;
+    assert.deepStrictEqual([s.read().stage, s.read().gear], ['D', 6]);
+    fake.feed(I.VINFO, 'DataPowerTrain2', { statusGearSelectionDrive: 'SIGNAL_UNGUELTIG' });
+    clock.t += 1000;
+    assert.deepStrictEqual([s.read().stage, s.read().gear], [null, null]);
+    assert.deepStrictEqual([249, 254, 255, 300].map(Signals.decode.setSpeedOf), [249, 254, -1, -1], 'a byte\'s 255 is no set speed');
+    s.stop();
+});
+
+test('a provider back after more than 5 s away (0.19.1): what it sends only on a change is none until it is sent again', async () => {
+    const Signals = require('../shared/nsk_signals');
+    const fake = H.makeSignals(), clock = { t: 100000 }, I = fake.I;
+    const s = new Signals({ signals: fake, log: H.makeLog() }, { now: () => clock.t });
+    await s.start();
+    fake.gear('D', 5); fake.cruise('LDM_ACTIVE', 120); fake.carplayGuiding(true); fake.temps(90, 95);
+    const got = () => { const r = s.read(); return [r.stage, r.gear, r.cruise && r.cruise.speed, r.routing, r.coolant]; };
+    const each = (on) => [I.VINFO, I.DDS, I.CARPLAY, I.CDS].forEach((x) => fake.setAvailable(x, on));
+    const wait = (ms) => { for (let k = 0; k < ms; k += 1000) { clock.t += 1000; s._watchProviders(); } };
+    assert.deepStrictEqual(got(), ['D', 5, 120, true, 90]);
+    each(false); wait(3000);
+    assert.deepStrictEqual(got(), [null, null, null, false, null], 'away: nothing');
+    each(true); wait(1000);
+    assert.deepStrictEqual(got(), ['D', 5, 120, true, 90], 'a short gap changes nothing');
+    each(false); wait(9000); each(true); wait(1000);
+    assert.deepStrictEqual(got(), [null, null, null, false, 90], 'a long one: not the old gear, set speed or route (a value with an age limit keeps to that)');
+    fake.gear('D', 3);
+    assert.deepStrictEqual(got().slice(0, 2), ['D', 3]);
+    s.stop();
+});
+
+test('the display data\'s log lines (0.19.1): other members changing all the time do not use them up; a lane assistant switched on later is logged', async () => {
+    const Signals = require('../shared/nsk_signals');
+    const fake = H.makeSignals(), log = H.makeLog(), clock = { t: 0 };
+    const s = new Signals({ signals: fake, log: log }, { now: () => clock.t });
+    await s.start();
+    for (let i = 0; i < 400; i++) {
+        clock.t += 6000;
+        fake.cruise('LDM_OFF', 0, 0, { xSpeedLimitAssist: { vSLISpeedValue: 60, distance: i }, trafficJamAssist: { steeringWheel: 0, laneMarkingLeft: 0, laneMarkingRight: 0, x: i } });
+    }
+    const n = log.lines.length, of = log.lines.filter((l) => /assist DisplayDataServer/.test(l)).length;
+    assert.ok(of <= 18, of + ' lines (its members, the first values, 16 raw ones of the lane keeping)');
+    clock.t += 6000;
+    fake.cruise('LDM_ACTIVE', 90, 0, { trafficJamAssist: { steeringWheel: 2, laneMarkingLeft: 3, laneMarkingRight: 3, x: 999 } });
+    const late = log.lines.slice(n);
+    assert.ok(late.some((l) => /"ccState":"on"/.test(l)), 'the cruise control\n' + late.join('\n'));
+    assert.ok(late.some((l) => /lane keeping .*"wheel":"green"/.test(l)), 'the lane keeping\n' + late.join('\n'));
+    s.stop();
+});
+
 test('the lane keeping: each new raw value logged once (16 at most), in the Log view\'s display data lines', () => {
     const Signals = require('../shared/nsk_signals');
     const fake = H.makeSignals(), log = H.makeLog();
@@ -508,11 +596,11 @@ test('steady state sends almost nothing (changed uniforms only)', async () => {
 test('Hide: every layer and asset dropped, socket closed, within a moment; state off', async () => {
     const f = await setup();
     await f.show();
-    const t0 = Date.now();
+    const sock = f.eng.cr.sock;
     const r = f.eng.hide();
     assert.ok(r.ok);
+    assert.ok(f.eng.state === 'off' && f.eng.cr === null && sock.destroyed, 'at once: the drops sent and the socket closed before hide() returns');
     await H.waitFor(() => f.mock.liveLayers().length === 0 && f.mock.assets.size === 0 && f.mock.conns.length === 0, 1000, 'drop');
-    assert.ok(Date.now() - t0 < 500, 'took ' + (Date.now() - t0) + ' ms');
     assert.strictEqual(f.eng.state, 'off');
     assert.strictEqual(f.mock.opsOf('drop').length, NAMES.length + 2, 'every layer and both assets dropped explicitly');
     // Hide in every state is harmless
@@ -627,7 +715,7 @@ test('layers that are waiting / suspended are reported, not a failure', async ()
     const f = await setup();
     await f.show();
     f.mock.setLayerState(f.eng.refs[1], 'waiting', 'target not shown');
-    await H.sleep(50);
+    await f.sync();
     assert.strictEqual(f.eng.state, 'on');
     assert.ok(/waiting/.test(f.eng.status()), f.eng.status());
     await f.done();
@@ -637,7 +725,7 @@ test('the render-side deadman refused: the engine runs without it, layers stay o
     const f = await setup();
     f.mock.refuse('animate', 'no animations here', 99);
     await f.show();
-    await H.sleep(100);
+    await f.sync(); await f.sync();          // the refusals reach the engine, its stop and u_a the service
     assert.strictEqual(f.eng.state, 'on');
     assert.strictEqual(f.eng.deadman.ok, false);
     NAMES.forEach((n) => { assert.deepStrictEqual(f.u(n, 'u_a'), [1]); assert.deepStrictEqual(Object.keys(f.layer(n).anims), [], 'no animation left running on ' + n); });
@@ -658,7 +746,7 @@ test('the deadman is re-armed while the engine is alive (the animation is replac
     await f.show();
     f.eng._armDeadman(false);
     f.eng._armDeadman(false);
-    await H.sleep(60);
+    await f.sync();
     const l = f.layer('bg');
     assert.deepStrictEqual(Object.keys(l.anims), ['1'], 'one animation per layer, replaced in place');
     assert.strictEqual(f.mock.opsOf('animate').length, 3 * NAMES.length);
@@ -1366,6 +1454,173 @@ test('the route card (0.9.14): CarPlay\'s route found by the guidance\'s provide
     assert.ok(f.log.has(/route flag CarPlay guiding said yes/));
     f.sig.carplayGuiding(false);
     assert.strictEqual(f.eng.sig.routeWhy(), null, 'the flag ends the route though the provider stays CAR_PLAY');
+    await f.done();
+});
+
+// --- 0.19.1: what an audit of the engine found ------------------------------------------------------------------------------------
+test('the engine\'s own clock (0.19.1) only goes forward: a jump of the head unit\'s clock (it is set during the boot) moves no age, hold or guard', async () => {
+    const real = Date.now;
+    const eng = new NskEngine({ log: H.makeLog(), settings: H.makeSettings(), signals: H.makeSignals(), spec: APP_SPEC }, { socketPath: H.sockPath(), manual: true });
+    try {
+        const a = eng.now();
+        Date.now = () => real() - 3600000;
+        const b = eng.now();
+        Date.now = () => real() + 3600000;
+        const c = eng.now();
+        assert.ok(b >= a && c >= b && c - a < 60000, [a, b, c].join(' '));
+        assert.ok(a > 0, 'never 0: 0 stands for "not yet" in the engine');
+        [eng.sig, eng.route, eng.bc, eng.map].forEach((x) => assert.strictEqual(x.now, eng.now, 'every part of it takes the same clock'));
+    } finally { Date.now = real; }
+    eng.stop();
+});
+
+test('cluster-render not answering any more though its socket is open (0.19.1): 30 status requests in a row without a reply are a fail-safe; a service that never answered one is left alone', async () => {
+    const f = await setup();
+    await f.show();
+    await f.sync();
+    assert.ok(f.eng.answered);
+    f.mock.conns.forEach((c) => c.sock.pause());
+    for (let i = 0; i < 30; i++) f.eng._askStatus();
+    assert.strictEqual(f.eng.state, 'on', '15 s: not yet');
+    f.eng._askStatus();
+    assert.strictEqual(f.eng.state, 'failed');
+    assert.ok(/cluster-render stopped answering \(15 s without a status reply\)/.test(f.eng.status()), f.eng.status());
+    await f.done();
+    const g = await setup();
+    await g.show();
+    g.eng.answered = false;                       // (an old service without the status op)
+    g.eng.cr.status = () => {};
+    for (let i = 0; i < 100; i++) g.eng._askStatus();
+    assert.strictEqual(g.eng.state, 'on');
+    await g.done();
+});
+
+test('a pop-up of BMW\'s own whose going no reply has said (0.19.1): the layers stay transparent; the first status is asked with the layers', async () => {
+    const f = await setup();
+    f.mock.slotTable = 'slot 0x202 status 2: 0x1000351 class 0 map 1';
+    await f.show();
+    await H.waitFor(() => f.eng._givingWay(), 0, 'giving way with no timer of the engine\'s (they are off here): asked at once');
+    f.eng.cr.status = () => {};
+    f.clock.t += 5000;
+    for (let i = 0; i < 20; i++) { f.clock.t += 33; f.eng._tick(); }
+    assert.ok(f.eng._givingWay(), '5 s without a reply: the pop-up may still be up');
+    delete f.eng.cr.status;
+    f.mock.slotTable = '';
+    await f.sync();
+    f.clock.t += 1600;
+    assert.ok(!f.eng._givingWay(), 'a reply says it went');
+    await f.done();
+});
+
+test('the car no longer ready when cluster-render answers (0.19.1, rule 12): no layer is made, the automatic Show keeps its setting and tries again', async () => {
+    for (const st of ['FAHRBEREITSCHAFT_HERSTELLEN', 15]) {
+        const f = await setup({ settings: { autoShow: true } });
+        f.ready();
+        f.eng.vs.feed({ statusConditionVehicle: 'FAHREN' });
+        const r = f.eng.show({ auto: true });
+        assert.ok(r.ok, r.msg);
+        f.sig.condition(st);                      // between Show and the hello
+        await H.waitFor(() => f.eng.state === 'failed', 0, 'stopped before the layers');
+        assert.strictEqual(f.mock.opsOf('layer').length + f.mock.liveLayers().length, 0);
+        assert.ok(/not ready for a new layer any more/.test(f.eng.status()), f.eng.status());
+        assert.strictEqual(f.settings.get('autoShow'), true, 'no failure of ours');
+        f.sig.condition('FAHREN');
+        await autoTicks(f, 15);
+        await H.waitFor(() => f.eng.state === 'on', 0, 'the automatic Show again once the car is ready');
+        await f.done();
+    }
+});
+
+test('the user\'s Show before cluster-render is up (0.19.1): with the setting on, the automatic Show goes on trying', async () => {
+    const f = await setup({ settings: { autoShow: true }, connectTimeoutMs: 100 });
+    await f.mock.stop();
+    f.ready();
+    f.eng.show();
+    await H.waitFor(() => f.eng.state === 'failed', 0, 'no service yet');
+    f.eng.connectTimeoutMs = 20000;
+    await f.mock.start();
+    await autoTicks(f, 14);
+    await H.waitFor(() => f.eng.state === 'on', 0, 'shown by itself');
+    await f.done();
+    const g = await setup({ connectTimeoutMs: 100 });              // the setting off: nothing by itself
+    await g.mock.stop();
+    g.ready();
+    g.eng.show();
+    await H.waitFor(() => g.eng.state === 'failed', 0, 'no service yet');
+    await g.mock.start();
+    await autoTicks(g, 40);
+    assert.strictEqual(g.eng.state, 'failed');
+    await g.done();
+});
+
+test('the deadman (0.19.1): one refusal holds for its connection only; its setting takes effect while showing', async () => {
+    const f = await setup();
+    f.mock.refuse('animate', 'no animations here', 1);
+    await f.show();
+    await f.sync(); await f.sync();
+    assert.strictEqual(f.eng.deadman.ok, false);
+    f.eng.hide();
+    const n = f.mock.opsOf('animate').length;
+    await f.show();
+    assert.ok(f.eng.deadman.ok && f.eng.deadman.armed, 'asked for again');
+    assert.ok(f.mock.opsOf('animate').length > n);
+    f.settings.set('deadman', false);
+    await f.sync();
+    assert.ok(!f.eng.deadman.armed);
+    NAMES.forEach((name) => { assert.deepStrictEqual(Object.keys(f.layer(name).anims), [], 'stopped on ' + name); assert.deepStrictEqual(f.u(name, 'u_a'), [1]); });
+    f.settings.set('deadman', true);
+    await f.sync();
+    assert.ok(f.eng.deadman.ok && f.eng.deadman.armed);
+    NAMES.forEach((name) => assert.strictEqual(Object.keys(f.layer(name).anims).length, 1, 'plays again on ' + name));
+    await f.done();
+});
+
+test('the info block turned on while showing (0.19.1): no words without their plates; it all comes with the next Show', async () => {
+    const f = await setup({ hello: { text: 1 }, settings: { info: false, modeSource: 'manual', manualMode: 'ID8' } });
+    await f.show();
+    f.settings.set('info', true);
+    await f.step(5);
+    assert.strictEqual(f.eng.infoOn, false);
+    assert.strictEqual(f.eng.model.cfg.info, false, 'the model draws no info words');
+    f.eng.hide();
+    await f.show();
+    assert.ok(f.eng.infoOn && f.eng.model.cfg.info);
+    await f.done();
+});
+
+test('an orderly end of the process (0.19.1, exit code 0) within a minute of an automatic Show is no sign of trouble; a crash leaves the guard\'s mark', async () => {
+    for (const orderly of [true, false]) {
+        const f = await setup({ settings: { autoShow: true } });
+        f.ready();
+        await autoTicks(f, 4);
+        await H.waitFor(() => f.eng.state === 'on', 0, 'shown by itself');
+        assert.ok(Math.abs(Number(f.settings.get('autoShowAt')) - Date.now()) < 60000, 'the mark is a date');
+        f.eng.stop(orderly);
+        assert.strictEqual(Number(f.settings.get('autoShowAt')) > 0, !orderly);
+        await f.mock.stop();
+    }
+});
+
+test('Show again (0.19.1): the turbo has cooled while Neskuchno was hidden, cold after the car was off; the bars take the car\'s values at once', async () => {
+    const f = await setup();
+    const feed = () => { f.sig.rpm(6000); f.sig.speed(120); f.sig.torque(440); f.sig.temps(90, 95); };
+    await f.show();
+    await f.step(1200, 100, feed);                 // two minutes hard
+    const hot = f.eng.model.warm.heat;
+    assert.ok(hot > 0.5, 'hot: ' + hot);
+    f.eng.hide();
+    f.clock.t += 60000;
+    f.ready(); f.sig.rpm(800); f.sig.speed(0);
+    await f.show();
+    const warm = f.eng.model.warm.heat;
+    assert.ok(Math.abs(warm / hot - Math.exp(-1)) < 0.03, 'a minute of cooling: ' + hot + ' -> ' + warm);
+    assert.ok(f.eng.model.view.rpm < 900, 'the rpm\'s bar at the car\'s 800, not run down from 6000: ' + f.eng.model.view.rpm);
+    await f.step(1200, 100, feed);
+    f.sig.condition('FAHRBEREITSCHAFT_BEENDEN');
+    f.clock.t += 1000;
+    f.ready();
+    await f.show();
+    assert.ok(f.eng.model.warm.heat < 1e-6, 'the car was off: cold');
     await f.done();
 });
 

@@ -1,8 +1,8 @@
 {
   "id": "neskuchno",
   "title": "Neskuchno",
-  "description": "Neskuchno instrument cluster for the iDrive 7 panel (1920x720): M (an M car's: two boomerang rev counters, squared numerals and side screens) by default and for the car's Sport and Sport+, ID8 Sport (a tiled plate with the car and a slanted rev bar) for Comfort, Individual, Eco Pro and Adaptive, and two more by hand: ID8 (curved-display chevrons), White Ring (a row of round dials); the car's own drive mode and the gearbox's sport program are shown on each, a predictive redline from oil temperature, a warm-up line (ready in about so many minutes, from the oil and, when the car sends it, the gearbox oil) and a turbo cool-down countdown in P, a shift cue, a start-up sweep, a widget on the right of each look, as BMW's own G05 cluster (M's right wing, ID8's card, ID8 Sport's widget, White Ring's right dial: the BC button on the left stalk turns its pages: range, the trip, the tyres, now playing), the next turn during a route in a place of its own in every look and the cruise control's set speed, the speed limit sign and the lane keeping as the car reports them; it gives way to BMW's pop-ups and to BMW's assisted driving view. Reads signals only; writes nothing to the car. Starts OFF; the Show button draws it (or, by a setting that is off by default, it shows by itself whenever the car is ready, and turns that setting off after a failure), Hide gives BMW's own cluster back at once; the app page shows a picture of each look, a tap chooses one; Log shows the app's log on the page.",
-  "version": "0.19.0",
+  "description": "Neskuchno instrument cluster for the iDrive 7 panel (1920x720): M (an M car's: two boomerang rev counters, squared numerals and side screens) by default and for the car's Sport and Sport+, ID8 Sport (a tiled plate with the car and a slanted rev bar) for Comfort, Individual, Eco Pro and Adaptive, and seven more by hand: ID8 and Curve (curved-display chevrons), White Ring (a row of round dials), Lens and Amber (two dials in one glass outline over a night road), HORIZON (the rpm as dawn on a horizon), POKER (two dials ringed with poker chips); the car's own drive mode and the gearbox's sport program are shown on each, a predictive redline from oil temperature, a warm-up line (ready in about so many minutes, from the oil and, when the car sends it, the gearbox oil) and a turbo cool-down countdown in P, a shift cue, a start-up sweep, a widget on the right of each look, as BMW's own G05 cluster (the BC button on the left stalk turns its pages: the trip, the tyres, now playing), the next turn during a route in a place of its own in every look and the cruise control's set speed, the speed limit sign and the lane keeping as the car reports them; it gives way to BMW's pop-ups and to BMW's assisted driving view. Reads signals only; writes nothing to the car. Starts OFF; the Show button draws it (or, by a setting that is off by default, it shows by itself whenever the car is ready, and turns that setting off after a failure), Hide gives BMW's own cluster back at once; the app page shows a picture of each look, a tap chooses one; Log shows the app's log on the page.",
+  "version": "0.19.1",
   "vendor": "custom",
   "loggingId": "NSK1",
   "autostart": true,
@@ -11,6 +11,7 @@
     "nsk_engine.js",
     "nsk_model.js",
     "nsk_warmup.js",
+    "nsk_fit.js",
     "nsk_signals.js",
     "nsk_shaders.js",
     "nsk_atlas.js",
@@ -166,7 +167,7 @@
     },
     {
       "key": "manualMode",
-      "label": "My mode",
+      "label": "My look (used when Mode follows is My choice)",
       "type": "choice",
       "default": "M",
       "options": [
@@ -307,25 +308,25 @@
     },
     {
       "key": "info",
-      "label": "Info block (range, tyres, now playing / trip)",
+      "label": "Widgets, route card and map (off: the gauges only; from the next Show)",
       "type": "bool",
       "default": true
     },
     {
       "key": "bcButton",
-      "label": "BC button on the left stalk turns the pages of the widget on the right (M's right wing, ID8's card, ID8 Sport's widget, White Ring's right dial)",
+      "label": "BC button on the left stalk turns the widget's pages",
       "type": "bool",
       "default": true
     },
     {
       "key": "route",
-      "label": "Navigation: the next turn (CarPlay or BMW's navigation) in a place of its own in every look during a route; the BC button turns the widget's pages under it",
+      "label": "Route card: the next turn of CarPlay's or BMW's own route",
       "type": "bool",
       "default": true
     },
     {
       "key": "mapWindow",
-      "label": "HORIZON: the phone's map in the left card's place (experimental, only parked; needs CarPlay Map Mirror 0.2.0, enabled, or Maps on cluster)",
+      "label": "HORIZON: the phone's map (experimental, only parked; needs CarPlay Map Mirror or Maps on cluster)",
       "type": "bool",
       "default": false
     },
@@ -343,7 +344,7 @@
     },
     {
       "key": "shiftBefore",
-      "label": "Shift cue before the redline",
+      "label": "Shift cue before the redline (ID8 Sport)",
       "type": "number",
       "unit": "rpm",
       "default": 400,

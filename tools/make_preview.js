@@ -12,6 +12,9 @@ const { NskModel } = require('../shared/nsk_model.js');
 const atlas = require('../shared/nsk_atlas.js');
 const shaders = require('../shared/nsk_shaders.js');
 const Route = require('../shared/nsk_route.js');
+const { Fitter } = require('../shared/nsk_fit.js');
+
+const FIT = new Fitter({ j: require('../shared/nsk_textfont.js'), m: require('../shared/nsk_textfont_m.js') });      // titles and streets as the engine writes them (0.19.1)
 
 const LAYERS = ['bg', 'mside', 'mgauge', 'hexa', 'rings', 'wring', 'isport', 'isrev', 'curve', 'info', 'route', 'temps', 'read', 'gear', 'shift', 'assist'];     // draw order (z), as nsk_engine.js; the text layers go on top
 const SHADER = { bg: 'bg', mside: 'mside', mgauge: 'mgauge', hexa: 'hexa', rings: 'rings', wring: 'wring', isport: 'isport', isrev: 'isrev', curve: 'curve', assist: 'assist', temps: 'temps', read: 'read', gear: 'gear', info: 'info', route: 'route', shift: 'shift' };
@@ -155,6 +158,7 @@ const STARTUP = [
 
 function sceneFor(def, setup) {
     const m = new NskModel(atlas.meta, Object.assign({}, def.cfg, def.page ? { bcPage: def.page } : {}));
+    m.fit = FIT;
     const car = Object.assign({}, CAR, def.car);
     const h = def.history;
     if (h) {
@@ -201,6 +205,7 @@ if (flags.indexOf('--morphs') >= 0) {
         if (a === b) return;
         [0.35, 0.65].forEach((t) => {
             const m = new NskModel(atlas.meta, { modeSource: 'manual', manualMode: a });
+            m.fit = FIT;
             for (let i = 0; i < 20; i++) m.step(33, car);
             m.configure({ modeSource: 'manual', manualMode: b });
             for (let i = 0; i < 200 && m.morphT < t; i++) m.step(10, car);
@@ -239,6 +244,7 @@ STARTUP.forEach((s) => {
 // a morph caught in the middle: ID8M (the car's Comfort, since Dec 5 2026; COMFORT before) -> M (the car's Sport: SPORT until Dec 7 2026)
 if (!want.length || want.indexOf('morph_id8m_m') >= 0) {
     const m = new NskModel(atlas.meta, {});
+    m.fit = FIT;
     const car = Object.assign({}, CAR, { rpm: 3200, speed: 90, gear: 4 });
     for (let i = 0; i < 40; i++) m.step(33, car);
     car.driveMode = 1; car.program = 'S';

@@ -25,18 +25,18 @@ KOMBI's real limits are unknown; the marks below are other people's cars (see th
 | 0 | bg | bg | 0, 0, 1920, 652 | 91 % | 4796 |
 | 1 | mside | mside | 458, 80, 1004, 566 | 41 % | 4696 |
 | 2 | mgauge | mgauge | 0, 63, 1920, 589 | 82 % | 4821 |
-| 3 | hexa | hexa | 30, 56, 1860, 598 | 80 % | 4692 |
+| 3 | hexa | hexa | 30, 56, 1860, 596 | 80 % | 4692 |
 | 4 | rings | rings | 0, 96, 1920, 556 | 77 % | 5270 |
 | 5 | wring | wring | 0, 108, 1920, 532 | 74 % | 5069 |
 | 6 | isport | isport | 4, 98, 1516, 544 | 60 % | 5069 |
 | 7 | isrev | isrev | 1140, 104, 700, 546 | 28 % | 4275 |
 | 8 | curve | curve | 0, 60, 1920, 592 | 82 % | 4759 |
-| 9 | info | info | 1454, 300, 270.2, 192 | 4 % | 2384 |
+| 9 | info | info | 1454, 300, 270, 192 | 4 % | 2384 |
 | 10 | route | route | 125, 229, 134, 134 | 1 % | 3619 |
 | 11 | temps | temps | 186, 244, 1734, 317 | 40 % | 3995 |
 | 12 | read | read | 374, 242, 859, 294 | 18 % | 3912 |
-| 13 | gear | gear | 803, 242, 910, 384 | 25 % | 4081 |
-| 14 | shift | shift | 0, 14, 1920, 646 | 90 % | 6072 |
+| 13 | gear | gear | 802, 242, 912, 384 | 25 % | 4081 |
+| 14 | shift | shift | 0, 14, 1920, 638 | 89 % | 6072 |
 | 15 | assist | assist | 95, 58, 1730, 584 | 73 % | 4617 |
 
 No layer reaches y = 652: the bottom telltale strip is never painted (`test/engine.test.js`, `test/model.test.js`, `test/zones.test.js`).
@@ -48,7 +48,7 @@ No layer reaches y = 652: the bottom telltale strip is never painted (`test/engi
 | bg | 2591 | 1 | 11 / 10 | 2346 | under every Neskuchno margin |
 | mside | 2737 | 0 | 13 / 13 | 1125 | under every Neskuchno margin |
 | mgauge | 2851 | 0 | 13 / 13 | 2332 | under every Neskuchno margin |
-| hexa | 2688 | 0 | 17 / 17 | 2163 | under every Neskuchno margin |
+| hexa | 2688 | 0 | 17 / 17 | 2156 | under every Neskuchno margin |
 | rings | 2914 | 0 | 19 / 19 | 2250 | under every Neskuchno margin |
 | wring | 2893 | 0 | 15 / 15 | 2138 | under every Neskuchno margin |
 | isport | 2968 | 0 | 14 / 14 | 1771 | under every Neskuchno margin |
@@ -58,8 +58,8 @@ No layer reaches y = 652: the bottom telltale strip is never painted (`test/engi
 | route | 2107 | 0 | 8 / 8 | 27 | under every Neskuchno margin |
 | temps | 2734 | 6 | 20 / 19 | 1087 | under every Neskuchno margin |
 | read | 2431 | 6 | 18 / 16 | 444 | under every Neskuchno margin |
-| gear | 2429 | 8 | 20 / 19 | 614 | under every Neskuchno margin |
-| shift | 2687 | 0 | 20 / 20 | 2411 | under every Neskuchno margin |
+| gear | 2429 | 8 | 20 / 19 | 615 | under every Neskuchno margin |
+| shift | 2687 | 0 | 20 / 20 | 2381 | under every Neskuchno margin |
 | assist | 2638 | 0 | 11 / 11 | 1928 | under every Neskuchno margin |
 
 Tokens count every function inlined into `main`, loops once, object-like macros expanded. The ribbon shader (`dial`, layers `dial_l` and `dial_r`; 2990 tokens at the end) went in 0.9.6: no look drew it after SPORT went.
@@ -84,7 +84,7 @@ Counted at the mock socket with a fake clock at the engine's real tick. A unifor
 |---|---|---|
 | Steady cruise (nothing changes) | 0 | 0 |
 | Driving: rpm and speed change every tick | 148 | 9418 |
-| Worst case: rpm, speed and both temperatures change every tick | 448 | 27051 |
+| Worst case: rpm, speed and both temperatures change every tick | 446 | 26900 |
 | A mode change (about 1.1 s, one look's layers fade into the other's) | 129 | 8776 |
 | The first 3 s after Show (start-up animation) | 295 | 23715 |
 

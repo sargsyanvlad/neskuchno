@@ -358,12 +358,32 @@ test('CURVE (0.10.0): every drive mode\'s name fits its box at the right chevron
         for (let i = 0; i < 90; i++) m.step(33, Object.assign({}, CAR, { driveMode: dm }));
         CUT = [];
         const sl = m.slots().filter((x) => x.key === 'drv')[0], t = m.info().drv.text, u = m.uniforms('curve');
-        const b = textBox(sl, t), top = u.u_gr.z, bot = u.u_gb.w - 3;      // the box: from just under the scale's 0 to the chevron's foot
+        const b = textBox(sl, t), top = u.u_gr[2], bot = u.u_gb[3] - 3;      // the box: from just under the scale's 0 to the chevron's foot
         if (!t || CUT.length || b[1] < top + 3 || b[3] > bot - 3) bad.push(JSON.stringify(t) + ' ' + JSON.stringify(b.map((v) => Math.round(v))) + ' in y ' + [top, bot].map(Math.round) + ' ' + CUT.join(' '));
         const box = m.layoutBoxes().boxes.filter((x) => x.id === 'drvBox')[0];
         if (!box || b[0] < box.box[0] || b[2] > box.box[2]) bad.push(JSON.stringify(t) + ': outside drvBox ' + JSON.stringify(box && box.box));
     });
     assert.ok(bad.length === 0, bad.join('\n  '));
+});
+
+test('room to read (0.19.1): LENS\'s and AMBER\'s widget stands off the gear under it on every page, HORIZON\'s row\'s words off their numbers', () => {
+    const bad = [], at = (m, k) => m.slots().filter((x) => x.key === k)[0];
+    const settled = (mode, page) => {
+        const m = new M.NskModel(atlas.meta, { modeSource: 'manual', manualMode: mode, bcPage: page || '' });
+        for (let i = 0; i < 90; i++) m.step(33, CAR);
+        return m;
+    };
+    CUT = [];
+    ['LENS', 'AMBER'].forEach((mode) => M.PAGES[mode.toLowerCase()].forEach((pg) => {
+        const m = settled(mode, mode.toLowerCase() + ':' + pg), W = PAGE_WORST.lens[pg], g = textBox(at(m, 'mGear'), M.mt('S8'));
+        Object.keys(W).forEach((k) => [].concat(W[k]).forEach((x) => { const b = textBox(at(m, k), x); if (g[1] - b[3] < 12) bad.push(mode + ' ' + pg + ': ' + k + ' ' + (g[1] - b[3]).toFixed(1) + ' px over the gear'); }));
+    }));
+    const h = settled('HORIZON');
+    [['mCoolL', 'mCoolV'], ['mOilL', 'mOilV'], ['wr0', 'wr1'], ['wr2', 'wr3']].forEach((p) => {
+        const w = textBox(at(h, p[0]), h.info()[p[0]].text), n = textBox(at(h, p[1]), M.lt('888'));
+        if (n[1] - w[3] < 10) bad.push('HORIZON: ' + p[0] + ' ' + (n[1] - w[3]).toFixed(1) + ' px over ' + p[1]);
+    });
+    assert.ok(bad.length === 0, bad.join('\n'));
 });
 
 if (require.main === module) run('layout.test.js').then((n) => process.exit(n ? 1 : 0));

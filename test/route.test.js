@@ -251,14 +251,45 @@ test('Route (0.9.14): no turn for 15 s and the card goes (a route no flag ended)
     assert.strictEqual(x.r.read().active, false);
 });
 
+test('turnOf (0.19.1): a roundabout whose angle is null, empty or missing is the dot, not an arrow straight on', () => {
+    [null, undefined, '', 'x'].forEach((a) => assert.strictEqual(T(ev('roundabout', Object.assign({ exitNumber: 2, exitAngle: a }, dist('80', 'METER')))).kind, 'follow', String(a)));
+    assert.strictEqual(T(ev('roundabout', Object.assign({ exitNumber: 2, exitAngle: 0 }, dist('80', 'METER')))).kind, 'roundabout');
+});
+
+test('Route (0.19.1): a question never answered is given up after 10 s and asked again; its late answer is dropped', async () => {
+    const x = route();
+    await x.tick();
+    assert.strictEqual(x.asked.length, 1);
+    for (let i = 0; i < 10; i++) await x.tick();
+    assert.strictEqual(x.asked.length, 1, 'waited for');
+    await x.tick();
+    assert.ok(x.lines.some((l) => /asking failed: no answer for 10 s/.test(l)), x.lines.join('\n'));
+    assert.strictEqual(x.asked.length, 2, 'asked again (a first failure waits no longer)');
+    await x.ask(reply(ev('intersection', Object.assign({ direction: 'LEFT' }, dist('80', 'METER')))));
+    assert.strictEqual(x.r.read().turn.say, 'TURN LEFT');
+    assert.ok(!x.r.asking);
+});
+
+test('Route (0.19.1): the turns\' log lines have a limit of their own: a route\'s start and end are logged on a long day too', async () => {
+    const x = route();
+    for (let i = 0; i < 300; i++) {
+        await x.tick();
+        await x.ask(reply(ev('intersection', Object.assign({ direction: i % 2 ? 'LEFT' : 'RIGHT' }, dist('80', 'METER')))));
+    }
+    assert.strictEqual(x.lines.filter((l) => /next: /.test(l)).length, 200);
+    x.s.routing = false; await x.tick();
+    x.s.routing = true; await x.tick();
+    assert.ok(/a route runs/.test(x.lines[x.lines.length - 1]) && /the route ended/.test(x.lines[x.lines.length - 2]), x.lines.slice(-3).join('\n'));
+});
+
 test('the route flags (0.9.14): the guidance\'s provider by name or number; a route runs by CarPlay\'s flag, BMW\'s guidance, or the provider until the flag has said yes', () => {
     const d = require('../shared/nsk_signals').decode;
     assert.deepStrictEqual([0, 1, 2, 4, 'CAR_PLAY', 'android_auto', { guidingProvider: 1 }, 5, 1.5, 'X', null, undefined].map(d.providerOf),
         ['NONE', 'CAR_PLAY', 'ANDROID_AUTO', 'OTHER', 'CAR_PLAY', 'ANDROID_AUTO', 'CAR_PLAY', null, null, null, null, null]);
     assert.deepStrictEqual([
         d.routeOf('yes', 'no', 'NONE', true), d.routeOf('no', 'yes', null, false), d.routeOf('no', 'no', 'CAR_PLAY', false), d.routeOf(null, null, 'ANDROID_AUTO', false),
-        d.routeOf('no', 'no', 'CAR_PLAY', true), d.routeOf('no', 'no', 'NONE', false), d.routeOf(null, null, 'none', false), d.routeOf(null, null, null, false),
-    ], ['CarPlay', 'BMW', 'provider CAR_PLAY', 'provider ANDROID_AUTO', null, null, null, null]);
+        d.routeOf('no', 'no', 'CAR_PLAY', true), d.routeOf('no', 'no', 'ANDROID_AUTO', true), d.routeOf('no', 'no', 'NONE', false), d.routeOf(null, null, 'none', false), d.routeOf(null, null, null, false),
+    ], ['CarPlay', 'BMW', 'provider CAR_PLAY', 'provider ANDROID_AUTO', null, 'provider ANDROID_AUTO', null, null, null]);
 });
 
 // --- the model's route card -------------------------------------------------------------------------------------------------------

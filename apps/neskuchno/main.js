@@ -35,7 +35,7 @@ function startEngine(ctx) {
         ctx.log = bookFor(ctx).wrap(ctx.log);
         const e = new NskEngine(ctx);
         e.start();
-        process.on('exit', () => { try { e.stop(); } catch (x) { /* exiting */ } });
+        process.on('exit', (code) => { try { e.stop(code === 0); } catch (x) { /* exiting */ } });
         return e;
     } catch (err) {
         ctx.log.error('Neskuchno failed to start: ' + (err && err.stack || err));
@@ -73,7 +73,7 @@ mgu.run({
                 exp = null; keys = null; codes = {};
                 try {
                     lines = lb.lines();
-                    keys = LogQR.keyLines(lines);
+                    keys = LogQR.keyLines(lb.all());         // 0.19.1: from the whole log, not its last 96 KB
                 } catch (e) {
                     ctx.log.warn('log key lines failed: ' + (e && e.stack || e));
                 }

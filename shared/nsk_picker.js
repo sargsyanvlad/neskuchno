@@ -108,7 +108,8 @@ function state(eng, settings, note) {
     // a look that needs the text layers shows M without them (the model's chosenMode): say so
     if (sel !== 'AUTO' && pick && pick !== sel) choice = name(sel) + ' · shows ' + name(pick) + ' (no text layers)';
     let status = '', signals = '';
-    try { status = eng ? (note && !on ? note : eng.status()) : 'The engine did not start (see the log)'; } catch (e) { status = ''; }
+    // (0.19.1: the last Show's answer only while it is still the engine's own reason: a fail-safe after a Show says why on the page)
+    try { status = eng ? (note && !on && eng.reason === note ? note : eng.status()) : 'The engine did not start (see the log)'; } catch (e) { status = ''; }
     try { signals = eng ? eng.signalsLine() : ''; } catch (e) { signals = ''; }
     return {
         sel, pick, autoPick, on: on ? (eng.model && eng.model.mode) || pick : null,

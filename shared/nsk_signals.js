@@ -14,7 +14,7 @@
  *     value is invalid at once. A slow signal (temperatures) has a long limit. State-like signals (gear, drive mode, day /
  *     night) have no age limit but need their provider to be up.
  *   - The model never sees a last-known value as live: read() hands it null for everything that is not valid.
- *   - A cycle-time logger records, per signal, how often the car actually sends it (log lines at 20 s and every 120 s), so the
+ *   - A cycle-time logger records, per signal, how often the car actually sends it (log lines at 20 s and every 10 minutes; every 2 until 0.19.1: half the log), so the
  *     limits can be set from facts after the first parked test (docs/PARKED_TEST_PLAN.md).
  *
  * Scalings are BMW's (the kit's car.js and cauliflowermossgrape's README section 7, MIT); written again here, not copied.
@@ -87,8 +87,10 @@ const WHITELIST = {
 const INSTANCES = { [MEDIA]: 'HMI_CID', [GUIDANCE]: 'Main_Instance', [CARPLAY]: 'CarPlayManagerInst1' };       // 0.9.10: the guidance's, CarPlay's
 // fields re-read now and then (the same read as the initial one, a getter, never a write). The car sends a value only when it
 // changes, so a steady speed or temperature would otherwise go quiet; 0.3.0 polls the speed every 2 s and the engine values every
-// 5 s, as the other apps for this unit do (their notes: a parked or cruising car sends no speed samples).
-const POLL_MS = { [VINFO]: 2000, [FES]: 2000, [VEHICLE]: 5000, [VEHICLE2]: 2000, [CDS]: 5000, [TPMS]: 10000, [KOMBI]: 10000, [DDS]: 5000, [DDS2]: 5000,
+// 5 s, as the other apps for this unit do (their notes: a parked or cruising car sends no speed samples). 0.19.1: the speed and the rpm
+// every second: a value nothing but the read refreshes came back at 2 s and a little, just past its own age limit (LIMITS), and blinked to a
+// dash at a steady speed; at a second one lost read is no dash either.
+const POLL_MS = { [VINFO]: 2000, [FES]: 2000, [VEHICLE]: 5000, [VEHICLE2]: 1000, [CDS]: 1000, [TPMS]: 10000, [KOMBI]: 10000, [DDS]: 5000, [DDS2]: 5000,
     [GUIDANCE]: 2000, [CARPLAY]: 2000 };       // 0.9.14: the route flags (a firmware may not send their changes)
 
 // age limits in ms: cyclic signals are short, slow ones long, state-like ones have none (0)
@@ -102,6 +104,9 @@ const LIMITS = { rpm: 2000, speed: 2000, coolant: 60000, oil: 60000, stage: 0, g
     ccState: 0, ccSpeed: 0, ccKind: 0, cc2State: 0, cc2Speed: 0, limitSign: 0, laneW: 0, laneL: 0, laneR: 0,
     navCarPlay: 0, navBmw: 0, navProvider: 0,
     program: 0 };       // 0.10.1: the cluster's gearbox programme (state-like: sent on change, its provider must be up)       // 0.9.10: a route runs (state-like: sent on change, their provider must be up); 0.9.14: the provider
+// 0.19.1: a value the car itself then reports as none (65535, 255, 'SIGNAL_UNGUELTIG', a gear no one knows) is gone this much later (a gear change may
+// pass through one); a state-like value whose provider was away longer than GONE_MS is gone until it is sent again
+const NONE_MS = 500, GONE_MS = 5000;
 const HOLD_ZERO = { rpm: true, speed: true };
 const ARRIVALS = { rpm: true, speed: true }, ARRIVALS_KEPT = 3000;        // 0.16.2: the samples' arrival times kept (a minute at 50 a second)       // a 0 stands (the car notifies on change) while the provider is up
 const PROVIDER = { rpm: CDS, speed: VEHICLE2, coolant: CDS, oil: CDS, stage: VINFO, gear: VINFO, driveMode: FES, boost: FES, torque: FES, gearbox: BDS, dayNight: VEHICLE,
@@ -214,8 +219,9 @@ function setColourOf(x) {
     const n = enumNum(x, { OFF: 0, ACTIVE_GREEN: 1, INACTIVE_GREY: 2 });
     return n === 0 ? 'off' : n === 1 ? 'on' : n === 2 ? 'standby' : null;
 }
-/** A set speed in the cluster's own unit, as the cluster shows it: plausible above 0 and under 400; -1 (none) otherwise. */
-const setSpeedOf = (v) => (isNum(v) && v > 0 && v < 400 ? Math.round(v) : -1);
+/** A set speed in the cluster's own unit, as the cluster shows it: plausible above 0 and under 255 (0.19.1; a byte's 255 means none
+ *  elsewhere in these messages, and no cruise control holds so much); -1 (none) otherwise. */
+const setSpeedOf = (v) => (isNum(v) && v > 0 && v < 255 ? Math.round(v) : -1);
 /** The speed limit sign (xSpeedLimitAssist.vSLISpeedValue, the car's own unit): a sign's number, 5 to 150 in steps of 5, while its symbol
  *  (vSLISymbol: LDM_VZA_VSLI_NO_SYMBOL 0, _NO_RESTRICTION 1, _SPEED_LIMIT 2, ...) is the speed limit or is not sent; -1 (none) otherwise.
  *  Not confirmed on any car. */
@@ -287,7 +293,8 @@ function providerOf(v) {
 function routeOf(carplay, bmw, provider, flagSeen) {
     if (carplay === 'yes') return 'CarPlay';
     if (bmw === 'yes') return 'BMW';
-    return !flagSeen && provider && provider !== 'NONE' && PROVIDERS.indexOf(provider) >= 0 ? 'provider ' + provider : null;
+    if (flagSeen && provider === 'CAR_PLAY') return null;       // 0.19.1: the flag speaks for CarPlay alone
+    return provider && provider !== 'NONE' && PROVIDERS.indexOf(provider) >= 0 ? 'provider ' + provider : null;
 }
 function cleanText(v) {
     const t = String(v === undefined || v === null ? '' : v).replace(/[\u0000-\u001f\u007f-\u009f\ufffd]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -331,22 +338,42 @@ class Signals {
         this.gbFirst = null;          // the gearbox oil temperature counts only once it has moved from the first value (some cars hold one number)
         this.gbMoved = false;
         this.started = false;
+        this.away = {};               // 0.19.1: iface -> since when its provider is away (0: it is up)
         this.t0 = this.now();
         this.seenRaw = {};            // things logged once
         this.cpFlagSeen = false;      // 0.9.14: CarPlay's guiding flag has said yes (then the provider alone no longer means a route)
         this.assistLog = { n: 0, last: {}, t: 0, keys: {} };     // 0.9.0: the assistants' raw values, logged as they change (a few dozen lines at most)
         this.laneSeen = [];           // 0.10.1: the lane keeping's raw values logged, each once (16 at most)
+        this.laneRead = [];           // 0.19.1: and each new set of the members read (16 more), should the others change all the time
         this.timers = [];
     }
 
-    _put(key, v) {
-        if (!isNum(v) && typeof v !== 'string') return;
+    /** src: which message it came in, where two carry the same reading (the gear). */
+    _put(key, v, src) {
+        if (!isNum(v) && typeof v !== 'string') return this._none(key, src);
         const t = this.now();
         let s = this.store[key];
-        if (!s) { s = this.store[key] = { v: v, t: t, n: 0, last: t, sum: 0, max: 0 }; this._once('first ' + key, 'signal ' + key + ': first value ' + v); }
+        if (!s) { s = this.store[key] = { v: v, t: t, n: 0, last: t, sum: 0, max: 0, none: null, src: src }; this._once('first ' + key, 'signal ' + key + ': first value ' + v); }
         if (s.n > 0) { const dt = t - s.last; s.sum += dt; if (dt > s.max) s.max = dt; }
-        s.v = v; s.t = t; s.last = t; s.n++;
+        s.v = v; s.t = t; s.last = t; s.n++; s.none = null; s.src = src;
         if (ARRIVALS[key]) { const a = this.arr[key]; a.t[a.i] = t; a.i = (a.i + 1) % ARRIVALS_KEPT; a.n = Math.min(ARRIVALS_KEPT, a.n + 1); }
+    }
+
+    /** 0.19.1: the car says it has no value for a key now (NONE_MS); only the message that gave the last value can say so. */
+    _none(key, src) { const s = this.store[key]; if (s && s.none === null && s.src === src) s.none = this.now() + NONE_MS; }
+
+    /** 0.19.1: once a second: a provider back after more than GONE_MS away: its state-like values (no age limit) are none until sent again. */
+    _watchProviders() {
+        const t = this.now();
+        Object.keys(this.subs).forEach((iface) => {
+            const res = this.subs[iface];
+            if (!res) return;
+            if (res.available === false) { if (!this.away[iface]) this.away[iface] = t; return; }
+            const since = this.away[iface];
+            if (!since) return;
+            this.away[iface] = 0;
+            if (t - since > GONE_MS) Object.keys(this.store).forEach((k) => { const s = this.store[k]; if (PROVIDER[k] === iface && this.limits[k] === 0 && s.t < since) s.none = t; });
+        });
     }
 
     /** 0.16.2: how the car sent a key (rpm, speed) over the last `ms`: { n samples, usual (the median gap under 400 ms; a car at a steady
@@ -363,16 +390,17 @@ class Signals {
 
     /** The assistants' raw values in the log (0.9.0: never read on this car; their members and scalings come from these lines): the struct's
      *  member names once, then the members the decoders read (all of them, however long the struct) with what they decoded to: the first
-     *  line, and each change after it at most every 5 s, 60 lines in all. */
+     *  line, and each change after it at most every 5 s, 60 lines in all. 0.19.1: a change of what is read (the decoded values, the plain
+     *  members), not of any other member of the structs, which could use the lines up within minutes. */
     _logAssist(name, v, used, got) {
         const L = this.assistLog, t = this.now();
         if (!L.keys[name] && v && typeof v === 'object') { L.keys[name] = true; this.log.info('assist ' + name + ' members: ' + Object.keys(v).join(' ').slice(0, 400)); }
         const raw = {};
         used.forEach((k) => { raw[k] = v && typeof v === 'object' ? v[k] : v; });
-        const txt = JSON.stringify(raw) + ' -> ' + JSON.stringify(got);
-        if (L.last[name] === txt || L.n >= 60 || (L.last[name] !== undefined && t - L.t < 5000)) return;
-        L.last[name] = txt; L.t = t; L.n++;
-        this.log.info('assist ' + name + ': ' + txt);
+        const sees = JSON.stringify([got, used.map((k) => (raw[k] && typeof raw[k] === 'object' ? 0 : raw[k]))]);
+        if (L.last[name] === sees || L.n >= 60 || (L.last[name] !== undefined && t - L.t < 5000)) return;
+        L.last[name] = sees; L.t = t; L.n++;
+        this.log.info('assist ' + name + ': ' + JSON.stringify(raw) + ' -> ' + JSON.stringify(got));
     }
 
     _once(k, msg) {
@@ -390,25 +418,25 @@ class Signals {
             statusEngineSpeed2: (v) => this._put('rpm', raw(v && v.actualValueRPMEngineCrankshaft, 0.25, 0, 65535)),
             statusEngineTemperature: (v) => {
                 const c = raw(v && v.temperatureEngineDrive, 1, -48, 255), oi = raw(v && v.temperatureEngineOilDrive, 1, -48, 255);
-                if (c !== null && c > -41 && c < 216) this._put('coolant', c);
-                if (oi !== null && oi > -41 && oi < 216) this._put('oil', oi);
+                this._put('coolant', c !== null && c > -41 && c < 216 ? c : null);
+                this._put('oil', oi !== null && oi > -41 && oi < 216 ? oi : null);
             },
         };
         handlers[VEHICLE2] = { statusCarSpeed2: (v) => this._put('speed', raw(v && v.speedVehicleCentreOfGravity, 0.015625, 0, 65535)) };
         handlers[VINFO] = {
             statusGearboxDrive: (v) => {
                 const g = gearOf(v && v.statusActualGearDrive), s = STAGES[v && v.statusActualStageDrive];
-                if (s !== undefined) this._put('stage', s);
-                if (g !== undefined) this._put('gear', g);
+                this._put('stage', s, 'gearbox');        // (undefined: none)
+                this._put('gear', g, 'gearbox');
                 this.program = programOf(v);
                 this._once('gearbox fields', 'gearbox status fields: ' + Object.keys(v || {}).join(','));
             },
             DataPowerTrain2: (v) => {
                 const rawSel = v && v.statusGearSelectionDrive, sel = selectionOf(rawSel);
                 this._once('sel ' + rawSel, 'gear selection: ' + JSON.stringify(rawSel));
-                if (!sel) return;
-                if (sel.stage) this._put('stage', sel.stage);
-                this._put('gear', sel.gear);
+                if (!sel) { this._none('stage', 'selection'); this._none('gear', 'selection'); return; }
+                if (sel.stage) this._put('stage', sel.stage, 'selection');
+                this._put('gear', sel.gear, 'selection');
             },
         };
         // 0.10.1: the programme the cluster shows by the gear (each new raw value logged, a dozen at most)
@@ -428,13 +456,13 @@ class Signals {
                 const r = v && v.displayBoostPressure;
                 this._once('boost', 'sport display boost: raw ' + JSON.stringify(r));
                 const b = boostOf(r, this.sig('pUnit').value);
-                if (b !== null) this._put('boost', b);
+                this._put('boost', b);
             },
             statusActualValueTorque2: (v) => {
                 const r = v && v.actualValueTorqueCrankshaft;
                 this._once('torque', 'engine torque: raw ' + JSON.stringify(r));
                 const t = torqueOf(r);
-                if (t !== null) this._put('torque', t);
+                this._put('torque', t);
             },
         };
         handlers[VEHICLE] = { statusDayNightChangeOver: (v) => {
@@ -464,28 +492,28 @@ class Signals {
         handlers[KOMBI] = {
             statusRangeTankStatus: (v) => {
                 const r = raw(v && v.range, 1, 0, 4095), f = raw(v && v.fluidLevelFuelTank, 1, 0, 255);
-                if (r !== null && r >= 0 && r < 4095) this._put('range', r);
-                if (f !== null && f >= 0 && f < 255) this._put('fuel', f);
+                this._put('range', r !== null && r >= 0 && r < 4095 ? r : null);
+                this._put('fuel', f !== null && f >= 0 && f < 255 ? f : null);
             },
             statusBordcomputerAverage: (v) => {
                 const c = raw(v && v.consumptionAverage1BC1, 0.1, 0, 65535), sp = raw(v && v.speedAverage1BC1, 0.1, 0, 65535);
-                if (c !== null && c >= 0 && c < 1000) this._put('cons', c);
-                if (sp !== null && sp >= 0 && sp < 500) this._put('avgSpeed', sp);
+                this._put('cons', c !== null && c >= 0 && c < 1000 ? c : null);
+                this._put('avgSpeed', sp !== null && sp >= 0 && sp < 500 ? sp : null);
                 const cu = consUnitOf(v && v.statusUnitOfMeasurementConsumptionBC), su = speedUnitOf(v && v.statusUnitOfMeasurementSpeedBC);
                 if (cu) this._put('consUnit', cu);
                 if (su) this._put('speedUnit', su);
             },
             statusBordcomputerTravelData: (v) => {
                 const h = v && v.rideDurationHours, m = v && v.rideDurationMinutes, w = raw(v && v.wayPassed, 1, 0, 65535);
-                if (isNum(h) && isNum(m) && h >= 0 && h < 65535 && m >= 0 && m < 60) this._put('tripMin', h * 60 + m);
-                if (w !== null && w >= 0) this._put('tripKm', w);
+                this._put('tripMin', isNum(h) && isNum(m) && h >= 0 && h < 65535 && m >= 0 && m < 60 ? h * 60 + m : null);
+                this._put('tripKm', w !== null && w >= 0 ? w : null);
             },
         };
         handlers[BDS] = { basicDataSet: (v) => {
             const r = v && v.valueTemperatureTransmissionOil;
             this._once('gearbox oil', 'gearbox oil (BasicDataSet): raw ' + JSON.stringify(r) + ', fields ' + Object.keys(v || {}).length);
             const g = gearboxOf(r);
-            if (g === null) return;
+            if (g === null) return this._none('gearbox');
             if (this.gbFirst === null) this.gbFirst = g;
             if (Math.abs(g - this.gbFirst) >= 1 && !this.gbMoved) { this.gbMoved = true; this.log.info('gearbox oil: it moves (' + this.gbFirst + ' -> ' + g + ' C): used from now'); }
             if (this.gbMoved) this._put('gearbox', g);
@@ -501,8 +529,10 @@ class Signals {
             // 0.10.1 (the owner, Dec 9 2026: with the lane assistant on nothing of it showed): each new value of the lane keeping logged once,
             // apart from the 5 s and 60 lines the other display data lines keep to, in the Log view's display data key lines
             const lk = JSON.stringify(tja === undefined ? null : tja);
-            if (this.laneSeen.indexOf(lk) < 0 && this.laneSeen.length < 16) {
-                this.laneSeen.push(lk);
+            const rk = JSON.stringify([tja === undefined, tj.steeringWheel, tj.staESA, tj.laneMarkingLeft, tj.laneMarkingRight]);
+            const isNew = (list, k) => list.indexOf(k) < 0 && list.length < 16 && !!list.push(k);
+            const seen = isNew(this.laneSeen, lk), read = isNew(this.laneRead, rk);
+            if (seen || read) {
                 this.log.info('assist DisplayDataServer: lane keeping ' + lk + ' -> ' + JSON.stringify({ wheel: d.laneW, left: d.laneL, right: d.laneR }));
             }
             Object.keys(d).forEach((k) => this._put(k, d[k]));       // every member each time, unknown ones as none: never a last value
@@ -519,7 +549,7 @@ class Signals {
             IndicatorSteeringColumnComplete: (v) => this.onStalk('IndicatorSteeringColumnComplete', v),
         };
         // 0.9.10: whether a route runs (nsk_route.js asks for its turns only then); the raw values in the log as they change (20 lines at most)
-        const navLog = (name, v, got) => { const k = 'nav ' + name + ' ' + JSON.stringify(v); if (Object.keys(this.seenRaw).filter((x) => /^nav /.test(x)).length < 20) this._once(k, 'route flag ' + name + ': raw ' + JSON.stringify(v).slice(0, 120) + ' -> ' + got); };
+        const navLog = (name, v, got) => { const k = 'nav ' + name + ' ' + JSON.stringify(v); if (Object.keys(this.seenRaw).filter((x) => /^nav /.test(x)).length < 20) this._once(k, 'route flag ' + name + ': raw ' + String(JSON.stringify(v)).slice(0, 120) + ' -> ' + got); };
         handlers[CARPLAY] = { projectedGuidanceActive: (v) => {
             const x = yesNo(v);
             navLog('CarPlay guiding', v, x);
@@ -532,7 +562,7 @@ class Signals {
         };
         handlers[MEDIA] = { playerMetadata: (v) => {
             const md = mediaOf(v);
-            this._once('media', 'now playing (first value): ' + JSON.stringify(v).slice(0, 240));
+            this._once('media', 'now playing (first value): ' + String(JSON.stringify(v)).slice(0, 240));
             if (md) { this._put('title', md.title); this._put('artist', md.artist); }
         } };
 
@@ -546,9 +576,10 @@ class Signals {
             }, (e) => this.log.warn('signal ' + iface + ': ' + (e && e.message || e)));
         });
         const t1 = setTimeout(() => this.logCycles('after 20 s'), 20000);
-        const t2 = setInterval(() => this.logCycles('every 120 s'), 120000);
-        [t1, t2].forEach((t) => { if (t.unref) t.unref(); });
-        this.timers = [t1, t2];
+        const t2 = setInterval(() => this.logCycles('every 10 min'), 600000);
+        const t3 = setInterval(() => this._watchProviders(), 1000);
+        [t1, t2, t3].forEach((t) => { if (t.unref) t.unref(); });
+        this.timers = [t1, t2, t3];
         return Promise.all(jobs).then(() => undefined);
     }
 
@@ -581,6 +612,7 @@ class Signals {
         if (!s) return { value: null, valid: false, age: null };
         const age = this.now() - s.t;
         if (!this.providerUp(key)) return { value: s.v, valid: false, age: age };
+        if (s.none !== null && this.now() >= s.none) return { value: s.v, valid: false, age: age };      // 0.19.1: the car says it has none
         const lim = this.limits[key];
         let valid = true;
         if (lim > 0 && age > lim) valid = !!(HOLD_ZERO[key] && s.v === 0);

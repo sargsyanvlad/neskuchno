@@ -37,6 +37,20 @@ test('lines(): the kit\'s file newest first, its rotated part too when the file 
     assert.deepStrictEqual(fs.readdirSync(dir).sort(), ['neskuchno.log', 'neskuchno.log.1'], 'reading writes nothing');
 });
 
+test('all() (0.19.1): both files whole: a line logged once at the start is still found after hours of health lines; lines() has only the tail', () => {
+    const dir = tmp(), at = '2026-12-07T10:00:00.000Z INFO ';
+    const b = new LogBook({ dataDir: dir, id: 'neskuchno' });
+    b.wrap(H.makeLog()).info('only in memory');
+    assert.deepStrictEqual(b.all().map((l) => l.replace(/^\S+ /, '')), ['INFO only in memory']);
+    const fill = (n) => { let s = ''; while (s.length < n) s += at + 'health: on, mode M ' + 'x'.repeat(500) + '\n'; return s; };
+    fs.writeFileSync(path.join(dir, 'neskuchno.log.1'), at + 'route flag CarPlay guiding: raw true -> yes\n' + fill(250 * 1024));
+    fs.writeFileSync(path.join(dir, 'neskuchno.log'), at + 'this unit has no x.Y - running without it\n' + fill(150 * 1024));
+    const { keyLines } = require('../shared/nsk_logqr');
+    const count = (ls) => { const o = {}; keyLines(ls).forEach((g) => { o[g.name] = g.items.length; }); return [o['unit lacks'], o['route flags']]; };
+    assert.deepStrictEqual(count(b.lines()), [0, 0], 'out of the tail');
+    assert.deepStrictEqual(count(b.all()), [1, 1]);
+});
+
 test('tail() reads only the end of a big file and drops the line it cut into', () => {
     const dir = tmp(), f = path.join(dir, 'big.log');
     const rows = []; for (let i = 0; i < 5000; i++) rows.push('line ' + i + ' ' + 'x'.repeat(40));

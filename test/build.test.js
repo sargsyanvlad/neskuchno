@@ -13,6 +13,16 @@ const { copyTree } = require('../tools/stage');
 
 let tmp = null, stage = null;
 
+test('the settings\' names (0.19.1) fit their row of the settings sheet, none cut (kit/runtime/sheet.js: 1520 px wide, the value on the right)', () => {
+    const r = new (require('../kit/runtime/record').Recorder)(1600, 520), bad = [];
+    H.APP.settings.forEach((s) => {
+        const value = s.type === 'bool' ? '' : s.type === 'choice' ? s.options.map((o) => o[1]).sort((a, b) => r.textWidth(b, 26) - r.textWidth(a, 26))[0] : '8000 rpm';
+        const room = 1520 - 28 - 68 - (s.type === 'bool' ? 100 : 34 + Math.min(560, r.textWidth(value, 26)));
+        if (r.textWidth(s.label, 28) > room) bad.push(s.key + ': ' + Math.round(r.textWidth(s.label, 28)) + ' px in ' + Math.round(room));
+    });
+    assert.deepStrictEqual(bad, []);
+});
+
 test('the kit build (build.py) accepts app.json and produces the package, in a temp copy', () => {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nsk-build-'));
     ['apps', 'shared', 'kit'].forEach((d) => copyTree(path.join(H.ROOT, d), path.join(tmp, d)));

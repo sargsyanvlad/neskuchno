@@ -2,19 +2,19 @@
 
 *"Neskuchno" is the Russian "нескучно", "not boring".*
 
-A custom instrument-cluster app for the BMW G05 X5 (iDrive 7) with six looks, drawn on the 1920x720 cluster panel through
+A custom instrument-cluster app for the BMW G05 X5 (iDrive 7) with nine looks, drawn on the 1920x720 cluster panel through
 cluster-render (the cluster service of the idrive-apps project) and installed by mgu Store. Russian summary: [README.ru.md](README.ru.md).
 
 > **Unofficial.** An independent hobby project, not affiliated with, endorsed by or connected to BMW AG. BMW and the names of its models are trademarks of their owners and are used here only to say which car this is for.
 
-> **Status: 0.19.0, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
+> **Status: 0.19.1, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
 > a software WebGL renderer that draws the app's real shaders. The pictures in `preview/` are not photos of a car. What must be checked on the car, and in what
 > order, is in [docs/PARKED_TEST_PLAN.md](docs/PARKED_TEST_PLAN.md). Read [docs/SAFETY.md](docs/SAFETY.md) before the first Show.
 >
 > **What the car has shown so far:** 0.2.0 blanked the whole cluster about 1.5 s after its first Show. 0.2.1 (a much lighter ribbon shader) ran once, parked, for about 18 s and
 > did not blank it. 0.3.0 fixed what that run showed (windows with bits of BMW's gauges, a dead right ribbon, an unreadable LIMIT line, BMW's media / tyre / trip widget gone);
 > 0.3.0 to 0.8.0 have not been run on the car; 0.9.0 ran once, standing in D (one photo, the cluster not blanked); 0.9.1 to 0.9.5 not yet; 0.9.6 or 0.9.7 ran parked on Dec 7 (M, every reading shown, the cluster not blanked);
-> 0.9.15's route card showed CarPlay's turns in the widget (Dec 9, the owner's word; no photo yet). CURVE (0.10.0), AMBER (0.12.0), HORIZON (0.15.0) and POKER (0.16.0; redrawn in 0.18.0) have not run on the car.
+> 0.9.15's route card showed CarPlay's turns in the widget (Dec 9, the owner's word; no photo yet). 0.12.2 ran on Dec 10, standing in D during a CarPlay route (LENS and ID8, two photos, the cluster not blanked), AMBER on Dec 11 (one photo). CURVE (0.10.0), HORIZON (0.15.0) and POKER (0.16.0; redrawn in 0.18.0) have not run on the car.
 > If the cluster goes dark, press Hide, wait, and report.
 
 ![M, the default look and the car's Sport: this app's real shaders in a software renderer](preview/m_drive.png)
@@ -31,7 +31,7 @@ ribbons come from is listed in [STATUS.md](STATUS.md).)
 | ID8 SPORT | a sport version (0.9.0; the plate 1.12 times as large since Dec 7 2026): a wide arrow of blue tiles with the car seen from above (the same car as M's since Dec 6 2026) and its tyre pressures, a red stripe, the gear over the speed on the arrow's dark point, a tall slanted rev bar lit red, the squared numerals beside it | Comfort, Comfort+, Individual, Eco Pro, Adaptive (since Dec 5 2026, the owner's choice) |
 | CURVE | (0.10.0) after the owner's picture of BMW's curved-display cluster, as close as Neskuchno's own drawing goes: two silver-edged glass chevrons, the speed 0-220 on the left one (its band lit from the foot to the speed, a flare where the light ends; the glass lit below a fixed cut, a pale beam in it, as the picture), the rpm 0-8 on the right one (red from the car's limit), the drive mode in a blue box at its foot; the speed big with km/h right of the left chevron, `D` (or `S4` / `M4`) left of the right one, the numerals, the speed and the gear in the picture's thin round type (Inter Light); a lattice round the cover; in the middle now playing (a cover tile, the title in amber, the artist), BC: trip / tyres. Differs from the picture: the drive mode's name lies flat (text layers are not turned), the rpm where the picture has ePower %, no song progress (the car sends none), a generic cover tile (no album art), the speed about 30 px further right | by hand only |
 | LENS | (0.11.0) after the owner's picture of a lens-shaped BMW cluster, in Neskuchno's own drawing: the two dials are one glass outline with a notch between them (measured from the picture), the speed 0-260 round the left lobe (20 apart to 60, 40 after, as the picture), the rpm 0-7 round the right one (red from the car's limit); the glass lit from the 0 to the value, a white flare and a line across it at the value, a soft beam into the dial; a night road with dashed lanes and a car from behind between the dials, under a hazy horizon; the speed big with km/h under it, `D` (or `S4` / `M4`) and the drive mode in the right lobe; under the dials the fuel bar (no range since 0.17.3: BMW's strip shows it) and the coolant over its bar, the tyres (BC: now playing, the trip) and the assistants in the box under the road. Not drawn: the picture's clock, outside temperature and BMW logo (the cowl, BMW's mark), its photo of an X5 (a car of Neskuchno's own drawing, no badge) | by hand only |
-| AMBER | (0.12.0) after the owner's second picture of the lens-shaped cluster, warm, in Neskuchno's own drawing: its own glass outline inside a dark bezel (measured from the picture; the bezel polished at its outer edge in the upper part), the speed 0, 30, 60 ... 180, 220, 260 round the left lobe, the rpm 0-7 up to the top of the right one, finer ticks; the glass lit amber only near the value with a flare and a thin beam inwards; a warm glow over the hills; LENS's road, car, readings, widget and boxes; the fuel bar's 0, 1/2 and 1. Not drawn: the picture's clock, outside temperature, BMW logo and photo of an X5 | by hand only |
+| AMBER | (0.12.0, after the owner's second picture, warm; since 0.13.0 LENS in amber, on the owner's word) LENS's outline, scales, places, widget, route card and row, in its own light: the glass lit amber only near the value with a flare and a thin cream beam, warm ticks, a deeper red end, a warm sky over the hills, cream bars | by hand only |
 | HORIZON | (0.15.0) Neskuchno's own design, the owner's pick of three new concepts: the rpm as dawn on a curved horizon, the light spreading from the middle both ways (red past the predicted limit), the scale 1-7 mirrored under the line; the speed big over it as the sun, the gear beside it (D6), the drive mode under it; on the left the trip card (its length, time, average speed and consumption; since 0.17.3, 0.17.2's range card before), the route card in its place during a route; the widget (now playing, tyres) on the right; the coolant, the oil, the power and the torque in a row under the horizon, each over a thin bar | by hand only |
 | POKER | (0.16.0; since 0.18.0 redrawn after the owner's picture of a poker-chip cluster) two dials on black, each ringed with eight ivory chips: the speedometer 0-260 with a red band to the speed, the rev counter 0-7 with a bronze band to the rpm (red past the predicted limit), ticks, numerals and a glowing needle; the speed and km/h in the left dial, the gear and x1000 rpm or READY / OFF in the right; the drive mode in a red hexagonal box between them; three cards under it (the oil, the boost, the coolant, each with a bar), BC turns them to now playing or the trip; the row: the fuel's bar, the sign, the lane keeping, the car on the road, the tyres. Not drawn: the picture's clock, outside temperature and range (BMW's strip shows them), its logos | by hand only |
 | WHITE RING | five round dials in a row (0.9.0; redrawn Dec 5 2026 after the owner's detailed picture; the rev counter, the speedometer and boost about 1.08 times as large since Dec 7 2026): fuel in percent, the speedometer to 260 with the speed in digits in its middle and the set speed over it (no limit sign since Dec 6 2026, the owner's word), the big rev counter with a wide white band and the gear over an x1000 r/min plate, boost with its value, the coolant and oil arcs | by hand only |
@@ -78,11 +78,11 @@ The four 0.9.0 looks, CURVE and LENS need a cluster-render that draws text layer
 - **A look picker on the app page** (0.9.13): a picture of each look (AUTO, M, ID8 SPORT, CURVE, LENS, ID8, WHITE RING, AMBER, HORIZON, POKER; a grid of five by two since 0.12.0, five by three since 0.16.0, the status card the third row) and the status card; a tap on a picture, or the
   iDrive controller, chooses it, and a look shown morphs to it at once. Where taps do not reach the page (no renderer) the **Mode** button goes round them.
 - **Predicted redline**: an amber strip on the tach that comes down when the oil is cold or very hot, with a small `LIMIT 4250 COLD OIL` line under the rpm. It is advisory only; BMW's own limiter is untouched.
-- **Shift cue**: a small chevron near the (predicted) redline in a forward gear.
+- **Shift cue** (M, WHITE RING, ID8 SPORT): the lit rpm flashes towards white at the (predicted) redline in a forward gear; ID8 SPORT's bar brightens 400 rpm before it already (a setting).
 - **Start-up animation**: a light sweep, the dials draw in; the needle sweeps once, only when the car is verified parked (speed 0, P).
-- **Day / night**: dims with the car's own signal; the Stealth-at-night option switches to STEALTH.
+- **Day / night**: dims with the car's own signal.
 - A missing or stale reading is never shown as a number: dashes, an empty dim track, `NO DATA`.
-- Speed is the car's value to the whole km/h. Only the rpm needle is smoothed.
+- The speed's numeral is the car's own value to the whole km/h. The rpm's and the speed's bars and needles run through the car's samples (0.16.2), about one sample behind.
 
 ## What it does not do
 
@@ -97,14 +97,15 @@ You need cluster-render **0.8.18 or newer** and mgu Store.
    is the source, in the layout the kit expects (`mgu-repo.json`, `apps/neskuchno/`, `shared/`, `kit/`).
 3. Open the app. It starts **OFF** after every boot (0.17.0: unless the setting **Show by itself** is on, off by default: then it shows once the car is
    ready, again after the car was switched off and on, never after your Hide until then; a failure turns the setting off again). **Show** draws Neskuchno on the cluster, **Hide** gives BMW's own cluster back at once, a tap on a look's
-   picture chooses it (AUTO / M / ID8 SPORT / CURVE / ID8 / WHITE RING / LENS; **Mode** goes round them where taps do not reach the page), **All settings** has the rest.
+   picture chooses it (AUTO or one of the nine; **Mode** goes round them where taps do not reach the page), **All settings** has the rest.
 
 Then follow `docs/PARKED_TEST_PLAN.md`, parked, before using it on the road.
 
 ### Settings
-Mode follows (car / my choice), my mode, Individual layout and accent colour, Stealth at night, Day / night (auto / day / night), Brightness (40-100 %),
-tachometer maximum (6000 / 7000 / 8000), redline (advisory) 5500-7000, predictive redline on / off, shift cue margin, play the start-up now (parked only),
-render-side deadman on / off, wait for the vehicle state on / off, give way to BMW's pop-ups and to its assisted driving view (0.9.0) on / off, the BC button turns the widgets' pages (0.9.4) on / off. The defaults are the safe ones.
+Show by itself whenever the car is ready (0.17.0, off by default), mode follows (car / my choice), my look, design, day / night (auto / day / night), brightness (40-100 %),
+tachometer maximum (6000 / 7000 / 8000), redline (advisory) 5500-7000, predictive redline, the warm-up line, the widgets with the route card and the map,
+the BC button turns the widget's pages (0.9.4), the route card (0.9.10), HORIZON's map (0.19.0, experimental, off by default), give way to BMW's pop-ups and to its
+assisted driving view (0.9.0), the shift cue's margin (ID8 SPORT), play the start-up now (parked only), the render-side deadman, wait for the vehicle state. The defaults are the safe ones.
 
 ## How it works
 
