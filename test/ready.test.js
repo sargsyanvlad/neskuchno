@@ -10,8 +10,8 @@ const atlas = require('../shared/nsk_atlas');
 const STOP = { rpm: 0, speed: 0, stage: 'D', gear: 1, program: 'D', driveMode: null, dayNight: 1, coolant: 90, oil: 95 };
 const at = (mode) => new M.NskModel(atlas.meta, { modeSource: 'manual', manualMode: mode });
 const steps = (m, n, input, dt) => { for (let i = 0; i < n; i++) m.step(dt || 33, input); return m; };
-const SLOT = { M: 'bstL', ID8: 'bstL', ID8M: 'bstL', RING: 'lbl0' };
-const UNIT = { M: '1/min x 1000', ID8: '', ID8M: 'RPM x 1000', RING: 'x1000 r/min' };
+const SLOT = { M: 'bstL', ID8: 'bstL', ID8M: 'bstL', HORIZON: 'bstL' };
+const UNIT = { M: '1/min x 1000', ID8: '', ID8M: 'RPM x 1000', HORIZON: 'RPM x 1000' };
 
 test('READY: drive-ready (state 10) with the engine stopped, once a valid rpm under 300 has held 800 ms; never while cranking', () => {
     const m = at('M');
@@ -61,7 +61,7 @@ test('each look puts the word in its rev counter\'s unit text (ID8: under its ge
     Object.keys(SLOT).forEach((mode) => {
         ['READY', 'OFF'].forEach((w) => {
             const m = steps(at(mode), 40, Object.assign({}, STOP, { vstate: w === 'OFF' ? 7 : 10 }));
-            assert.strictEqual(m.to.key, mode.toLowerCase() === 'id8m' ? 'id8m' : mode === 'RING' ? 'ring' : mode.toLowerCase(), mode);
+            assert.strictEqual(m.to.key, mode === 'HORIZON' ? 'hz' : mode.toLowerCase(), mode);
             const t = m.info()[SLOT[mode]];
             assert.strictEqual(t.text, w, mode + ' ' + w);
             assert.ok(t.color[3] > 0, mode + ': shown');

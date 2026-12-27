@@ -8,7 +8,7 @@
 // running towards the speed: a glass shoulder each side and light streaks from a vanishing point under the speed. Still: nothing moves.
 // HORIZON (0.15.0): its sky over the horizon's line (y = 468 + 16 ((x - 960) / 860)², shared/nsk_model.js's HZ), lighter downwards, its last
 // band brighter still, a black floor under it with faint lines to the vanishing point (19, fainter outwards) and four across; still too (its
-// light, the rpm, is the rings layer's).
+// light, the rpm, is the horizon layer's).
 // POKER (0.18.0, redrawn after the owner's picture; a card table in lines from 0.16.0 to 0.17.3): near black, a dark red glow behind the
 // drive mode's box and the cards; between the dials' feet a red horizon over the road: its line flat over the middle and falling at its
 // ends, brightest in the middle, a red glow over it, darker under it, and the road's two edges from M's vanishing point (the car on it is

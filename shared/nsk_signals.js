@@ -67,7 +67,7 @@ const WHITELIST = {
     [CDS]: { statusEngineSpeed2: 'rs', statusEngineTemperature: 'rs' },
     [VEHICLE2]: { statusCarSpeed2: 'rs' },
     [VINFO]: { statusGearboxDrive: 's', DataPowerTrain2: 's' },
-    [FES]: { statusFESVehicleDynamicSwitchHMI: 'rs', statusSwitchDriveDynamicSport2: 'rs',     // 0.7.0: the sport display's boost (WHITE RING's boost dial; SPORT's right bar until Dec 7 2026)
+    [FES]: { statusFESVehicleDynamicSwitchHMI: 'rs', statusSwitchDriveDynamicSport2: 'rs',     // 0.7.0: the sport display's boost (POKER's boost card; SPORT's right bar until Dec 7 2026, WHITE RING's boost dial until 0.19.3)
         statusActualValueTorque2: 'rs' },                                                          // 0.8.0: the engine's torque (the turbo cool-down's load)
     [VEHICLE]: { statusDayNightChangeOver: 'rs', statusNewCurrentUnitsStatusExt: 'rs' },
     [VCOND]: { VehicleCondition: 's', vehicleConditionNoCrc: 's' },     // 0.18.1: the copy without a CRC (some cars send only it)

@@ -30,6 +30,21 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 27 2026 (0.19.3, on the bench only): **WHITE RING taken out** (the owner: "remove white ring"). Seven looks: M, ID8 SPORT, ID8, CURVE, AMBER, HORIZON,
+POKER.
+- **WHITE RING (0.9.0) is gone**: its mode, theme, layout, widget pages (`ring:` in the saved pages is dropped), route card, assistants' places, its picture on
+  the app page, its item in the settings. A saved choice of it shows M (as LENS's, COMFORT's, SPORT's and FIVE DIAL's).
+- **One layer fewer: 63 of 64** (15 effect layers and 48 text layers). `wring`, its scales, went; the layer `rings`, which it shared with HORIZON's light, is
+  HORIZON's alone and called `horizon` (`shaders/horizon.glsl`: 1646 tokens, was 2914; 6 uniform vectors, was 19).
+- The info layer lost the ring before now playing and the page dots' own scale, which only WHITE RING had (1151 tokens, was 1344).
+- **The look picker**: eight pictures, five by two, and the status card on two places.
+- Compared with 0.19.2 on the bench: every other look's scenes (73) and changes (84) send the same numbers and the same words, less the fields that went;
+  14 pictures of HORIZON, AMBER, CURVE, POKER and ID8 the same (ID8's to 2 of 255 in 2 or 3 pixels).
+- Kept: the seven M font text layers it had (`wr0`..`wr6`: every look uses them), the boost signal (POKER's card), both fonts. No new layer, signal or text layer.
+- The preview of a route's destination, which was WHITE RING's, is CURVE's now (`preview/route_curve_home.png`). The web demo's source is without WHITE RING too.
+- Tests: 239 (a saved WHITE RING shows M, its page is dropped, no picture, no layer, no name of it in the store's description), also on Node 8.16.2; zones: 0
+  violations on 74 scenes and 84 mid-change ones.
+
 Dec 23 2026 (0.19.2, on the bench only): **LENS taken out** (the owner: "remove the LENS look"). Eight looks: M, ID8 SPORT, ID8, WHITE RING, CURVE, AMBER,
 HORIZON, POKER.
 - **LENS (0.11.0) is gone**: its mode, theme, layout, widget pages (`lens:` in the saved pages is dropped), route card, assistants' places, its picture on the

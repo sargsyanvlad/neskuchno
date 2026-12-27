@@ -15,7 +15,6 @@ const GAP = 3;                                   // px between two things, at le
 // pairs drawn on purpose one on the other: the unit on the speed shelf; NO DATA replaces the unit
 const ALLOWED = [['shelf', 'kmh'], ['shelf', 'nodata'], ['kmh', 'nodata'], ['nodata', 'text mUnit'],      // M: NO DATA replaces its unit too
     ['assistSign', 'text slV'],                                                                               // 0.9.0: the sign's number on the sign
-    ['rpmPlate', 'text lbl0'],                                                                                // WHITE RING: x1000 r/min in its plate
     ['nodata', 'text mSpeed'],                 // M (Dec 5 2026): NO DATA, in its unit's place, shows only with the speed's two dashes, never a number
     ['drvBox', 'text drv'],                    // ID8 SPORT (Dec 6 2026): the drive mode's name in its box (0.10.2: the tyres' leaders went)
     // 0.18.0, POKER: the drive mode in its box; each card's word, number and unit on it; the widget's other pages on the wide card
@@ -34,8 +33,6 @@ const WORST = { lbl1: 'TYRES \u00b7 KPA', tFL: '2.4', tFR: '240', tRL: '35', tRR
 const WORST_M = { mGear: M.sq('8'), mSpeed: M.sq('388'), mUnit: 'km/h', mCoolL: 'COOLANT', mCoolV: '215 \u00b0C', mOilL: 'OIL', mOilV: '215 \u00b0C',
     drv: 'COMFORT PLUS  \u00b7  S', bstL: 'BOOST', bstV: '254 kPa',      // 0.7.0: the drive label, the boost (SPORT's in kPa until Dec 7 2026)
     wrm: null };                                                          // 0.8.0: the warm-up line: the widest of WRM below
-// WHITE RING (Dec 5 2026): the temperatures without a space, the boost in bar without its unit
-const WORST_RING = { mCoolV: '215\u00b0C', mOilV: '215\u00b0C', bstV: '-0.8', mCoolL: 'H', mOilL: 'C' };      // (0.17.0: the temperatures' dial's H and C in the M font)
 // M (Dec 5 2026): the temperatures' number over its unit, the rev counters' unit, the gear's number left of D; the tyres' temperatures
 const WORST_MS = { mCoolV: '215', mCoolL: '\u00b0F', mOilV: '215', mOilL: '\u00b0F', bstL: '1/min x 1000', bstV: M.sq('8'), mGear: M.sq('D'),
     wr0: '288\u00b0F', wr1: '288\u00b0F', wr2: '288\u00b0F', wr3: '288\u00b0F' };
@@ -46,7 +43,7 @@ const INFO_KEYS = M.INFO_SLOTS.map((sl) => sl.key);
 // temperature keys: each word, each number at its widest, a dash); the range by the fuel gauge (wr4) from 0.14.0 to 0.17.2
 const WORST_IS = { mCoolL: ['POWER \u00b7 hp'], mOilL: ['TORQUE \u00b7 Nm'], mCoolV: ['888', '999', '\u2014'].map(M.sq), mOilV: ['888', '999', '\u2014'].map(M.sq) };      // (more than 999: a dash)
 // 0.9.4, the BC button's pages: the keys each page owns and their widest strings (null: a song, its whole rect; a list: each measured).
-// 0.9.12 (the widgets on the right): every page of ID8, ID8 SPORT and WHITE RING, their first ones too (M's first: WORST.side)
+// 0.9.12 (the widgets on the right): every page of ID8 and ID8 SPORT, their first ones too (M's first: WORST.side)
 const TEMPS = ['-40\u00b0C', '288\u00b0F', '\u2014\u00b0F'], PRES = ['2.4', '240', '35', '\u2014'];
 const TRIP_LONG = '99:59 h  \u00b7  \u00d8 288 km/h', CONS_LONG = ['\u00d8 88.8 l/100km', '\u00d8 88.8 mpg', '\u00d8 88.8 km/l'];
 const PAGE_WORST = {
@@ -68,13 +65,6 @@ const PAGE_WORST = {
         trip: { lbl1: 'TRIP', val0: '99999 km', ln2a: TRIP_LONG, ln2b: CONS_LONG },
         media: { lbl1: 'NOW PLAYING', ln2a: null, ln2b: null },
         tyres: { lbl1: ['TYRES \u00b7 BAR', 'TYRES \u00b7 KPA', 'TYRES \u00b7 PSI'], tFL: PRES, tFR: PRES, tRL: PRES, tRR: PRES, wr0: TEMPS, wr1: TEMPS, wr2: TEMPS, wr3: TEMPS },
-    },
-    ring: {             // the right dial (fuel, E / F, the rev counter's plate and the temperatures as they are; the range under fuel until 0.17.3)
-        keys: ['unit0', 'sub0', 'tFL', 'tFR', 'lbl2', 'bstL', 'bstV'],
-        boost: { tFL: '-1.0', tFR: '0', unit0: '1.0', lbl2: 'PRESS BAR', bstL: 'BOOST', bstV: ['-0.8', '\u2014'] },
-        trip: { tFL: 'TRIP KM', bstV: '99999', sub0: TRIP_LONG, lbl2: CONS_LONG },
-        tyres: { lbl2: 'TYRES \u00b7 KPA', tFL: PRES, tFR: PRES, unit0: PRES, sub0: PRES },
-        media: { lbl2: 'NOW PLAYING', sub0: null, unit0: null },
     },
     curve: {            // 0.10.0, CURVE's widget in the middle: now playing (no label, as the owner's picture; nothing playing: its name and a dash) first
         keys: INFO_KEYS_ALL(),
@@ -109,7 +99,6 @@ const R_WORST = {
     info: { val0: R_SAY, wr4: R_DIST, wr5: R_UNIT, unit0: null },
     m: { unit0: R_SAY, wr6: R_BOTH.concat(['1 500 km']).map((x) => M.sq(x.split(' ').slice(0, -1).join(' ')) + ' ' + x.split(' ').pop()), sub0: null },     // (the distance in the speed's squared numerals)
     id8m: { lbl0: R_SAY, lbl2: R_DIST, unit0: R_UNIT, sub0: null },
-    ring: { ln2a: R_SAY, slV: R_BOTH, ln2b: null },
     curve: { lbl0: R_SAY, lbl1: R_DIST, bstV: inSet(M.lt), sub0: null },
     amber: { lbl0: R_SAY, lbl1: R_DIST, bstV: inSet(M.mt), sub0: null },
     hz: { lbl0: R_SAY, lbl1: R_DIST, wr4: inSet(M.lt), sub0: null },
@@ -164,7 +153,7 @@ function cases() {
     Object.keys(M.DESIGNS).forEach((design) => {
         M.MODES.forEach((mode) => {
             out.push({ design: design, mode: mode, base: mode });
-            const g = M.PAGE_GROUP[mode === 'RING' ? 'ring' : mode === 'HORIZON' ? 'hz' : mode === 'POKER' ? 'pk' : mode.toLowerCase()];     // (CURVE: 'curve')
+            const g = M.PAGE_GROUP[mode === 'HORIZON' ? 'hz' : mode === 'POKER' ? 'pk' : mode.toLowerCase()];     // (CURVE: 'curve')
             M.PAGES[g].slice(1).forEach((pg) => out.push({ design: design, mode: mode, base: mode, page: g + ':' + pg }));      // 0.9.4: every page
             out.push({ design: design, mode: mode, base: mode, route: true });            // 0.9.10: the route card (0.17.0: in its own place, over every page)
             M.PAGES[g].slice(1).forEach((pg) => out.push({ design: design, mode: mode, base: mode, page: g + ':' + pg, route: true }));
@@ -205,8 +194,7 @@ function problems(c) {
             items.push({ id: 'text ' + sl.key, layer: 'text', box: bs.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]) });
             return;
         }
-        if (M.A_KEYS.indexOf(sl.key) >= 0) {       // may show at any time: their widest (WHITE RING has no sign since Dec 6 2026: its number is never shown)
-            if (sl.key === 'slV' && !M.ASSIST_AT[m.to.key].sl) return;
+        if (M.A_KEYS.indexOf(sl.key) >= 0) {       // may show at any time: their widest
             items.push({ id: 'text ' + sl.key, layer: 'text', box: textBox(sl, WORST_A[sl.key]) });
             return;
         }
@@ -249,12 +237,6 @@ function problems(c) {
             items.push({ id: 'text wrm', layer: 'text', box: bs.reduce((a, b) => (b[2] - b[0] > a[2] - a[0] ? b : a)) });
             return;
         }
-        const ring = m.to.key === 'ring';
-        if (ring && INFO_KEYS.indexOf(sl.key) >= 0) {        // WHITE RING's words: as they are, fuel's share at its widest
-            const t = sl.key === 'val0' ? '100%' : inf[sl.key].text;      // (0.9.12 to 0.17.2: the range under it)
-            if (t) items.push({ id: 'text ' + sl.key, layer: 'text', box: textBox(sl, t) });
-            return;
-        }
         if (m.to.key === 'id8m' && (INFO_KEYS.indexOf(sl.key) >= 0 || M.WR_KEYS.indexOf(sl.key) >= 0 || /^m(Cool|Oil)/.test(sl.key))) {      // ID8 SPORT: the range, the power, the torque at their widest
             if (!WORST_IS[sl.key]) return;                                                                         // the other keys are empty here
             const bs = WORST_IS[sl.key].map((w) => textBox(sl, w));
@@ -265,8 +247,8 @@ function problems(c) {
             items.push({ id: 'text ' + sl.key, layer: 'text', box: textBox(sl, WORST_MS[sl.key]) });
             return;
         }
-        const wg = sl.key === 'mGear' && (m.to.key === 'id8m' || ring) ? M.sq('D8') : sl.key === 'bstL' && m.to.key === 'id8m' ? 'RPM x 1000' : ring && WORST_RING[sl.key] ? WORST_RING[sl.key] : mm && WORST_MS[sl.key] ? WORST_MS[sl.key] : WORST_M[sl.key];      // 0.9.0: ID8 SPORT and WHITE RING show D and the gear
-        const wm = m.to.nums === 'tx' ? unsq(wg) : wg;      // 0.9.0: ID8 and WHITE RING show the plain numerals
+        const wg = sl.key === 'mGear' && m.to.key === 'id8m' ? M.sq('D8') : sl.key === 'bstL' && m.to.key === 'id8m' ? 'RPM x 1000' : mm && WORST_MS[sl.key] ? WORST_MS[sl.key] : WORST_M[sl.key];      // 0.9.0: ID8 SPORT shows D and the gear
+        const wm = m.to.nums === 'tx' ? unsq(wg) : wg;      // 0.9.0: ID8 shows the plain numerals
         const text = M.SCALE_KEYS.indexOf(sl.key) >= 0 || M.WR_KEYS.indexOf(sl.key) >= 0 ? inf[sl.key].text : mk ? (inf[sl.key].color[3] > 0 ? wm : '') : worst[sl.key];
         if (text === '') return;
         items.push({ id: 'text ' + sl.key, layer: 'text', box: textBox(sl, text) });

@@ -39,7 +39,7 @@ test('the looks are the model\'s and the settings\' (and AUTO); the Mode button\
     assert.deepStrictEqual(ids.slice(1).sort(), Model.MODES.slice().sort());
     const opt = APP.settings.find((s) => s.key === 'manualMode').options.map((o) => o[0]);
     assert.deepStrictEqual(opt.slice().sort(), Model.MODES.slice().sort());
-    assert.deepStrictEqual(Picker.CYCLE, ['AUTO', 'M', 'ID8', 'ID8M', 'RING', 'CURVE', 'AMBER', 'HORIZON', 'POKER']);     // 0.10.0: CURVE last; 0.12.0: AMBER after it; 0.15.0: HORIZON after AMBER; 0.16.0: POKER
+    assert.deepStrictEqual(Picker.CYCLE, ['AUTO', 'M', 'ID8', 'ID8M', 'CURVE', 'AMBER', 'HORIZON', 'POKER']);     // 0.10.0: CURVE last; 0.12.0: AMBER after it; 0.15.0: HORIZON after AMBER; 0.16.0: POKER
     assert.ok(APP.shared.indexOf('nsk_picker.js') >= 0 && APP.shared.indexOf('nsk_thumbs.js') >= 0, 'both ship');
 });
 
@@ -82,12 +82,13 @@ test('choosing: AUTO follows the car, any other look is the manual choice (the m
     assert.ok(Picker.choose(s, 'AUTO'));
     assert.strictEqual(s.v.modeSource, 'auto');
     assert.strictEqual(s.v.manualMode, 'ID8', 'AUTO keeps the manual look (shown while the drive mode is not known)');
-    assert.ok(!Picker.choose(s, 'COMFORT') && !Picker.choose(s, 'FIVE') && !Picker.choose(s, 'LENS'), 'no look that went');
+    assert.ok(!Picker.choose(s, 'COMFORT') && !Picker.choose(s, 'FIVE') && !Picker.choose(s, 'LENS') && !Picker.choose(s, 'RING'), 'no look that went');
     assert.strictEqual(Picker.current(settings({ modeSource: 'manual', manualMode: 'SPORT' })), 'M');
     assert.strictEqual(Picker.current(settings({ modeSource: 'manual', manualMode: 'LENS' })), 'M', '0.19.2: LENS went');
+    assert.strictEqual(Picker.current(settings({ modeSource: 'manual', manualMode: 'RING' })), 'M', '0.19.3: WHITE RING went');
     const seen = [];
-    for (let i = 0; i < 9; i++) seen.push(Picker.next(s));
-    assert.deepStrictEqual(seen, ['M', 'ID8', 'ID8M', 'RING', 'CURVE', 'AMBER', 'HORIZON', 'POKER', 'AUTO'], 'the Mode button');
+    for (let i = 0; i < 8; i++) seen.push(Picker.next(s));
+    assert.deepStrictEqual(seen, ['M', 'ID8', 'ID8M', 'CURVE', 'AMBER', 'HORIZON', 'POKER', 'AUTO'], 'the Mode button');
 });
 
 test('the state: the words of the status card, the look on the cluster, what AUTO picks', () => {
@@ -97,12 +98,12 @@ test('the state: the words of the status card, the look on the cluster, what AUT
     assert.strictEqual(st.autoPick, 'M');
     assert.ok(/^AUTO: now M/.test(st.choice), st.choice);
     // a manual look: AUTO's place shows what the drive mode would pick
-    st = Picker.state(fakeEng({ state: 'off', pick: 'RING', drive: 'COMFORT' }), settings({ modeSource: 'manual', manualMode: 'RING' }));
+    st = Picker.state(fakeEng({ state: 'off', pick: 'HORIZON', drive: 'COMFORT' }), settings({ modeSource: 'manual', manualMode: 'HORIZON' }));
     assert.strictEqual(st.word, 'OFF');
     assert.strictEqual(st.on, null);
-    assert.strictEqual(st.sel, 'RING');
+    assert.strictEqual(st.sel, 'HORIZON');
     assert.strictEqual(st.autoPick, 'ID8M');
-    assert.strictEqual(st.choice, 'WHITE RING · my choice');
+    assert.strictEqual(st.choice, 'HORIZON · my choice');
     assert.strictEqual(Picker.state(fakeEng({ drive: undefined }), settings({ modeSource: 'manual', manualMode: 'ID8' })).autoPick, null, 'the drive mode not known');
     // no text layers: the look shows M, and AUTO would too
     st = Picker.state(fakeEng({ state: 'on', mode: 'M', pick: 'M', drive: 'COMFORT', text: false }), settings({ modeSource: 'manual', manualMode: 'ID8' }));
@@ -169,7 +170,7 @@ test('the words fit: each name with its note in its place, the status card\'s li
     lines.forEach((l) => assert.ok(r.textWidth(l, S.status, { literal: true }) <= w, l));
     assert.ok(/…$/.test(lines[1]), 'cut with an ellipsis');
     // the longest choice in two lines, the card's lines (word, choice, status, signals) inside it (0.12.0: two places wide, lower)
-    const choice = Picker.wrap(r, 'WHITE RING · shows M (no text layers)', S.choice, w, 2, 'label');
+    const choice = Picker.wrap(r, 'ID8 SPORT · shows M (no text layers)', S.choice, w, 2, 'label');
     assert.ok(choice.length <= 2 && !/…$/.test(choice[choice.length - 1]), JSON.stringify(choice));
     assert.ok(S.y0 + 2 * S.dc + 2 + 2 * S.ds + 4 <= Picker.statusCard().h, 'the lines fit the card\'s height');
     assert.ok(S.wy + 8 <= S.y0 && S.wy >= S.word, 'the word in the card, over the choice');

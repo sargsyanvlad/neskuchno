@@ -298,7 +298,7 @@ const TURN = T(ev('intersection', Object.assign({ direction: 'RIGHT' }, dist('35
 const mk = (mode, cfg) => new M.NskModel(atlas.meta, Object.assign({ modeSource: 'manual', manualMode: mode }, cfg || {}));
 const run80 = (m, car) => { for (let i = 0; i < 80; i++) m.step(33, car); return m; };
 const withRoute = (r) => Object.assign({}, CAR, { route: r });
-const GROUP = { ID8: 'info', M: 'm', ID8M: 'id8m', RING: 'ring', CURVE: 'curve', AMBER: 'amber', HORIZON: 'hz', POKER: 'pk' };
+const GROUP = { ID8: 'info', M: 'm', ID8M: 'id8m', CURVE: 'curve', AMBER: 'amber', HORIZON: 'hz', POKER: 'pk' };
 const LOOKS = Object.keys(GROUP);
 // what each look's card says for TURN: the words, the distance (M's in the speed's squared numerals, with its unit where the look has no key for
 // it), the unit (in the look's numerals' set where it has every letter: AMBER's and POKER's Montserrat, CURVE's and HORIZON's light set), the street

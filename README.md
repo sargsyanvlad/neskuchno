@@ -2,12 +2,12 @@
 
 *"Neskuchno" is the Russian "нескучно", "not boring".*
 
-A custom instrument-cluster app for the BMW G05 X5 (iDrive 7) with eight looks, drawn on the 1920x720 cluster panel through
+A custom instrument-cluster app for the BMW G05 X5 (iDrive 7) with seven looks, drawn on the 1920x720 cluster panel through
 cluster-render (the cluster service of the idrive-apps project) and installed by mgu Store. Russian summary: [README.ru.md](README.ru.md).
 
 > **Unofficial.** An independent hobby project, not affiliated with, endorsed by or connected to BMW AG. BMW and the names of its models are trademarks of their owners and are used here only to say which car this is for.
 
-> **Status: 0.19.2, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
+> **Status: 0.19.3, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
 > a software WebGL renderer that draws the app's real shaders. The pictures in `preview/` are not photos of a car. What must be checked on the car, and in what
 > order, is in [docs/PARKED_TEST_PLAN.md](docs/PARKED_TEST_PLAN.md). Read [docs/SAFETY.md](docs/SAFETY.md) before the first Show.
 >
@@ -33,10 +33,9 @@ ribbons come from is listed in [STATUS.md](STATUS.md).)
 | AMBER | (0.12.0) after the owner's pictures of a lens-shaped BMW cluster, in Neskuchno's own drawing: the two dials are one glass outline with a notch between them (measured from the picture), the speed 0-260 round the left lobe (20 apart to 60, 40 after, as the picture), the rpm 0-7 round the right one (red from the car's limit); the glass lit amber near the value, with a flare and a thin cream beam into the dial, warm ticks; a night road with dashed lanes and a car from behind between the dials, a warm sky over the hills; the speed big with km/h under it, `D` (or `S4` / `M4`) and the drive mode in the right lobe, the widget over it (the tyres; BC: now playing, the trip); under the dials the fuel bar (no range since 0.17.3: BMW's strip shows it) and the coolant over its bar, the assistants in the box under the road. Not drawn: the picture's clock, outside temperature and BMW logo (the cowl, BMW's mark), its photo of an X5 (a car of Neskuchno's own drawing, no badge). LENS (0.11.0, the same dials in white and blue light) went in 0.19.2, on the owner's word | by hand only |
 | HORIZON | (0.15.0) Neskuchno's own design, the owner's pick of three new concepts: the rpm as dawn on a curved horizon, the light spreading from the middle both ways (red past the predicted limit), the scale 1-7 mirrored under the line; the speed big over it as the sun, the gear beside it (D6), the drive mode under it; on the left the trip card (its length, time, average speed and consumption; since 0.17.3, 0.17.2's range card before), the route card in its place during a route; the widget (now playing, tyres) on the right; the coolant, the oil, the power and the torque in a row under the horizon, each over a thin bar | by hand only |
 | POKER | (0.16.0; since 0.18.0 redrawn after the owner's picture of a poker-chip cluster) two dials on black, each ringed with eight ivory chips: the speedometer 0-260 with a red band to the speed, the rev counter 0-7 with a bronze band to the rpm (red past the predicted limit), ticks, numerals and a glowing needle; the speed and km/h in the left dial, the gear and x1000 rpm or READY / OFF in the right; the drive mode in a red hexagonal box between them; three cards under it (the oil, the boost, the coolant, each with a bar), BC turns them to now playing or the trip; the row: the fuel's bar, the sign, the lane keeping, the car on the road, the tyres. Not drawn: the picture's clock, outside temperature and range (BMW's strip shows them), its logos | by hand only |
-| WHITE RING | five round dials in a row (0.9.0; redrawn Dec 5 2026 after the owner's detailed picture; the rev counter, the speedometer and boost about 1.08 times as large since Dec 7 2026): fuel in percent, the speedometer to 260 with the speed in digits in its middle and the set speed over it (no limit sign since Dec 6 2026, the owner's word), the big rev counter with a wide white band and the gear over an x1000 r/min plate, boost with its value, the coolant and oil arcs | by hand only |
 
 Every look shows the car's own drive mode (COMFORT, INDIVIDUAL, ECO PRO, SPORT PLUS ...) and `· S` / `· M` when the gearbox is in its sport / manual programme (0.7.0).
-ID8, ID8 SPORT, WHITE RING, CURVE, AMBER, HORIZON and POKER need a cluster-render that draws text layers (0.8.11+): their numerals and readings are text; without them the app shows M instead.
+ID8, ID8 SPORT, CURVE, AMBER, HORIZON and POKER need a cluster-render that draws text layers (0.8.11+): their numerals and readings are text; without them the app shows M instead.
 
 - Always on screen: the speed, the rpm on the look's own rev counter, the gear with the D / M / S selector, the coolant and oil temperatures, the car's drive mode.
 - **Info block** (0.3.0) under the speed: average consumption (the range until 0.17.3: BMW's strip under the panel shows it, so no look shows it twice), the four tyre pressures in the car's unit, and now playing (title and artist, Latin or Cyrillic) or,
@@ -44,15 +43,15 @@ ID8, ID8 SPORT, WHITE RING, CURVE, AMBER, HORIZON and POKER need a cluster-rende
   with the service's text layers. A dash where there is no data.
 - **The widget on the right, as the G05's own cluster** (0.9.12): every look keeps its on-board computer widget right of the middle, where BMW puts it.
   ID8: one card in the right chevron (the gear moved beside the speed); ID8 SPORT: right of the rev bar (the car and its tyres stay on the plate);
-  WHITE RING: the right dial (boost is its first page; fuel always in the far left dial); M: its right wing, as before.
+  M: its right wing, as before.
 - **Pages on the BC button** (0.9.4; the lists since 0.9.12): a short press of BC on the left stalk turns the shown look's widget to its next page; a longer hold is BMW's.
   ID8: trip (the trip, its time, the average speed and consumption) / tyres (pressures and temperatures round the car) /
-  now playing / nothing. M: averages / trip / now playing. ID8 SPORT: trip / now playing / tyres. WHITE RING: boost / trip / tyres / now playing.
-  Small dots show the page for a moment after a press (WHITE RING's always). Each look keeps its page across restarts; setting
+  now playing / nothing. M: averages / trip / now playing. ID8 SPORT: trip / now playing / tyres.
+  Small dots show the page for a moment after a press. Each look keeps its page across restarts; setting
   `bcButton` turns it off. Read only: the press is read from the stalk's switches (the car sent it on Dec 7 2026; every raw value is logged).
 - **The route card** (0.9.10): during a CarPlay route (or BMW's own) each look shows the next turn: an arrow, what to do, the distance as the
   car writes it, a bar over the last kilometre, the street. Since 0.17.0 the card stays in a place of its own in every look (M and ID8 under the
-  speed, ID8 SPORT in the plate's top band, WHITE RING under the speedometer, CURVE under its widget, AMBER over the road, HORIZON on the left,
+  speed, ID8 SPORT in the plate's top band, CURVE under its widget, AMBER over the road, HORIZON on the left,
   POKER over its drive mode's box) while BC turns the widget's pages; before, it was a page of the widget in most looks. The turn is read by one question to the car's guidance list
   (`GuidanceEventList.queryContent`, a read that changes nothing, allowed by the owner). 0.9.12 and 0.9.13 drew no arrows on the car (Dec 8 2026): the Log view showed the car refusing
   the question for one kind of event its firmware does not know (`INCLUDE_ALONG_MAIN_ROAD`); 0.9.15 asks without a kind the car refuses
@@ -74,10 +73,10 @@ ID8, ID8 SPORT, WHITE RING, CURVE, AMBER, HORIZON and POKER need a cluster-rende
 - The look grew out of the APEX web prototype's (its ribbons, plates, lit segments and ticks, numerals, the dark vignetted floor). Since 0.9.6 there are no ribbons:
   every look draws with layers of its own, and between modes one look fades into the other in 1.1 s (every frame stays out of BMW's zones).
 - **Mode follows the car's drive mode** where the car sends one; otherwise (or on your choice) the look you pick on the app page.
-- **A look picker on the app page** (0.9.13): a picture of each look (AUTO, M, ID8 SPORT, CURVE, ID8, WHITE RING, AMBER, HORIZON, POKER) and the status card, a grid of five by two; a tap on a picture, or the
+- **A look picker on the app page** (0.9.13): a picture of each look (AUTO, M, ID8 SPORT, CURVE, ID8, AMBER, HORIZON, POKER) and the status card, a grid of five by two; a tap on a picture, or the
   iDrive controller, chooses it, and a look shown morphs to it at once. Where taps do not reach the page (no renderer) the **Mode** button goes round them.
 - **Predicted redline**: an amber strip on the tach that comes down when the oil is cold or very hot, with a small `LIMIT 4250 COLD OIL` line under the rpm. It is advisory only; BMW's own limiter is untouched.
-- **Shift cue** (M, WHITE RING, ID8 SPORT): the lit rpm flashes towards white at the (predicted) redline in a forward gear; ID8 SPORT's bar brightens 400 rpm before it already (a setting).
+- **Shift cue** (M, ID8 SPORT): the lit rpm flashes towards white at the (predicted) redline in a forward gear; ID8 SPORT's bar brightens 400 rpm before it already (a setting).
 - **Start-up animation**: a light sweep, the dials draw in; the needle sweeps once, only when the car is verified parked (speed 0, P).
 - **Day / night**: dims with the car's own signal.
 - A missing or stale reading is never shown as a number: dashes, an empty dim track, `NO DATA`.
@@ -116,7 +115,7 @@ assisted driving view (0.9.0), the shift cue's margin (ID8 SPORT), play the star
   `signals.watch`, nothing else, with an age limit per signal. `shared/vehicle_state.js` keeps the app from starting a layer while the car is switching on or off.
 - `shaders/*.glsl` are GLSL ES 1.00, packed into `shared/nsk_shaders.js` by `tools/pack_shaders.js`; `shared/nsk_atlas.js` is the glyph atlas baked by
   `tools/bake_atlas.py` from Archivo and Jost (SIL OFL 1.1).
-- Budgets (measured on the bench, see [docs/BUDGET.md](docs/BUDGET.md)): all 64 layers a client may have (CURVE's `curve` the 64th, 0.10.0; AMBER has none of its own: it draws in M's `shift` and ID8 SPORT's `isport`), 4 assets and 2 fonts, 3.70 MiB pixel memory (0.10.0: CURVE's light numerals in the M font; 0.12.1: AMBER's Montserrat and a wide Saira), largest shader 2991 tokens (`isrev`, ID8 SPORT's rev bar and gauges), at most 8 texture reads, at most 20 uniform vectors. The ribbon shader (0.2.1's, the one that ran on the car) went in 0.9.6; the looks' own layers have not run on the KOMBI for long.
+- Budgets (measured on the bench, see [docs/BUDGET.md](docs/BUDGET.md)): 63 of the 64 layers a client may have (0.19.3: WHITE RING's `wring` went; AMBER has none of its own: it draws in M's `shift` and ID8 SPORT's `isport`), 4 assets and 2 fonts, 3.70 MiB pixel memory (0.10.0: CURVE's light numerals in the M font; 0.12.1: AMBER's Montserrat and a wide Saira), largest shader 2991 tokens (`isrev`, ID8 SPORT's rev bar and gauges), at most 8 texture reads, at most 20 uniform vectors. The ribbon shader (0.2.1's, the one that ran on the car) went in 0.9.6; the looks' own layers have not run on the KOMBI for long.
 
 ## Develop
 

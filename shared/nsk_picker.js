@@ -5,8 +5,8 @@
  * The owner (Dec 8 2026): "a menu with previews; I tap one and the cluster switches", in place of pressing Mode round the looks.
  * The page (1600 x 520, the part the car shows x 12-1588, y 38-520) is a grid of five by two (three by two until 0.10.0 brought
  * CURVE, four by two until 0.12.0, five by three from 0.16.0 until 0.19.2 took LENS out): AUTO, M, ID8 SPORT, CURVE, ID8 over
- * WHITE RING, AMBER, HORIZON, POKER and the status card (what the page said before: SHOWING / OFF, the choice, the engine's
- * status, the signals).
+ * AMBER, HORIZON, POKER and the status card, two places since 0.19.3 took WHITE RING out (what the page said before: SHOWING / OFF,
+ * the choice, the engine's status, the signals).
  * Each look is a picture of it baked from the bench renderings (shared/nsk_thumbs.js, tools/bake_thumbs.py); AUTO's shows M and
  * ID8 SPORT side by side (it picks between them by the car's drive mode) and dims the one it does not show now.
  *
@@ -27,14 +27,13 @@ const LOOKS = [
     { id: 'ID8M', name: 'ID8 SPORT', note: 'AUTO: the other modes' },
     { id: 'CURVE', name: 'CURVE', note: 'by hand' },
     { id: 'ID8', name: 'ID8', note: 'by hand' },
-    { id: 'RING', name: 'WHITE RING', note: 'by hand' },
     { id: 'AMBER', name: 'AMBER', note: 'by hand' },
     { id: 'HORIZON', name: 'HORIZON', note: 'by hand' },
     { id: 'POKER', name: 'POKER', note: 'by hand' },
 ];
 /** The Mode button's round (as since 0.9.5; CURVE last since 0.10.0, AMBER after it since 0.12.0, HORIZON
  *  after AMBER since 0.15.0, POKER after HORIZON since 0.16.0), where taps do not reach the page. */
-const CYCLE = ['AUTO', 'M', 'ID8', 'ID8M', 'RING', 'CURVE', 'AMBER', 'HORIZON', 'POKER'];
+const CYCLE = ['AUTO', 'M', 'ID8', 'ID8M', 'CURVE', 'AMBER', 'HORIZON', 'POKER'];
 const NAMES = {};
 LOOKS.forEach((l) => { NAMES[l.id] = l.name; });
 
@@ -43,7 +42,7 @@ const SHOWN = { x: 12, y: 38, w: 1576, h: 482 };          // the part of the pag
 const TW = T.W, TH = T.H;                                 // a picture
 const LABEL_H = 40;                                       // the name and the note under it
 const GAP_X = 16, GAP_Y = 18;                          // (GAP_X 24 until 0.12.0's fifth column; GAP_Y 12 with 0.16.0's third row)
-const COLS = 5, ROWS = 2;                                 // five by two: nine looks and the status card, one place (0.16.0 to 0.19.1: ten looks, a third row for the card)
+const COLS = 5, ROWS = 2;                                 // five by two: eight looks and the status card, two places (0.16.0 to 0.19.1: ten looks, a third row for the card; 0.19.2: nine)
 // the grid in the middle of the part shown
 const X0 = Math.round((1600 - (COLS * TW + (COLS - 1) * GAP_X)) / 2), Y0 = Math.round(SHOWN.y + (SHOWN.h - ROWS * (TH + LABEL_H) - (ROWS - 1) * GAP_Y) / 2);
 const IMG0 = 9101;                                        // the kit's pixel image ids: 9101 + the look's place in LOOKS

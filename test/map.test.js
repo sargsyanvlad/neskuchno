@@ -36,7 +36,7 @@ async function setup(o) {
     };
     f.u = (name, key) => { const l = mock.layers.get(eng.refs[eng.layers.map((y) => y.name).indexOf(name)]); return l && l.uniforms[key]; };
     f.text = (key) => { const t = eng.texts.filter((y) => y.key === key)[0]; return t && mock.layers.get(t.ref).text; };
-    f.window = () => { const a = f.u('bg', 'u_mp'), b = f.u('rings', 'u_mp'); assert.deepStrictEqual(a, b, 'both layers agree'); return a[2] > 0; };
+    f.window = () => { const a = f.u('bg', 'u_mp'), b = f.u('horizon', 'u_mp'); assert.deepStrictEqual(a, b, 'both layers agree'); return a[2] > 0; };
     f.card = () => f.text('lbl0');
     f.n = (op) => mock.opsOf(op).length;
     f.show = async () => {

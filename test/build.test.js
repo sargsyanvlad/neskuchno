@@ -89,7 +89,7 @@ test('the built app runs in the stub head unit: starts OFF and draws nothing; Sh
     // the effect layers with the info block's plates, the text layers (the mock's hello has text 1: the info block, the scales' numerals, M's readings) and their two fonts
     const SM = require(path.join(stage, 'source/javascript/nsk_model.js'));
     const NE = require(path.join(stage, 'source/javascript/nsk_engine.js'));
-    const want = NE.LAYERS.length + SM.INFO_SLOTS.length + SM.SCALE_KEYS.length + SM.M_KEYS.length + SM.X_KEYS.length + SM.A_KEYS.length + SM.WR_KEYS.length;      // 0.9.0: the assistants, WHITE RING's numerals
+    const want = NE.LAYERS.length + SM.INFO_SLOTS.length + SM.SCALE_KEYS.length + SM.M_KEYS.length + SM.X_KEYS.length + SM.A_KEYS.length + SM.WR_KEYS.length;      // 0.9.0: the assistants, the seven wr (each look's own)
     await H.waitFor(() => mock.liveLayers().length === want, 2000, want + ' layers at the service');
     assert.strictEqual(mock.fonts.size, 2, 'the info block\'s font and the M font');
     // the page is the look picker (0.9.13): AUTO framed (the settings' default), each look's picture drawn
@@ -103,7 +103,7 @@ test('the built app runs in the stub head unit: starts OFF and draws nothing; Sh
         [1, 2, 3].forEach((q) => { for (let x = c.x; x < c.x + c.w; x += 4) { const p = rgb(x, c.y + Math.round(c.h * q / 4)); if (p[0] + p[1] + p[2] > 90) n++; } });
         return n > 3;
     };
-    const others = PK.LOOKS.map((l, i) => i).slice(1);         // 0.10.0: six looks, CURVE among them; 0.11.0: seven, LENS; 0.12.0: eight, AMBER; 0.15.0: nine, HORIZON; 0.16.0: ten, POKER; 0.19.2: nine, LENS gone
+    const others = PK.LOOKS.map((l, i) => i).slice(1);         // 0.10.0: six looks, CURVE among them; 0.11.0: seven, LENS; 0.12.0: eight, AMBER; 0.15.0: nine, HORIZON; 0.16.0: ten, POKER; 0.19.2: nine, LENS gone; 0.19.3: eight, WHITE RING gone
     await H.waitFor(() => lastFrame && lastFrame.w === 1600 && framed(0) && others.every((i) => !framed(i)), 3000, 'the look picker, AUTO chosen');
     assert.ok(others.every(pictured), 'the looks\' pictures on the page');
     // Log (0.6.0): a snapshot line first, then the log a screen per press (0.9.8: as QR codes, two a screen; 0.9.9: the key lines first),
@@ -128,17 +128,17 @@ test('the built app runs in the stub head unit: starts OFF and draws nothing; Sh
     assert.ok(mock.ops.slice(ops0).every((o) => o.op !== 'layer' && o.op !== 'drop'), 'reading the log draws nothing on the cluster');
     hu.ui.comp('BTN_HIDE').emit('action', {});
     await H.waitFor(() => eng.state === 'off' && mock.liveLayers().length === 0 && mock.conns.length === 0, 2000, 'Hide');
-    // the mode button cycles auto -> M -> ID8 -> ID8 M -> White Ring -> Curve -> Amber -> Horizon -> Poker -> auto (0.9.13: shared/nsk_picker.js CYCLE; 0.9.0: seven looks; Dec 5 2026: six,
-    // COMFORT gone; Dec 6 2026: five, FIVE DIAL gone; Dec 7 2026: four, SPORT gone; 0.10.0: five, CURVE; 0.11.0: six, LENS; 0.12.0: seven, AMBER; 0.15.0: eight, HORIZON; 0.16.0: nine, POKER; 0.19.2: eight, LENS gone)
+    // the mode button cycles auto -> M -> ID8 -> ID8 M -> Curve -> Amber -> Horizon -> Poker -> auto (0.9.13: shared/nsk_picker.js CYCLE; 0.9.0: seven looks; Dec 5 2026: six,
+    // COMFORT gone; Dec 6 2026: five, FIVE DIAL gone; Dec 7 2026: four, SPORT gone; 0.10.0: five, CURVE; 0.11.0: six, LENS; 0.12.0: seven, AMBER; 0.15.0: eight, HORIZON; 0.16.0: nine, POKER; 0.19.2: eight, LENS gone; 0.19.3: seven, WHITE RING gone)
     const seen = [];
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 8; i++) {
         hu.ui.comp('BTN_MODE').emit('action', {});
         await H.sleep(30);
         seen.push(hu.settings.get('modeSource') === 'manual' ? hu.settings.get('manualMode') : 'AUTO');
         // the page frames the look chosen (here, the HMI's own PNG page, taps do not reach it: the Mode button stays)
         if (i === 0) await H.waitFor(() => framed(1) && !framed(0), 3000, 'M framed after Mode');
     }
-    assert.deepStrictEqual(seen, ['M', 'ID8', 'ID8M', 'RING', 'CURVE', 'AMBER', 'HORIZON', 'POKER', 'AUTO']);     // 0.10.0: CURVE last; 0.12.0: AMBER after it; 0.15.0: HORIZON; 0.16.0: POKER
+    assert.deepStrictEqual(seen, ['M', 'ID8', 'ID8M', 'CURVE', 'AMBER', 'HORIZON', 'POKER', 'AUTO']);     // 0.10.0: CURVE last; 0.12.0: AMBER after it; 0.15.0: HORIZON; 0.16.0: POKER
     assert.ok(!log.has(/^E /), 'no error logged: ' + log.lines.filter((l) => /^E /.test(l)).join(' | '));
     eng.stop();
     await mock.stop();
@@ -149,7 +149,7 @@ test('the description the store shows names every look there is and none that we
     const d = H.APP.description;
     const opts = H.APP.settings.filter((x) => x.key === 'manualMode')[0].options;
     opts.forEach((o) => { const name = o[1].replace(/ \(.*/, ''); assert.ok(d.toLowerCase().indexOf(name.toLowerCase()) >= 0, o[0] + ' is not in the description'); });
-    ['LENS', 'COMFORT look', 'MOTORSPORT', 'EFFICIENCY', 'Five Dial'].forEach((w) => assert.ok(!new RegExp('\\b' + w + '\\b', 'i').test(d), w + ' went, the description still names it'));
+    ['LENS', 'White Ring', 'COMFORT look', 'MOTORSPORT', 'EFFICIENCY', 'Five Dial'].forEach((w) => assert.ok(!new RegExp('\\b' + w + '\\b', 'i').test(d), w + ' went, the description still names it'));
     const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
     const m = /and (\w+) more by hand/.exec(d);
     assert.ok(m, 'the description counts the looks chosen by hand');

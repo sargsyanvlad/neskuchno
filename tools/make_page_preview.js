@@ -17,7 +17,7 @@ const STATUS = 'cluster-render 0.8.18, text 1: 63 layers live, 2 fonts; give-way
 const SIGNALS = 'signals: rpm 1850, speed 118, gear D6, drive mode SPORT, oil 104, coolant 93, tyres 4, media, trip, range 412 km';
 const CASES = [
     { file: 'page_picker.png', st: { sel: 'AUTO', pick: 'M', autoPick: 'M', on: 'M', word: 'SHOWING', wordCol: '#4fe08a', choice: 'AUTO: now M · follows the car', status: STATUS, signals: SIGNALS } },
-    { file: 'page_picker_off.png', st: { sel: 'RING', pick: 'RING', autoPick: 'ID8M', on: null, word: 'OFF', wordCol: '#9aa7b8', choice: 'WHITE RING · my choice', status: 'BMW\'s own cluster is showing. Show draws Neskuchno.', signals: SIGNALS } },
+    { file: 'page_picker_off.png', st: { sel: 'CURVE', pick: 'CURVE', autoPick: 'ID8M', on: null, word: 'OFF', wordCol: '#9aa7b8', choice: 'CURVE · my choice', status: 'BMW\'s own cluster is showing. Show draws Neskuchno.', signals: SIGNALS } },
 ];
 
 function render(st) {

@@ -9,7 +9,7 @@ const { GLYPH, sq } = require('../shared/nsk_model');
 
 const ALLOWED_OPS = ['hello', 'asset', 'layer', 'bind', 'uniform', 'set', 'animate', 'stop', 'drop', 'font', 'text', 'status'];
 // the core scene's layers: the info block's plates come only with its text layers (a service whose hello has text 1)
-const NAMES = NskEngine.LAYERS.filter((l) => !l.info && !l.text).map((l) => l.name);      // the mock has no text layers: no info plates, no hexa / rings (0.9.0)
+const NAMES = NskEngine.LAYERS.filter((l) => !l.info && !l.text).map((l) => l.name);      // the mock has no text layers: no info plates, no hexa / horizon (0.9.0)
 const GLYPH_CH = {}; Object.keys(GLYPH).forEach((k) => { GLYPH_CH[GLYPH[k]] = k; });
 
 /** An engine wired to a mock socket, fake signals and a fake clock (ticks are driven by step()). */
@@ -631,7 +631,7 @@ test('the log (0.6.0): a health line every minute while showing (state, mode, tr
     await f.step(2, 31000, () => { f.sig.rpm(2400); f.sig.speed(70); });
     const h = f.log.lines.filter((l) => /health:/.test(l));
     assert.strictEqual(h.length, n0 + 1, 'one a minute: ' + h.join(' / '));
-    assert.ok(/health: on, mode M, \d+ layers \+ \d+ text, frames \d+, messages \d+, pop-ups 0, fail-safes 0, deadman (on|off), text layers no, rss \d+ MB, BC presses 0 \[info:trip m:avg id8m:trip ring:boost curve:media amber:tyres hz:media pk:gauges\] \| rpm .* speed /.test(h[h.length - 1]), h[h.length - 1]);
+    assert.ok(/health: on, mode M, \d+ layers \+ \d+ text, frames \d+, messages \d+, pop-ups 0, fail-safes 0, deadman (on|off), text layers no, rss \d+ MB, BC presses 0 \[info:trip m:avg id8m:trip curve:media amber:tyres hz:media pk:gauges\] \| rpm .* speed /.test(h[h.length - 1]), h[h.length - 1]);
     assert.ok(/^health: on/.test(f.eng.health()));
     await f.done();
 });
@@ -926,8 +926,8 @@ test('drive mode (0.7.0): follows the car (Sport and Sport+ M since SPORT went, 
     assert.strictEqual(t.eng.model.mode, 'ID8M', 'Comfort with text layers gives ID8M');
     t.sig.drive(6); await t.step(3);
     assert.strictEqual(t.eng.model.mode, 'ID8M', 'Individual with text layers gives ID8M');
-    t.settings.set('modeSource', 'manual'); t.settings.set('manualMode', 'RING'); await t.step(3);
-    assert.strictEqual(t.eng.model.mode, 'RING', 'manual wins');
+    t.settings.set('modeSource', 'manual'); t.settings.set('manualMode', 'CURVE'); await t.step(3);
+    assert.strictEqual(t.eng.model.mode, 'CURVE', 'manual wins');
     t.settings.set('modeSource', 'auto'); await t.step(3);
     assert.strictEqual(t.eng.model.mode, 'ID8M', 'the car again');
     t.sig.drive(1); await t.step(3);
@@ -989,7 +989,7 @@ test('predictive redline follows the oil temperature and is advisory only', asyn
 
 // ---------------------------------------------------------------------------------------------- the info block (0.3.0)
 const { INFO_SLOTS, SCALE_KEYS, M_KEYS, X_KEYS } = require('../shared/nsk_model');
-const NTEXT = INFO_SLOTS.length + SCALE_KEYS.length + M_KEYS.length + X_KEYS.length + require('../shared/nsk_model').A_KEYS.length + require('../shared/nsk_model').WR_KEYS.length;      // the info block's text layers, the scales' numerals, M's readings (0.6.0), the assistants (0.9.0), WHITE RING's numerals
+const NTEXT = INFO_SLOTS.length + SCALE_KEYS.length + M_KEYS.length + X_KEYS.length + require('../shared/nsk_model').A_KEYS.length + require('../shared/nsk_model').WR_KEYS.length;      // the info block's text layers, the scales' numerals, M's readings (0.6.0), the assistants (0.9.0), the seven wrs
 const unsq = (t) => String(t).replace(/[\ue000-\ue07f]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xe000));     // the M font's squared numerals, read back
 const V = require('../shared/visible');
 const outside = (t, r) => t.x + t.w <= r[0] || t.x >= r[2] || t.y + t.h <= r[1] || t.y >= r[3];
@@ -1018,7 +1018,7 @@ test('info block: a service that draws text (hello text 1) gets the plates, one 
         assert.ok(t.y >= V.visibleFromY(t.x) + 40 && t.y >= V.visibleFromY(t.x + t.w) + 40, 'well under the hood');
     });
     assert.ok(f.layer('info'), 'the plates');
-    assert.strictEqual(m.liveLayers().length, NAMES.length + NskEngine.LAYERS.filter((l) => l.info || l.text).length + NTEXT);     // + the plates and the route card (0.9.10), hexa, rings ... (0.9.0)
+    assert.strictEqual(m.liveLayers().length, NAMES.length + NskEngine.LAYERS.filter((l) => l.info || l.text).length + NTEXT);     // + the plates and the route card (0.9.10), hexa, horizon ... (0.9.0)
     // the deadman: the effect layers fade (u_a), the text layers shrink away (their colour is the client's)
     const sc = m.opsOf('animate').filter((a) => a.property === 'scale');
     assert.strictEqual(sc.length, NTEXT);
@@ -1314,7 +1314,7 @@ test('the BC button (0.9.4): a short press turns the shown look\'s widget to its
     assert.deepStrictEqual(['lbl0', 'tFL', 'wr0'].map(f.textOf), ['TRIP', '\u2014', 'km'], 'the first page: the trip (no trip sent: a dash; 0.17.0: its units in wr0..wr3; 0.17.3: the range page went)');
     await press(180);
     assert.ok(f.log.has(/BC press \(180 ms, IndicatorSteeringColumn\): info page 2 of 4: tyres/), f.log.lines.join('\n'));
-    assert.strictEqual(f.settings.get('bcPage'), 'info:tyres m:avg id8m:trip ring:boost curve:media amber:tyres hz:media pk:gauges');
+    assert.strictEqual(f.settings.get('bcPage'), 'info:tyres m:avg id8m:trip curve:media amber:tyres hz:media pk:gauges');
     await f.step(3, 33);
     assert.deepStrictEqual(['lbl1', 'tFL', 'wr0'].map(f.textOf), ['TYRES', '\u2014', ''], 'the tyres page on the panel (no tyres sent: dashes, no unit)');
     f.clock.t += 300;
@@ -1325,7 +1325,7 @@ test('the BC button (0.9.4): a short press turns the shown look\'s widget to its
     await press(1500);
     assert.ok(f.log.has(/BC held 1500 ms \(IndicatorSteeringColumn\): a long press, left to BMW/));
     assert.strictEqual(f.settings.get('bcPage').split(' ')[0], 'info:media', 'a long press: BMW\'s');
-    assert.ok(/BC presses 3 \(\+1 long\) \[info:media m:avg id8m:trip ring:boost curve:media amber:tyres hz:media pk:gauges\]/.test(f.eng.health()), f.eng.health());
+    assert.ok(/BC presses 3 \(\+1 long\) \[info:media m:avg id8m:trip curve:media amber:tyres hz:media pk:gauges\]/.test(f.eng.health()), f.eng.health());
     f.mock.slotTable = 'slot 0x202 status 2: 0x1000351 class 0 map 1';
     await f.sync(); await f.step(10, 33);
     await press();
@@ -1336,11 +1336,11 @@ test('the BC button (0.9.4): a short press turns the shown look\'s widget to its
     f.settings.set('manualMode', 'M');
     await f.step(60, 33);
     await press();
-    assert.strictEqual(f.settings.get('bcPage'), 'info:media m:trip id8m:trip ring:boost curve:media amber:tyres hz:media pk:gauges', 'M\'s own page');
+    assert.strictEqual(f.settings.get('bcPage'), 'info:media m:trip id8m:trip curve:media amber:tyres hz:media pk:gauges', 'M\'s own page');
     f.settings.set('bcButton', false);
     await press();
     assert.ok(f.log.has(/the BC button is off in the settings/));
-    assert.strictEqual(f.settings.get('bcPage'), 'info:media m:trip id8m:trip ring:boost curve:media amber:tyres hz:media pk:gauges');
+    assert.strictEqual(f.settings.get('bcPage'), 'info:media m:trip id8m:trip curve:media amber:tyres hz:media pk:gauges');
     await f.done();
     // the saved pages come back after a restart
     f = await setup({ hello: { text: 1 }, settings: { modeSource: 'manual', manualMode: 'ID8', bcPage: 'info:media' } });
