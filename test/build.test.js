@@ -145,6 +145,17 @@ test('the built app runs in the stub head unit: starts OFF and draws nothing; Sh
     delete process.env.NSK_BENCH; delete process.env.NSK_BENCH_SOCKET;
 });
 
+test('the description the store shows names every look there is and none that went (0.19.2 left LENS in it at first)', () => {
+    const d = H.APP.description;
+    const opts = H.APP.settings.filter((x) => x.key === 'manualMode')[0].options;
+    opts.forEach((o) => { const name = o[1].replace(/ \(.*/, ''); assert.ok(d.toLowerCase().indexOf(name.toLowerCase()) >= 0, o[0] + ' is not in the description'); });
+    ['LENS', 'COMFORT look', 'MOTORSPORT', 'EFFICIENCY', 'Five Dial'].forEach((w) => assert.ok(!new RegExp('\\b' + w + '\\b', 'i').test(d), w + ' went, the description still names it'));
+    const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+    const m = /and (\w+) more by hand/.exec(d);
+    assert.ok(m, 'the description counts the looks chosen by hand');
+    assert.strictEqual(m[1], words[opts.length - 2], 'M and ID8 SPORT by themselves, the others by hand');
+});
+
 test('a restart is OFF again whatever happened before (nothing about Show is stored; 0.17.0: only the user\'s setting autoShow, off by default, and its guard\'s mark, which can only turn it off)', () => {
     const auto = H.APP.settings.filter((x) => x.key === 'autoShow')[0];
     assert.ok(auto && auto.type === 'bool' && auto.default === false, 'the automatic Show is the user\'s choice, off by default');

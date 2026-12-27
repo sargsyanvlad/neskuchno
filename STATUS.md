@@ -41,7 +41,7 @@ HORIZON, POKER.
 - Compared with 0.19.1 on the bench: every other look's scenes (75 of 82) and changes send the same numbers, AMBER's (7) differ only in the numbers of the
   light that went; 12 pictures of AMBER, POKER, ID8 SPORT, M and HORIZON the same to 1 of 255.
 - Kept: the M font (its Montserrat is AMBER's and POKER's). No new layer, signal or text layer.
-- Tests: 238 (`model`, `picker`, `bc`: a saved LENS shows M, its page is dropped, no picture of it), also on Node 8.16.2; zones: 0 violations on 83 scenes and
+- Tests: 239 (`model`, `picker`, `bc`: a saved LENS shows M, its page is dropped, no picture of it), also on Node 8.16.2; zones: 0 violations on 83 scenes and
   112 mid-change ones. The web demo is without LENS too (its source also carries 0.19.1's notes and the "Für Elise" track).
 
 Dec 23 2026 (0.19.1, on the bench only): **a whole review of the app (the owner: "study the project, improve it as far as possible"): faults fixed, nothing new to look at**
