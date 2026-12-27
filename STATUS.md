@@ -30,6 +30,24 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 27 2026 (0.20.0, on the bench only): **ID8 SPORT in detail** (the owner: "improve ID8 SPORT's design, it lacks details as on the real model"; taken as the
+owner's own picture "ID8 Sport", the one the look was drawn after on Dec 6: compared with it piece by piece, side by side).
+- **The car**: seen from above and whole (blue, windscreen, side and rear glass, roof with its rails and pillars, bonnet creases, headlights, tail lights,
+  mirrors, a shadow), Neskuchno's own drawing without a badge, in place of the four wheels; rings of dots round it and a faint trail of light ahead.
+- **The tyres**: each pressure over a line with its unit after it (bar, kPa or psi, slanted), its temperature under the line, a thin leader to its wheel; no
+  green lines as in the picture (Neskuchno reads no tyre status: docs/SAFETY.md, rule 3).
+- **The plate**: engraved fine lines, a bright edge, lines of light over and under the black band, a gap before the plate's right end, km/h past it; the red
+  stripe breaks up into thin lines at its right.
+- **The rev bar**: hatching in the lit part, waves in the dark one, hot thin edges, a white marker, lines of light over and under it.
+- **The gauges**: seven segments with a glass rim, a thermometer with its water and `°C`, a pump; the drive mode in a slanted box; the words slanted.
+- **The first page is the tyres round the car**, as in the picture; the BC button goes on to the trip and to now playing. A page already saved is kept.
+- **The 64th layer, the last one**: `isgauge` (`shaders/isgauge.glsl`: the two gauges, and AMBER's and POKER's car from behind, moved out of `isport`). AMBER's
+  road moved into `horizon`, the whole car into `info`. Tokens: `isport` 2852 (was 2940), `isrev` 2584 (was 2991), `isgauge` 2506, `horizon` 2152, `info` 2874.
+- The M font: a slanted set (Saira, U+E180) in place of AMBER's wide one, which nothing used; the other glyphs byte for byte the same.
+- Every other look is as in 0.19.3: ten of their pictures compared, no pixel more than 2 of 255 away.
+- Not seen on the car: the new layer on the KOMBI, whether the fine lines read or shimmer on the panel (test plan step 39).
+- Tests: 239, also on Node 8.16.2; zones: 0 violations on 76 scenes and 84 mid-change ones.
+
 Dec 27 2026 (0.19.3, on the bench only): **WHITE RING taken out** (the owner: "remove white ring"). Seven looks: M, ID8 SPORT, ID8, CURVE, AMBER, HORIZON,
 POKER.
 - **WHITE RING (0.9.0) is gone**: its mode, theme, layout, widget pages (`ring:` in the saved pages is dropped), route card, assistants' places, its picture on

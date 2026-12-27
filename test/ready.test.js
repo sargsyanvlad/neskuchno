@@ -11,7 +11,7 @@ const STOP = { rpm: 0, speed: 0, stage: 'D', gear: 1, program: 'D', driveMode: n
 const at = (mode) => new M.NskModel(atlas.meta, { modeSource: 'manual', manualMode: mode });
 const steps = (m, n, input, dt) => { for (let i = 0; i < n; i++) m.step(dt || 33, input); return m; };
 const SLOT = { M: 'bstL', ID8: 'bstL', ID8M: 'bstL', HORIZON: 'bstL' };
-const UNIT = { M: '1/min x 1000', ID8: '', ID8M: 'RPM x 1000', HORIZON: 'RPM x 1000' };
+const UNIT = { M: '1/min x 1000', ID8: '', ID8M: M.it('RPM x 1000'), HORIZON: 'RPM x 1000' };
 
 test('READY: drive-ready (state 10) with the engine stopped, once a valid rpm under 300 has held 800 ms; never while cranking', () => {
     const m = at('M');
@@ -63,7 +63,7 @@ test('each look puts the word in its rev counter\'s unit text (ID8: under its ge
             const m = steps(at(mode), 40, Object.assign({}, STOP, { vstate: w === 'OFF' ? 7 : 10 }));
             assert.strictEqual(m.to.key, mode === 'HORIZON' ? 'hz' : mode.toLowerCase(), mode);
             const t = m.info()[SLOT[mode]];
-            assert.strictEqual(t.text, w, mode + ' ' + w);
+            assert.strictEqual(t.text, mode === 'ID8M' ? M.it(w) : w, mode + ' ' + w);      // (0.20.0: ID8 SPORT's slanted)
             assert.ok(t.color[3] > 0, mode + ': shown');
             const sl = m.slots().filter((x) => x.key === SLOT[mode])[0];
             assert.ok(sl && Array.from(w).length <= (sl.max || M.KEY_MAX[sl.key]), mode + ': fits its slot\'s glyphs');

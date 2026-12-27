@@ -3,6 +3,7 @@
 // Small and without a loop or a texture read, as cluster-render's author advises; every other look gives it a 1 px rectangle.
 uniform vec4 u_mp;   // 0.19.0: the map window (x, y, w, h; w 0: none): the glow stays off it
 uniform vec4 u_hz;   // its alpha, the rpm's share of 7000 (-1: none), where the red ends start (a share of 7000), -
+uniform vec4 u_lv;   // AMBER's road (0.20.0: here from isport): its alpha, -
 uniform vec4 u_hb;   // the row: the coolant's, the oil's, the power's and the torque's bars, each 0..1 (-1: none)
 
 // The numbers are shared/nsk_model.js's HZ (test/model.test.js holds them to it). The rpm as dawn on the horizon's line,
@@ -41,9 +42,27 @@ vec4 horizon(vec2 p) {
 // 0.19.0, the map window (rect r: x, y, w, h; w 0: none): how much of a layer stays at p: nothing inside it (corners of 14 px), all outside
 float outOf(vec4 r, vec2 p) { return 1.0 - cov(sdBox(p - r.xy - 0.5 * r.zw, 0.5 * r.zw, 14.0)) * step(1.0, r.z); }
 
+// AMBER's road at night between its dials (the shift layer's), with the horizon (0.12.0; in ID8 SPORT's layer until 0.20.0: one look at a time shows
+// this layer, a morph fades one into the other): a warm glow, dark hills, dashed lane lines in perspective, in the picture's px pressed to 0.97 of
+// its height about its top (as the dials). The car on it is the isgauge layer's.
+vec4 road(vec2 p) {
+    vec4 l = vec4(0.0);
+    vec2 h = vec2(abs(p.x - 960.0), 52.0 + (p.y - 52.0) / 0.97);     // about the middle
+    float dy = h.y - 252.0, fx = smoothstep(560.0, 380.0, h.x);
+    // the horizon over the road (0.12.1: here from the shift layer): a warm glow in the middle, the hills dark against it
+    put(l, vec3(0.5, 0.41, 0.43), exp((h.y - 296.0) / 40.0 - h.x * h.x / 70000.0) * step(h.y, 298.0) * fx);
+    put(l, vec3(0.03, 0.045, 0.065), cov(300.0 - 32.0 * exp(-(h.x - 280.0) * (h.x - 280.0) / 14000.0) - h.y) * step(h.y, 298.0) * fx);
+    // the road under the horizon, darker nearer; its lane lines in perspective, dashed (shorter far away), fading out at the dials' foot
+    put(l, vec3(0.07, 0.1, 0.135), fx * step(298.0, h.y) * exp((298.0 - h.y) / 160.0) * smoothstep(600.0, 560.0, h.y));
+    put(l, vec3(0.86, 0.89, 0.93), cov(abs(h.x - 0.95 * dy) - 0.6 - dy * 0.016) * step(fract(620.0 / max(dy, 1.0)), 0.45)
+        * smoothstep(300.0, 345.0, h.y) * smoothstep(595.0, 555.0, h.y) * 0.85);
+    return l;
+}
+
 void main() {
     vec2 p = u_box.xy + v_uv * u_box.zw;
     vec4 acc = vec4(0.0);
     if (u_hz.x > 0.0) acc = horizon(p) * u_hz.x * outOf(u_mp, p);
+    if (u_lv.x > 0.0) { vec4 l = road(p) * u_lv.x; acc = l + acc * (1.0 - l.a); }
     finish(acc, u_t.y);
 }

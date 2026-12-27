@@ -18,8 +18,9 @@ const SECTIONS = [
     ['Two more looks (0.9.0)', 'Chosen by hand (the Mode button, or the setting). Drawn in Neskuchno\'s own way after BMW\'s own clusters and the owner\'s example pictures: the curved-display ID8 and ID8 Sport (a tiled arrow with the car seen from above and a slanted rev bar). WHITE RING, the third, was taken out in 0.19.3. Each has one small layer of its own (no texture read, no loop); the numerals, the gear, the speed and every word are text layers, so on a service without text layers these looks fall back to M.', [
         ['id8_drive', 'ID8: two glass chevrons, the speed lit along the left edge, the rpm along the right, the gear beside the speed, the widget card in the right chevron', 1],
         ['id8_cold', 'ID8 with cold oil: amber dashes from the predicted limit'],
-        ['id8m_drive', 'ID8 SPORT (redrawn Dec 6 2026 after the owner\'s picture): the blue plate with the car and its tyres, a red stripe, D6 over the speed on the black band, the leaning rev bar to 8, the widget (the trip) right of it, the coolant and fuel gauges', 1],
+        ['id8m_drive', 'ID8 SPORT (redrawn Dec 6 2026 after the owner\'s picture, 0.20.0 with its details): the blue plate of engraved glass with the car from above, its tyres on leaders and rings of dots round it, a red stripe breaking up into lines, D6 on the black band over the speed, the leaning rev bar to 8 with its hatching and hot edges, the power and the torque, the coolant and fuel gauges', 1],
         ['id8m_shift', 'ID8 SPORT near the shift point (6200 rpm, gear 3); past it the rev bar flashes white'],
+        ['id8m_night', 'ID8 SPORT at night, the pressures in kPa, one tyre without a value'],
     ]],
     ['CURVE (0.10.0)', 'After the owner\'s picture of BMW\'s curved-display cluster, chosen by hand: two glass chevrons with silver edges, the speed 0-220 on the left one (its band lit to the speed, the glass lit below a cut), the rpm 0-8 on the right one with the drive mode in a blue box at its foot, the speed big right of the left chevron, the gear left of the right one, now playing in the middle. Its own layer (curve: no texture read, no loop), the 64th of 64. Where it differs from the picture: the drive mode\'s name lies flat, the rpm where the picture has ePower, no song progress (the car sends none), a generic cover tile.', [
         ['curve_drive', 'CURVE as the owner\'s picture: 98 km/h, D, ADAPTIVE, now playing', 1],
@@ -63,7 +64,7 @@ const SECTIONS = [
         ['route_m', 'M: turn right in 350 m, under the speed, on the road between its lines (the right wing keeps its averages)'],
         ['route_m_trip', 'M: the same card while BC has the right wing on the trip'],
         ['route_id8', 'ID8: the roundabout, third exit, under the speed (the way round lit, the rest of the ring dim; the card on the right keeps its page)'],
-        ['route_id8m', 'ID8 SPORT: a motorway exit on the right, in the plate\'s top band over the gear (the road not taken dim; the widget keeps the trip)'],
+        ['route_id8m', 'ID8 SPORT: a motorway exit on the right, in the plate\'s top band over the gear (the road not taken dim; the widget keeps its page)'],
         ['route_curve', 'CURVE: turn left in 200 m, under the widget in the middle'],
         ['route_curve_home', 'CURVE: the destination in 150 m'],
         ['route_amber', 'AMBER: turn right in 350 m, over the road'],
@@ -84,12 +85,13 @@ const SECTIONS = [
         ['page_picker', 'Showing, AUTO chosen and the car in Sport: M on the cluster'],
         ['page_picker_off', 'Off, CURVE chosen by hand; AUTO would show ID8 SPORT'],
     ]],
-    ['The widget on the right (0.9.12)', 'As BMW\'s own G05 cluster puts its on-board computer: the widget sits right of the middle in every look (the owner, Dec 8 2026). ID8: one card in the right chevron, the gear moved beside the speed; ID8 SPORT: right of the rev bar, the car and its tyres on the plate always; M: its right wing, as before. The BC button on the left stalk turns the widget to its next page; dots show which. No new layer.', [
+    ['The widget on the right (0.9.12)', 'As BMW\'s own G05 cluster puts its on-board computer: the widget sits right of the middle in every look (the owner, Dec 8 2026). ID8: one card in the right chevron, the gear moved beside the speed; ID8 SPORT: right of the rev bar (0.14.0: in the plate\'s left part); M: its right wing, as before. The BC button on the left stalk turns the widget to its next page; dots show which. No new layer.', [
         ['page_id8_trip', 'ID8: the trip, its time, the average speed and consumption'],
         ['page_id8_tyres', 'ID8: the tyres round the car'],
         ['page_id8_media', 'ID8: now playing'],
+        ['page_id8m_tyres', 'ID8 SPORT: the tyres round the car (0.20.0: the first page of the widget in the plate)'],
+        ['page_id8m_trip', 'ID8 SPORT: the trip'],
         ['page_id8m_media', 'ID8 SPORT: now playing'],
-        ['page_id8m_tyres', 'ID8 SPORT: the tyres round the car (0.14.0: a page of the widget in the plate)'],
         ['page_m_trip', 'M: the trip in the right wing'],
         ['page_m_media', 'M: now playing'],
     ]],

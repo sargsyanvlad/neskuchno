@@ -13,7 +13,7 @@ const { Canvas } = require('../kit/runtime/canvas');
 const Picker = require('../shared/nsk_picker');
 
 const ROOT = path.join(__dirname, '..');
-const STATUS = 'cluster-render 0.8.18, text 1: 63 layers live, 2 fonts; give-way on; KOMBI slots read twice a second';
+const STATUS = 'cluster-render 0.8.18, text 1: 64 layers live, 2 fonts; give-way on; KOMBI slots read twice a second';
 const SIGNALS = 'signals: rpm 1850, speed 118, gear D6, drive mode SPORT, oil 104, coolant 93, tyres 4, media, trip, range 412 km';
 const CASES = [
     { file: 'page_picker.png', st: { sel: 'AUTO', pick: 'M', autoPick: 'M', on: 'M', word: 'SHOWING', wordCol: '#4fe08a', choice: 'AUTO: now M · follows the car', status: STATUS, signals: SIGNALS } },

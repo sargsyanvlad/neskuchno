@@ -106,9 +106,10 @@ const LAYERS = [                       // draw order = z
     { name: 'mside', shader: 'mside', samplers: {} },                // the M look's rev counters (0.6.0; a 1 px rectangle in the other looks)
     { name: 'mgauge', shader: 'mgauge', samplers: {}, text: true },  // M's corner arcs, the car and the bars (Dec 5 2026; only with text layers: their words are text)
     { name: 'hexa', shader: 'hexa', samplers: {}, text: true },      // 0.9.0: ID8 (only with text layers: its numerals and readings are text)
-    { name: 'horizon', shader: 'horizon', samplers: {}, text: true },    // 0.15.0: HORIZON's light, ticks and row (likewise; a part of WHITE RING's layer rings until 0.19.3, and its layer wring went with it)
-    { name: 'isport', shader: 'isport', samplers: {}, text: true },  // 0.9.0: ID8 SPORT's plate, its car and tyres' lines, the drive box (likewise); 0.12.0: AMBER's road and car too
-    { name: 'isrev', shader: 'isrev', samplers: {}, text: true },    // ID8 SPORT's rev bar and gauges (Dec 6 2026; likewise)
+    { name: 'horizon', shader: 'horizon', samplers: {}, text: true },    // 0.15.0: HORIZON's light, ticks and row (likewise; a part of WHITE RING's layer rings until 0.19.3, and its layer wring went with it); 0.20.0: AMBER's road
+    { name: 'isport', shader: 'isport', samplers: {}, text: true },  // 0.9.0: ID8 SPORT's plate, the rings and the tyres' lines round its car, the drive box (likewise)
+    { name: 'isrev', shader: 'isrev', samplers: {}, text: true },    // ID8 SPORT's rev bar, the power's and the torque's bars (Dec 6 2026; likewise)
+    { name: 'isgauge', shader: 'isgauge', samplers: {}, text: true },    // 0.20.0: ID8 SPORT's gauges (isrev's until then); AMBER's and POKER's car (isport's until then)
     { name: 'curve', shader: 'curve', samplers: {}, text: true },    // 0.10.0: CURVE's chevrons, its lattice and the song's cover (likewise)
     { name: 'info', shader: 'info', samplers: {}, info: true },      // the info block's plates (0.3.0), only with its text layers; under the readings since 0.5.0 (M's left card holds the temperatures)
     { name: 'route', shader: 'route', samplers: {}, info: true },    // 0.9.10: the route card's arrow and bar, in the widget (only with the info block: its words are its text layers)

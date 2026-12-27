@@ -66,7 +66,7 @@ test('the sport display\'s boost (0.7.0; POKER\'s boost card; SPORT\'s right bar
     const n = pk({ boost: null });
     assert.strictEqual(n.info().bstV.text, '\u2014', 'a dash, never a last value');
     assert.deepStrictEqual([Math.round(a.uniforms('temps').u_ps[1] * 100), n.uniforms('temps').u_ps[1]], [56, -1], 'the card\'s bar shows the boost (0..2 bar), empty without it');
-    ['ID8', 'ID8M'].forEach((mode) => assert.strictEqual(mk({ modeSource: 'manual', manualMode: mode }, Object.assign({}, CAR, { boost: 1.12 })).info().bstV.text, '', mode));
+    ['ID8', 'ID8M'].forEach((mode) => assert.strictEqual(mk({ modeSource: 'manual', manualMode: mode, bcPage: 'id8m:trip' }, Object.assign({}, CAR, { boost: 1.12 })).info().bstV.text, '', mode));     // (ID8 SPORT's tyres' page: a temperature, 0.20.0)
     const S = require('../shared/nsk_signals').decode;
     assert.strictEqual(S.boostOf(112, 'bar'), 1.12);
     assert.ok(Math.abs(S.boostOf(160, 'psi') - 16 / 14.5038) < 1e-9);
@@ -304,15 +304,15 @@ test('M (0.6.0; Dec 5 2026 after the ID7 Sport picture): the mside layer draws b
     assert.deepStrictEqual(c.uniforms('mgauge').u_t, [0, 0, 0, 0], 'ID8: mgauge hidden');
 });
 
-test('the 0.9.0 looks: each draws with its own layer (hexa: ID8; isport and isrev: ID8 SPORT; horizon: HORIZON) and its numerals; a layer left behind keeps alpha 0; no text layers: M', () => {
-    const own = { ID8: ['hexa'], ID8M: ['isport', 'isrev'], HORIZON: ['horizon'] };
-    const OWN = ['hexa', 'horizon', 'isport', 'isrev'];
-    const alpha = (m, l) => (l === 'hexa' ? m.uniforms(l).u_hv[1] : l === 'horizon' ? m.uniforms(l).u_hz[0] : l === 'isrev' ? m.uniforms(l).u_ra[0] : m.uniforms(l).u_ia[0]);
+test('the 0.9.0 looks: each draws with its own layer (hexa: ID8; isport, isrev and, 0.20.0, isgauge: ID8 SPORT; horizon: HORIZON) and its numerals; a layer left behind keeps alpha 0; no text layers: M', () => {
+    const own = { ID8: ['hexa'], ID8M: ['isport', 'isrev', 'isgauge'], HORIZON: ['horizon'] };
+    const OWN = ['hexa', 'horizon', 'isport', 'isrev', 'isgauge'];
+    const alpha = (m, l) => (l === 'hexa' ? m.uniforms(l).u_hv[1] : l === 'horizon' ? m.uniforms(l).u_hz[0] : l === 'isrev' ? m.uniforms(l).u_ra[0] : l === 'isgauge' ? m.uniforms(l).u_gz[0] : m.uniforms(l).u_ia[0]);
     Object.keys(own).forEach((mode) => {
         const m = mk({ modeSource: 'manual', manualMode: mode, info: false }, Object.assign({ fuel: 41.5, boost: 0.42 }, CAR));
         const ls = own[mode], others = OWN.filter((x) => ls.indexOf(x) < 0);
         assert.strictEqual(m.mode, mode);
-        ls.forEach((l) => assert.ok(m.rect(l)[2] > 600 && alpha(m, l) === 1, mode + ': ' + l + ' draws'));
+        ls.forEach((l) => assert.ok(m.rect(l)[2] > (l === 'isgauge' ? 300 : 600) && alpha(m, l) === 1, mode + ': ' + l + ' draws'));
         ['mside'].concat(others).forEach((x) => assert.deepStrictEqual(m.rect(x), [0, 0, 1, 1], mode + ': ' + x + ' is a 1 px rectangle'));
         others.forEach((x) => {
             assert.strictEqual(alpha(m, x), 0, mode + ': ' + x + ' alpha 0');
@@ -320,20 +320,20 @@ test('the 0.9.0 looks: each draws with its own layer (hexa: ID8; isport and isre
         });
         const inf = m.info();
         if (mode === 'ID8M') {         // ID8 SPORT (Dec 6 2026): the rev bar's thousands 0..8 (rn0..rn7, sn7), the gauges' labels (sn1..sn6); D and the gear
-            assert.deepStrictEqual(M.SCALE_KEYS.map((k) => unsq(inf[k].text)).join(' '), ' 160 100 50 1/1 1/2 0 8 0 1 2 3 4 5 6 7', mode + ': the rev bar\'s numerals, the gauges\' labels');
-            assert.ok(inf.rn3.color[3] > 0 && inf.sn2.color[3] > 0 && inf.sn0.color[3] === 0, mode + ': shown with the info block off; the empty key hidden');
+            assert.deepStrictEqual(M.SCALE_KEYS.map((k) => unsq(inf[k].text)).join(' '), M.it('\u00b0C') + ' 160 100 50 1/1 1/2 0 8 0 1 2 3 4 5 6 7', mode + ': the rev bar\'s numerals, the gauges\' labels');
+            assert.ok(inf.rn3.color[3] > 0 && inf.sn2.color[3] > 0 && inf.sn0.color[3] > 0, mode + ': shown with the info block off; the coolant\'s unit by its thermometer (0.20.0)');
             assert.strictEqual(unsq(inf.mGear.text), 'D6');
-            assert.strictEqual(inf.bstL.text, 'RPM x 1000');
-            const r = m.uniforms('isrev');      // the rpm on the 0..8 bar, the ceiling; coolant 91 on 50 / 100 / 160 (100 half way up), fuel 41.5 of 83 l
-            assert.ok(Math.abs(r.u_ra[1] - 2100 / 8000) < 1e-6 && Math.abs(r.u_g0[3] - 3 / 7) < 1e-6 && Math.abs(r.u_g1[3] - 4 / 7) < 1e-6 && Math.abs(r.u_gz[0] - 4 / 7) < 1e-6, mode + ': the bar and the gauges (whole segments: 91 degC 3 of 7, half a tank 4)');
+            assert.deepStrictEqual([inf.bstL.text, inf.mUnit.text], [M.it('RPM x 1000'), M.it('km/h')], mode + ': slanted (0.20.0)');
+            const r = m.uniforms('isrev'), g = m.uniforms('isgauge');      // the rpm on the 0..8 bar, the ceiling; coolant 91 on 50 / 100 / 160 (100 half way up), fuel 41.5 of 83 l
+            assert.ok(Math.abs(r.u_ra[1] - 2100 / 8000) < 1e-6 && Math.abs(g.u_g0[3] - 3 / 7) < 1e-6 && Math.abs(g.u_g1[3] - 4 / 7) < 1e-6 && Math.abs(g.u_gz[1] - 4 / 7) < 1e-6, mode + ': the bar and the gauges (whole segments: 91 degC 3 of 7, half a tank 4)');
             const sum = (k) => inf[k].color[0] + inf[k].color[1] + inf[k].color[2];
             assert.ok(sum('rn2') > sum('rn3') && sum('rn3') === sum('rn1'), mode + ': the numeral at the rpm (2100: 2) bright, the others grey');
             const cold = mk({ modeSource: 'manual', manualMode: mode }, Object.assign({}, CAR, { oil: 50 })), sh = mk({ modeSource: 'manual', manualMode: mode }, Object.assign({}, CAR, { rpm: 6300, gear: 3 }));
             assert.ok(cold.uniforms('isrev').u_ra[2] === cold.view.redl.rpm / 8000 && cold.view.redl.rpm < 7000, mode + ': the bar warms from the lower limit on cold oil');
             assert.strictEqual(sh.uniforms('isrev').u_ra[3], 0.8, mode + ': the shift cue from the shift point, before the flash');
-            const nd = mk({ modeSource: 'manual', manualMode: mode }, Object.assign({}, CAR, { coolant: null, fuel: null })).uniforms('isrev');
+            const nd = mk({ modeSource: 'manual', manualMode: mode }, Object.assign({}, CAR, { coolant: null, fuel: null })).uniforms('isgauge');
             assert.ok(nd.u_g0[3] === -1 && nd.u_g1[3] === -1, mode + ': no coolant, no fuel: no fill (the gauges show an empty dim track), never a last value');
-            const lo = mk({ modeSource: 'manual', manualMode: mode }, Object.assign({}, CAR, { coolant: 52, fuel: 0 })).uniforms('isrev');
+            const lo = mk({ modeSource: 'manual', manualMode: mode }, Object.assign({}, CAR, { coolant: 52, fuel: 0 })).uniforms('isgauge');
             assert.ok(lo.u_g0[3] === 1 / 7 && lo.u_g1[3] === 0, mode + ': a value above the foot lights one segment at least, an empty tank none');
         } else if (mode === 'HORIZON') {      // its numerals, row and words: its own tests below
             assert.ok(inf.sn1.text !== '' && inf.sn1.color[3] > 0 && inf.rn1.color[3] > 0, mode + ': the scale\'s numerals');
@@ -399,15 +399,21 @@ test('AMBER (0.12.1, "check that no line is crooked"): the glass line convex, no
     assert.ok(Math.abs(M.lnRo(-40 * Math.PI / 180) - M.lnR(-40 * Math.PI / 180)) < 0.01, 'away from the corner the line is the series');
 });
 
-test('AMBER (0.12.1): its type in its own set (Montserrat at U+E100; Saira Expanded at U+E180, AMBER\'s until 0.13.0, still in the font): every glyph is in the M font, the digits\' advances are the font\'s', () => {
+test('the M font\'s further sets: AMBER\'s and POKER\'s Montserrat (0.12.1, U+E100), ID8 SPORT\'s slanted words (0.20.0, U+E180; AMBER\'s Saira Expanded there until then): every glyph is in the font, the advances are the font\'s', () => {
     const f = require('../shared/nsk_textfont_m'), g = {};
     f.glyphs.split(' ').forEach((x) => { const c = x.split(':'); g[Number(c[0])] = c[1].split(',').map(Number); });
-    assert.deepStrictEqual([f.mtBase, f.axBase], [0xE100, 0xE180]);
-    assert.deepStrictEqual(M.MFONT.mt, f.mt); assert.deepStrictEqual(M.MFONT.ax, f.ax);
+    assert.deepStrictEqual([f.mtBase, f.itBase], [0xE100, 0xE180]);
+    assert.deepStrictEqual(M.MFONT.mt, f.mt); assert.deepStrictEqual(M.MFONT.it, f.it);
     const words = ['0123456789', '-- 1/2', 'km/h', 'km', '\u00b0C', '1/min x 1000', 'READY', 'OFF', 'D S1 S8 M1 M8 P R N',
         'COMFORT', 'COMFORT+', 'SPORT', 'SPORT+', 'ECO PRO', 'ECO PRO+', 'INDIVIDUAL', 'ADAPTIVE'];
-    [[M.mt, 0xE100], [M.ax, 0xE180]].forEach((s) => words.forEach((w) => Array.from(s[0](w)).forEach((c) => assert.ok(c.charCodeAt(0) >= s[1] && g[c.charCodeAt(0)], JSON.stringify(w) + ': ' + c.charCodeAt(0).toString(16)))));
-    [[M.MT_ADV, 0xE100], [M.AX_ADV, 0xE180]].forEach((s) => Object.keys(s[0]).forEach((c) => assert.strictEqual(s[0][c], g[s[1] + (c === '\u00b0' ? 0x7F : c.charCodeAt(0))][6], 'the advance of ' + c)));     // (the degree sign at base + 0x7F)
+    const all = (f, base, ws) => ws.forEach((w) => Array.from(f(w)).forEach((c) => assert.ok(c.charCodeAt(0) >= base && g[c.charCodeAt(0)], JSON.stringify(w) + ': ' + c.charCodeAt(0).toString(16))));
+    all(M.mt, 0xE100, words);
+    Object.keys(M.MT_ADV).forEach((c) => assert.strictEqual(M.MT_ADV[c], g[0xE100 + (c === '\u00b0' ? 0x7F : c.charCodeAt(0))][6], 'the advance of ' + c));     // (the degree sign at base + 0x7F)
+    // the slanted words: every name of the drive mode with its programme, the units, READY / OFF; as wide as the upright ones they are made from
+    const slant = ['km/h', 'mph', 'RPM x 1000', 'READY', 'OFF', '\u00b0C', '\u00b0F'].concat([1, 2, 3, 4, 5, 6, 7, 8, 10].reduce((a, d) => a.concat([M.driveName(d), M.driveName(d) + '  \u00b7  S', M.driveName(d) + '  \u00b7  M']), []));
+    all(M.it, 0xE180, slant);
+    all(M.iu, 0xE180, ['bar', 'psi', 'kPa']);
+    slant.forEach((w) => Array.from(w).forEach((c, j) => assert.strictEqual(g[Array.from(M.it(w))[j].charCodeAt(0)][6], g[c.charCodeAt(0)][6], 'as wide: ' + c)));
     const at = (mode) => mk({ modeSource: 'manual', manualMode: mode }, Object.assign({}, CAR, { speed: 98, stage: 'D', program: 'D', driveMode: 'COMFORT' })).info();
     const a = at('AMBER');
     assert.deepStrictEqual([a.mSpeed.text, a.mUnit.text, a.mGear.text, a.sn7.text, a.wr0.text], [M.mt('98'), M.mt('km/h'), M.mt('D'), M.mt('220'), M.mt('260')], 'Montserrat (0.13.0)');
@@ -473,7 +479,7 @@ test('AMBER (0.12.0): the shaders draw the model\'s outline (LN: its middle, ser
     assert.deepStrictEqual([Number(c[1]), Number(c[2])], L.c);
     assert.ok(Math.abs(Number(k[1]) - L.w) < 1e-6, 'the frequency ' + k[1]);
     assert.deepStrictEqual([Number(k[2]), Number(k[3]), Number(k[4])], [L.ky, L.ay, L.L]);
-    const road = fs.readFileSync(path.join(__dirname, '..', 'shaders', 'isport.glsl'), 'utf8');
+    const road = fs.readFileSync(path.join(__dirname, '..', 'shaders', 'horizon.glsl'), 'utf8');      // (0.20.0: isport's until then)
     assert.ok(road.indexOf(L.ay.toFixed(1) + ' + (p.y - ' + L.ay.toFixed(1) + ') / ' + L.ky) >= 0, 'the road pressed as the dials');
     assert.deepStrictEqual(L.lamps, require('../shared/visible').ZONES.lamps, 'the lamps\' zone (the model does not require visible.js)');
     const at = (car) => { const m = mk({ modeSource: 'manual', manualMode: 'AMBER' }, Object.assign({}, CAR, car)); return m.uniforms('shift'); };
@@ -505,7 +511,7 @@ test('AMBER (0.13.0: LENS\'s shapes in its own light; 0.19.2, LENS gone): the sh
     has('mj = mix(5.0, 8.0, big)', 'the ticks'); has('cov(abs(t - 7.0 - mj) - mj)', 'from 7 px in');
     assert.ok(!/u_lc/.test(src) && src.indexOf('vec3 GLW') < 0, 'no second light');
     const at = (mode, car) => mk({ modeSource: 'manual', manualMode: mode }, Object.assign({}, CAR, car));
-    assert.deepStrictEqual(at('AMBER', CAR).uniforms('isport').u_lv, [1, 0, 0, 0], 'the road\'s layer');
+    assert.deepStrictEqual([at('AMBER', CAR).uniforms('horizon').u_lv, at('AMBER', CAR).uniforms('isgauge').u_lv], [[1, 0, 0, 0], [1, 0, 0, 0]], 'the road\'s layer, the car\'s');
     // from another look: the outline's own numbers at once, only the alpha runs
     const m = at('M', CAR), end = at('AMBER', CAR).uniforms('shift');
     m.configure({ modeSource: 'manual', manualMode: 'AMBER' });
@@ -659,17 +665,23 @@ test('info block: consumption, tyres in the car\'s unit, the trip, now playing, 
         tripKm: 37, tripMin: 64, avgSpeed: 51.4, speedUnit: 'km/h', title: null, artist: null });
     const i8 = (car) => mk({ modeSource: 'manual', manualMode: 'ID8' }, car).info();       // ID8: the info block (the bottom layout, larger)
     // ID8 SPORT (Dec 6 2026): the tyres, each pressure and its temperature (a dash where unknown; 0.10.2: the unit in one label over the car);
-    // 0.9.12: the widget on the right, on its first page the trip; 0.14.0: the widget in the plate, the tyres its last page, the power and the
-    // torque where it was (no torque here: dashes); the range by the fuel gauge (wr4) until 0.17.3
+    // 0.14.0: the widget in the plate, the power and the torque where it was (no torque here: dashes); the range by the fuel gauge (wr4) until
+    // 0.17.3; 0.20.0: the tyres its first page, each pressure with its unit after it (wr0..wr3), its temperature under it (wr4..wr6, bstV)
     const tt = { driveMode: 4, tyreTemps: { FL: 24, FR: null, RL: 25, RR: 26 } };
-    let inf = mk({}, Object.assign({}, base, tt)).info();
-    assert.deepStrictEqual(['tFL', 'tFR', 'tRL', 'tRR', 'lbl0', 'unit0', 'sub0', 'lbl2', 'wr0', 'wr1', 'wr2', 'wr3', 'wr4'].map((k) => inf[k].text),
-        ['', '', '', '', '', '', '', '', '', '', '', '', '']);
+    let inf = mk({ bcPage: 'id8m:trip' }, Object.assign({}, base, tt)).info();
+    assert.deepStrictEqual(['tFL', 'tFR', 'tRL', 'tRR', 'lbl0', 'unit0', 'sub0', 'lbl2', 'wr0', 'wr1', 'wr2', 'wr3', 'wr4', 'bstV'].map((k) => inf[k].text),
+        ['', '', '', '', '', '', '', '', '', '', '', '', '', '']);
     assert.deepStrictEqual(['val0', 'lbl1', 'ln2a', 'ln2b', 'mCoolL', 'mCoolV', 'mOilL', 'mOilV'].map((k) => inf[k].text),
         ['37 km', 'TRIP', '1:04 h  \u00b7  \u00d8 51 km/h', '\u00d8 9.8 l/100km', 'POWER \u00b7 hp', '\u2014', 'TORQUE \u00b7 Nm', '\u2014'], 'ID8 SPORT: the trip in the widget');
-    inf = mk({ bcPage: 'id8m:tyres' }, Object.assign({}, base, tt)).info();
-    assert.deepStrictEqual(['tFL', 'tFR', 'tRL', 'tRR', 'lbl1', 'lbl0', 'unit0', 'sub0', 'lbl2', 'wr0', 'wr1', 'wr2', 'wr3', 'val0'].map((k) => inf[k].text),
-        ['2.4', '2.4', '\u2014', '2.5', 'TYRES \u00b7 BAR', '', '', '', '', '24\u00b0C', '\u2014\u00b0C', '25\u00b0C', '26\u00b0C', ''], 'ID8 SPORT: the tyres\' page');
+    inf = mk({}, Object.assign({}, base, tt)).info();
+    const P = (n, u) => M.sq(n) + ' ' + M.iu(u);
+    assert.deepStrictEqual(['tFL', 'tFR', 'tRL', 'tRR', 'lbl1', 'lbl0', 'unit0', 'sub0', 'lbl2', 'val0', 'ln2a', 'ln2b'].map((k) => inf[k].text).join(''), '', 'ID8 SPORT, the tyres\' page: nothing else in the plate\'s left part');
+    assert.deepStrictEqual(['wr0', 'wr1', 'wr2', 'wr3', 'wr4', 'wr5', 'wr6', 'bstV'].map((k) => inf[k].text),
+        [P('2.4', 'bar'), P('2.4', 'bar'), '\u2014', P('2.5', 'bar'), '24\u00b0C', '\u2014\u00b0C', '25\u00b0C', '26\u00b0C'], 'ID8 SPORT: the pressures and the temperatures');
+    // in kPa the left ones start further left, clear of the leaders; in no unit the number alone
+    const kp = (u) => mk({}, Object.assign({}, base, tt, { pUnit: u, tyres: { FL: 240, FR: 240, RL: 260, RR: 260 } })), x = (m, k) => m.slots().filter((sl) => sl.key === k)[0].x;
+    assert.deepStrictEqual([kp('kPa').info().wr2.text, kp(null).info().wr2.text], [P('260', 'kPa'), M.sq('260')]);
+    assert.deepStrictEqual(['wr0', 'wr1', 'wr2', 'wr3'].map((k) => x(kp('kPa'), k) - x(kp('psi'), k)), [-30, 0, -30, 0]);
     // ID8 (0.9.12): one card on the right, as the G05's widget; its first page the trip (the range until 0.17.3), the others by BC (bcPage)
     const pg8 = (car, page) => mk({ modeSource: 'manual', manualMode: 'ID8', bcPage: page ? 'info:' + page : '' }, car).info();
     inf = i8(base);
@@ -880,9 +892,9 @@ test('ID8 SPORT (0.14.0): the power (PS, from the car\'s torque and rpm) and the
     assert.deepStrictEqual([k.mCoolL.text, k.mOilL.text].filter((x) => /POWER|TORQUE/.test(x)), [], 'ID8 SPORT only (ID8\'s own coolant reading in these keys)');
     // the shader's bars start where the model's widget edge is (262 px right of the rev bar's outer line) and end at the hairline's right end
     const fs = require('../shared/nsk_shaders.js').layers.isrev.fs;
-    assert.ok(/w = u - 262\.0/.test(fs) && /e = u_gz\.w - p\.x/.test(fs), 'isrev: the bars from the widget\'s edge to the hairline\'s end');
+    assert.ok(/wu = u - 262\.0/.test(fs) && /er = u_rh\.y - p\.x/.test(fs), 'isrev: the bars from the widget\'s edge to the hairline\'s end');
     const boxes = mk({ modeSource: 'manual', manualMode: 'ID8M' }, car).layoutBoxes().boxes.map((b) => b.id);
-    assert.ok(boxes.indexOf('powerBar') >= 0 && boxes.indexOf('torqueBar') >= 0 && boxes.indexOf('car') < 0, 'the bars in the layout; the car only on the tyres\' page');
+    assert.ok(boxes.indexOf('powerBar') >= 0 && boxes.indexOf('torqueBar') >= 0 && boxes.indexOf('car') >= 0, 'the bars in the layout; the car on the first page (0.20.0)');
 });
 
 test('HORIZON (0.15.0): the rpm as dawn on the horizon (the horizon layer; its sky and floor the bg layer\'s), the shaders\' numbers the model\'s; the row, the gear\'s number after its letter; dashes without data', () => {
@@ -922,7 +934,7 @@ test('HORIZON (0.15.0): the rpm as dawn on the horizon (the horizon layer; its s
     assert.strictEqual(mkNoText({ modeSource: 'manual', manualMode: 'HORIZON' }, car).to.key, 'm', 'without text layers: M');
 });
 
-test('POKER (0.18.0, after the owner\'s picture): two dials ringed with chips (mgauge, hexa, assist), the box and the row (assist), the cards (temps), the horizon and the road (bg), the car (isport), the shaders\' numbers the model\'s; the readings; dashes without data', () => {
+test('POKER (0.18.0, after the owner\'s picture): two dials ringed with chips (mgauge, hexa, assist), the box and the row (assist), the cards (temps), the horizon and the road (bg), the car (isgauge; isport until 0.20.0), the shaders\' numbers the model\'s; the readings; dashes without data', () => {
     const fs = require('fs'), path = require('path'), P = M.PK, C = P.cards, f1 = (v) => v.toFixed(1), rd = (d, n) => (d * Math.PI / 180).toFixed(n);
     const src = (n) => fs.readFileSync(path.join(__dirname, '..', 'shaders', n + '.glsl'), 'utf8');
     const G = src('mgauge'), H = src('hexa'), A = src('assist'), T = src('temps'), B = src('bg');
@@ -960,7 +972,7 @@ test('POKER (0.18.0, after the owner\'s picture): two dials ringed with chips (m
     assert.deepStrictEqual(f3(m.uniforms('mgauge').u_pr), f3([1, 0.5, lim, sp]), 'mgauge: its alpha, 3500 of 7000, the predicted limit, the speed');
     assert.deepStrictEqual(f3(m.uniforms('hexa').u_pv), f3([1, 0.5, sp, 0]), 'hexa: the needles');
     assert.deepStrictEqual(f3(m.uniforms('temps').u_ps), f3([54 / 80, 0.6, 40 / 70, 66 / 83]), 'the cards\' bars: the oil 50..130, the boost 0..2 bar, the coolant 50..120; the fuel of the tank');
-    assert.deepStrictEqual([m.uniforms('temps').u_wm.slice(2), m.uniforms('assist').u_pk, m.uniforms('bg').u_mw[3], m.uniforms('isport').u_lv], [[1, 1], [1, 1, 0, 0], 1, [1, 0, P.road.car[2], P.road.car[1]]]);
+    assert.deepStrictEqual([m.uniforms('temps').u_wm.slice(2), m.uniforms('assist').u_pk, m.uniforms('bg').u_mw[3], m.uniforms('isgauge').u_lv], [[1, 1], [1, 1, 0, 0], 1, [1, 0, P.road.car[2], P.road.car[1]]]);
     assert.deepStrictEqual([m.rect('mgauge'), m.rect('hexa')], [[100, 63, 1720, 542], [150, 113, 1620, 442]], 'the dials, their ticks');
     const t = (mm) => { const i = mm.info(), o = {}; Object.keys(i).forEach((k) => { o[k] = i[k].text; }); return o; };
     const a = t(m);
@@ -1011,14 +1023,20 @@ test('no reading BMW\'s strip shows (0.17.3, the owner: "our data and the factor
     assert.ok(Object.keys(M.PAGES).every((g) => M.PAGES[g].indexOf('range') < 0), 'no range page');
     // the fuel's gauges stay (the owner: "keep the gauges"): ID8 SPORT's gauge, POKER's bar (its stack until 0.18.0), AMBER's bar
     const lit = (mode, layer, key, j) => mk({ modeSource: 'manual', manualMode: mode }, car).uniforms(layer)[key][j];
-    assert.ok(lit('ID8M', 'isrev', 'u_g1', 3) > 0 && lit('POKER', 'temps', 'u_ps', 3) > 0 && lit('AMBER', 'shift', 'u_lb', 0) > 0);
+    assert.ok(lit('ID8M', 'isgauge', 'u_g1', 3) > 0 && lit('POKER', 'temps', 'u_ps', 3) > 0 && lit('AMBER', 'shift', 'u_lb', 0) > 0);
 });
 
-test('one car in every look (the owner, Dec 6 2026): M, ID8 SPORT and the info block\'s tyre card draw shaders/car.glsl\'s car, and only those', () => {
+test('one car in every look but ID8 SPORT (the owner, Dec 6 2026): M and the info block\'s tyre card draw shaders/car.glsl\'s car, and only those; ID8 SPORT its whole car (0.20.0, after its picture) on its tyres\' page', () => {
     Object.keys(shaders.layers).forEach((l) => {
         const has = /void carIcon\(/.test(shaders.layers[l].fs), calls = /\bcarIcon\(acc/.test(shaders.layers[l].fs);
-        assert.strictEqual(has && calls, ['mgauge', 'isport', 'info'].indexOf(l) >= 0, l);
+        assert.strictEqual(has && calls, ['mgauge', 'info'].indexOf(l) >= 0, l);
     });
+    const is = (o) => { const m = mk(Object.assign({ modeSource: 'manual', manualMode: 'ID8M' }, o)); return [m.uniforms('info').u_iv || [0, 0, 0, 0], m.uniforms('isport').u_ic[3], (m.uniforms('info').u_ik || [])[3], m.rect('info')]; };
+    const a = is({}), b = is({ bcPage: 'id8m:trip' }), off = is({ info: false });
+    assert.ok(a[0][2] === 1 && a[1] === 1 && a[2] === 0, 'the tyres\' page: the whole car, what is round it, no four wheels');
+    assert.ok(a[3][0] <= a[0][0] - 100 && a[3][0] + a[3][2] >= a[0][0] + 100 && a[3][1] <= a[0][1] - 180 && a[3][1] + a[3][3] >= a[0][1] + 185, 'the info layer\'s rectangle round it, its shadow and the dots: ' + a[3]);
+    assert.deepStrictEqual([b[0][2], b[1], off[1]], [0, 0, 0], 'another page, the info block off: none');
+    assert.strictEqual(mk({ modeSource: 'manual', manualMode: 'ID8', bcPage: 'info:tyres' }).uniforms('info').u_iv[2], 0, 'no other look');
     // the info block's car is shown on ID8's tyres page (0.9.12: its card on the right, 1.15 times: 0.506), not on its first page (the trip)
     const u = mk({ modeSource: 'manual', manualMode: 'ID8', bcPage: 'info:tyres' }).uniforms('info');
     assert.ok(u.u_ik[3] === 1 && Math.abs(u.u_ik[2] - 0.44 * 1.15) < 1e-9, 'ID8 tyres ' + u.u_ik);

@@ -16,7 +16,8 @@ const GAP = 3;                                   // px between two things, at le
 const ALLOWED = [['shelf', 'kmh'], ['shelf', 'nodata'], ['kmh', 'nodata'], ['nodata', 'text mUnit'],      // M: NO DATA replaces its unit too
     ['assistSign', 'text slV'],                                                                               // 0.9.0: the sign's number on the sign
     ['nodata', 'text mSpeed'],                 // M (Dec 5 2026): NO DATA, in its unit's place, shows only with the speed's two dashes, never a number
-    ['drvBox', 'text drv'],                    // ID8 SPORT (Dec 6 2026): the drive mode's name in its box (0.10.2: the tyres' leaders went)
+    ['drvBox', 'text drv'],                    // ID8 SPORT (Dec 6 2026): the drive mode's name in its box
+    ['tyreLineL0', 'tyreLeadL0'], ['tyreLineL1', 'tyreLeadL1'], ['tyreLineR0', 'tyreLeadR0'], ['tyreLineR1', 'tyreLeadR1'],      // 0.20.0: each tyre's line and its end to the wheel, one stroke
     // 0.18.0, POKER: the drive mode in its box; each card's word, number and unit on it; the widget's other pages on the wide card
     ['pkBox', 'text drv']]
     .concat([['mOilL', 'mOilV', 'unit0'], ['wr5', 'bstV', 'val0'], ['mCoolL', 'mCoolV', 'lbl2']].reduce((a, ks, j) => a.concat(ks.map((k) => ['pkCard' + j, 'text ' + k])), []))
@@ -37,14 +38,14 @@ const WORST_M = { mGear: M.sq('8'), mSpeed: M.sq('388'), mUnit: 'km/h', mCoolL: 
 const WORST_MS = { mCoolV: '215', mCoolL: '\u00b0F', mOilV: '215', mOilL: '\u00b0F', bstL: '1/min x 1000', bstV: M.sq('8'), mGear: M.sq('D'),
     wr0: '288\u00b0F', wr1: '288\u00b0F', wr2: '288\u00b0F', wr3: '288\u00b0F' };
 const INFO_KEYS = M.INFO_SLOTS.map((sl) => sl.key);
-// ID8 SPORT (Dec 6 2026): the tyres' pressures, the label over the car (0.10.2: the unit in it; unit0, sub0, lbl2 empty), the temperatures;
-// each the widest of what it can show
+// ID8 SPORT (Dec 6 2026): each reading the widest of what it can show
 // 0.14.0: the tyres a page of the widget in the plate (PAGE_WORST.id8m.tyres); always: the power and the torque where the widget was (M's
 // temperature keys: each word, each number at its widest, a dash); the range by the fuel gauge (wr4) from 0.14.0 to 0.17.2
 const WORST_IS = { mCoolL: ['POWER \u00b7 hp'], mOilL: ['TORQUE \u00b7 Nm'], mCoolV: ['888', '999', '\u2014'].map(M.sq), mOilV: ['888', '999', '\u2014'].map(M.sq) };      // (more than 999: a dash)
 // 0.9.4, the BC button's pages: the keys each page owns and their widest strings (null: a song, its whole rect; a list: each measured).
 // 0.9.12 (the widgets on the right): every page of ID8 and ID8 SPORT, their first ones too (M's first: WORST.side)
 const TEMPS = ['-40\u00b0C', '288\u00b0F', '\u2014\u00b0F'], PRES = ['2.4', '240', '35', '\u2014'];
+const isPres = (u) => ({ bar: ['2.4', '3.0'], kPa: ['240', '388'], psi: ['35', '58'] })[u].map((x) => M.sq(x) + ' ' + M.iu(u)).concat(['\u2014']);      // 0.20.0, ID8 SPORT's: in the car's unit, after the number
 const TRIP_LONG = '99:59 h  \u00b7  \u00d8 288 km/h', CONS_LONG = ['\u00d8 88.8 l/100km', '\u00d8 88.8 mpg', '\u00d8 88.8 km/l'];
 const PAGE_WORST = {
     info: {             // (0.17.0: val0 and unit0 the route card's: the trip's units in wr0..wr3, the tyres' front temperatures in lbl0 and lbl2; 0.17.3: no range page)
@@ -60,11 +61,12 @@ const PAGE_WORST = {
         trip: { lbl0: 'TRIP', val0: '99999 km', lbl2: 'TIME', ln2a: '99:59 h' },
         media: { lbl0: 'NOW PLAYING', ln2a: null, ln2b: null },
     },
-    id8m: {             // 0.14.0: the widget in the plate, the tyres round the car its last page (the power and the torque: WORST_IS; 0.17.3: no range page)
-        keys: ['val0', 'lbl1', 'ln2a', 'ln2b', 'tFL', 'tFR', 'tRL', 'tRR', 'wr0', 'wr1', 'wr2', 'wr3'],
+    id8m: {             // 0.14.0: the widget in the plate (the power and the torque: WORST_IS; 0.17.3: no range page); 0.20.0: the tyres round the car
+        // the first page: each pressure with its unit after it (wr0..wr3), its temperature under its line
+        keys: ['val0', 'lbl1', 'ln2a', 'ln2b', 'tFL', 'tFR', 'tRL', 'tRR', 'wr0', 'wr1', 'wr2', 'wr3', 'wr4', 'wr5', 'wr6', 'bstV'],
         trip: { lbl1: 'TRIP', val0: '99999 km', ln2a: TRIP_LONG, ln2b: CONS_LONG },
         media: { lbl1: 'NOW PLAYING', ln2a: null, ln2b: null },
-        tyres: { lbl1: ['TYRES \u00b7 BAR', 'TYRES \u00b7 KPA', 'TYRES \u00b7 PSI'], tFL: PRES, tFR: PRES, tRL: PRES, tRR: PRES, wr0: TEMPS, wr1: TEMPS, wr2: TEMPS, wr3: TEMPS },
+        tyres: { wr0: isPres, wr1: isPres, wr2: isPres, wr3: isPres, wr4: TEMPS, wr5: TEMPS, wr6: TEMPS, bstV: TEMPS },
     },
     curve: {            // 0.10.0, CURVE's widget in the middle: now playing (no label, as the owner's picture; nothing playing: its name and a dash) first
         keys: INFO_KEYS_ALL(),
@@ -155,6 +157,7 @@ function cases() {
             out.push({ design: design, mode: mode, base: mode });
             const g = M.PAGE_GROUP[mode === 'HORIZON' ? 'hz' : mode === 'POKER' ? 'pk' : mode.toLowerCase()];     // (CURVE: 'curve')
             M.PAGES[g].slice(1).forEach((pg) => out.push({ design: design, mode: mode, base: mode, page: g + ':' + pg }));      // 0.9.4: every page
+            if (mode === 'ID8M') ['kPa', 'psi'].forEach((u) => out.push({ design: design, mode: mode, base: mode, unit: u }));      // 0.20.0: its pressures with each unit (bar: the others)
             out.push({ design: design, mode: mode, base: mode, route: true });            // 0.9.10: the route card (0.17.0: in its own place, over every page)
             M.PAGES[g].slice(1).forEach((pg) => out.push({ design: design, mode: mode, base: mode, page: g + ':' + pg, route: true }));
         });
@@ -167,7 +170,7 @@ function problems(c) {
     CUT = [];
     // CURVE (0.10.0): the speed's unit follows the number: at the widest speed the car shows (three digits); AMBER (0.12.0): \u00b0C after the
     // coolant too, at its widest (km after the range until 0.17.3)
-    const car = Object.assign({}, CAR, c.mode === 'CURVE' ? { speed: 288 } : c.mode === 'AMBER' ? { speed: 288, coolant: 150 } : {}, c.route ? R_CAR : {});
+    const car = Object.assign({ pUnit: c.unit || 'bar' }, CAR, c.mode === 'CURVE' ? { speed: 288 } : c.mode === 'AMBER' ? { speed: 288, coolant: 150 } : {}, c.route ? R_CAR : {});
     for (let i = 0; i < 90; i++) m.step(33, car);
     const lb = m.layoutBoxes();
     const grp = M.PAGE_GROUP[m.to.key], pg = m._page(m.to.key);
@@ -188,7 +191,7 @@ function problems(c) {
             return;
         }
         if (PW && PW.keys.indexOf(sl.key) >= 0) {
-            const w = PW[pg][sl.key];
+            const w0 = PW[pg][sl.key], w = typeof w0 === 'function' ? w0(car.pUnit) : w0;
             if (w === undefined) return;
             const bs = (Array.isArray(w) ? w : [w]).map((x) => textBox(sl, x));
             items.push({ id: 'text ' + sl.key, layer: 'text', box: bs.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]) });
@@ -247,13 +250,13 @@ function problems(c) {
             items.push({ id: 'text ' + sl.key, layer: 'text', box: textBox(sl, WORST_MS[sl.key]) });
             return;
         }
-        const wg = sl.key === 'mGear' && m.to.key === 'id8m' ? M.sq('D8') : sl.key === 'bstL' && m.to.key === 'id8m' ? 'RPM x 1000' : mm && WORST_MS[sl.key] ? WORST_MS[sl.key] : WORST_M[sl.key];      // 0.9.0: ID8 SPORT shows D and the gear
+        const wg = sl.key === 'mGear' && m.to.key === 'id8m' ? M.sq('D8') : sl.key === 'bstL' && m.to.key === 'id8m' ? M.it('RPM x 1000') : sl.key === 'mUnit' && m.to.key === 'id8m' ? M.it('km/h') : mm && WORST_MS[sl.key] ? WORST_MS[sl.key] : WORST_M[sl.key];      // 0.9.0: ID8 SPORT shows D and the gear
         const wm = m.to.nums === 'tx' ? unsq(wg) : wg;      // 0.9.0: ID8 shows the plain numerals
         const text = M.SCALE_KEYS.indexOf(sl.key) >= 0 || M.WR_KEYS.indexOf(sl.key) >= 0 ? inf[sl.key].text : mk ? (inf[sl.key].color[3] > 0 ? wm : '') : worst[sl.key];
         if (text === '') return;
         items.push({ id: 'text ' + sl.key, layer: 'text', box: textBox(sl, text) });
     });
-    const name = c.design + ' ' + c.mode + (c.page ? ' ' + c.page : '') + (c.route ? ' route' : '');
+    const name = c.design + ' ' + c.mode + (c.page ? ' ' + c.page : '') + (c.route ? ' route' : '') + (c.unit ? ' ' + c.unit : '');
     const bad = CUT.map((x) => name + ': ' + x);
     for (let i = 0; i < items.length; i++) {
         const a = items[i];

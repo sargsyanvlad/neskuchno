@@ -209,6 +209,8 @@ ID8 и CURVE: кнопка BC до страницы шин): фото; чита�
 
 **38. WHITE RING убран (новое в 0.19.3).** (а) Страница приложения: восемь картинок (AUTO, M, ID8 SPORT, CURVE, ID8; AMBER, HORIZON, POKER) и карточка состояния шире, на два места; WHITE RING нет; касание каждой картинки выбирает эту тему. (б) Если до обновления был выбран WHITE RING: после Show показывается M. (в) HORIZON выглядит как в 0.19.2 (его свет теперь в слое с новым именем `horizon`). (г) **Log**: в строке здоровья 15 слоёв + 48 текстовых (было 16 + 48). Фото страницы и HORIZON.
 
+**39. ID8 SPORT в деталях (новое в 0.20.0).** Выберите ID8 SPORT (или Comfort при AUTO). (а) Стоя в D, фото всей приборки и крупно плашки слева: синяя машина сверху целиком, вокруг неё точки-кольца, у каждого колеса давление с единицей над линией и температура под ней, выноски к колёсам; ничего не налезает друг на друга и не обрезано. (б) Тонкие линии (гравировка плашки, полосы красной ленты, штриховка шкалы оборотов) видны, не мерцают и не рябят на ходу. (в) Справа внизу: деления температуры ОЖ и топлива совпадают с тем, что показывала штатная приборка. (г) Кнопка BC: шины, поездка, сейчас играет и снова шины. (д) Приборка не гаснет и не моргает: добавлен 64-й слой (**Log**: 16 слоёв + 48 текстовых). Если моргнула или погасла: **Hide** и сообщите. (е) AMBER и POKER выглядят как в 0.19.3 (их машина сзади теперь в другом слое).
+
 ## Условия остановки (STOP)
 Остановиться, нажать Hide, не ездить с Neskuchno, прислать фото, если:
 - хоть одна родная лампа или сообщение закрыты или затемнены нашими слоями;
@@ -428,6 +430,8 @@ lit edge without teeth (a close photo); LENS's lit glass a thin glow along the l
 **37. LENS taken out (new in 0.19.2).** (a) The app page: no LENS (which pictures there are: step 38). (b) If LENS was chosen before the update: M shows after Show. (c) AMBER looks as in 0.19.1. A photo of the page and of AMBER.
 
 **38. WHITE RING taken out (new in 0.19.3).** (a) The app page: eight pictures (AUTO, M, ID8 SPORT, CURVE, ID8; AMBER, HORIZON, POKER) and the status card wider, two places; no WHITE RING; a tap on each picture chooses that look. (b) If WHITE RING was chosen before the update: M shows after Show. (c) HORIZON looks as in 0.19.2 (its light is now in a layer with a new name, `horizon`). (d) **Log**: the health line says 15 layers + 48 text (16 + 48 before). A photo of the page and of HORIZON.
+
+**39. ID8 SPORT in detail (new in 0.20.0).** Choose ID8 SPORT (or Comfort with AUTO). (a) Standing in D, a photo of the whole cluster and a close one of the plate on the left: the blue car from above, whole, rings of dots round it, by each wheel the pressure with its unit over a line and the temperature under it, a leader to the wheel; nothing on anything else, nothing cut. (b) The fine lines (the plate's engraving, the red stripe's lines, the rev bar's hatching) show and do not flicker or shimmer while driving. (c) Bottom right: the coolant's and the fuel's segments agree with what the factory cluster showed. (d) The BC button: tyres, trip, now playing, tyres again. (e) The cluster does not go dark or blink: there is a 64th layer (**Log**: 16 layers + 48 text). If it does: **Hide** and report. (f) AMBER and POKER look as in 0.19.3 (their car from behind is in another layer now).
 
 ## STOP conditions
 Stop, press Hide, do not drive with Neskuchno, send photos, if:

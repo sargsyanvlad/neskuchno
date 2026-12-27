@@ -12,14 +12,19 @@ Two sets of glyphs in one R8 distance-field atlas, in cluster-render's `font` fo
     SIL OFL 1.1, licenses/OFL-Inter.txt), only what CURVE writes (the digits, - . /, km/h, 1/min x 1000, the gears D S M P R N, READY,
     OFF: a small atlas is a quick Show), at U+E080 + the ASCII code (lt() in the model picks them).
   - 0.12.1, the lens-shaped looks' type, after their pictures (AMBER's; LENS went in 0.19.2): Montserrat (wght 400, SIL OFL 1.1, licenses/OFL-Montserrat.txt) at U+E100
-    + the ASCII code (mt(): LENS's numerals, speed, gear and words, AMBER's scale numerals and row), and Saira Expanded (wdth 125, wght 400,
-    AX_X times as wide) at U+E180 + the ASCII code (ax(): AMBER's speed, gear, km/h, drive mode and rev counter's unit); only what they
-    write (the digits, - . / +, km/h, 1/min x 1000, the gears, READY, OFF, the drive modes' names, the degree sign at base + 0x7F).
+    + the ASCII code (mt(); 0.18.0: every letter), the degree sign at base + 0x7F.
+  - 0.20.0, ID8 SPORT's slanted words, after its picture (km/h, bar, RPM x 1000, the drive mode): the words' own glyphs (Saira, as above)
+    leaning IT_LEAN px right per px up, at U+E180 + the ASCII code (it(): the degree sign at base + 0x7F, the middle dot at base + 0x7E); only
+    what it writes. The pressures' units (IU_CHARS) once more IU_K times as large, at U+E180, U+E181 ... (iu()), so a pressure and its small
+    slanted unit are one string. Made from the words' baked fields (oblique()), so no font of its own. Until then Saira Expanded (AMBER's until 0.13.0,
+    unused since) was there.
 All sets share one line height (the text layer's size maps to it) and one baseline; the model sizes a layer from the cap heights this
 writes (sq.cap / tx.cap, atlas px) so a numeral gets the cap height it wants.
 
   NSK_ORBITRON=<Orbitron[wght].ttf of google/fonts ofl/orbitron> NSK_SAIRA=<Saira[wdth,wght].ttf of ofl/saira> \
   NSK_INTER=<Inter[opsz,wght].ttf of ofl/inter> NSK_MONTSERRAT=<Montserrat[wght].ttf of ofl/montserrat> python3 -I tools/bake_textfont_m.py
+  python3 -I tools/bake_textfont_m.py --from-baked        without the fonts: every set but the slanted one as baked before (its field byte
+                                                          for byte the same), the slanted one made anew from the words' fields
 Writes   shared/nsk_textfont_m.js            the atlas (deflated, base64), its size, the line, the field's range, the table, the cap heights
          tools/generated/textfont_m_r8.npy   the atlas for the offline previews
 Needs Pillow, numpy, scipy, fontTools. Nothing here is needed by the car build: the baked module is committed.
@@ -50,14 +55,13 @@ TX_CHARS = [chr(c) for c in range(0x20, 0x7f)] + ['°', '·', '–', '—']
 LT = 0xE080                  # 0.10.0, CURVE's light set: LT + ord(c)
 LT_CHARS = ' -./0123456789ADEFMNOPRSYhikmnx'      # what CURVE writes: numerals, km/h, 1/min x 1000, the gears, READY, OFF
 LT_AXES = {'opsz': 32, 'wght': 300}
-# 0.12.1: LENS's and AMBER's sets (what they write; the degree sign at base + 0x7F)
-LN_CHARS = ' +-./0123456789ACDEFILMNOPRSTUVYhikmnx\u00b0'
 MT = 0xE100                  # Montserrat, wght 400: MT + ord(c)
 MT_CHARS = ' +-./0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz\u00b0'     # 0.18.0: every letter (POKER's words: Oil Temp, Boost, Coolant, x1000 rpm, the drive modes, the units)
 MT_AXES = {'wght': 400}
-AX = 0xE180                  # Saira Expanded, wdth 125, wght 400, AX_X times as wide: AX + ord(c)
-AX_AXES = {'wdth': 125, 'wght': 400}
-AX_X = 1.13                  # AMBER's picture's 82 is a fifth wider than Saira's widest
+IT = 0xE180                  # 0.20.0, the words leaning: IT + ord(c)
+IT_CHARS = ' /01ACDEFILMNOPRSTUVYabhikmprsx\u00b0\u00b7'     # km/h, mph, bar, psi, kPa, RPM x 1000, READY, OFF, the drive modes' names with their programme, the degree sign
+IT_LEAN = 0.21               # px right per px up (12 degrees, as the picture's)
+IU_CHARS, IU_K = 'barpsikP', 0.72      # the units after a tyre's pressure: IT + their place here
 
 
 def instance(path, axes, tag):
@@ -93,7 +97,57 @@ def glyph(font, ch, asc_line, xs=1.0, src=None):
     return {'ch': ch, 'adv': adv, 'img': field, 'left': l0, 'top': asc_line + t0}
 
 
+def oblique(g, ch, asc_line, cap, k=1.0):
+    """A word's glyph leaning IT_LEAN px right per px up, about the middle of its capitals' height (so a centred word stays centred), k times as
+    large about its foot: its baked field sampled four times as fine along the lean, its edge found there, and the field made again from it."""
+    out = {'ch': ch, 'adv': g['adv'] * k, 'img': None}
+    if g['img'] is None:
+        return out
+    from scipy import ndimage
+    h, w = g['img'].shape
+    lean = lambda y: (asc_line - cap / 2.0 - y) * IT_LEAN                      # how far right a point y px under the line's top goes
+    if k != 1.0:
+        # the new cell: the old one's ink k times as large about the line's left end and foot, with the field's room round it
+        l0, t0 = int(np.floor((g['left'] + PAD) * k + min(0.0, lean(asc_line)))) - PAD, int(np.floor(asc_line + (g['top'] + PAD - asc_line) * k)) - PAD
+        W = int(np.ceil((g['left'] + w - PAD) * k + lean(t0 + PAD))) + PAD - l0
+        H = int(np.ceil(asc_line + (g['top'] + h - PAD - asc_line) * k)) + PAD - t0
+    else:
+        l0, t0, H = g['left'] + int(np.floor(lean(g['top'] + h))), g['top'], h
+        W = w + int(np.ceil(lean(g['top']))) - (l0 - g['left'])
+    ys, xs = (np.mgrid[0:H * SS, 0:W * SS] + 0.5) / SS                          # the new cell's points, px
+    oy, ox = asc_line + (ys + t0 - asc_line) / k - g['top'], (xs + l0 - lean(ys + t0)) / k - g['left']
+    src = ndimage.map_coordinates(g['img'].astype(np.float32), [oy - 0.5, ox - 0.5], order=1, mode='constant', cval=0.0)
+    return dict(out, img=sdf_from_mask(src > 127.5, SPREAD, SS), left=l0, top=t0)
+
+
+def from_baked():
+    """The sets baked before, without the slanted one: their glyphs (fields and metrics), the line and the cap heights."""
+    atlas = np.load(os.path.join(ROOT, 'tools', 'generated', 'textfont_m_r8.npy'))
+    src = open(os.path.join(ROOT, 'shared', 'nsk_textfont_m.js')).read()
+    meta = json.loads(src[src.index('const D = ') + 10:src.index(';\n', src.index('const D = '))])
+    glyphs = []
+    for row in meta['glyphs'].split(' '):
+        code, v = row.split(':')
+        x, y, w, h, left, top, adv = [int(n) for n in v.split(',')]
+        if IT <= int(code) < IT + 0x80:
+            continue
+        glyphs.append({'ch': chr(int(code)), 'adv': adv, 'img': atlas[y:y + h, x:x + w].copy() if w else None, 'left': left, 'top': top})
+    caps = {k: meta[k]['cap'] for k in ('sq', 'tx', 'lt', 'mt')}
+    return glyphs, meta['line'], int(round(meta['tx']['capTop'] + meta['tx']['cap'])), caps
+
+
 def main():
+    if '--from-baked' in sys.argv:
+        glyphs, line, asc_line, caps = from_baked()
+    else:
+        glyphs, line, asc_line, caps = from_fonts()
+    tx = {g['ch']: g for g in glyphs}
+    glyphs += [oblique(tx[c], chr(IT + {'\u00b0': 0x7F, '\u00b7': 0x7E}.get(c, ord(c))), asc_line, caps['tx']) for c in IT_CHARS]
+    glyphs += [oblique(tx[c], chr(IT + j), asc_line, caps['tx'], IU_K) for j, c in enumerate(IU_CHARS)]
+    write(glyphs, line, asc_line, caps)
+
+
+def from_fonts():
     if not all(os.path.exists(f) for f in (ORBITRON, SAIRA, INTER, MONTSERRAT)):
         raise SystemExit('set NSK_ORBITRON, NSK_SAIRA, NSK_INTER and NSK_MONTSERRAT to the variable .ttf files of google/fonts ofl/orbitron, ofl/saira, ofl/inter and ofl/montserrat')
     tx = ImageFont.truetype(instance(SAIRA, TX_AXES, 'saira%d' % TX_AXES['wght']), EM * SS)
@@ -111,8 +165,10 @@ def main():
     pua = lambda base, c: chr(base + (0x7F if c == '\u00b0' else ord(c)))
     mt = ImageFont.truetype(instance(MONTSERRAT, MT_AXES, 'montserrat%d' % MT_AXES['wght']), EM * SS)
     glyphs += [glyph(mt, pua(MT, c), asc_line, 1.0, c) for c in MT_CHARS]
-    ax = ImageFont.truetype(instance(SAIRA, AX_AXES, 'saira%dw%d' % (AX_AXES['wdth'], AX_AXES['wght'])), EM * SS)
-    glyphs += [glyph(ax, pua(AX, c), asc_line, AX_X, c) for c in LN_CHARS]
+    return glyphs, line, asc_line, {'sq': cap(sq, 'H'), 'tx': cap(tx, 'H'), 'lt': cap(lt, 'H'), 'mt': cap(mt, 'H')}
+
+
+def write(glyphs, line, asc_line, caps):
     order = sorted([g for g in glyphs if g['img'] is not None], key=lambda g: -g['img'].shape[0])
     x = y = shelf = 0
     for g in order:
@@ -135,29 +191,29 @@ def main():
         else:
             h, w = g['img'].shape
             rows.append('%d:%d,%d,%d,%d,%d,%d,%d' % (ord(g['ch']), g['x'], g['y'], w, h, g['left'], g['top'], adv))
-    capS, capT, capL, capM, capA = cap(sq, 'H'), cap(tx, 'H'), cap(lt, 'H'), cap(mt, 'H'), cap(ax, 'H')
-    meta = {'w': ATLAS_W, 'h': atlas_h, 'line': line, 'sdf': SPREAD, 'glyphs': ' '.join(rows), 'em': EM, 'sqBase': SQ, 'ltBase': LT, 'mtBase': MT, 'axBase': AX,
+    capS, capT, capL, capM = caps['sq'], caps['tx'], caps['lt'], caps['mt']
+    meta = {'w': ATLAS_W, 'h': atlas_h, 'line': line, 'sdf': SPREAD, 'glyphs': ' '.join(rows), 'em': EM, 'sqBase': SQ, 'ltBase': LT, 'mtBase': MT, 'itBase': IT,
             'sq': {'cap': round(capS, 2), 'capTop': round(asc_line - capS, 2)}, 'tx': {'cap': round(capT, 2), 'capTop': round(asc_line - capT, 2)},
             'lt': {'cap': round(capL, 2), 'capTop': round(asc_line - capL, 2)}, 'mt': {'cap': round(capM, 2), 'capTop': round(asc_line - capM, 2)},
-            'ax': {'cap': round(capA, 2), 'capTop': round(asc_line - capA, 2)}}
+            'it': {'cap': round(capT, 2), 'capTop': round(asc_line - capT, 2)}}
     z = base64.b64encode(zlib.compress(atlas.tobytes(), 9)).decode()
     with open(os.path.join(ROOT, 'shared', 'nsk_textfont_m.js'), 'w') as f:
         f.write("'use strict';\n/* GENERATED by tools/bake_textfont_m.py - do not edit. The M look's text font for cluster-render's text layers (0.6.0): squared\n"
                 " * numerals from Orbitron (wght %d, %.2f times as wide; at U+E000 + the ASCII code) and words from Saira (wdth 100, wght 500; printable\n"
                 " * ASCII and the degree sign) and, 0.10.0, CURVE's light numerals and words from Inter (opsz 32, wght 300; at U+E080 + the ASCII code),\n"
-                " * 0.12.1, LENS's and AMBER's from Montserrat (wght 400; at U+E100 + the ASCII code; 0.18.0 every letter) and Saira Expanded (wdth 125, wght 400, %.2f times\n"
-                " * as wide; at U+E180 + the ASCII code), all SIL Open Font License 1.1 (licenses/OFL-Orbitron.txt, licenses/OFL-Saira.txt,\n"
+                " * 0.12.1, AMBER's from Montserrat (wght 400; at U+E100 + the ASCII code; 0.18.0 every letter) and, 0.20.0, ID8 SPORT's slanted words (the\n"
+                " * words' own glyphs leaning %.2f px right per px up; at U+E180 + the ASCII code), all SIL Open Font License 1.1 (licenses/OFL-Orbitron.txt, licenses/OFL-Saira.txt,\n"
                 " * licenses/OFL-Inter.txt, licenses/OFL-Montserrat.txt), %d glyphs as an 8-bit distance field (range %d px) in one %dx%d R8 atlas. */\n"
-                % (SQ_WGHT, SQ_X, AX_X, len(glyphs), SPREAD, ATLAS_W, atlas_h))
+                % (SQ_WGHT, SQ_X, IT_LEAN, len(glyphs), SPREAD, ATLAS_W, atlas_h))
         f.write("const zlib = require('zlib');\n")
         f.write('const D = %s;\n' % json.dumps(dict(meta, z=z)))
         f.write("let bytes = null;\n")
-        f.write("module.exports = {\n    w: D.w, h: D.h, line: D.line, sdf: D.sdf, glyphs: D.glyphs, em: D.em, sqBase: D.sqBase, ltBase: D.ltBase, mtBase: D.mtBase, axBase: D.axBase,\n"
-                "    sq: D.sq, tx: D.tx, lt: D.lt, mt: D.mt, ax: D.ax,\n"
+        f.write("module.exports = {\n    w: D.w, h: D.h, line: D.line, sdf: D.sdf, glyphs: D.glyphs, em: D.em, sqBase: D.sqBase, ltBase: D.ltBase, mtBase: D.mtBase, itBase: D.itBase,\n"
+                "    sq: D.sq, tx: D.tx, lt: D.lt, mt: D.mt, it: D.it,\n"
                 "    /** the atlas pixels, w x h bytes (inflated once) */\n"
                 "    bytes() { if (!bytes) bytes = zlib.inflateSync(Buffer.from(D.z, 'base64')); return bytes; },\n};\n")
     np.save(os.path.join(ROOT, 'tools', 'generated', 'textfont_m_r8.npy'), atlas)
-    print('wrote shared/nsk_textfont_m.js: %d glyphs, atlas %dx%d, line %d px, caps %.1f / %.1f / %.1f / %.1f / %.1f, %d KB deflated' % (len(glyphs), ATLAS_W, atlas_h, line, capS, capT, capL, capM, capA, len(z) * 3 // 4 // 1024))
+    print('wrote shared/nsk_textfont_m.js: %d glyphs, atlas %dx%d, line %d px, caps %.1f / %.1f / %.1f / %.1f, %d KB deflated' % (len(glyphs), ATLAS_W, atlas_h, line, capS, capT, capL, capM, len(z) * 3 // 4 // 1024))
 
 
 if __name__ == '__main__':
