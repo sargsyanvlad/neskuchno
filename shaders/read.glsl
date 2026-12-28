@@ -54,5 +54,5 @@ void main() {
     float dw = label(p - u_tw.xy, SP_NSK, u_tw.z);
     put(acc, u_c3.rgb, cov(-dw) * u_tw.w * u_c3.a);
     put(acc, u_c2.rgb, cov(abs(p.y - u_mp.y - 16.0) - 1.0) * cov(abs(p.x - u_mp.x) - 26.0) * 0.8 * u_mp.w);
-    finish(acc, 1.0);
+    finish(acc, 1.0, p);
 }

@@ -30,7 +30,7 @@ uniform vec4 u_q0;   // 1 / their spans
 uniform vec4 u_q1;
 
 const vec2 LC = vec2(430.0, 328.0);
-const float LW = 1.3846154, KY = 0.97, AY = 52.0, LL = 126.0;    // the series' frequency (360 / 260), the height, its anchor, px per knot (LN)
+const float LW = 1.3846154, KX = 0.945, KY = 0.97, AY = 52.0, LL = 126.0;    // the series' frequency (360 / 260), the width (0.23.1), the height, its anchor, px per knot (LN)
 const vec3 GLA = vec3(1.0, 0.56, 0.3), FLA = vec3(1.0, 0.86, 0.7), LIA = vec3(0.36, 0.2, 0.1), BAA = vec3(0.96, 0.87, 0.78);     // the glow, the flare and the beam, the lit ticks, the bars and icons
 
 // M's icons over the bars in its left wing (0.21.0; the horizon layer's bars; shared/nsk_model.js's MW.icon): an oil can with a thermometer; a
@@ -62,7 +62,7 @@ void main() {
     }
     if (u_la.w > 0.0) {
         float rt = step(960.0, p.x);
-        vec2 q = vec2(mix(p.x, 1920.0 - p.x, rt), AY + (p.y - AY) / KY), d = q - LC;      // the picture's px, on the left; about the dial's middle
+        vec2 q = vec2(960.0 - abs(p.x - 960.0) / KX, AY + (p.y - AY) / KY), d = q - LC;      // the picture's px, on the left; about the dial's middle
         float r = length(d), a = atan(-d.y, -d.x);
         vec4 K4 = vec4(1.0, 2.0, 3.0, 4.0) * LW * a;
         float R = u_lh.x + dot(u_lf, cos(K4)) + dot(u_lg, sin(K4)) + dot(u_lh.yzw, vec3(cos(5.0 * LW * a), cos(6.0 * LW * a), sin(5.0 * LW * a)));
@@ -83,7 +83,7 @@ void main() {
         float u = dot(clamp((a - K0) * mix(u_s0, u_q0, rt), 0.0, 1.0), vec4(1.0)) + dot(clamp((a - K1) * mix(u_s1, u_q1, rt), 0.0, 1.0), vec4(1.0));
         float on = step(K0.x - 0.005, a) * step(a, mix(u_k1.w + 1.0 / u_s1.w, u_lb.w, rt) + 0.005) * lobe;
         float v = mix(u_la.x, u_la.y, rt), sv = step(0.0, v) * on, e = (u - v) * LL, lit = sv * clamp(0.5 - e * r / R, 0.0, 1.0) * exp(e / 110.0);
-        put(l, vec3(0.66, 0.7, 0.78), min(ln, 1.0) * step(p.y, 650.0));
+        l = vec4(0.66, 0.7, 0.78, 1.0) * min(ln, 1.0) * step(p.y, 650.0);
         put(l, vec3(0.95, 0.1, 0.12), (cov(abs(t - 7.0) - 7.0) * 0.6 + exp(-abs(t) / 5.0) * 0.5) * rt * on * step(u_la.z, u));        // the rpm's red end
         // the lit glass: a band (brightest at the outline), a long glow inwards, stronger near the value, fading in over the scale's first
         // third of a knot (no square cut at the 0); the flare on the outline, a line across the band, a beam into the dial (sharp on the
@@ -99,8 +99,7 @@ void main() {
         // under the dials: the bar (its track, lit to the share) and the icon: the fuel's pump on the left, the coolant's thermometer on the right
         // (0.12.1: the row 8 px lower, to y 652)
         float sh = mix(u_lb.x, u_lb.y, rt), hw = mix(137.5, 69.5, rt);
-        p.y -= 8.0;
-        vec2 bp = p - mix(vec2(294.5, 641.0), vec2(1805.5, 641.0), rt), ip = p - mix(vec2(103.0, 622.0), vec2(1677.0, 622.0), rt);
+        vec2 bp = p - vec2(mix(294.5, 1805.5, rt), 649.0), ip = p - vec2(mix(103.0, 1677.0, rt), 630.0);
         float bt = length(vec2(max(abs(bp.x) - hw + 3.0, 0.0), bp.y)) - 3.0;
         put(l, vec3(0.2, 0.22, 0.25), cov(bt));
         float ic = rt > 0.5 ? min(min(length(ip - vec2(0.0, 5.0)) - 4.5, length(vec2(ip.x, max(abs(ip.y + 7.0) - 9.0, 0.0))) - 1.6),
@@ -110,5 +109,5 @@ void main() {
         put(l, BAA, max(cov(max(bt, bp.x + hw - 2.0 * hw * max(sh, 0.0))) * step(0.0, sh), cov(ic)));
         l *= u_la.w;
     }
-    finish(l + acc * (1.0 - l.a), u_t.y);
+    finish(l + acc * (1.0 - l.a), u_t.y * lamps(p), p);
 }

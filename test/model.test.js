@@ -443,12 +443,12 @@ test('the M font\'s further sets: AMBER\'s and POKER\'s Montserrat (0.12.1, U+E1
     assert.deepStrictEqual([a.bstL.text, a.drv.text], [M.mt('1/min x 1000'), M.mt('COMFORT')], 'the rpm\'s unit and the drive mode Montserrat');
 });
 
-test('ID8 (0.13.0, the owner: "widen it to the edges, the numerals inside if need be"; "they run into each other"): the chevrons 110 px further out, their numerals inside, each level with its tick and a step apart, the widget in the right wedge', () => {
+test('ID8 (0.13.0, the owner: "widen it to the edges, the numerals inside if need be"; "they run into each other"): the chevrons further out (110 px; 66 since 0.23.1, clear of BMW\'s lamps), their numerals inside, each level with its tick and a step apart, the widget in the right wedge', () => {
     const m = mk({ modeSource: 'manual', manualMode: 'ID8' }, CAR), u = m.uniforms('hexa');
-    assert.deepStrictEqual(u.u_hg, [316, 90, 40, 391], 'the top point and the vertex (then: "the 0 and 280, 0 and 7 past the edges", the scale y 90..620)');
-    assert.deepStrictEqual(u.u_hb.slice(0, 3), [250, 620, 470], 'the bottom point and the wedge\'s inner x');
+    assert.deepStrictEqual(u.u_hg, [360, 90, 84, 391], 'the top point and the vertex (then: "the 0 and 280, 0 and 7 past the edges", the scale y 90..620)');
+    assert.deepStrictEqual(u.u_hb.slice(0, 3), [294, 620, 514], 'the bottom point and the wedge\'s inner x');
     assert.strictEqual(u.u_hv[0], 30, 'the glass and the edge 30 px past the scale\'s ends');
-    const edge = (y) => (y < 391 ? 40 + (391 - y) * 276 / 301 : 40 + (y - 391) * 210 / 229);     // the left chevron's line at a height
+    const edge = (y) => (y < 391 ? 84 + (391 - y) * 276 / 301 : 84 + (y - 391) * 210 / 229);     // the left chevron's line at a height
     // the glass's top and bottom: in what the panel shows (the hood over the right one's top), over BMW's strip
     const V = require('../shared/visible'), gTop = 90 - 30, gBot = 620 + 30;
     assert.ok(gTop >= Math.max(V.visibleFromY(edge(gTop)), V.visibleFromY(1920 - edge(gTop))) && gBot < 652, 'the glass y ' + gTop + '..' + gBot);
@@ -463,7 +463,7 @@ test('ID8 (0.13.0, the owner: "widen it to the edges, the numerals inside if nee
     // each level with its tick (the vertex's at the vertex's height), the left ones' left ends and the right ones' right ends 47 px across from it,
     // so neighbours stand a step apart down the panel, round the vertex too (71 px; 46 px of room under a 25 px numeral)
     for (let k = 0; k < 8; k++) {
-        const f = k / 7, up = f > 3 / 7, t = up ? [40 + (316 - 40) * (f - 3 / 7) / (4 / 7), 391 - (391 - 90) * (f - 3 / 7) / (4 / 7)] : [40 + (250 - 40) * (1 - f / (3 / 7)), 391 + (620 - 391) * (1 - f / (3 / 7))];
+        const f = k / 7, up = f > 3 / 7, t = up ? [84 + (360 - 84) * (f - 3 / 7) / (4 / 7), 391 - (391 - 90) * (f - 3 / 7) / (4 / 7)] : [84 + (294 - 84) * (1 - f / (3 / 7)), 391 + (620 - 391) * (1 - f / (3 / 7))];
         const l = box['sn' + k], r = box['rn' + k];
         assert.ok(Math.abs(at['sn' + k][1] - t[1]) <= 1 && l.align === 'left' && Math.abs(l.x - t[0] - 47) <= 1, 'sn' + k + ' level with its tick, 47 px across: ' + [l.x, at['sn' + k][1]] + ' ' + t);
         assert.ok(r.align === 'right' && Math.abs(r.x + r.w - (1920 - t[0] - 47)) <= 1, 'rn' + k + ' its mirror');
@@ -472,7 +472,7 @@ test('ID8 (0.13.0, the owner: "widen it to the edges, the numerals inside if nee
     }
     const card = m.rect('info');
     [card[1], card[1] + card[3]].forEach((y) => assert.ok(card[0] + card[2] < 1920 - edge(y) - 30, 'the widget inside the right chevron at y ' + y));
-    assert.ok(card[0] > 1920 - 470, 'the widget in the right wedge: ' + card);
+    assert.ok(card[0] > 1920 - 514 - 40, 'the widget in the right wedge: ' + card);
 });
 
 test('CURVE (0.10.2): the chevrons 1.07 times as large; the shader scales them round the model\'s point by the model\'s factor, its uniforms at the picture\'s size', () => {
@@ -484,10 +484,10 @@ test('CURVE (0.10.2): the chevrons 1.07 times as large; the shader scales them r
     assert.deepStrictEqual(g.slice(2).map((v) => Math.round(v * 10) / 10), [91, 616], 'the top and bottom lines at the picture\'s size (0.13.0: the top 3 px lower on the panel)');
     const top = M.CV_A[1] + (g[2] - M.CV_A[1]) * M.CV_K, bot = M.CV_A[1] + (616 - M.CV_A[1]) * M.CV_K;
     assert.ok(top > 75 && bot < 645, 'on the panel: y ' + top.toFixed(1) + '..' + bot.toFixed(1) + ', clear of the hood and of BMW\'s strip (y 652)');
-    // 0.13.0 ("to the edges"): both chevrons 39.2 px further out than round x 10; the outer edge's top corners (and the others') in what the panel shows
+    // 0.13.0 ("to the edges"): both chevrons 39.2 px further out than round x 10; 0.23.1: 55 px back in, clear of BMW's lamps; the outer edge's top corners (and the others') in what the panel shows
     const V = require('../shared/visible'), ga = m.uniforms('curve').u_ga, px = (x) => M.CV_A[0] + (x - M.CV_A[0]) * M.CV_K;
     const was = 10 + (ga[0] - 10) * M.CV_K;
-    assert.ok(Math.abs(px(ga[0]) - (was - 39.2)) < 1e-6, 'the outer vertex 39.2 px further left: ' + px(ga[0]));
+    assert.ok(Math.abs(px(ga[0]) - (was + 15.82)) < 1e-6, 'the outer vertex: ' + px(ga[0]));
     [[ga[0], ga[1]], [ga[2], ga[3]], [g[0], g[1]]].forEach((v) => {
         const x = px(v[0] - 0.972 * (g[2] - v[1]));      // the edge at the top line (its upper arm)
         assert.ok(top >= Math.max(V.visibleFromY(x), V.visibleFromY(1920 - x)) + 1, 'the top corner at x ' + x.toFixed(1) + ' (and its mirror) seen: from y ' + V.visibleFromY(x).toFixed(1) + ' / ' + V.visibleFromY(1920 - x).toFixed(1));
@@ -497,11 +497,12 @@ test('CURVE (0.10.2): the chevrons 1.07 times as large; the shader scales them r
 test('AMBER (0.12.0): the shaders draw the model\'s outline (LN: its middle, series, press, knots); the scales\' values; the lamps\' zone as visible.js\'s', () => {
     const fs = require('fs'), path = require('path'), L = M.LN;
     const src = fs.readFileSync(path.join(__dirname, '..', 'shaders', 'shift.glsl'), 'utf8');
-    const c = /const vec2 LC = vec2\(([\d.]+), ([\d.]+)\);/.exec(src), k = /const float LW = ([\d.]+), KY = ([\d.]+), AY = ([\d.]+), LL = ([\d.]+);/.exec(src);
+    const c = /const vec2 LC = vec2\(([\d.]+), ([\d.]+)\);/.exec(src), k = /const float LW = ([\d.]+), KX = ([\d.]+), KY = ([\d.]+), AY = ([\d.]+), LL = ([\d.]+);/.exec(src);
     assert.ok(c && k, 'the shift shader names the outline\'s middle, frequency, press, anchor and px per knot');
     assert.deepStrictEqual([Number(c[1]), Number(c[2])], L.c);
     assert.ok(Math.abs(Number(k[1]) - L.w) < 1e-6, 'the frequency ' + k[1]);
-    assert.deepStrictEqual([Number(k[2]), Number(k[3]), Number(k[4])], [L.ky, L.ay, L.L]);
+    assert.deepStrictEqual([Number(k[2]), Number(k[3]), Number(k[4]), Number(k[5])], [L.kx, L.ky, L.ay, L.L]);
+    assert.ok(src.indexOf('960.0 - abs(p.x - 960.0) / KX') >= 0, 'pressed about the middle (0.23.1)');
     const road = fs.readFileSync(path.join(__dirname, '..', 'shaders', 'horizon.glsl'), 'utf8');      // (0.20.0: isport's until then)
     assert.ok(road.indexOf(L.ay.toFixed(1) + ' + (p.y - ' + L.ay.toFixed(1) + ') / ' + L.ky) >= 0, 'the road pressed as the dials');
     assert.deepStrictEqual(L.lamps, require('../shared/visible').ZONES.lamps, 'the lamps\' zone (the model does not require visible.js)');
@@ -528,9 +529,9 @@ test('AMBER (0.13.0: LENS\'s shapes in its own light; 0.19.2, LENS gone): the sh
     has('tl = ' + f(L.bot) + ' - q.y', 'the bottom\'s line'); has('cov(abs(tl - 0.6) - 0.7)', 'drawn past the lobe, where the lobe\'s is');
     has('hs = clamp(0.5 + ' + f(0.5 / L.fil) + ' * (tl - R + r), 0.0, 1.0)', 'the fillet'); has('mix(tl, R - r, hs) - ' + f(L.fil) + ' * hs * (1.0 - hs)', 'the fillet\'s smooth minimum');
     has('yb = ' + f(L.box[0]) + ' + ' + f(L.box[1]) + ' * smoothstep(' + f(L.box[2]) + ', ' + f(L.box[3]) + ', X)', 'the box');
-    has('p.y -= 8.0;', 'the row'); assert.ok(L.bar === 641 + 8 && L.icons[0][1] === 622 + 8, 'the row\'s bars and icons');
+    has('bp = p - vec2(mix(294.5, 1805.5, rt), ' + f(L.bar) + ')', 'the row\'s bars'); has('ip = p - vec2(mix(' + f(L.icons[0][0]) + ', ' + f(L.icons[1][0]) + ', rt), ' + f(L.icons[0][1]) + ')', 'its icons'); assert.strictEqual(L.icons[0][1], L.icons[1][1]);
     has('hw = mix(' + f((L.fuel[1] - L.fuel[0]) / 2) + ', ' + f((L.cool[1] - L.cool[0]) / 2) + ', rt)', 'the bars\' half widths');
-    has('vec2(' + f((L.fuel[0] + L.fuel[1]) / 2) + ', ' + f(L.bar - 8) + '), vec2(' + f((L.cool[0] + L.cool[1]) / 2) + ', ' + f(L.bar - 8) + ')', 'the bars\' middles');
+    has('mix(' + f((L.fuel[0] + L.fuel[1]) / 2) + ', ' + f((L.cool[0] + L.cool[1]) / 2) + ', rt)', 'the bars\' middles');
     has('mj = mix(5.0, 8.0, big)', 'the ticks'); has('cov(abs(t - 7.0 - mj) - mj)', 'from 7 px in');
     assert.ok(!/u_lc/.test(src) && src.indexOf('vec3 GLW') < 0, 'no second light');
     const at = (mode, car) => mk({ modeSource: 'manual', manualMode: mode }, Object.assign({}, CAR, car));
@@ -1157,6 +1158,75 @@ test('a frame builds no look while the look stays the same (0.19.1); a changed s
     m.configure({ modeSource: 'auto' });
     for (let i = 0; i < 60; i++) m.step(33, Object.assign({}, CAR, { driveMode: 'SPORT' }));
     assert.strictEqual(m.mode, 'M');
+});
+
+// ------------------------------------------------------------------------------------------ BMW's own lamps and messages (0.23.1)
+const glsl = (n) => require('fs').readFileSync(require('path').join(__dirname, '..', 'shaders', n + '.glsl'), 'utf8');
+test('BMW\'s lamps (0.23.1, the owner: PARK, Auto Hold and the lane departure warning not seen under our looks): the shaders clear the place visible.js names, in every layer that reaches it', () => {
+    const L = V.LAMPS, src = glsl('common'), f = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
+    const body = /float lamps\(vec2 p\) \{([\s\S]*?)\n\}/.exec(src)[1];
+    [['x = abs(p.x - ' + f(V.W / 2) + ')', 'the middle'], ['y = p.y - ' + f(L.mid), 'the parabola\'s height'], ['x - ' + f(L.x0), 'its inner side'],
+        ['x - ' + f(L.half) + ' + ' + L.bend + ' * y * y', 'the factory dials\' line'], ['y + ' + f(L.mid - L.y0), 'its top'], [f(L.y1 - L.mid) + ' - y', 'its foot']]
+        .forEach((q) => assert.ok(body.indexOf(q[0]) >= 0, q[1] + ': ' + q[0]));
+    // AUTO H and PARK as measured on the owner's photo of the factory cluster (5 px either way), whole inside it
+    [[1774, 175, 1871, 205], [1835, 220, 1905, 249]].forEach((b) => [b[0], b[2]].forEach((x) => [b[1], b[3]].forEach((y) => assert.ok(V.lampAt(x, y), 'BMW\'s lamp at ' + [x, y]))));
+    assert.ok(!V.lampAt(960, 300) && !V.lampAt(300, 300) && !V.lampAt(1900, 500), 'not the rest of the panel');
+    // the background and every look's own layers that reach there cut themselves (the pixels: tools/zone_check.py)
+    ['bg', 'mgauge', 'hexa', 'isport', 'isrev', 'curve', 'shift', 'horizon', 'assist'].forEach((n) => assert.ok(/finish\(.*lamps\(p\), p\);/.test(glsl(n)), n + '.glsl'));
+});
+
+const LOOKS7 = ['M', 'ID8', 'ID8M', 'CURVE', 'AMBER', 'HORIZON', 'POKER'];
+test('BMW\'s messages (0.23.1, the owner: Check Control came up under our layers, cut off): their place is one and the same in visible.js, the model and the shaders; every layer leaves it free', () => {
+    assert.deepStrictEqual(M.MSG_PLACE, V.MESSAGES);
+    const q = V.MESSAGES, cx = (q[0] + q[2]) / 2, ramp = 8;
+    const k = /u_t\.x \* clamp\(0\.125 \* min\(([\d.]+) - abs\(p\.x - ([\d.]+)\), p\.y - ([\d.]+)\), 0\.0, 1\.0\)/.exec(glsl('common'));
+    assert.ok(k, 'finish() opens it');
+    assert.deepStrictEqual([Number(k[1]), Number(k[2]), Number(k[3])], [(q[2] - q[0]) / 2 + ramp, cx, q[1] - ramp], 'free all over it, fading in 8 px round it');
+    assert.strictEqual(q[3], 652, 'down to BMW\'s strip, which nothing of ours ever paints');
+    const dir = require('fs').readdirSync(require('path').join(__dirname, '..', 'shaders')).map((x) => x.replace('.glsl', '')).filter((n) => ['common', 'font', 'car'].indexOf(n) < 0);
+    dir.forEach((n) => {
+        const src = glsl(n);
+        assert.ok(/finish\([^;]*, p\);\n\}\s*$/.test(src) && !/gl_FragColor = (?!vec4\(0\.0\);)/.test(src), n + '.glsl ends through finish(), with its pixel (or draws nothing)');
+    });
+    LOOKS7.forEach((mode) => {
+        const m = mk({ modeSource: 'manual', manualMode: mode }, CAR);
+        assert.strictEqual(m.uniforms('bg').u_t[0], 0, mode + ': closed');
+        m.messagePlace(true); m.step(33, CAR);
+        const a = m.uniforms('bg').u_t[0];
+        assert.ok(a > 0 && a < 1, mode + ': it opens at a run, ' + a);
+        for (let i = 0; i < 10; i++) m.step(33, CAR);
+        LAYERS.filter((l) => m.rect(l)[2] > 1 && m.uniforms(l).u_t.some((v) => v > 0)).forEach((l) => assert.strictEqual(m.uniforms(l).u_t[0], 1, mode + ' ' + l + ': open'));
+        m.messagePlace(false);
+        for (let i = 0; i < 10; i++) m.step(33, CAR);
+        assert.strictEqual(m.uniforms('bg').u_t[0], 0, mode + ': closed again');
+    });
+});
+
+test('BMW\'s messages (0.23.1): no word or number of ours in their place, whole or in part, while it is open, on any page, with a route and the assistants; all of them back after it', () => {
+    const { Fitter } = require('../shared/nsk_fit');
+    const fonts = { j: require('../shared/nsk_textfont'), m: require('../shared/nsk_textfont_m') };
+    const LONG = Object.assign({}, CAR, { cruise: { state: 'on', speed: 120 }, limitSign: 130, coolant: 40, oil: 35 });
+    const TURN = { active: true, turn: { kind: 'turn', angle: 90, other: 0, side: 'right', say: 'TURN RIGHT', dist: '350', unit: 'm', metres: 350, road: 'Leningradskoye Shosse' } };
+    let gone = 0;
+    const group = { M: 'm', ID8: 'info', ID8M: 'id8m', CURVE: 'curve', AMBER: 'amber', HORIZON: 'hz', POKER: 'pk' };
+    LOOKS7.forEach((mode) => M.PAGES[group[mode]].forEach((page) => [null, TURN].forEach((route) => {
+        const g = group[mode];
+        const m = new M.NskModel(atlas.meta, { modeSource: 'manual', manualMode: mode, bcPage: g + ':' + page });
+        m.fit = new Fitter(fonts);
+        const car = Object.assign({}, LONG, route ? { route: route } : {});
+        for (let i = 0; i < 90; i++) m.step(33, car);
+        const vis = () => { const inf = m.info(); return m.slots().filter((sl) => inf[sl.key] && inf[sl.key].text && inf[sl.key].color[3] > 0).map((sl) => ({ key: sl.key, box: m.fit.box(inf[sl.key].text, sl) })); };
+        const before = vis().map((t) => t.key).sort();
+        m.messagePlace(true, true); m.step(33, car);
+        const now = vis();
+        gone += before.length - now.length;
+        now.forEach((t) => assert.ok(!(t.box[0] < V.MESSAGES[2] && t.box[2] > V.MESSAGES[0] && t.box[1] < V.MESSAGES[3] && t.box[3] > V.MESSAGES[1]), mode + ' ' + page + (route ? ' with a route' : '') + ': ' + t.key + ' ' + JSON.stringify(t.box) + ' in the place of BMW\'s messages'));
+        const tyres = now.filter((t) => ['tFL', 'tFR', 'tRL', 'tRR'].indexOf(t.key) >= 0).length;
+        if (mode === 'POKER' || page === 'tyres') assert.ok(tyres === 0 || tyres === 4, mode + ' ' + page + ': the four pressures all or none, ' + tyres);
+        m.messagePlace(false, true); m.step(33, car);
+        assert.deepStrictEqual(vis().map((t) => t.key).sort(), before, mode + ': all back');
+    })));
+    assert.ok(gone > 20, 'some of ours do stand there: ' + gone);
 });
 
 run('model.test.js').then((n) => process.exit(n ? 1 : 0));

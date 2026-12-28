@@ -78,7 +78,8 @@ const WHITELIST = {
     [VEHICLE]: { statusDayNightChangeOver: 'rs', statusNewCurrentUnitsStatusExt: 'rs' },
     [VCOND]: { VehicleCondition: 's', vehicleConditionNoCrc: 's' },     // 0.18.1: the copy without a CRC (some cars send only it)
     [TPMS]: { statusTyrePressure: 'rs', statusTyreTemperature: 'rs' },     // Dec 5 2026: the tyres' temperatures (M's left wing)
-    [KOMBI]: { statusRangeTankStatus: 'rs', statusBordcomputerAverage: 'rs', statusBordcomputerTravelData: 'rs' },
+    [KOMBI]: { statusRangeTankStatus: 'rs', statusBordcomputerAverage: 'rs', statusBordcomputerTravelData: 'rs',
+        statusMenuCCMessage: 'rs' },               // 0.23.1: which of BMW's own messages are listed (shared/nsk_messages.js: their place is kept free)
     [MEDIA]: { playerMetadata: 'rs' },
     [BDS]: { basicDataSet: 's' },                  // 0.8.0: the gearbox oil temperature (warm-up)
     [DDS]: { functionalLibraryData: 'rs' },        // 0.9.0: the cruise control and the speed limit sign
@@ -339,6 +340,7 @@ class Signals {
         this.limits = Object.assign({}, LIMITS, o.limits || {});
         this.onVehicleCondition = o.onVehicleCondition || (() => {});
         this.onStalk = o.onStalk || (() => {});           // 0.9.4: (field, raw value) of the left stalk's switches (the BC button)
+        this.onMessages = o.onMessages || (() => {});     // 0.23.1: (raw value) of the cluster's list of messages (nothing of it is a reading)
         this.store = {};              // key -> { v, t, n, last, sum }
         this.arr = { rpm: { t: [], i: 0, n: 0 }, speed: { t: [], i: 0, n: 0 } };     // 0.16.2: the rpm's and the speed's arrival times (a ring)
         this.subs = {};               // iface -> watch result (res.available)
@@ -535,6 +537,7 @@ class Signals {
                 this._checkFuel();
             },
         };
+        handlers[KOMBI].statusMenuCCMessage = (v) => this.onMessages(v);
         handlers[BDS] = { basicDataSet: (v) => {
             const r = v && v.valueTemperatureTransmissionOil;
             this._once('gearbox oil', 'gearbox oil (BasicDataSet): raw ' + JSON.stringify(r) + ', fields ' + Object.keys(v || {}).length);
@@ -627,10 +630,10 @@ class Signals {
         this.log.info('signal cycle times (' + why + '): ' + (line || 'no data yet'));
     }
 
-    providerUp(key) {
-        const s = this.subs[PROVIDER[key]];
-        return !s || s.available !== false;       // no answer about availability (older binding, bench) counts as up
-    }
+    providerUp(key) { return this._up(PROVIDER[key]); }
+    _up(iface) { const s = this.subs[iface]; return !s || s.available !== false; }       // no answer about availability (older binding, bench) counts as up
+    /** 0.23.1: the cluster's interface with the list of messages answers. */
+    messagesUp() { return this._up(KOMBI); }
 
     /** One signal: { value, valid, age } (age in ms, null if never seen). */
     sig(key) {

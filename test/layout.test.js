@@ -294,6 +294,9 @@ function problems(c) {
             if (best < need) bad.push(name + ': ' + a.id + ' ' + JSON.stringify(a.box) + ' is ' + best.toFixed(1) + ' px from ' + r.name + ' (needs ' + need.toFixed(1) + ' on its ' + (side >= 0 ? 'outer' : 'inner') + ' side)');
         });
         Object.keys(V.ZONES).forEach((z) => { const q = V.ZONES[z]; if (meet(a.box, [q[0] + GAP, q[1] + GAP, q[2] - GAP, q[3] - GAP])) bad.push(name + ': ' + a.id + ' in the zone ' + z); });
+        // 0.23.1: nothing where BMW's cluster lights its lamps (AUTO H, PARK, the lane departure's ...): the texts are not masked there, the layers are
+        const X = [a.box[0], a.box[2]], Y = [a.box[1], a.box[3], Math.min(Math.max(355, a.box[1]), a.box[3])];
+        if (X.some((x) => Y.some((y) => V.lampAt(x, y)))) bad.push(name + ': ' + a.id + ' ' + JSON.stringify(a.box) + ' where BMW has its lamps');
         if (a.box[3] > 652) bad.push(name + ': ' + a.id + ' reaches BMW\'s bottom strip');
         if (a.box[1] < Math.max(V.visibleFromY(a.box[0]), V.visibleFromY(a.box[2])) + 8) bad.push(name + ': ' + a.id + ' is under the hood or the bezel');
     }

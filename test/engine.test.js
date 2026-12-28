@@ -19,7 +19,8 @@ async function setup(o) {
     const mock = new MockCluster({ path: H.sockPath(), hello: Object.assign({ text: 0 }, x.hello || {}), limits: x.limits, silent: x.silent });
     await mock.start();
     const log = H.makeLog();
-    const settings = H.makeSettings(x.settings);
+    // 0.23.1: a car whose list of messages has been seen before and is empty now (messages: 'own': the test feeds it itself)
+    const settings = H.makeSettings(Object.assign(x.messages === 'own' ? {} : { ccSeen: true }, x.settings || {}));
     const sig = H.makeSignals();
     const clock = { t: 1000000 };
     const eng = new NskEngine({ log: log, settings: settings, signals: sig, spec: APP_SPEC }, {
@@ -40,14 +41,14 @@ async function setup(o) {
         return undefined;
     };
     // step(n, dt, feed): n ticks of dt ms of the fake clock; feed() is called before every tick (a car re-sends its cyclic signals)
-    f.step = async (n, dt, feed) => { for (let i = 0; i < (n || 1); i++) { if (feed) feed(i); clock.t += dt || 33; eng._tick(); } await f.sync(); };
+    f.step = async (n, dt, feed) => { for (let i = 0; i < (n || 1); i++) { if (x.messages !== 'own' && eng.sig.messagesUp()) sig.messages(); if (feed) feed(i); clock.t += dt || 33; eng._tick(); } await f.sync(); };
     f.layer = (name) => mock.layers.get(eng.refs[eng.layers.map((l) => l.name).indexOf(name)]);
     f.textOf = (key) => { const t = eng.texts.filter((x) => x.key === key)[0]; const l = t && mock.layers.get(t.ref); return l ? l.text : undefined; };
     f.u = (name, key) => { const l = f.layer(name); return l ? l.uniforms[key] : undefined; };
     // M's rev counters (the mside layer): the rpm, the red end, the (predicted) limit, as fractions of the scale (to 8000)
     f.rev = () => f.u('mside', 'u_st');
     f.text = (name, key) => { const v = f.u(name, key); return v ? v.slice(0, 3).map((g) => (g < 0 ? '' : GLYPH_CH[g])).join('') : undefined; };
-    f.ready = async () => { sig.condition('FAHREN'); sig.speed(0); sig.rpm(0); sig.gear('P'); };   // a car that is drive-ready, parked
+    f.ready = async () => { if (x.messages !== 'own') sig.messages(); sig.condition('FAHREN'); sig.speed(0); sig.rpm(0); sig.gear('P'); };   // a car that is drive-ready, parked
     // show(): on, every asset the engine made at the mock with all its pixels (they stream after the layers, and the two fonts' atlases after
     // the effect layers' assets: 0.10.0's larger M font took longer than the 30 ms that followed under load, the old timing flake), then 30 ms
     f.show = async () => {
@@ -292,7 +293,7 @@ test('subscribes only to the whitelisted fields (read-only), nothing else is cal
         'de.bmw.infotainment.vehicle.Vehicle': ['statusDayNightChangeOver', 'statusNewCurrentUnitsStatusExt'],
         'de.bmw.infrastructure.VehicleCondition': ['VehicleCondition', 'vehicleConditionNoCrc'],     // 0.18.1: the copy without a CRC
         'de.bmw.infotainment.vehicle.TPMS': ['statusTyrePressure', 'statusTyreTemperature'],     // Dec 5 2026: the tyres' temperatures (M)
-        'de.bmw.infotainment.KombiIF': ['statusBordcomputerAverage', 'statusBordcomputerTravelData', 'statusRangeTankStatus'],
+        'de.bmw.infotainment.KombiIF': ['statusBordcomputerAverage', 'statusBordcomputerTravelData', 'statusMenuCCMessage', 'statusRangeTankStatus'],     // 0.23.1: BMW's own messages listed
         'de.bmw.infotainment.hmi.hmimediastate.HmiMediaState': ['playerMetadata'],
         'de.bmw.infrastructure.analytics.BasicDataSet': ['basicDataSet'],              // 0.8.0: the gearbox oil (subscribed, never polled)
         'de.bmw.infotainment.displaydataserver.DisplayDataServer': ['functionalLibraryData'],      // 0.9.0: the cruise control, the speed limit sign
@@ -1642,6 +1643,40 @@ test('Show again (0.19.1): the turbo has cooled while Neskuchno was hidden, cold
     f.ready();
     await f.show();
     assert.ok(f.eng.model.warm.heat < 1e-6, 'the car was off: cold');
+    await f.done();
+});
+
+test('BMW\'s messages (0.23.1): their place is free in every layer from the first frame until the car\'s own list is known to be empty; a message opens it again, its going closes it 3 s later', async () => {
+    const f = await setup({ messages: 'own', hello: { text: 1 } });
+    const open = () => f.u('bg', 'u_t')[0];
+    await f.show();
+    await f.step(3);
+    assert.strictEqual(open(), 1, 'a car that never listed one: free at once');
+    f.sig.messages();
+    await f.step(150, 33, () => f.sig.messages());
+    assert.strictEqual(open(), 1, 'an empty list proves nothing yet');
+    assert.notStrictEqual(f.settings.get('ccSeen'), true);
+    await f.step(30, 33, () => f.sig.messages(40));
+    assert.strictEqual(f.settings.get('ccSeen'), true, 'kept for the next start');
+    await f.step(60, 33, () => f.sig.messages());
+    assert.strictEqual(open(), 1, 'two seconds after it');
+    await f.step(60, 33, () => f.sig.messages());
+    assert.strictEqual(open(), 0, 'closed: the car lists none');
+    await f.step(10, 33, () => f.sig.messages(0, 12));
+    assert.strictEqual(open(), 1, 'a message: free within a third of a second');
+    await f.step(150, 33, () => f.sig.messages());
+    assert.strictEqual(open(), 0);
+    f.settings.set('ccAlways', true);
+    await f.step(10, 33, () => f.sig.messages());
+    assert.strictEqual(open(), 1, 'the setting: always');
+    f.settings.set('ccAlways', false);
+    await f.step(10, 33, () => f.sig.messages());
+    assert.strictEqual(open(), 0);
+    f.clock.t += 40000; f.sig.speed(0); f.sig.rpm(700);
+    await f.step(10);
+    assert.strictEqual(open(), 1, 'the list not sent for 40 s: not known, free');
+    assert.strictEqual(f.eng.state, 'on', 'no fail-safe by it');
+    assert.ok(f.log.has(/BMW messages: their place is free \(listed: 40\)/) && f.log.has(/their place is closed/), 'logged');
     await f.done();
 });
 

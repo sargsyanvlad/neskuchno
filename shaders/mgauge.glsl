@@ -30,7 +30,7 @@ const float P0 = 0.5236, PS = 2.2689;      // the cold end's psi (30 degrees) an
 vec4 dial(vec2 p) {
     vec4 acc = vec4(0.0);
     float s = step(p.x, 960.0), f = mix(u_pr.y, u_pr.w, s);
-    vec2 q = p - vec2(mix(1549.0, 371.0, s), 334.0);
+    vec2 q = p - vec2(mix(1527.0, 393.0, s), 334.0);
     float l = length(q), u = (atan(q.x, -q.y) - mix(-2.2689, -2.9671, s)) / mix(4.5379, 4.7997, s), inS = step(0.0, u) * step(u, 1.0);
     float lit = step(u, f) * step(0.0, f) * inS;
     float red = max(s, step(u_pr.z, u)) * inS;      // the speedometer's band all red, the rev counter's from the predicted limit
@@ -96,5 +96,5 @@ void main() {
     vec4 acc = vec4(0.0), k = vec4(0.0);
     if (u_gb.w > 0.0) acc = mgauge(p) * u_gb.w;
     if (u_pr.x > 0.0) k = dial(p) * u_pr.x;
-    finish(k + acc * (1.0 - k.a), u_t.y);
+    finish(k + acc * (1.0 - k.a), u_t.y * lamps(p), p);
 }

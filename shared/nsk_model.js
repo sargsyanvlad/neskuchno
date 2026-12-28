@@ -105,7 +105,6 @@ function theme(mode, cfg) {
     }
     const dim = T.dim;
     ['accent', 'accent2', 'accent3', 'zoneA', 'zoneB', 'zoneC', 'ink', 'inkDim', 'label'].forEach((k) => { c[k] = scaleC(c[k], dim); });
-    c.ambient = AMBIENT.slice();
     c.spot = mode === 'ID8' ? 0.6 : mode === 'M' || mode === 'ID8M' || mode === 'CURVE' || mode === 'AMBER' || mode === 'HORIZON' || mode === 'POKER' ? 0 : 0.25;     // M (Dec 5 2026), ID8 SPORT (Dec 6), CURVE: no glow behind the speed
     const D = designOf(cfg);
     if (D.labelLift) { c.label = mixC(c.label, c.ink, D.labelLift); c.inkDim = mixC(c.inkDim, c.ink, D.labelLift * 0.7); }
@@ -251,8 +250,10 @@ const SLM = (key, x, cy, w, cap, align, set, tone) => {
 // went past the edges: make the scales larger up and down too?"): the scale from y 90 to 620 (was 105..605: its ends' numerals stood at the
 // glass's ends, half out of it), the glass and the edge's line `ext` px further up and down past its end ticks (y 60..650), so those numerals
 // sit inside; the glass's top the most the hood leaves seen on the right (y 60 at x 1577), its bottom over BMW's strip (y 660)
-const HX_DX = 110;
-const HX = { T: [316, 90], V: [150 - HX_DX, 391], B: [250, 620], inner: 470, fv: 3 / 7, ext: 30 };
+// 0.23.1: 44 px of them back (the vertex at x 84), the wedges, the bars and the widget with them: the vertex stood where BMW's cluster has its
+// lamps (shared/visible.js lampAt: outside its own dials' line, the brake's and the ABS's on the left, the steering's on the right)
+const HX_DX = 66;
+const HX = { T: [426 - HX_DX, 90], V: [150 - HX_DX, 391], B: [360 - HX_DX, 620], inner: 580 - HX_DX, fv: 3 / 7, ext: 30 };
 const HX_RECT = [HX.V[0] - 10, HX.T[1] - HX.ext - 4, 1920 - 2 * (HX.V[0] - 10), HX.B[1] - HX.T[1] + 2 * HX.ext + 8];
 /** A point of the left chevron at a fraction f of its scale (0 at B), with the inward normal there (at the vertex: the bisector, scaled so an
  *  offset d along it is d from both edges). */
@@ -274,12 +275,14 @@ function hxAt(f) {
 // times as large round IS_O, the foot of the plate's right end: its bottom and the rev bar beside it stay, its top rises from y 157 to 106
 // (its edge under the cowl: no reading there) and its left point goes from x 174 to 47. The numbers in isPx / isPy / isK are the picture's.
 // The drive box, the speed limit sign and the cruise and lane marks (as large as they were) moved under the plate's bottom left corner.
-const IS_K = 1.12, IS_O = [1228.9, 582];
+// 0.23.1: 1.085 (was 1.12): its left point at x 84, not 47, and the left part's middle (the car, the widget, the stripe) with it: BMW's lamps are
+// left of it (shared/visible.js lampAt)
+const IS_K = 1.085, IS_O = [1228.9, 582];
 const isPx = (x) => IS_O[0] + (x - IS_O[0]) * IS_K, isPy = (y) => IS_O[1] + (y - IS_O[1]) * IS_K, isK = (a) => a.map((v) => v * IS_K);
 const IS = {
     L: [isPx(174), isPy(404)], R: [isPx(1303), isPy(338)], top: isPy(157), bot: isPy(582), tl: isPx(326), bl: isPx(332), tr: isPx(1197), br: isPx(1166),
-    lean: 0.563, g1: isPx(906), g2: isPx(1283), band: [isPy(259), isPy(410)], car: [407, isPy(361)], stripe: 650, box: [116, 615], dcap: 12.5,
-    rev: [1161, 626, 123], scale: [606, 150], num: 215, hair: [266, 1614, 1833],       // 0.9.12: the hairline 27 px higher (just under the lamps' zone), over the widget (was 293, from 1582)
+    lean: 0.563, g1: isPx(906), g2: isPx(1283), band: [isPy(259), isPy(410)], car: [423, isPy(361)], stripe: 664, box: [116, 615], dcap: 12.5,
+    rev: [1161, 626, 123], scale: [606, 150], num: 215, hair: [266, 1614, 1814],       // 0.9.12: the hairline 27 px higher (just under the lamps' zone), over the widget (was 293, from 1582)
     gauge: [[1542.7, 608.8, 432.7], [1707.9, 608.8, 432.7]], gw: 22, cool: [50, 100, 160],
     // the tyres' text, from the car's middle (0.20.0, as the picture): each pressure (nx: its left end, the front left's, the front right's, the
     // rear left's, the rear right's; ny: its middle, front and rear; its unit after it, smaller and slanted: iu()), under it its line and
@@ -290,8 +293,8 @@ const IS_GEAR = [isPx(997), isPy(342)];      // the gear's middle (D6) on the bl
 // 0.14.0 (the owner: "move the widgets to the middle, where the tyres are; in their place the power and torque", "the range by the fuel gauge"):
 // the widget in the plate's left part (its pages: the trip, the range, now playing, the tyres round the car, the route card), its lines centred
 // on one upright axis (x 330, where the trip's longest line fits between the plate's left edges and the red stripe): its title's middle y, its big
-// line's, its two small lines', the page dots'. 0.20.0: the car's page has the picture's places again (the car's middle at x 407), its dots under it
-const IS_WC = { x: 330, title: 232, val: 290, a: 350, b: 386, dots: 500, tdots: 510 };
+// line's, its two small lines', the page dots'. 0.20.0: the car's page has the picture's places again (the car's middle at x 423 since 0.23.1, 407 before), its dots under it
+const IS_WC = { x: 352, title: 232, val: 290, a: 350, b: 386, dots: 500, tdots: 510 };
 /** The widest line centred on the widget's axis at a height y, clear of the plate's left edges (24 px) and of the red stripe (12 px). */
 const isWcW = (y) => {
     const e = (y < IS.L[1] ? IS.L[0] + (IS.L[1] - y) / (IS.L[1] - IS.top) * (IS.tl - IS.L[0]) : IS.L[0] + (y - IS.L[1]) / (IS.bot - IS.L[1]) * (IS.bl - IS.L[0])) + 24;
@@ -302,7 +305,7 @@ const isWcW = (y) => {
 // rev bar under the hairline, each its word (its unit after it) and its number on one foot (foot: their feet's y), a bar under them (bar: its
 // middle y; isrev draws it) from the widget's leaning edge to the hairline's right end, lit to the share of the most (hp: the xDrive40i's 340 PS;
 // nm: its 450 Nm); the numbers held 250 ms (a few a second, as BMW's own display), the bars live
-const IS_PW = { foot: [318, 390], bar: [333, 405], cap: 28, lcap: 12, hp: 340, nm: 450, hold: 250 };
+const IS_PW = { foot: [318, 390], bar: [333, 405], cap: 27, lcap: 12, hp: 340, nm: 450, hold: 250 };
 /** The engine's power in PS (metric horsepower) from its torque (Nm) and speed (rpm): P = T x n / 7023.5 (9549 for kW); none without either. */
 const psOf = (torque, rpm) => (isNum(torque) && isNum(rpm) ? torque * rpm / 7023.5 : null);
 const IS_RECT = [4, 98, 1316, 544];          // the plate (x 47..1312, y 106..582, its glow), the drive box (from x 12), to y 642
@@ -360,14 +363,16 @@ const isBoxHalf = (str) => isTextW(str) / 2 + 15;
 // they scale round 560 px further right (x 10 to 570): every place on the left chevron 39.2 px further left (560 x (1 - CV_K)), the right one's
 // further right (its mirror); the top 3 px lower (CV_TOP), so its outer corners stay in what the panel shows (hood and corners: visible.js);
 // the speed and the gear, the warm-up line, the LIMIT chip and the marks under the speed with them (CV_DX); the cover in the middle stays.
-const CV_K = 1.07, CV_A = [570, 245], CV_DX = (CV_A[0] - 10) * (CV_K - 1), CV_TOP = 3;
+// 0.23.1: 55 px back in from there (x 570 to -216): their outer edges ran over AUTO H and the lane departure's lamp (shared/visible.js lampAt)
+const CV_K = 1.07, CV_A = [-216, 245], CV_DX = 10, CV_TOP = 3;      // (CV_DX: the speed and what is under it and the gear, px further out than the picture's)
 const CV_S = 1920 / 780, cvX = (x) => CV_A[0] + (x * CV_S - CV_A[0]) * CV_K, cvY = (y) => CV_A[1] + ((y - 72.75) * CV_S - CV_A[1]) * CV_K;
 const cvBx = (x) => CV_A[0] + (x - CV_A[0]) / CV_K, cvBy = (y) => CV_A[1] + (y - CV_A[1]) / CV_K;
 const CV_KU = -0.972, CV_KL = 0.675;
 /** A chevron edge's vertex (panel px) from a point of its upper arm and one of its lower arm (picture px). */
 const cvVertex = (u, l) => { const y = (l[0] - u[0] + CV_KU * u[1] - CV_KL * l[1]) / (CV_KU - CV_KL); return [cvX(u[0] + CV_KU * (y - u[1])), cvY(y)]; };
 const CV = {
-    outer: cvVertex([110, 110], [116, 320]), inner: cvVertex([152, 110], [148, 320]), edge: cvVertex([212.6, 110], [228.8, 320]),
+    outer: cvVertex([110, 110], [116, 320]), inner: cvVertex([152, 110], [148, 320]), edge: cvVertex([202.7, 110], [218.9, 320]),     // (0.23.1: the glass's right edge 26 px nearer its numerals than the picture's, so the speed clears the cover)
+   
     top: cvY(108.6) + CV_TOP, bot: cvY(323),
     speed: [0, 30, 60, 90, 120, 150, 180, 220], sy: [316.5, 288.5, 256.5, 225, 194.5, 166, 139, 116.5].map(cvY),
     ry: [270, 234, 197.5, 157.5, 116.5].map(cvY),
@@ -442,7 +447,11 @@ const cvNx = (k, right) => (right ? cvAt(CV.inner, CV.ry[k]) + CV.num.dr[k] : cv
 /** A y of the picture on the panel, back to the outline's px (the inverse of lnY, with LN.ay 52 and LN.ky 0.97): AMBER's places are the
  *  picture's own (0.12.1). */
 const lnQ = (y) => 52 + (y - 52) / 0.97;
+/** 0.23.1: an x of the picture on the panel: the two dials pressed to LN_KX of their width about the middle (as KY presses their height): the
+ *  picture's outline ran up to 47 px into the place of BMW's lamps (AUTO H on it; shared/visible.js lampAt). */
+const LN_KX = 0.945, lnX = (x) => 960 + (x - 960) * LN_KX;
 const LN = {
+    kx: LN_KX,
     c: [430, 328], ay: 52, ky: 0.97, w: 360 / 260, L: 126,          // (L: px per knot, the shader's LL: its ticks' pattern and its light)
     c0: 344.134, cs: [4.11, 18.52, 11.561, 0.834, 2.855, 1.754], sn: [-54.079, 27.904, -9.666, 0.483, 1.691],      // (0.12.1: the picture's, convex; cut by the bottom's line)
     fil: 25,                                 // the corner's fillet where the glass line meets the bottom's (px, the shader's smooth minimum)
@@ -452,14 +461,14 @@ const LN = {
     // 5, 13 and 3 px lower, clear of the lit band, which reaches them at a high speed or rpm)
     speed: [0, 20, 40, 60, 100, 140, 180, 220, 260], rpmTop: 7000, rpmU: 7,
     // the numerals' middles (the picture's px; rnums mirrored to the left dial), their caps
-    nums: [[273, 541.5], [205.5, 466], [145, 377], [137, 277.5], [196.5, 204.5], [280, 143], [374.5, 108.5], [478.5, 99.5], [578, 107]].map((p) => [p[0], lnQ(p[1])]),
-    rnums: [[1675.5, 542], [1734, 485.5], [1776, 432.5], [1813, 350], [1789, 281], [1722.5, 193], [1640, 135], [1542, 106.5]].map((p) => [1920 - p[0], lnQ(p[1])]),
+    nums: [[273, 541.5], [205.5, 466], [145, 377], [137, 277.5], [198, 205], [280, 143], [375, 109.5], [478.5, 99.5], [578, 107]].map((p) => [lnX(p[0]), lnQ(p[1])]),
+    rnums: [[1675.5, 542], [1734, 485.5], [1776, 432.5], [1813, 350], [1789, 281], [1722.5, 193], [1640, 135], [1542, 106.5]].map((p) => [1920 - lnX(p[0]), lnQ(p[1])]),
     ncap: 23.5, rncap: 24.5, nw: 70,
-    mid: lnQ(337), scap: 90, ucap: 20.5, speedX: 428.5, gearX: 1507.5, dcap: 19.5, unitY: lnQ(413), drvY: lnQ(412), wrmY: 440,     // the speed and the gear (their middles' y in the picture), km/h's cap and middle; the drive mode's
+    mid: lnQ(337), scap: 90, ucap: 20.5, speedX: lnX(428.5), gearX: lnX(1507.5), dcap: 19.5, unitY: lnQ(413), drvY: lnQ(412), wrmY: 440,     // the speed and the gear (their middles' y in the picture), km/h's cap and middle; the drive mode's
     sps: [0, -1.8, -2.4, -0.9],              // the letter spacing (px) of the speed, km/h, the drive mode, 1/min x 1000 (0.12.1: as the picture's words' widths)
     row: 628, rcap: 22, rucap: 15, bar: 649, // the row under the dials: its numbers' middle, cap, their units' cap (km on the baseline, °C at the top), the bars' middle (0.12.1: 8 px lower, to y 652)
-    fuel: [157, 432], cool: [1736, 1875], ul: [1615, lnQ(544.5), 14.5],          // the bars' ends (their text starts at the left one), 1/min x 1000's right end
-    wg: [1507.5, 150],                       // 0.12.2: the widget's column (its middle on the gear's) and its label's middle
+    fuel: [157, 432], cool: [1736, 1875], ul: [lnX(1615), lnQ(544.5), 14.5],          // the bars' ends (their text starts at the left one), 1/min x 1000's right end
+    wg: [lnX(1507.5), 150],                       // 0.12.2: the widget's column (its middle on the gear's) and its label's middle
     lamps: [1770, 170, 1920, 265],           // shared/visible.js's zone of BMW's lamps (test/model.test.js checks it)
     icons: [[103, 630], [1677, 630]],        // the fuel's pump and the coolant's thermometer (shaders/shift.glsl draws them there)
     fN: 'mt', fS: 'mt',                      // 0.12.1: the sets of the M font: the scales' numerals and the row (fN); the speed, gear, km/h, drive mode, unit (fS)
@@ -500,7 +509,7 @@ const WR_KEYS = ['wr0', 'wr1', 'wr2', 'wr3', 'wr4', 'wr5', 'wr6'];        // sev
 // the coolant and oil bars of each own-layer look: x of the bar's left end, y, width, the range shown (M has arcs since Dec 5 2026: MG)
 // Dec 6 2026: longer, and their words larger; 0.13.0: with the wedge, right of the numerals inside it, the coolant's row lower (between
 // the 160 and the 120, not beside the 160), a numeral's step over the oil's
-const HX_BARS = [{ x: 222, y: 372, w: 228, lo: 70, hi: 130 }, { x: 222, y: 444, w: 228, lo: 50, hi: 150 }];
+const HX_BARS = [{ x: 332 - HX_DX, y: 372, w: 228, lo: 70, hi: 130 }, { x: 332 - HX_DX, y: 444, w: 228, lo: 50, hi: 150 }];
 const LOOK_BARS = {
     id8: HX_BARS,        // ID8 SPORT (Dec 6 2026): the coolant and fuel gauges of the isrev layer instead
 };
@@ -574,11 +583,12 @@ const lnLay = () => ({
 // icons, temps the cards and the bars, bg the glow, the horizon and the road, isport the car, info the wheels and the page dots
 // (test/model.test.js holds the shaders' numbers to these). Not drawn: the picture's clock, outside temperature, range and M badges (BMW's
 // strip, the cowl, BMW's marks), its 5G and battery marks.
-const PK = { dl: [371, 334], dr: [1549, 334], R: 262, band: [213, 259], ring: 207, disc: 126, ticks: [186, 202], chipR: 237.5, chip: [52, 24.5, 7],
+const PK = { dl: [393, 334], dr: [1527, 334],       // (0.23.1: 22 px nearer the middle than the picture's, clear of BMW's lamps: shared/visible.js lampAt)
+    R: 262, band: [213, 259], ring: 207, disc: 126, ticks: [186, 202], chipR: 237.5, chip: [52, 24.5, 7],
     nR: 182, ncap: 20, sp: { a0: -170, span: 275, step: 12.5 }, rp: { a0: -130, span: 260, max: 7000, step: 500 / 7000 * 260 },
-    speed: [371, 353, 67], unit: [371, 418, 16], gear: [1549, 348, 70], rpmU: [1549, 418, 15], lim: 262, wrm: 290, cc: [345, 274, 18],
+    speed: [393, 353, 67], unit: [393, 418, 16], gear: [1527, 348, 70], rpmU: [1527, 418, 15], lim: 262, wrm: 290, cc: [367, 274, 18],
     box: [960, 277, 27.5, 140], dcap: 20, dsp: 2, lines: [279, 157, 275],
-    cards: { x: [763, 960, 1157], y: 396, hw: 93, hh: 53, wide: 293, r: 13, icon: [-49, -26], lab: [-9, -29, 13], val: [43, 4, 25], unit: [49, 10, 13],
+    cards: { x: [763, 960, 1157], y: 396, hw: 93, hh: 53, wide: 290, r: 13, icon: [-49, -26], lab: [-9, -29, 13], val: [43, 4, 25], unit: [49, 10, 13],
         bar: [-74, 35, 148], lo: [50, 0, 50], hi: [130, 2, 120] },
     row: 615, pump: [189, 615], fuel: [222, 545], sep: [576, 675, 1176], sl: [631, 615, 21], lk: [742, 615, 15],
     tyres: { car: [1227, 615, 0.34], x: [1291, 1354], y: [601, 629], cap: 16, unit: [1395, 615, 13] },
@@ -723,9 +733,10 @@ const isWC = (key, y, cap, tone, w) => SLJ(key, IS_WC.x, y, Math.min(w || 1e4, i
 // 0.17.0 (the owner: "in every look the navigation's arrows static, not in the widgets"), ID8 SPORT's route card in the plate's top band over the
 // gear, between the first gap and the plate's right edge, under the cowl (y 128 on), while BC turns the widget in the plate's left part: what to
 // do (lbl0), the arrow left of the distance (lbl2) and its unit (unit0), the bar after them, the street (sub0)
-const IS_RC = { slots: [SLJ('lbl0', 868 + 160, 146, 320, 12, 'left', 'label'), SLJ('lbl2', 1010 - 60, 177, 120, 24, 'right', 'ink'),
-    SLJ('unit0', 1016 + 25, 183, 50, 12, 'left', 'inkDim'), SLJ('sub0', 861 + 170, 209, 340, 12, 'left', 'inkDim')],
-    arrow: [886, 177, 18], bar: [1070, 177, 118] };
+// (0.23.1: 12 px further right with the plate's first gap)
+const IS_RC = { slots: [SLJ('lbl0', 880 + 160, 146, 320, 12, 'left', 'label'), SLJ('lbl2', 1022 - 60, 177, 120, 24, 'right', 'ink'),
+    SLJ('unit0', 1028 + 25, 183, 50, 12, 'left', 'inkDim'), SLJ('sub0', 873 + 170, 209, 340, 12, 'left', 'inkDim')],
+    arrow: [898, 177, 18], bar: [1082, 177, 118] };
 const isTyreSlots = () => {
     // 0.14.0: the widget in the plate: its title, its big line and two small ones; 0.17.0: lbl0, lbl2, unit0 and sub0 the route card's (IS_RC). 0.20.0:
     // the pressures and the temperatures are in the M font (IS_WR), the Jost tyre keys empty
@@ -802,7 +813,7 @@ const USE_TONE = { id8: 'ink', id8m: 'ink', curve: 'accent3', amber: 'zoneA', hz
 // 0.9.12, ID8's widget: one card in the right chevron's glass, as large as one of the bottom block's cards was in ID8 (228 x 160 px, 1.15
 // times), clear of the chevron's ticks (its right end 6 px from them at its foot) and under the assistants' marks. Its pages are laid out in
 // the card's own px from its top left (wcSL: a slot as SL; wcJ: a Jost slot whose left end, middle or right end is at x, its cap's middle at y).
-const WC = { x: 1458, y: 304, s: 1.15, w: 228, h: 160 };      // (0.13.0: 80 px further right, with the chevron, clear of the 4 and the 2)
+const WC = { x: 1348 + HX_DX, y: 304, s: 1.15, w: 228, h: 160 };      // (0.13.0: 80 px further right, with the chevron, clear of the 4 and the 2)
 const WCARD = [WC.x, WC.y, WC.w * WC.s, WC.h * WC.s];
 const wcPt = (x, y) => [WC.x + x * WC.s, WC.y + y * WC.s];
 const wcSL = (key, x, y, w, h, align, sp, tone) => SL(key, Math.round(WC.x + x * WC.s), Math.round(WC.y + y * WC.s), Math.round(w * WC.s), Math.round(h * WC.s), align, sp * WC.s, 24, tone);
@@ -895,7 +906,7 @@ INFO_LAYOUTS.curve = {
     arrow: CV_RC.arrow, bar: CV_RC.bar,
 };
 // (0.10.2: the lines under the speed's unit: the speed starts further right on the larger chevron)
-const CV_LINES = [cvJ('lbl2', 262, 300, 15, 'label'), cvJ('val0', 332, 460, 48, 'ink'), cvJ('ln2a', 410, 460, 21, 'inkDim')];
+const CV_LINES = [cvJ('lbl2', 262, 300, 15, 'label'), cvJ('val0', 332, 460, 48, 'ink'), cvJ('ln2a', 416, 460, 21, 'inkDim')];
 const CV_PAGES = Object.assign({
     trip: onPage(INFO_LAYOUTS.curve, { slots: CV_LINES }),      // the trip, its time and the average speed (the average consumption too until 0.22.0)
     // 0.23.0: the consumption now, its bar, the average under it
@@ -1211,7 +1222,7 @@ const X_KEYS = ['drv', 'bstL', 'bstV', 'wrm'];
 // view (the lanes, the steering wheel, the distance) is not redrawn: the engine gives way to it.
 const ASSIST_AT = {
     m: { sl: [340, 529, 40], cc: [412, 529, 22], lk: [262, 529, 19] },            // the sign as in the picture, under the tyres; the cruise control right of it, the lanes left
-    id8: { sl: [1480, 252, 28], cc: [1548, 252, 28], lk: [1412, 252, 23] },      // the right wedge, over the widget (Dec 6 2026: larger; 0.13.0: 60 px right, clear of the 5)
+    id8: { sl: [1436, 252, 28], cc: [1504, 252, 28], lk: [1368, 252, 23] },      // the right wedge, over the widget (Dec 6 2026: larger; 0.13.0: 60 px right, clear of the 5; 0.23.1: 44 px back with the chevron)
     id8m: { sl: [264, 618, 30], cc: [340, 614, 22], lk: [448, 614, 18] },         // the sign at the plate's bottom left corner, as in the picture; the others after it (Dec 7 2026: under the larger plate)
     curve: { sl: [Math.round(534 - CV_DX), 434, 34], cc: [Math.round(600 - CV_DX), 434, 24], lk: [Math.round(704 - CV_DX), 434, 19] },       // 0.10.0: under the speed (the picture's sign is in BMW's bottom strip; 0.13.0: with it)
     amber: { sl: [858, 630, 18], cc: [918, 630, 18], lk: [1072, 630, 15] },       // 0.12.0: under the box's top (y 602)
@@ -1452,6 +1463,7 @@ class Follow {
     }
 }
 const FACTORY = { bottom: 652 };      // factory zone constant the layers rely on (shared/visible.js has the full set)
+const MSG_PLACE = [690, 588, 1280, 652];      // 0.23.1: BMW's own messages (shared/visible.js MESSAGES, shaders/common.glsl finish(); test/model.test.js holds the three together)
 const RPM_TOP = 8000;       // 0.19.1: the rpm is shown up to here, each look's bar up to its own scale's end (the setting's 6000 stopped every bar at 6000, whatever the scale)
 const COOLANT_RANGE = [40, 130], OIL_RANGE = [40, 150], COOLANT_HOT = 115, OIL_HOT = 125;
 const rect4 = (x0, y0, x1, y1) => { const a = Math.max(0, Math.floor(x0)), b = Math.max(0, Math.floor(y0)), c = Math.min(1920, Math.ceil(x1)), d = Math.min(FACTORY.bottom, Math.ceil(y1)); return [a, b, c - a, d - b]; };
@@ -1490,6 +1502,8 @@ class NskModel {
         this.shiftPhase = 0;
         this.mapOn = false;             // 0.19.0: HORIZON's map window is open (the engine decides, mapWindow())
         this.giving = false;            // a BMW pop-up is showing: every layer of ours turns transparent (the engine decides, giveWay())
+        this.msgOn = false;             // 0.23.1: BMW's messages have their place at the bottom middle (the engine decides, messagePlace())
+        this.msg = 0;                   // how far it is open (0.12 s each way)
         this.vis = 1;                   // 1 - how far we have given way (0.12 s each way)
         this.startup = { on: false, t: 0, sweep: false };
         this.reveal = 0;
@@ -1548,6 +1562,13 @@ class NskModel {
 
     /** A pop-up of BMW's own is showing (true) or gone (false): the layers turn transparent while it shows, the slot stays ours. */
     giveWay(on) { this.giving = !!on; }
+    /** 0.23.1: the place of BMW's own messages (Check Control, MSG_PLACE) is to be free (shared/nsk_messages.js decides): every layer is
+     *  see-through there, and a word of ours that reaches into it goes whole. at: at once (a Show). */
+    messagePlace(on, at) { this.msgOn = !!on; if (at) this.msg = on ? 1 : 0; }
+    /** Whether a box reaches into that place. */
+    _inMsg(b) { return b[0] < MSG_PLACE[2] && b[2] > MSG_PLACE[0] && b[1] < MSG_PLACE[3] && b[3] > MSG_PLACE[1]; }
+    /** The route card's arrow would be cut by it: the whole card goes while it is open (M's, CURVE's). */
+    _msgCard() { const R = this.msg > 0 ? this._routeShown() : null, A = R && R.at.arrow; return !!A && this._inMsg([A[0] - A[2], A[1] - A[2], A[0] + A[2], A[1] + A[2]]); }
     /** 0.19.0, HORIZON's map window (shared/nsk_map.js decides): open, the left card gives its place to the phone's map, drawn under our layers. */
     mapWindow(on) { this.mapOn = !!on; }
     /** Whether the look shown now has a place for it: HORIZON, chosen and settled, its start-up over, its widgets on. */
@@ -1604,6 +1625,7 @@ class NskModel {
         else if (this.bst === null || this.bstAge >= IS_PW.hold) { this.bstAge = 0; this.bst = this.in.boost; }
         this.now.step(dt, this.in);
         this.vis = clamp(this.vis + (this.giving ? -1 : 1) * dt / 120, 0, 1);
+        this.msg = clamp(this.msg + (this.msgOn ? 1 : -1) * dt / 120, 0, 1);
         const ws = this.warm.step(dt, this.in, this.oilReady());          // tracked even with the line off, so turning it on shows the truth
         this.warmState = this._warmOn() ? ws : { phase: 'none', text: '', tone: 'ink' };
         this.view = this._view();
@@ -1720,8 +1742,8 @@ class NskModel {
         const L = V.L, th = L.th, lay = L.lay;
         const u = {};
         u.u_box = this.rect(layer);
-        // u_t.x is not used by any shader; it is sent as 0 so it never costs a message (the shift pulse runs on the CPU)
-        u.u_t = [0, this.reveal, clamp(this.dayLevel * (this.cfg.brightness / 100), 0.2, 1), this.vis];      // w: 0 while giving way to a BMW pop-up
+        // x (0.23.1): how far the place of BMW's messages is open, z: the brightness
+        u.u_t = [this.msg, this.reveal, clamp(this.dayLevel * (this.cfg.brightness / 100), 0.2, 1), this.vis];      // w: 0 while giving way to a BMW pop-up
         const nl = this.cfg.nightLevel;
         const kNight = nl < 0.999 ? clamp((1 - this.dayLevel) / (1 - nl), 0, 1) : 0;
         const D = designOf(this.cfg);
@@ -1744,7 +1766,6 @@ class NskModel {
             u.u_c0 = c4(scaleC(th.bg0, bgF * D.floor), 0.12);
             u.u_c1 = c4(scaleC(th.bg1, bgF * D.floor), 0.62);
             u.u_c2 = c4(th.accent, clamp(0.16 * th.spot * D.spot, 0, 0.6));
-            u.u_c3 = c4(th.ambient, 0.85 * clamp(1 - L.ms - L.ln - L.pk, 0, 1));   // the rim lights; M (Dec 5 2026), AMBER and POKER have none
             const sc = this.startup.on ? clamp(this.startup.t / 0.5, 0, 1) : 1;
             u.u_w = [sc * 2100 - 90, this.startup.on && sc < 1 ? 0.26 * (1 - sc * 0.5) : 0, mix(0.6, 0.3, kNight), this.textLayers ? L.ms : 0];
             u.u_mp = this._mapOpen() ? HZ_MAP.slice() : [0, 0, 0, 0];      // 0.19.0: HORIZON's map window, see-through
@@ -2007,7 +2028,7 @@ class NskModel {
             u.u_uc = U ? U.slice(3) : [1, 0, 0, 1];
             if (!R) { u.u_ra = [0, 0, 1, 0]; u.u_rk = [0, 0, 0, 0]; u.u_rc = c4(th.ink, 0.38); u.u_rh = c4(th.accent, 0.95); u.u_rb = [0, 0, 0, 0]; return u; }
             const A = R.at.arrow, B = R.at.bar, t = R.turn;
-            u.u_ra = [A[0], A[1], A[2], t || R.trip ? 1 : 0];
+            u.u_ra = [A[0], A[1], A[2], (t || R.trip ? 1 : 0) * (this._msgCard() ? 1 - this.msg : 1)];
             u.u_rk = R.trip ? [7, 0, 0, 1] : routeDraw(t);          // (0.17.3: HORIZON's trip card: a road)
             u.u_rc = c4(th.ink, 0.38);
             u.u_rh = c4(this.to.key === 'hz' ? th.zoneC : th.accent, 0.95);     // (0.15.0: HORIZON's blue; 0.18.0: POKER's red, its accent)
@@ -2546,6 +2567,8 @@ class NskModel {
             t[rk[3]] = this.fit ? road : cut(rk[3], road);
         }
         const ma = q(this.reveal * this.vis * this._mt(V.L));
+        const cardGone = (this._msgCard() ? ROUTE_KEYS[this._widgetGroup(this.to.key)] : [])       // 0.23.1: under BMW's message place
+            .concat(this.msg > 0 && this.to.key === 'pk' ? ['tFL', 'tFR', 'tRL', 'tRR', 'wr6'] : []);     // POKER's four pressures, half of them there: all or none
         const words = this.fit ? [title, singer, road].concat(cvOn ? [title.toUpperCase(), singer.toUpperCase()] : []).filter(Boolean) : [];       // 0.19.1: the free words, made to fit their layers
         (slots || this.slots()).forEach((sl) => {
             if (words.length && words.indexOf(t[sl.key]) >= 0) t[sl.key] = this.fit.fit(t[sl.key], sl) || (t[sl.key] === singer || t[sl.key] === road ? '' : DASH);
@@ -2566,6 +2589,8 @@ class NskModel {
             if (pkG && PK_UNITS.indexOf(sl.key) >= 0) c[3] = t[sl.key] ? ma : 0;      // its gauges' units: readings, whatever the info setting
             if (M_KEYS.indexOf(sl.key) >= 0) c[3] = t[sl.key] ? ma : 0;  // whatever the info block's setting: these are readings
             if (X_KEYS.indexOf(sl.key) >= 0) c[3] = t[sl.key] ? sa : 0;
+            // 0.23.1: the place of BMW's messages open: a word that reaches into it goes, whole
+            if (this.msg > 0 && c[3] > 0 && (cardGone.indexOf(sl.key) >= 0 || (this._inMsg([sl.x, sl.y, sl.x + sl.w, sl.y + sl.h]) && (!this.fit || this._inMsg(this.fit.box(t[sl.key], sl)))))) c[3] = q(c[3] * (1 - this.msg));
             out[sl.key] = { text: t[sl.key], color: c };
         });
         return out;
@@ -2793,8 +2818,8 @@ class NskModel {
             const pts = [], m = Math.ceil((a1 - a0) / rad(0.5));
             for (let i = 0; i <= m; i++) {
                 const rr = (x) => lnRo(x) - 0.6, a = mix(a0, a1, i / m), r = rr(a), dr = (rr(a + 1e-3) - rr(a - 1e-3)) / 2e-3;
-                const q = [LN.c[0] - Math.cos(a) * r, lnY(LN.c[1] - Math.sin(a) * r)];
-                const tx = -dr * Math.cos(a) + r * Math.sin(a), ty = (-dr * Math.sin(a) - r * Math.cos(a)) * LN.ky, l = Math.hypot(tx, ty);
+                const q = [lnX(LN.c[0] - Math.cos(a) * r), lnY(LN.c[1] - Math.sin(a) * r)];
+                const tx = (-dr * Math.cos(a) + r * Math.sin(a)) * LN.kx, ty = (-dr * Math.sin(a) - r * Math.cos(a)) * LN.ky, l = Math.hypot(tx, ty);
                 pts.push([q[0], q[1], ty / l, -tx / l, i]);
             }
             return pts;
@@ -2803,8 +2828,8 @@ class NskModel {
         const graph = (x0, x1, f, down) => {
             const pts = [], m = Math.ceil((x1 - x0) / 4);
             for (let i = 0; i <= m; i++) {
-                const x = mix(x0, x1, i / m), y = lnY(f(x)), d = (lnY(f(x + 0.5)) - lnY(f(x - 0.5))), l = Math.hypot(d, 1);
-                if (y <= 650) pts.push(down ? [x, y, -d / l, 1 / l, i] : [x, y, d / l, -1 / l, i]);
+                const x = mix(x0, x1, i / m), X = lnX(x), y = lnY(f(x)), d = (lnY(f(x + 0.5)) - lnY(f(x - 0.5))) / LN.kx, l = Math.hypot(d, 1);
+                if (y <= 650) pts.push(down ? [X, y, -d / l, 1 / l, i] : [X, y, d / l, -1 / l, i]);
             }
             return pts;
         };
@@ -2948,6 +2973,6 @@ module.exports = {
     PAGES, PAGE_GROUP, parsePages, KEY_MAX, SONG2, ROUTE_KEYS, ROUTE_M, routeDraw,
     NskModel, MODES, DEFAULTS, MORPH_MS, STARTUP_MS, LAY, THEMES, INFO, INFO_SLOTS, INFO_LAYOUTS, DESIGNS,
     SCALE, SCALE_KEYS, M_KEYS, X_KEYS, A_KEYS, WR_KEYS, ASSIST_AT, BOOST, M_SIDE, M_F, MFONT, sq, lt, mt, it, iu, LT_ADV, MT_ADV, mY, CV_K, CV_A, LN, lnR, lnRo, MG, mgAt, MW,
-    LIM_PITCH, IS_PW, psOf, HZ, hzY, HZ_RC, HZ_RU, HZ_MAP, PK, PK_RC, PK_RU, PK_SPEED, pkAt, pkSpeedU,
+    LIM_PITCH, MSG_PLACE, IS_PW, psOf, HZ, hzY, HZ_RC, HZ_RU, HZ_MAP, PK, PK_RC, PK_RU, PK_SPEED, pkAt, pkSpeedU,
     modeFromDrive, driveName, predictRedline, oilReadyAt, layoutText, layoutTab, layoutTemp, layoutNum, layoutSlots, numStyle, lerpTree, look, GLYPH, blendLook,
 };

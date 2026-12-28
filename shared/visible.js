@@ -5,12 +5,17 @@
  * profile measured from car photos (Nov 5 2026, as used by the tach-styles project, MIT, adapted), and the factory zones from
  * the project brief and ALMSTRA's RENDERER.md "reserved zones" (read for facts only).
  *
- * "Zone" = BMW draws something of its own there. Two kinds since 0.3.0 (after the first run on the car, Dec 1 2026, and what
- * cluster-render's own source says: the panel is drawn over BMW's gauges and UNDER its telltales):
+ * "Zone" = BMW draws something of its own there. Two kinds since 0.3.0 (after the first run on the car, Dec 1 2026), a third since 0.23.1:
  *   - NEVER_PAINT: BMW's bottom strip (range, clock, drive mode, the gear letter) and the belt lamp. No layer paints there, so the
  *     gear letter is never covered and the KOMBI never draws its fallback gear box.
- *   - NO_READING: places where BMW draws over us (telltales) or the driver may not see: no reading of ours there. The background
- *     and the looks' scale layers may pass under them.
+ *   - NO_READING: places where the driver may not see, or BMW has something of its own: no reading of ours there.
+ *   - LAMPS (0.23.1): the panel's upper sides, outside the outer line of BMW's own dials, where BMW's cluster lights its lamps: AUTO H and PARK
+ *     on the right, the lane departure warning, the brake's and the ABS's on the left. NO layer of ours covers them (lampAt). Until 0.23.0 this
+ *     file said that BMW draws its telltales over our panel, so our background may pass under them. On this car that is wrong for these lamps:
+ *     the owner's photos of Dec 7 2026, a minute apart, have AUTO H and PARK on the factory cluster and neither under our M look, and on
+ *     Dec 29 2026 the owner said the same of PARK, Auto Hold and the lane departure warning, in several looks.
+ *   - MESSAGES (0.23.1): the place of BMW's own Check Control messages over its bottom strip, cut in half by our layers (the owner, Dec 29 2026).
+ *     Free of every layer of ours while the car lists a message, or while its list is not known (shared/nsk_messages.js).
  * 0.2.x cut three windows into the background (top cowl, "gear bracket", "eDrive box"). Those rectangles were measured by another
  * project on a G05 xDrive45e (a plug-in hybrid); on this car they showed bits of BMW's own gauges and nothing useful, and BMW's
  * media / trip widget cannot be shown through a window at all (the KOMBI takes it off screen while the panel is up). So the
@@ -23,7 +28,7 @@ const W = 1920, H = 720;
 /** Factory zones [x0, y0, x1, y1]. */
 const ZONES = {
     cowl: [730, 0, 1190, 128],              // top centre under the driver camera: kept free of readings
-    lamps: [1770, 170, 1920, 265],          // the AUTO H / PARK lamps on the right edge (on a plug-in hybrid: the eDrive box)
+    lamps: [1770, 170, 1920, 265],          // the AUTO H / PARK lamps on the right edge (AUTO H x 1774..1871, y 175..205, PARK x 1835..1905, y 220..249 on the owner's photo)
     bottomStrip: [560, 652, 1520, 720],     // telltale strip (BMW's own strip is y 660..720 over the whole width)
     bottomFull: [0, 660, 1920, 720],
     belt: [587, 663, 626, 700],             // seat-belt light
@@ -32,6 +37,17 @@ const ZONES = {
 const NEVER_PAINT = ['bottomStrip', 'bottomFull', 'belt'];
 /** No reading layer paints here (the background and the looks' scale layers may). */
 const NO_READING = ['cowl', 'lamps'];
+
+/** Where BMW's cluster lights its lamps (0.23.1): y0..y1, from `x0` px either side of the panel's middle, or outside its own dials' outer line, a
+ *  parabola: half - bend (y - mid)^2 px either side of it (the line on the owner's photo of the factory cluster, 2 px out: its outer edge 880 px). shaders/common.glsl
+ *  lamps() clears it in the layers that reach it (test/model.test.js holds the two together). */
+const LAMPS = { y0: 112, y1: 420, x0: 765, half: 882, bend: 0.0033, mid: 355 };
+function lampAt(x, y) {
+    const L = LAMPS, d = Math.abs(x - W / 2);
+    return y >= L.y0 && y <= L.y1 && d >= L.x0 && d >= L.half - L.bend * (y - L.mid) * (y - L.mid);
+}
+/** BMW's own messages (0.23.1): the part of their box over the bottom strip, a little wider (the box x 705..1228, y 601..720 on another car's photos). */
+const MESSAGES = [690, 588, 1280, 652];
 
 /** The first visible y at x: the hood curve (measured, linear between points). */
 const HOOD = [
@@ -63,4 +79,4 @@ function zonesAt(x, y, pad) {
     return Object.keys(ZONES).filter((k) => inRect(x, y, ZONES[k], pad));
 }
 
-module.exports = { W, H, ZONES, NEVER_PAINT, NO_READING, HOOD, hoodY, cornerY, visibleFromY, inRect, zonesAt };
+module.exports = { W, H, ZONES, NEVER_PAINT, NO_READING, LAMPS, lampAt, MESSAGES, HOOD, hoodY, cornerY, visibleFromY, inRect, zonesAt };

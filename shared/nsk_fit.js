@@ -26,7 +26,7 @@ function table(font) {
     const m = new Map();
     font.glyphs.split(' ').forEach((g) => {
         const c = g.indexOf(':'), v = g.slice(c + 1).split(',').map(Number);
-        m.set(Number(g.slice(0, c)), { adv: v[6], ink: v[2] > 0 && v[3] > 0 });
+        m.set(Number(g.slice(0, c)), { adv: v[6], ink: v[2] > 0 && v[3] > 0, top: v[5], bot: v[5] + v[3] });
     });
     return { line: font.line, of: (ch) => m.get(ch.codePointAt(0)) };
 }
@@ -58,6 +58,15 @@ class Fitter {
         let w = 0, ink = 0;
         chars.forEach((ch, i) => { const g = F.of(ch); if (i) w += sl.spacing || 0; if (g) { w += g.adv * k; if (g.ink) ink++; } });
         return { w: w, ink: ink };
+    }
+
+    /** 0.23.1: where a slot's string is drawn, [x0, y0, x1, y1] (its glyph boxes, a pixel or two over the ink; cut at the layer's edges). */
+    box(text, sl) {
+        const F = sl.font === 'm' ? this.m : this.j, k = sl.h / F.line, chars = Array.from(String(text)), w = this.size(chars, sl).w;
+        const x = sl.align === 'left' ? sl.x : sl.align === 'center' ? sl.x + (sl.w - w) / 2 : sl.x + sl.w - w;
+        let top = F.line, bot = 0;
+        chars.forEach((ch) => { const g = F.of(ch); if (g && g.ink) { top = Math.min(top, g.top); bot = Math.max(bot, g.bot); } });
+        return [Math.max(x, sl.x), sl.y + top * k, Math.min(x + w, sl.x + sl.w), sl.y + bot * k];
     }
 
     /** `text` as the slot (a text layer: w, h, font, spacing, max) can show it; '' when none of its letters can be drawn. */

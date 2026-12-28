@@ -85,6 +85,7 @@ function makeSignals() {
     s.average = (cons, speed) => s.feed(I.KOMBI, 'statusBordcomputerAverage', { consumptionAverage1BC1: Math.round(cons * 10), speedAverage1BC1: Math.round(speed * 10),
         statusUnitOfMeasurementConsumptionBC: 1, statusUnitOfMeasurementSpeedBC: 1 });
     s.injected = (steps) => s.feed(I.CDS2, 'statusInjectionVolume', { injectionVolumeFuelEngine: Math.floor(steps), oilTemperature: 138 });      // 0.22.0: the counter of injected fuel
+    s.messages = (a, b, c) => s.feed(I.KOMBI, 'statusMenuCCMessage', { numberCheckControlMessage1: a || 0, numberCheckControlMessage2: b || 65534, numberCheckControlMessage3: c || 65534 });       // 0.23.1
     s.travel = (h, m, km) => s.feed(I.KOMBI, 'statusBordcomputerTravelData', { rideDurationHours: h, rideDurationMinutes: m, wayPassed: km });
     // 0.9.0, the assistants: the older display data (ldmSymColor, cruiseCtrlSpeedHUD, the speed limit assist) and DisplayDataServer2's set speed
     s.cruise = (colour, speed, limit, extra) => s.feed(I.DDS, 'functionalLibraryData', Object.assign({ ldmSymColor: colour, cruiseCtrlSpeedHUD: speed, statusLimiter: 0,
