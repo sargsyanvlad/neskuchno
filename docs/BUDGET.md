@@ -32,8 +32,8 @@ KOMBI's real limits are unknown; the marks below are other people's cars (see th
 | 7 | isgauge | isgauge | 820, 344, 1012, 270 | 20 % | 4400 |
 | 8 | curve | curve | 0, 60, 1920, 592 | 82 % | 4759 |
 | 9 | info | info | 299, 146, 216, 380 | 6 % | 4616 |
-| 10 | route | route | 125, 229, 134, 134 | 1 % | 3619 |
-| 11 | temps | temps | 186, 244, 1394, 345 | 35 % | 3995 |
+| 10 | temps | temps | 186, 244, 1394, 345 | 35 % | 3995 |
+| 11 | route | route | 125, 229, 134, 134 | 1 % | 4181 |
 | 12 | read | read | 374, 242, 859, 294 | 18 % | 3912 |
 | 13 | gear | gear | 802, 242, 845, 384 | 23 % | 4081 |
 | 14 | shift | shift | 0, 14, 1920, 638 | 89 % | 6281 |
@@ -55,8 +55,8 @@ No layer reaches y = 652: the bottom telltale strip is never painted (`test/engi
 | isgauge | 2506 | 0 | 9 / 9 | 495 | under every Neskuchno margin |
 | curve | 2803 | 0 | 11 / 11 | 2305 | under every Neskuchno margin |
 | info | 2874 | 0 | 12 / 12 | 171 | under every Neskuchno margin |
-| route | 2107 | 0 | 8 / 8 | 27 | under every Neskuchno margin |
 | temps | 2734 | 6 | 20 / 19 | 951 | under every Neskuchno margin |
+| route | 2530 | 0 | 11 / 11 | 33 | under every Neskuchno margin |
 | read | 2431 | 6 | 18 / 16 | 444 | under every Neskuchno margin |
 | gear | 2429 | 8 | 20 / 19 | 570 | under every Neskuchno margin |
 | shift | 2934 | 0 | 19 / 19 | 2600 | under every Neskuchno margin |

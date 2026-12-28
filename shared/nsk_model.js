@@ -752,13 +752,13 @@ INFO_LAYOUTS.isport = {
 // 0.17.3 (the owner: "our data and the factory cluster's are shown twice: remove them, except the drive modes"): BMW's strip under the panel
 // shows the range, so no widget has a range page any more (ID8's first page, ID8 SPORT's and CURVE's third went; a saved one is the first page).
 const PAGES = {
-    info: ['trip', 'tyres', 'media', 'off'],
+    info: ['trip', 'media', 'cons', 'tyres', 'off'],    // 0.23.0 (the owner: "apply these widgets to every look"): M's pages in every look, one thing on each, in M's order from the look's own first page
     m: ['trip', 'media', 'cons', 'tyres'],              // 0.22.0: the right wing, one at a time (0.21.0: trip / tyres with now playing under both)
-    id8m: ['tyres', 'trip', 'media'],                   // 0.14.0: in the plate, the tyres a page of it (on the plate always until then); 0.20.0: the first, as the picture
-    curve: ['media', 'trip', 'tyres'],                  // 0.10.0: CURVE's widget in the middle (now playing first, as the picture)
-    amber: ['tyres', 'media', 'trip'],                  // 0.12.0: AMBER's widget in the right dial over the gear (the tyres first, as the picture)
-    hz: ['media', 'tyres'],                             // 0.15.0: HORIZON's widget on the right (now playing first, as its concept; 0.17.3: the trip on the left)
-    pk: ['gauges', 'media', 'trip'],                    // 0.18.0: POKER's cards between the dials (the tyres in its row, always shown)
+    id8m: ['tyres', 'trip', 'media', 'cons'],                   // 0.14.0: in the plate, the tyres a page of it (on the plate always until then); 0.20.0: the first, as the picture
+    curve: ['media', 'cons', 'tyres', 'trip'],                  // 0.10.0: CURVE's widget in the middle (now playing first, as the picture)
+    amber: ['tyres', 'trip', 'media', 'cons'],                  // 0.12.0: AMBER's widget in the right dial over the gear (the tyres first, as the picture)
+    hz: ['media', 'cons', 'tyres'],                             // 0.15.0: HORIZON's widget on the right (now playing first, as its concept; 0.17.3: the trip on the left)
+    pk: ['gauges', 'trip', 'media', 'cons'],                    // 0.18.0: POKER's cards between the dials (the tyres in its row, always shown)
 };
 const PAGE_GROUP = { id8: 'info', m: 'm', id8m: 'id8m', curve: 'curve', amber: 'amber', hz: 'hz', pk: 'pk' };
 const DOTS = { gap: 12, ms: 2600, fade: 400 };          // the page dots: px apart; shown this long after a press, then fading out
@@ -778,6 +778,27 @@ const onPage = (base, o) => Object.assign({}, base, o, { slots: base.slots.map((
 const NO_CARD = [0, 0, 0, 0];
 /** Every info key in the info block's own order (as every layout has them): these slots, the rest from park(key) (empty there). */
 const inOrder = (list, park) => INFO_LAYOUTS.bottom.slots.map((x) => list.filter((y) => y.key === x.key)[0] || park(x.key));
+// 0.23.0, two of M's pages (0.22.0) in the other looks' widgets. Now playing: the song (ln2a) and its singer (ln2b), a title too long for its line
+// in two (media2: it goes on in SONG2's key, one no route card uses) or, where the lines' size is enough, in one (media1). T(key, y, cap, tone): a
+// line of the widget; one: the title's y and cap, the singer's; two: the lines' ys and cap, the singer's y and cap; o: what else the page has;
+// label2: media2's label where it stands higher
+const SONG2 = { info: 'sub0', m: 'val0', id8m: 'val0', curve: 'unit0', amber: 'unit0', hz: 'unit0', pk: 'unit0' };
+const songPages = (base, g, T, one, two, o, label2) => {
+    const page = (slots) => onPage(base, Object.assign({}, o, { slots: slots.concat((o && o.slots) || []) })), ink = (o && o.tone) || 'ink', dim = (o && o.dim) || 'inkDim';
+    return {
+        media: page([T('ln2a', one[0], one[1], ink), T('ln2b', one[2], one[3], dim)]),
+        media1: page([T('ln2a', one[0], two[2], ink), T('ln2b', one[2], one[3], dim)]),
+        media2: page((label2 || []).concat([T('ln2a', two[0], two[2], ink), T(SONG2[g], two[1], two[2], ink), T('ln2b', two[3], two[4], dim)])),
+    };
+};
+// the current consumption: its number (right-aligned at the middle: it does not move with its digits), its unit after it on its baseline, half its size
+const consPair = (num, unit, cx, y, cap) => {
+    const w = Math.round(3.5 * cap), wu = Math.round(3.2 * cap);
+    return [SLJ(num, cx - 0.1 * cap - w / 2, y, w, cap, 'right', 'ink'), SLJ(unit, cx + 0.23 * cap + wu / 2, y + 0.265 * cap, wu, 0.47 * cap, 'left', 'inkDim')];
+};
+// its bar (the route layer's; M's is the horizon layer's): `use` of a page's layout: x, the middle's y, width, half its height, the length of its
+// pieces (0: one piece), their lean, their share of that length; its colour (USE_TONE): each as the look's own bars are
+const USE_TONE = { id8: 'ink', id8m: 'ink', curve: 'accent3', amber: 'zoneA', hz: 'zoneC', pk: 'accent' };
 // 0.9.12, ID8's widget: one card in the right chevron's glass, as large as one of the bottom block's cards was in ID8 (228 x 160 px, 1.15
 // times), clear of the chevron's ticks (its right end 6 px from them at its foot) and under the assistants' marks. Its pages are laid out in
 // the card's own px from its top left (wcSL: a slot as SL; wcJ: a Jost slot whose left end, middle or right end is at x, its cap's middle at y).
@@ -804,15 +825,16 @@ const ID8_CARD = {
     dots: wcPt(114, 173),                   // the page dots under the card
     arrow: ID8_RC.arrow, bar: ID8_RC.bar,
 };
-// the trip: four rows, the word on the left, the value and its unit on the right (labels lbl0 lbl1 lbl2 sub0, values tFL tFR tRL tRR, units
-// wr0..wr3: ID8_WR; val0 unit0 ln2a ln2b until 0.17.0, as the bottom block's trip page had them)
-const WC_ROWS = [27, 63, 99, 135];
+// the trip: three rows, the word on the left, the value and its unit on the right (labels lbl0 lbl1 lbl2, values tFL tFR tRL, units wr0..wr2:
+// ID8_WR; val0 unit0 ln2a ln2b until 0.17.0, as the bottom block's trip page had them; the average consumption in a fourth until 0.22.0: it is
+// on the consumption's page)
+const WC_ROWS = [34, 80, 126];
 INFO_LAYOUTS.id8 = onPage(ID8_CARD, {
     slots: [].concat(
-        ['lbl0', 'lbl1', 'lbl2', 'sub0'].map((k, j) => wcSL(k, 18, WC_ROWS[j] - 11, 100, 22, 'left', 2, 'label')),
-        ['tFL', 'tFR', 'tRL', 'tRR'].map((k, j) => wcJ(k, 150, WC_ROWS[j], 74, 17, 'right', 'ink'))),
+        ['lbl0', 'lbl1', 'lbl2'].map((k, j) => wcSL(k, 18, WC_ROWS[j] - 11, 100, 22, 'left', 2, 'label')),
+        ['tFL', 'tFR', 'tRL'].map((k, j) => wcJ(k, 150, WC_ROWS[j], 84, 19, 'right', 'ink'))),
 });
-const INFO_PAGES_ID8 = {
+const INFO_PAGES_ID8 = Object.assign({
     trip: INFO_LAYOUTS.id8,
     // the tyres round the car: each pressure beside it, its temperature under it (the front ones in lbl0 and lbl2 since 0.17.0)
     tyres: onPage(ID8_CARD, {
@@ -823,11 +845,14 @@ const INFO_PAGES_ID8 = {
             wcJ('ln2a', 85, 138, 64, 10, 'right', 'inkDim'), wcJ('ln2b', 143, 138, 64, 10, 'left', 'inkDim')],
         car: wcPt(114, 98).concat([0.44 * WC.s, 1]),
     }),
-    // now playing: the song, the singer under it (the bottom block's third card)
-    media: onPage(ID8_CARD, { slots: [wcLabel('lbl2'), wcSL('ln2a', 16, 40, 198, 40, 'left', 0, 'ink'), wcSL('ln2b', 18, 94, 196, 30, 'left', 0, 'inkDim')] }),
+    // the consumption now, its bar, the average under it (0.23.0)
+    cons: onPage(ID8_CARD, {
+        slots: [wcLabel('lbl2')].concat(consPair('ln2a', 'lbl1', WC.x + 98 * WC.s, WC.y + 63 * WC.s, 28 * WC.s), [wcJ('ln2b', 18, 131, 192, 13.5, 'left', 'inkDim')]),
+        use: wcPt(18, 101).concat([192 * WC.s, 2, 0, 0, 1]),
+    }),
     // nothing: the dots alone, for a moment
     off: onPage(ID8_CARD, { cards: [NO_CARD, NO_CARD, NO_CARD], rect: [0, 0, 1, 1] }),
-};
+}, songPages(ID8_CARD, 'info', (key, y, cap, tone) => wcJ(key, 17, y, 198, cap, 'left', tone), [60, 19.6, 109, 14.7], [54, 85, 17, 121, 14], { slots: [wcLabel('lbl2')] }));      // now playing: the song, the singer under it
 // M's right wing (0.22.0): the trip and now playing (each in the base layout's own keys), the current consumption (its number val0, its unit lbl1),
 // the tyres round the four wheels (the info layer's), each pressure beside its wheel, its temperature under it
 const M_PAGES = {
@@ -847,11 +872,12 @@ const M_PAGES = {
 };
 // ID8 SPORT's widget (0.9.12; 0.14.0 in the plate): the tyres round the car (0.20.0: the first page, as the picture; the car shows on this page
 // only), the trip (the base layout's), now playing; the range with the fuel until 0.17.3
-const IS_PAGES = {
+const IS_PAGES = Object.assign({
     trip: INFO_LAYOUTS.isport,
-    media: onPage(INFO_LAYOUTS.isport, { slots: [isWC('ln2a', 300, 30, 'ink'), isWC('ln2b', 350, 21, 'inkDim')] }),
+    // 0.23.0: the consumption now over a bar as the power's, the average under it
+    cons: onPage(INFO_LAYOUTS.isport, { slots: consPair('val0', 'ln2a', IS_WC.x, 290, 42).concat([isWC('ln2b', 384, 21, 'inkDim')]), use: [IS_WC.x - 110, 341, 220, 3, 11, 0, 0.77] }),
     tyres: onPage(INFO_LAYOUTS.isport, { rect: [IS.car[0] - 108, Math.round(IS.car[1]) - 188, 216, 380], dots: [IS.car[0], IS_WC.tdots] }),      // 0.20.0: the whole car (the info layer's), its shadow
-};
+}, songPages(INFO_LAYOUTS.isport, 'id8m', isWC, [300, 30, 350, 21], [290, 328, 24, 374, 20]));
 INFO_LAYOUTS.isport = IS_PAGES.tyres;                     // the first page's (without pages too)
 // 0.10.0, CURVE's widget in the middle, as the picture: the song's cover (the curve layer's) with its title in amber and its singer under it, no
 // label; its other pages in the same place, each line centred: the trip, the tyres round the car (the range until 0.17.3), the route card
@@ -869,10 +895,11 @@ INFO_LAYOUTS.curve = {
     arrow: CV_RC.arrow, bar: CV_RC.bar,
 };
 // (0.10.2: the lines under the speed's unit: the speed starts further right on the larger chevron)
-const CV_LINES = [cvJ('lbl2', 246, 300, 15, 'label'), cvJ('val0', 314, 460, 48, 'ink'), cvJ('ln2a', 416, 460, 20, 'ink'), cvJ('ln2b', 454, 460, 20, 'inkDim')];
-const CV_PAGES = {
-    media: INFO_LAYOUTS.curve,
-    trip: onPage(INFO_LAYOUTS.curve, { slots: CV_LINES }),      // the trip, its time and the average speed, the average consumption
+const CV_LINES = [cvJ('lbl2', 262, 300, 15, 'label'), cvJ('val0', 332, 460, 48, 'ink'), cvJ('ln2a', 410, 460, 21, 'inkDim')];
+const CV_PAGES = Object.assign({
+    trip: onPage(INFO_LAYOUTS.curve, { slots: CV_LINES }),      // the trip, its time and the average speed (the average consumption too until 0.22.0)
+    // 0.23.0: the consumption now, its bar, the average under it
+    cons: onPage(INFO_LAYOUTS.curve, { slots: [cvJ('lbl2', 246, 300, 15, 'label')].concat(consPair('val0', 'unit0', 960, 312, 46), [cvJ('ln2b', 410, 460, 20, 'inkDim')]), use: [830, 368, 260, 2, 0, 0, 1] }),
     // the pressures beside the car's wheels, their temperatures under them
     tyres: onPage(INFO_LAYOUTS.curve, {
         slots: [cvJ('lbl2', 236, 300, 15, 'label'),
@@ -882,7 +909,7 @@ const CV_PAGES = {
             SLJ('ln2a', 842, 414, 120, 13, 'right', 'inkDim'), SLJ('ln2b', 1078, 414, 120, 13, 'left', 'inkDim')],
         car: [960, 342, 0.9, 1], rect: [912, 250, 96, 184],          // the car at 0.9
     }),
-};
+}, songPages(INFO_LAYOUTS.curve, 'curve', (key, y, cap, tone) => cvJ(key, y, 460, cap, tone), [451, 24, 495, 24], [448, 482, 21, 522, 21], { tone: 'accent3', dim: 'ink' }));
 // 0.11.0 (LENS's then), AMBER's widget under the right dial, where the picture has its tyre pressure (0.12.1: under the glass's foot and over BMW's strip,
 // small). 0.12.2 (the owner: "move the widgets to the right column: now it is at the bottom and very small"; "the navigation's arrows as in
 // the other looks"): the widget in the right dial over the gear, as BMW's G05 keeps its widgets, the gear and the mode in the right gauge's
@@ -912,14 +939,15 @@ const lnWidget = (G, RC) => {       // (0.15.0: HORIZON's too: RC its route card
         cards: [NO_CARD, NO_CARD, NO_CARD], car: [cx, cy + T.car[0] * k, cs, 1],
         rect: [Math.floor(cx) - cw, Math.floor(cy + T.car[0] * k) - ch, 2 * cw, 2 * ch], dots: G.dots || [cx, cy - 18], arrow: RC.arrow, bar: RC.bar,
     };
-    return {
+    const bare = { car: [0, 0, 1, 0], rect: [0, 0, 1, 1] };      // no wheels
+    return Object.assign({
         tyres: base,
-        // now playing: the song, its singer under it
-        media: onPage(base, { slots: [lnWJ(G, 'ln2a', 0, 48, 340, 24, 'center', 'ink'), lnWJ(G, 'ln2b', 0, 86, 340, 17, 'center', 'inkDim')], car: [0, 0, 1, 0], rect: [0, 0, 1, 1] }),
-        // the trip: its length, its time and the average speed, the average consumption
-        trip: onPage(base, { slots: [lnWJ(G, 'val0', 0, 40, 300, 30, 'center', 'ink'), lnWJ(G, 'ln2a', 0, 80, 340, 15, 'center', 'inkDim'),
-            lnWJ(G, 'ln2b', 0, 106, 340, 15, 'center', 'inkDim')], car: [0, 0, 1, 0], rect: [0, 0, 1, 1] }),
-    };
+        // the trip: its length, its time and the average speed (the average consumption too until 0.22.0)
+        trip: onPage(base, Object.assign({ slots: [lnWJ(G, 'val0', 0, 44, 300, 30, 'center', 'ink'), lnWJ(G, 'ln2a', 0, 87, 340, 16, 'center', 'inkDim')] }, bare)),
+        // 0.23.0: the consumption now, its bar, the average under it
+        cons: onPage(base, Object.assign({ slots: consPair('val0', 'unit0', cx, cy + 39 * k, 30 * k).concat([lnWJ(G, 'ln2b', 0, 100, 340, 15, 'center', 'inkDim')]),
+            use: [cx - 95 * k, cy + 73 * k, 190 * k, 2, 0, 0, 1] }, bare)),
+    }, songPages(base, 'amber', (key, dy, cap, tone) => lnWJ(G, key, 0, dy, 340, cap, 'center', tone), [48, 24, 86, 17], [36, 68, 19, 101, 16], bare));      // now playing: the song, its singer under it
 };
 const LN_PAGES = lnWidget(LN);
 INFO_LAYOUTS.amber = LN_PAGES.tyres;
@@ -950,16 +978,19 @@ const pkWidget = () => {
         slots: inOrder(tyres.concat(PK_RC.slots), (key) => SLJ(key, 960, 320, 40, 10, 'left', 'ink')),
         cards: [NO_CARD, NO_CARD, NO_CARD], car: [T.car[0], T.car[1], T.car[2], 1], rect: [1205, 587, 44, 56], dots: PK.dots, arrow: PK_RC.arrow, bar: PK_RC.bar,
     };
-    return {
+    return Object.assign({
         gauges: onPage(base, { slots: [unit('unit0', 0), unit('val0', 1), unit('lbl2', 2)] }),
-        media: onPage(base, { slots: [mid('lbl2', 364, 300, 11, 'label'), mid('ln2a', 397, 540, 22, 'ink'), mid('ln2b', 431, 540, 15, 'inkDim')] }),
-        trip: onPage(base, { slots: [mid('lbl2', 360, 300, 11, 'label'), mid('val0', 387, 300, 25, 'ink'), mid('ln2a', 415, 540, 12, 'inkDim'), mid('ln2b', 435, 540, 12, 'inkDim')] }),
-    };
+        trip: onPage(base, { slots: [mid('lbl2', 361, 300, 11, 'label'), mid('val0', 392, 300, 27, 'ink'), mid('ln2a', 428, 540, 14, 'inkDim')] }),
+        // 0.23.0: the consumption now, its bar in pieces as the cards', the average under it
+        cons: onPage(base, { slots: [mid('lbl2', 357, 300, 11, 'label')].concat(consPair('val0', 'unit0', 960, 382, 22), [mid('ln2b', 434, 540, 12, 'inkDim')]),
+            use: [960 - 118.4, 411, 236.8, 3, 29.6, 1, 0.87] }),
+    }, songPages(base, 'pk', (key, y, cap, tone) => mid(key, y, 540, cap, tone), [397, 22, 431, 15], [379, 407, 16, 434, 13], { slots: [mid('lbl2', 364, 300, 11, 'label')] },
+        [mid('lbl2', 358, 300, 11, 'label')]));
 };
 const PK_PAGES = pkWidget();
 const PK_UNITS = ['unit0', 'val0', 'lbl2'];      // the gauges' units (the oil's, the boost's, the coolant's) on the gauges' page
 INFO_LAYOUTS.pk = PK_PAGES.gauges;
-const PAGE_LAYOUTS = { m: M_PAGES, id8m: IS_PAGES, curve: CV_PAGES, amber: LN_PAGES, hz: HZ_PAGES, pk: PK_PAGES };
+const PAGE_LAYOUTS = { info: INFO_PAGES_ID8, m: M_PAGES, id8m: IS_PAGES, curve: CV_PAGES, amber: LN_PAGES, hz: HZ_PAGES, pk: PK_PAGES };
 // 0.9.10, the route card (the owner, Dec 8 2026: BMW's CarPlay turn box does not show over the panel, and a see-through window onto it would show
 // one look's layout through another's): while a route runs and its turns can be read (shared/nsk_route.js), each look shows the next turn in its
 // own manner: the arrow (layer route, shaders/route.glsl), what to do in words, the distance as the car writes it with its unit, a bar that
@@ -1028,8 +1059,8 @@ const isTyreT = (j) => SLM(IS_TT[j], IS.car[0] + IS.tyre.tx[j], IS.car[1] + IS.t
 const IS_WR = [0, 1, 2, 3].map((j) => SLM('wr' + j, IS.car[0] + IS.tyre.nx[j], IS.car[1] + IS.tyre.ny[j >> 1], 140, IS.tyre.ncap, 'left', 'sq', 'ink')).map((sl) => Object.assign(sl, { max: 16 })).concat([0, 1, 2].map(isTyreT));
 // 0.17.0, ID8's wr keys: the trip's units (wr0..wr3, where val0, unit0, ln2a and ln2b had them: right of each row's value, the M font's words),
 // the route card's distance (wr4, in the speed's set) and its unit (wr5); wr6 not used
-const ID8_WR = WC_ROWS.map((y, j) => SLM('wr' + j, WC.x + 156 * WC.s, WC.y + (y + 3) * WC.s, 72, 10.5 * WC.s, 'left', 'tx', 'inkDim'))
-    .concat([SLM('wr4', ID8_RC.dist[0] - 200, ID8_RC.dist[1], 200, ID8_RC.dist[2], 'right', 'tx', 'ink'), SLM('wr5', ID8_RC.unit[0], ID8_RC.unit[1], 60, ID8_RC.unit[2], 'left', 'tx', 'inkDim'),
+const ID8_WR = WC_ROWS.map((y, j) => SLM('wr' + j, WC.x + 156 * WC.s, WC.y + (y + 4) * WC.s, 72, 11 * WC.s, 'left', 'tx', 'inkDim'))
+    .concat([SLM('wr3', 40, 180, 20, 10, 'left', 'tx', 'ink'), SLM('wr4', ID8_RC.dist[0] - 200, ID8_RC.dist[1], 200, ID8_RC.dist[2], 'right', 'tx', 'ink'), SLM('wr5', ID8_RC.unit[0], ID8_RC.unit[1], 60, ID8_RC.unit[2], 'left', 'tx', 'inkDim'),
         SLM('wr6', 40, 180, 20, 10, 'left', 'tx', 'ink')]);
 // 0.10.0, CURVE's scale keys: the speed's numerals (sn0..sn7: 0, 30 ... 220) on the left glass, their left end CV.num.dx from the inner line; the
 // rpm's (rn0..rn4: the scale's quarters) on the right one, mirrored (their right end); rn5..rn7 not used. wr0: km/h after the 220, on its line
@@ -1202,7 +1233,7 @@ const A_KEYS = ['ccV', 'slV'];
 /** The info layout of a look (its key: m, id8 ...) and the page its widget shows (0.9.4; null or the first page: the look's own layout). */
 function infoLayout(cfg, key, page) {
     const g = PAGE_GROUP[key];
-    if (g && page && page !== PAGES[g][0]) return g === 'info' ? INFO_PAGES_ID8[page] : PAGE_LAYOUTS[g][page];
+    if (g && page && page !== PAGES[g][0]) return PAGE_LAYOUTS[g][page];
     return INFO_LAYOUTS[LOOK_INFO[key]] || INFO_LAYOUTS.id8;
 }
 const DASH = '\u2014';
@@ -1451,6 +1482,7 @@ class NskModel {
             vstate: null };                 // 0.9.11: the car's vehicle state (the last known, a number; null when not known), for OFF / READY
         this.lowRpmMs = 0;                  // 0.9.11: how long a valid rpm under ENGINE_WORD.rpm has held (READY)
         this.now = new ConsNow();           // 0.22.0: the consumption now, as M's page shows it
+        this.songs = {};              // 0.23.0: each look's title in two lines, as fitted last (_song)
         this.bst = null; this.bstAge = 0;   // 0.19.1: the boost as its number shows it, held likewise
         this.fit = null;                    // 0.19.1: shared/nsk_fit.js, the engine sets it (makes titles and streets fit their layers)
         this.pw = null; this.pwAge = 0;     // 0.14.0: ID8 SPORT's power and torque numbers as shown ({ ps, nm }), held IS_PW.hold ms
@@ -1967,8 +1999,13 @@ class NskModel {
             u.u_pg = g ? [IL.dots[0], IL.dots[1], dk.n, dk.k] : [0, 0, 1, 0];
         } else if (layer === 'route') {
             // 0.9.10, the route card's arrow and bar (shaders/route.glsl): white, the dim parts faint; the bar in the look's accent
-            const R = this._routeShown();
-            if (!R) return { u_box: u.u_box, u_t: [0, 0, 0, 0], u_ra: [0, 0, 1, 0] };      // nothing to draw: nothing that changes is sent
+            // 0.23.0: the current consumption's bar in the widget too, in its own place, with a card or without one
+            const R = this._routeShown(), U = this._useBar();
+            if (!R && !U) return { u_box: u.u_box, u_t: [0, 0, 0, 0], u_ra: [0, 0, 1, 0] };      // nothing to draw: nothing that changes is sent
+            u.u_ua = U ? [U[0], U[1], U[2], this.now.share] : [0, 0, 0, -1];
+            u.u_ub = c4(th[USE_TONE[this.to.key]] || th.ink, U ? shareOf(this.in.cons, this.in.consUnit) : -1);
+            u.u_uc = U ? U.slice(3) : [1, 0, 0, 1];
+            if (!R) { u.u_ra = [0, 0, 1, 0]; u.u_rk = [0, 0, 0, 0]; u.u_rc = c4(th.ink, 0.38); u.u_rh = c4(th.accent, 0.95); u.u_rb = [0, 0, 0, 0]; return u; }
             const A = R.at.arrow, B = R.at.bar, t = R.turn;
             u.u_ra = [A[0], A[1], A[2], t || R.trip ? 1 : 0];
             u.u_rk = R.trip ? [7, 0, 0, 1] : routeDraw(t);          // (0.17.3: HORIZON's trip card: a road)
@@ -2039,28 +2076,39 @@ class NskModel {
     }
     /** The route layer's rectangle: round the arrow (its shadow) and the bar; a 1 px rectangle without the card. */
     _routeRect() {
-        const R = this._routeShown();
-        if (!R) return [0, 0, 1, 1];
-        const A = R.at.arrow, B = R.at.bar, r = A[2] * 1.05 + 20, a = [A[0] - r, A[1] - r, A[0] + r, A[1] + r];
-        const b = R.trip ? a : unionOf(a, [B[0] - 2, B[1] - 4, B[0] + B[2] + 2, B[1] + 4]);
-        return rect4(b[0], b[1], b[2], b[3]);
+        const R = this._routeShown(), U = this._useBar();
+        let b = U ? [U[0] - 4, U[1] - U[3] - 7, U[0] + U[2] + 4, U[1] + U[3] + 7] : null;      // 0.23.0: the consumption's bar with its mark
+        if (R) {
+            const A = R.at.arrow, B = R.at.bar, r = A[2] * 1.05 + 20;
+            b = unionOf(b, [A[0] - r, A[1] - r, A[0] + r, A[1] + r]);
+            if (!R.trip) b = unionOf(b, [B[0] - 2, B[1] - 4, B[0] + B[2] + 2, B[1] + 4]);
+        }
+        return b ? rect4(b[0], b[1], b[2], b[3]) : [0, 0, 1, 1];
     }
     /** The page dots of a widget group: how many, and the one lit (the route card has none since 0.17.0: it is no page). */
     _dotsOf(g) { return { n: PAGES[g].length, k: PAGES[g].indexOf(this.pages[g]) }; }
     /** The info layout of a look on its page. */
-    _infoLayout(key) { const two = key === 'm' ? this._mSong() : null; return two ? M_PAGES[two[1] ? 'media2' : 'media1'] : infoLayout(this.cfg, key, this._page(key)); }
-    /** 0.22.0, M's page of now playing: a title too long for its line, as shown a size smaller: [its line, its second line ('': it fits one)];
-     *  null: the line as it is (or another page). */
-    _mSong() {
-        const t = this.in.title;
-        if (!this.fit || !t || typeof t !== 'string' || this._page('m') !== 'media') return null;
-        if (this.songOf !== t) {
-            const at = (L, k) => Object.assign({}, L.slots.filter((x) => x.key === k)[0], { max: KEY_MAX[k] }), a = at(M_PAGES.media, 'ln2a');
-            this.songOf = t;
-            this.song2 = this.fit.letters(t, a).join('') === this.fit.fit(t, a) ? null : this.fit.lines(t, at(M_PAGES.media2, 'ln2a'), at(M_PAGES.media2, 'val0'));
-        }
-        return this.song2;
+    _infoLayout(key) {
+        const two = this._song(key);
+        return two ? PAGE_LAYOUTS[PAGE_GROUP[key]][two[1] ? 'media2' : 'media1'] : infoLayout(this.cfg, key, this._page(key));
     }
+    /** 0.22.0 (0.23.0: in every look), a look's page of now playing: a title too long for its line, as shown a size smaller: [its line, its second
+     *  line ('': it fits one)]; null: the line as it is (or another page). */
+    _song(key) {
+        const t0 = this.in.title, g = PAGE_GROUP[key];
+        if (!this.fit || !t0 || typeof t0 !== 'string' || !g || (this._page(key) || PAGES[g][0]) !== 'media') return null;
+        const kept = this.songs[key] || (this.songs[key] = { of: null, two: null });
+        if (kept.of !== t0) {
+            const at = (page, k) => Object.assign({}, PAGE_LAYOUTS[g][page].slots.filter((x) => x.key === k)[0], { max: KEY_MAX[k] }), a = at('media', 'ln2a');
+            const t = key === 'curve' ? t0.toUpperCase() : t0;         // (CURVE's in capitals, as its picture)
+            kept.of = t0;
+            const two = this.fit.letters(t, a).join('') === this.fit.fit(t, a) ? null : this.fit.lines(t, at('media2', 'ln2a'), at('media2', SONG2[g]));
+            kept.two = two && !two[1] ? [this.fit.fit(t, at('media1', 'ln2a')), ''] : two;      // (one line: in its own place, whose width may differ)
+        }
+        return kept.two;
+    }
+    /** 0.23.0: the current consumption's bar in the widget shown (its page's `use`), or null (another page; M's is the horizon layer's: _mCons). */
+    _useBar() { const k = this.to.key; return k !== 'm' && this._infoShown() && this._page(k) === 'cons' ? this._infoLayout(k).use : null; }
     /** A short BC press: the widget of the look shown turns to its next page. { group, index, n, name }, or null when the look has none. */
     nextPage() {
         const g = this._pageGroup(this.to.key);
@@ -2277,6 +2325,10 @@ class NskModel {
         const tripTm = isNum(i.tripMin) ? Math.floor(i.tripMin / 60) + ':' + ('0' + Math.round(i.tripMin % 60)).slice(-2) : DASH;
         const spU = i.speedUnit || 'km/h', coU = i.consUnit || 'l/100km';
         const avgS = isNum(i.avgSpeed) ? String(Math.round(i.avgSpeed)) : DASH, avgC = isNum(i.cons) ? num(i.cons, 1) : DASH;
+        // 0.23.0, in every look: now playing (a long title in two lines: _song), the consumption now and the average under it; each into its look's keys
+        const per = (x) => x.replace('100km', '100 km'), avgC2 = '\u00d8 ' + avgC + ' ' + per(coU), cNow = this.now.shown;
+        const playing = (g) => { const two = this._song(this.to.key); t.ln2a = two ? two[0] : g === 'curve' ? song.toUpperCase() : song; t[SONG2[g]] = two ? two[1] : ''; t.ln2b = g === 'curve' ? singer.toUpperCase() : singer; };
+        const using = (label, n, unit) => { t[label] = 'CONSUMPTION'; t[n] = cNow ? cNow.v.toFixed(1) : DASH; t[unit] = per(cNow ? cNow.unit : coU); t.ln2b = avgC2; };
         const song = title || DASH, singer = title && typeof i.artist === 'string' ? i.artist : '';
         const tTemp = (c) => { const v = (i.tyreTemps || {})[c], f = i.tUnit === 'F'; return (isNum(v) ? String(Math.round(f ? v * 9 / 5 + 32 : v)) : DASH) + (f ? '\u00b0F' : '\u00b0C'); };
         let id8Wr = null;                             // 0.17.0: ID8's trip's units (the M font's wr keys)
@@ -2284,24 +2336,25 @@ class NskModel {
             const p8 = pg || 'trip';
             clear(INFO_KEYS);
             // (0.17.0: val0 and unit0 are the route card's: the trip's units in wr0..wr3, the tyres' front temperatures in lbl0 and lbl2)
-            if (p8 === 'trip') {                 // four rows: the trip, its time, the average speed, the average consumption, each with its unit
-                t.lbl0 = 'TRIP'; t.lbl1 = 'TIME'; t.lbl2 = '\u00d8 SPEED'; t.sub0 = '\u00d8 CONS.';
-                t.tFL = tripKm; t.tFR = tripTm; t.tRL = avgS; t.tRR = avgC;
-                id8Wr = { wr0: 'km', wr1: 'h', wr2: spU, wr3: coU };
+            if (p8 === 'trip') {                 // three rows: the trip, its time, the average speed, each with its unit (the average consumption: its page)
+                t.lbl0 = 'TRIP'; t.lbl1 = 'TIME'; t.lbl2 = '\u00d8 SPEED';
+                t.tFL = tripKm; t.tFR = tripTm; t.tRL = avgS;
+                id8Wr = { wr0: 'km', wr1: 'h', wr2: spU };
             } else if (p8 === 'tyres') {              // the pressures round the car, their temperatures under them
                 t.lbl1 = tyreLbl;
                 ['FL', 'FR', 'RL', 'RR'].forEach((c) => { t['t' + c] = pres(c); });
                 t.lbl0 = tTemp('FL'); t.lbl2 = tTemp('FR'); t.ln2a = tTemp('RL'); t.ln2b = tTemp('RR');
-            } else if (pg === 'media') {
-                t.lbl2 = 'NOW PLAYING'; t.ln2a = song; t.ln2b = singer;
-            }                                         // off: nothing
+            } else if (p8 === 'media') { t.lbl2 = 'NOW PLAYING'; playing('info'); }
+            else if (p8 === 'cons') using('lbl2', 'ln2a', 'lbl1');      // off: nothing
         }
         const cvOn = this.to.key === 'curve', hzOn = this.to.key === 'hz', pkOn = this.to.key === 'pk';
         if (cvOn) {               // 0.10.0, CURVE's widget in the middle: now playing (as the picture: no label, in capitals) first
             const pc = pg || 'media';
             clear(INFO_KEYS);
-            if (pc === 'media') { t.ln2a = title ? song.toUpperCase() : 'NOW PLAYING'; t.ln2b = title ? singer.toUpperCase() : DASH; }     // nothing playing: the page's name and a dash
-            else if (pc === 'trip') { t.lbl2 = 'TRIP'; t.val0 = tripKm + ' km'; t.ln2a = tripTm + ' h  \u00b7  \u00d8 ' + avgS + ' ' + spU; t.ln2b = '\u00d8 ' + avgC + ' ' + coU; }
+            if (pc === 'media' && title) playing('curve');
+            else if (pc === 'media') { t.ln2a = 'NOW PLAYING'; t.ln2b = DASH; }     // nothing playing: the page's name and a dash
+            else if (pc === 'trip') { t.lbl2 = 'TRIP'; t.val0 = tripKm + ' km'; t.ln2a = tripTm + ' h  \u00b7  \u00d8 ' + avgS + ' ' + spU; }
+            else if (pc === 'cons') using('lbl2', 'val0', 'unit0');
             else if (pc === 'tyres') {
                 t.lbl2 = tyreLbl;
                 ['FL', 'FR', 'RL', 'RR'].forEach((c) => { t['t' + c] = pres(c); });
@@ -2316,16 +2369,18 @@ class NskModel {
                 t.lbl2 = tyreLbl;
                 ['FL', 'FR', 'RL', 'RR'].forEach((c) => { t['t' + c] = pres(c); });
                 t.val0 = tTemp('FL'); t.unit0 = tTemp('FR'); t.ln2a = tTemp('RL'); t.ln2b = tTemp('RR');
-            } else if (pl === 'media') { t.lbl2 = 'NOW PLAYING'; t.ln2a = song; t.ln2b = singer; }     // (0.12.2: with its label, as ID8's)
-            else if (pl === 'trip') { t.lbl2 = 'TRIP'; t.val0 = tripKm + ' km'; t.ln2a = tripTm + ' h  \u00b7  \u00d8 ' + avgS + ' ' + spU; t.ln2b = '\u00d8 ' + avgC + ' ' + coU; }
+            } else if (pl === 'media') { t.lbl2 = 'NOW PLAYING'; playing(hzOn ? 'hz' : 'amber'); }     // (0.12.2: with its label, as ID8's)
+            else if (pl === 'trip') { t.lbl2 = 'TRIP'; t.val0 = tripKm + ' km'; t.ln2a = tripTm + ' h  \u00b7  \u00d8 ' + avgS + ' ' + spU; }
+            else if (pl === 'cons') using('lbl2', 'val0', 'unit0');
         }
         const pkG = pkOn && (!pg || pg === 'gauges');     // 0.18.0: POKER's gauges' page (its first; the only one without the info block)
         if (pkOn) {                                 // 0.18.0, POKER: its widget between the dials (the gauges' units first, now playing, the trip), the tyres always
             const pl = pg || 'gauges';
             clear(INFO_KEYS);
             if (pl === 'gauges') { t.unit0 = '\u00b0C'; t.val0 = 'bar'; t.lbl2 = '\u00b0C'; }      // (the oil's, the boost's, the coolant's: shown whatever the info setting)
-            else if (pl === 'media') { t.lbl2 = 'NOW PLAYING'; t.ln2a = song; t.ln2b = singer; }
-            else if (pl === 'trip') { t.lbl2 = 'TRIP'; t.val0 = tripKm + ' km'; t.ln2a = tripTm + ' h  \u00b7  \u00d8 ' + avgS + ' ' + spU; t.ln2b = '\u00d8 ' + avgC + ' ' + coU; }
+            else if (pl === 'media') { t.lbl2 = 'NOW PLAYING'; playing('pk'); }
+            else if (pl === 'trip') { t.lbl2 = 'TRIP'; t.val0 = tripKm + ' km'; t.ln2a = tripTm + ' h  \u00b7  \u00d8 ' + avgS + ' ' + spU; }
+            else if (pl === 'cons') using('lbl2', 'val0', 'unit0');
             ['FL', 'FR', 'RL', 'RR'].forEach((c) => { t['t' + c] = pres(c); });
         }
         const word = this.engineWord();              // 0.9.11: OFF / READY in the rev counter's unit text (ID8: under its gear)
@@ -2442,10 +2497,9 @@ class NskModel {
             t.bstV = pair ? sq(String(i.gear)) : '';
             // the info keys (0.22.0): the right wing, one page at a time: now playing, the consumption now over the average, the tyres round the four
             // wheels, or the trip (its time after the header)
-            const per = (x) => x.replace('100km', '100 km');
             clear(INFO_KEYS);
-            if (pg === 'media') { const two = this._mSong(); t.ln2a = two ? two[0] : song; t.val0 = two ? two[1] : ''; t.ln2b = singer; }
-            else if (pg === 'cons') { const c = this.now.shown; t.val0 = c ? c.v.toFixed(1) : DASH; t.lbl1 = per(c ? c.unit : coU); t.lbl2 = '\u00d8 ' + avgC + ' ' + per(coU); }
+            if (pg === 'media') playing('m');
+            else if (pg === 'cons') { t.val0 = cNow ? cNow.v.toFixed(1) : DASH; t.lbl1 = per(cNow ? cNow.unit : coU); t.lbl2 = avgC2; }
             else if (pg === 'tyres') ['FL', 'FR', 'RL', 'RR'].forEach((c, j) => { t['t' + c] = pres(c); t[['lbl0', 'val0', 'lbl1', 'lbl2'][j]] = tTemp(c); });
             else { t.lbl0 = tripTm + ' h'; t.val0 = tripKm + ' km'; t.lbl1 = '\u00d8 ' + avgS + ' ' + spU; }
             if (scaleOn) {                            // the fuel's litres inside the left arc, the arcs' words, the boost over its bar
@@ -2466,8 +2520,9 @@ class NskModel {
                 t[IS_TT[j]] = scaleOn && ty && shown ? (isNum(v) ? String(Math.round(tF ? v * 9 / 5 + 32 : v)) : DASH) + deg : '';
             });
             t.bstL = settled ? it(word || 'RPM x 1000') : '';
-            if (pi === 'trip') { t.lbl1 = 'TRIP'; t.val0 = tripKm + ' km'; t.ln2a = tripTm + ' h  \u00b7  \u00d8 ' + avgS + ' ' + spU; t.ln2b = '\u00d8 ' + avgC + ' ' + coU; }
-            else if (pi === 'media') { t.lbl1 = 'NOW PLAYING'; t.ln2a = song; t.ln2b = singer; }
+            if (pi === 'trip') { t.lbl1 = 'TRIP'; t.val0 = tripKm + ' km'; t.ln2a = tripTm + ' h  \u00b7  \u00d8 ' + avgS + ' ' + spU; }
+            else if (pi === 'media') { t.lbl1 = 'NOW PLAYING'; playing('id8m'); }
+            else if (pi === 'cons') using('lbl1', 'val0', 'ln2a');
         }
         if (this.to.key === 'id8') t.bstL = word || '';     // 0.9.11: ID8 has no unit text: the word alone, under its gear
         if (cvOn) { t.bstL = settled ? lt(word || '') : ''; t.bstV = ''; t.drv = this._cvDrv(); }
@@ -2476,7 +2531,7 @@ class NskModel {
         if (hzOn && this._hzTripCard()) {          // 0.17.3: HORIZON's trip card in the route card's keys while no route runs (0.17.2: the range)
             const rk = ROUTE_KEYS.hz;
             t[rk[0]] = 'TRIP  \u00b7  ' + tripTm + ' h'; t[rk[1]] = tripKm; t[rk[2]] = lt('km');
-            t[rk[3]] = '\u00d8 ' + avgS + ' ' + spU + '  \u00b7  \u00d8 ' + avgC + ' ' + coU;
+            t[rk[3]] = '\u00d8 ' + avgS + ' ' + spU;      // (0.23.0: the average consumption is on the consumption's page, as in every look)
         }
         if (pkOn) { t.bstL = settled ? mt(word || 'x1000 rpm') : ''; t.bstV = pkG ? (isNum(i.boost) ? mt(this._boost()) : DASH) : ''; t.drv = mt(this._cvDrv()); }     // 0.16.0: POKER's rpm unit, the card's corner letter, the drive mode      // 0.15.0: HORIZON's rpm unit, READY / OFF; the gear's number
         if (this._routeCard(this.to.key)) {           // 0.9.10, the route card: the turn in its four keys, none of them a page's (0.17.0: in every look)
@@ -2665,6 +2720,10 @@ class NskModel {
         const IL = this._infoLayout(L.key), ca = IL.car, dots = this._dotsBox(L.key);
         if (ca[3] > 0) add('infoCar', 'info', [ca[0] - 43.75 * ca[2], ca[1] - 86 * ca[2], ca[0] + 43.75 * ca[2], ca[1] + 86 * ca[2]], !this.textLayers);
         if (dots) add('pageDots', 'info', dots);                       // 0.9.4: the page dots (a moment after a BC press)
+        if (L.key === this.to.key && this._useBar()) {      // 0.23.0: the current consumption's bar with its mark (M's: useBar)
+            const U = IL.use;
+            add('consBar', 'route', [U[0] - 1.5, U[1] - U[3] - 5, U[0] + U[2] + 1.5, U[1] + U[3] + 5]);
+        }
         const tripCard = L.key === 'hz' && this._hzTripCard();
         if ((this._routeCard(L.key) || tripCard) && IL.arrow) {      // 0.9.10: the route card's arrow (its widest turn) and bar (0.17.3: HORIZON's trip card's road, no bar)
             const a = IL.arrow, r = a[2] * 1.05, b = IL.bar;
@@ -2886,7 +2945,7 @@ class NskModel {
 }
 
 module.exports = {
-    PAGES, PAGE_GROUP, parsePages, KEY_MAX, ROUTE_KEYS, ROUTE_M, routeDraw,
+    PAGES, PAGE_GROUP, parsePages, KEY_MAX, SONG2, ROUTE_KEYS, ROUTE_M, routeDraw,
     NskModel, MODES, DEFAULTS, MORPH_MS, STARTUP_MS, LAY, THEMES, INFO, INFO_SLOTS, INFO_LAYOUTS, DESIGNS,
     SCALE, SCALE_KEYS, M_KEYS, X_KEYS, A_KEYS, WR_KEYS, ASSIST_AT, BOOST, M_SIDE, M_F, MFONT, sq, lt, mt, it, iu, LT_ADV, MT_ADV, mY, CV_K, CV_A, LN, lnR, lnRo, MG, mgAt, MW,
     LIM_PITCH, IS_PW, psOf, HZ, hzY, HZ_RC, HZ_RU, HZ_MAP, PK, PK_RC, PK_RU, PK_SPEED, pkAt, pkSpeedU,

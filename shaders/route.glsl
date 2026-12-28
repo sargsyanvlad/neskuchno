@@ -5,12 +5,17 @@
 // the way), the "follow the route" dot; under the distance a bar that empties over the last kilometre. White on a soft shadow, the bar in
 // the look's accent. Small: no loop, no texture read; a 1 px rectangle while no route card shows. 0.17.3: HORIZON's trip card (no route) in
 // the same places: a road for the arrow (kind 7; 0.17.2's range card's fuel pump went with the range, BMW's strip shows it), no bar.
+// 0.23.0: the current consumption's bar in the widget of every look but M (whose is the horizon layer's), as the look's own bars are: a dim
+// track, the consumption now, a mark at the average.
 uniform vec4 u_ra;   // the arrow: x, y of its middle, half its height (px), alpha (0: none)
 uniform vec4 u_rk;   // kind (1 turn, 2 U-turn, 3 roundabout, 4 fork, 5 flag, 6 dot, 7 a road), angle (rad, clockwise from straight on: a turn's, a
                      // roundabout's exit), the other angle (a fork: the road not taken; a flag: 1 checkered), the traffic side (+1 right, -1 left)
 uniform vec4 u_rc;   // the arrow's colour (rgb), the dim parts' alpha
 uniform vec4 u_rh;   // the bar's colour (rgb), its alpha
 uniform vec4 u_rb;   // the bar: left x, y of its middle, width (0: none), how full 0..1
+uniform vec4 u_ua;   // the consumption's bar: left x, y of its middle, width (0: none), how full 0..1 (-1: no value)
+uniform vec4 u_ub;   // its colour (rgb), the average's place on it 0..1 (-1: none)
+uniform vec4 u_uc;   // half its height, the length of its pieces (0: one piece), their lean, the lit share of that length
 
 float seg(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)); }
 // a head with its tip at t, pointing along d: 0.42 long, 0.36 to each side of its base
@@ -63,5 +68,13 @@ void main() {
     float on = step(1.0, u_rb.z), tr = sdBox(bq - vec2(0.5 * u_rb.z, 0.0), vec2(0.5 * u_rb.z, 1.5), 1.5);
     put(acc, vec3(1.0), cov(tr) * 0.16 * on);
     put(acc, u_rh.rgb, cov(tr) * step(bq.x, u_rb.z * u_rb.w) * u_rh.w * on);
+    // the consumption's: its track, lit up to the value, in pieces where the look's bars are; the average's mark across it
+    vec2 e = p - u_ua.xy;
+    float w = u_ua.z, bar = cov(sdBox(e - vec2(0.5 * w, 0.0), vec2(0.5 * w, u_uc.x), 1.0)) * mix(1.0, step(fract((e.x + e.y * u_uc.z) / max(u_uc.y, 1.0)), u_uc.w), step(1.0, u_uc.y));
+    vec4 c = vec4(0.0);
+    put(c, vec3(1.0), bar * 0.18);
+    put(c, u_ub.rgb, bar * step(e.x, w * u_ua.w) * step(0.0, u_ua.w));
+    put(c, vec3(1.0), cov(abs(e.x - w * u_ub.w) - 1.2) * cov(abs(e.y) - u_uc.x - 5.0) * step(0.0, u_ub.w));
+    acc = mix(acc, c + acc * (1.0 - c.a), step(1.0, w));
     finish(acc, u_t.y);
 }

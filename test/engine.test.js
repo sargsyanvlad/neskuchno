@@ -1034,28 +1034,32 @@ test('info block: the car\'s values reach the text layers in the car\'s units; w
     f.sig.units(1); f.sig.tyres(2.4, 2.4, 2.5, 2.6); f.sig.range(412, 38); f.sig.average(9.8, 51); f.sig.travel(0, 44, 37);
     await f.step(110, 33);                                         // past the start-up reveal
     // 0.9.12: ID8's card on the right; its first page the trip (0.17.3: the range page went, BMW's strip shows the range)
-    assert.deepStrictEqual(['lbl0', 'tFL', 'tFR', 'tRL', 'tRR'].map(f.textOf), ['TRIP', '37', '0:44', '51', '9.8']);
+    assert.deepStrictEqual(['lbl0', 'tFL', 'tFR', 'tRL', 'tRR'].map(f.textOf), ['TRIP', '37', '0:44', '51', '']);
     assert.ok(f.eng.texts.every((x) => !/412/.test(f.textOf(x.key))), 'the range sent, shown nowhere');
     const t = f.eng.texts.filter((x) => x.key === 'tFL')[0];
     const col = f.mock.layers.get(t.ref).opts.color;                // on the wire as 'r g b a'
     assert.strictEqual(Number(String(col).split(/[ ,]/).pop()), 1, 'fully shown after the start-up: ' + col);
     const page = async () => { f.sig.stalk(64); f.clock.t += 200; f.sig.stalk(0); await f.step(3, 33); };       // BC: the next page
     f.sig.stalk(0);
-    await page();
-    assert.strictEqual(f.textOf('lbl1'), 'TYRES · BAR');
-    assert.deepStrictEqual(['tFL', 'tFR', 'tRL', 'tRR'].map(f.textOf), ['2.4', '2.4', '2.5', '2.6']);
     f.sig.media('Группа крови', 'Кино');
     await page();
     assert.strictEqual(f.textOf('lbl2'), 'NOW PLAYING');
     assert.strictEqual(f.textOf('ln2a'), 'Группа крови');
     assert.strictEqual(f.textOf('ln2b'), 'Кино');
     f.clock.t += 300;
+    await page();                                                   // 0.23.0: the consumption now, the average under it
+    assert.deepStrictEqual(['lbl2', 'ln2b'].map(f.textOf), ['CONSUMPTION', 'Ø 9.8 l/100 km']);
+    f.clock.t += 300;
+    await page();
+    assert.strictEqual(f.textOf('lbl1'), 'TYRES · BAR');
+    assert.deepStrictEqual(['tFL', 'tFR', 'tRL', 'tRR'].map(f.textOf), ['2.4', '2.4', '2.5', '2.6']);
+    f.clock.t += 300;
     await page(); await page();                                     // nothing, then the trip again
-    assert.strictEqual(f.textOf('tRR'), '9.8');
+    assert.strictEqual(f.textOf('tRL'), '51');
     // the trip computer's provider goes away: dashes at once
     f.sig.setAvailable(f.sig.I.KOMBI, false);
     await f.step(2);
-    assert.strictEqual(f.textOf('tRR'), '—');
+    assert.strictEqual(f.textOf('tRL'), '—');
     await f.done();
 });
 
@@ -1330,34 +1334,34 @@ test('the BC button (0.9.4): a short press turns the shown look\'s widget to its
     await f.step(110, 33);
     assert.deepStrictEqual(['lbl0', 'tFL', 'wr0'].map(f.textOf), ['TRIP', '\u2014', 'km'], 'the first page: the trip (no trip sent: a dash; 0.17.0: its units in wr0..wr3; 0.17.3: the range page went)');
     await press(180);
-    assert.ok(f.log.has(/BC press \(180 ms, IndicatorSteeringColumn\): info page 2 of 4: tyres/), f.log.lines.join('\n'));
-    assert.strictEqual(f.settings.get('bcPage'), 'info:tyres m:trip id8m:tyres curve:media amber:tyres hz:media pk:gauges');
+    assert.ok(f.log.has(/BC press \(180 ms, IndicatorSteeringColumn\): info page 2 of 5: media/), f.log.lines.join('\n'));
+    assert.strictEqual(f.settings.get('bcPage'), 'info:media m:trip id8m:tyres curve:media amber:tyres hz:media pk:gauges');
     await f.step(3, 33);
-    assert.deepStrictEqual(['lbl1', 'tFL', 'wr0'].map(f.textOf), ['TYRES', '\u2014', ''], 'the tyres page on the panel (no tyres sent: dashes, no unit)');
+    assert.deepStrictEqual(['lbl2', 'ln2a', 'wr0'].map(f.textOf), ['NOW PLAYING', '\u2014', ''], 'now playing on the panel (nothing plays: a dash)');
     f.clock.t += 300;
     f.sig.stalk(64); f.sig.stalk(64, 'IndicatorSteeringColumnComplete'); f.clock.t += 150;
     f.sig.stalk(0); f.sig.stalk(0, 'IndicatorSteeringColumnComplete');        // one press in both fields
     await f.step(3, 33);
-    assert.strictEqual(f.settings.get('bcPage').split(' ')[0], 'info:media', 'one page on');
+    assert.strictEqual(f.settings.get('bcPage').split(' ')[0], 'info:cons', 'one page on');
     await press(1500);
     assert.ok(f.log.has(/BC held 1500 ms \(IndicatorSteeringColumn\): a long press, left to BMW/));
-    assert.strictEqual(f.settings.get('bcPage').split(' ')[0], 'info:media', 'a long press: BMW\'s');
-    assert.ok(/BC presses 3 \(\+1 long\) \[info:media m:trip id8m:tyres curve:media amber:tyres hz:media pk:gauges\]/.test(f.eng.health()), f.eng.health());
+    assert.strictEqual(f.settings.get('bcPage').split(' ')[0], 'info:cons', 'a long press: BMW\'s');
+    assert.ok(/BC presses 3 \(\+1 long\) \[info:cons m:trip id8m:tyres curve:media amber:tyres hz:media pk:gauges\]/.test(f.eng.health()), f.eng.health());
     f.mock.slotTable = 'slot 0x202 status 2: 0x1000351 class 0 map 1';
     await f.sync(); await f.step(10, 33);
     await press();
     assert.ok(f.log.has(/BMW's own view covers the panel: nothing changes/));
-    assert.strictEqual(f.settings.get('bcPage').split(' ')[0], 'info:media');
+    assert.strictEqual(f.settings.get('bcPage').split(' ')[0], 'info:cons');
     f.mock.slotTable = '';
     await f.sync(); await f.step(60, 33);
     f.settings.set('manualMode', 'M');
     await f.step(60, 33);
     await press();
-    assert.strictEqual(f.settings.get('bcPage'), 'info:media m:media id8m:tyres curve:media amber:tyres hz:media pk:gauges', 'M\'s own page');
+    assert.strictEqual(f.settings.get('bcPage'), 'info:cons m:media id8m:tyres curve:media amber:tyres hz:media pk:gauges', 'M\'s own page');
     f.settings.set('bcButton', false);
     await press();
     assert.ok(f.log.has(/the BC button is off in the settings/));
-    assert.strictEqual(f.settings.get('bcPage'), 'info:media m:media id8m:tyres curve:media amber:tyres hz:media pk:gauges');
+    assert.strictEqual(f.settings.get('bcPage'), 'info:cons m:media id8m:tyres curve:media amber:tyres hz:media pk:gauges');
     await f.done();
     // the saved pages come back after a restart
     f = await setup({ hello: { text: 1 }, settings: { modeSource: 'manual', manualMode: 'ID8', bcPage: 'info:media' } });

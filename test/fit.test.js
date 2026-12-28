@@ -63,6 +63,26 @@ test('a string too wide ends in an ellipsis, after a whole word where that keeps
     assert.ok(F.kept.size <= 64, 'what it keeps is bounded');
 });
 
+test('a long title in every look (0.23.0): in two lines, nothing lost where they hold it, each line within its layer; a short one on its one line, larger; without the fitter as it is', () => {
+    const LOOKS = { ID8: 'info', ID8M: 'id8m', CURVE: 'curve', AMBER: 'amber', HORIZON: 'hz', POKER: 'pk' };
+    Object.keys(LOOKS).forEach((mode) => {
+        const g = LOOKS[mode], k2 = M.SONG2[g], up = (t) => (mode === 'CURVE' ? t.toUpperCase() : t);
+        const m = new M.NskModel(atlas.meta, { modeSource: 'manual', manualMode: mode, bcPage: g + ':media' });
+        m.fit = F;
+        const shown = (title) => { m.step(33, { title: title, artist: 'Nirvana' }); const i = m.info(), s = m.slots(), at = (k) => s.filter((x) => x.key === k)[0]; return { a: i.ln2a.text, b: i[k2].text, by: i.ln2b.text, sa: at('ln2a'), sb: at(k2), h: at('ln2a').h }; };
+        const one = shown('Karma Police'), long = mode === 'POKER' ? 'Smells Like Teen Spirit (Remastered 2021), Live at the Reading Festival' : mode === 'ID8' ? 'Everything In Its Right Place' : 'Smells Like Teen Spirit (Remastered 2021)';
+        assert.deepStrictEqual([one.a, one.b, one.by], [up('Karma Police'), '', up('Nirvana')], mode);
+        const two = shown(long);
+        assert.ok(two.b && two.a + ' ' + two.b === up(long) && two.by === up('Nirvana'), mode + ': ' + [two.a, two.b, two.by].join(' / '));
+        assert.ok(one.h > two.h && two.h === two.sb.h, mode + ': the sizes ' + [one.h, two.h, two.sb.h]);
+        assert.ok(measure(two.a, two.sa)[0] <= two.sa.w + 0.5 && measure(two.b, two.sb)[0] <= two.sb.w + 0.5, mode + ': both within their layers');
+        assert.ok(two.sb.y > two.sa.y, mode + ': one under the other');
+        assert.deepStrictEqual([shown('Karma Police').b, shown(null).b], ['', ''], mode + ': the next title');
+        m.fit = null;
+        assert.deepStrictEqual([shown(long).a, shown(long).b], [up(long), ''], mode + ': no fitter');
+    });
+});
+
 test('a title over two lines (0.22.0, M\'s song): whole on the first where it fits, else broken after a whole word, the second made to fit; one long word stays on one', () => {
     const song = 'Smells Like Teen Spirit (Remastered 2021)', m = new M.NskModel(atlas.meta, { modeSource: 'manual', manualMode: 'M', bcPage: 'm:media' });
     m.fit = F;

@@ -308,11 +308,11 @@ const want = (g) => {
     return ['TURN RIGHT', k[2] ? '350' : (g === 'm' ? M.sq('350') : '350') + ' m', k[2] ? u : null, 'Tverskaya St'];
 };
 const say = (m, k) => k.map((x) => (x ? m.info()[x].text : null));
-// 0.17.3: HORIZON's trip card in the route card's keys while no route runs (TRIP and its time, the trip's length, km, the averages; 0.17.2: the range)
+// 0.17.3: HORIZON's trip card in the route card's keys while no route runs (TRIP and its time, the trip's length, km, the average speed; the average consumption until 0.22.0; 0.17.2: the range)
 const TRIP_CARD = (car) => {
     const n = (v, f) => (v === null || v === undefined ? '\u2014' : f(v));
     return ['TRIP  \u00b7  ' + n(car.tripMin, (v) => Math.floor(v / 60) + ':' + ('0' + Math.round(v % 60)).slice(-2)) + ' h', n(car.tripKm, (v) => String(Math.round(v))), M.lt('km'),
-        '\u00d8 ' + n(car.avgSpeed, (v) => String(Math.round(v))) + ' km/h  \u00b7  \u00d8 ' + n(car.cons, (v) => v.toFixed(1)) + ' l/100km'];
+        '\u00d8 ' + n(car.avgSpeed, (v) => String(Math.round(v))) + ' km/h'];
 };
 const noCard = (mode, k) => (mode === 'HORIZON' ? TRIP_CARD(CAR) : k.map((x) => (x ? '' : null)));
 
@@ -335,20 +335,20 @@ test('model (0.17.0): in every look the route card shows in its own place while 
     });
 });
 
-test('model (0.17.3): HORIZON\'s trip card on the left while no route runs (0.17.2\'s range card went: BMW\'s strip shows the range), in the route card\'s keys and places: TRIP and its time, the trip\'s length, km, the average speed and consumption, a road for the arrow, no bar; dashes without data; none with the info block off; the turn over it during a route; no other look has one', () => {
+test('model (0.17.3): HORIZON\'s trip card on the left while no route runs (0.17.2\'s range card went: BMW\'s strip shows the range), in the route card\'s keys and places: TRIP and its time, the trip\'s length, km, the average speed (0.23.0: the average consumption is on the consumption\'s page), a road for the arrow, no bar; dashes without data; none with the info block off; the turn over it during a route; no other look has one', () => {
     const car = Object.assign({}, CAR, { tripKm: 284.4, tripMin: 197, avgSpeed: 86.2, cons: 9.84, range: 412, fuel: 54 });
     const m = run80(mk('HORIZON'), car);
     const k = M.ROUTE_KEYS.hz, u = m.uniforms('route'), at = M.HZ_RC;
-    assert.deepStrictEqual(say(m, k), ['TRIP  \u00b7  3:17 h', '284', M.lt('km'), '\u00d8 86 km/h  \u00b7  \u00d8 9.8 l/100km']);
+    assert.deepStrictEqual(say(m, k), ['TRIP  \u00b7  3:17 h', '284', M.lt('km'), '\u00d8 86 km/h']);
     assert.deepStrictEqual([u.u_ra, u.u_rk, u.u_rb[2]], [at.arrow.concat([1]), [7, 0, 0, 1], 0], 'a road, no bar');
     assert.ok(m.rect('route')[2] > 80 && m.rect('route')[2] < 160, 'the route layer round the road alone ' + m.rect('route'));
     const n = run80(mk('HORIZON'), Object.assign({}, CAR, { tripKm: null, tripMin: null, avgSpeed: null, cons: null }));
-    assert.deepStrictEqual(say(n, k), ['TRIP  \u00b7  \u2014 h', '\u2014', M.lt('km'), '\u00d8 \u2014 km/h  \u00b7  \u00d8 \u2014 l/100km'], 'no data: dashes');
+    assert.deepStrictEqual(say(n, k), ['TRIP  \u00b7  \u2014 h', '\u2014', M.lt('km'), '\u00d8 \u2014 km/h'], 'no data: dashes');
     const off = run80(mk('HORIZON', { info: false }), car);
     assert.deepStrictEqual([off.rect('route'), off.info().lbl0.text], [[0, 0, 1, 1], ''], 'the info block off: none');
     const r = run80(mk('HORIZON'), Object.assign({}, car, { route: { active: true, turn: TURN } }));
     assert.deepStrictEqual([say(r, k), r.uniforms('route').u_rk[0], r.uniforms('route').u_rb[2]], [want('hz'), 1, at.bar[2]], 'a route: the turn and its bar in its place');
-    assert.deepStrictEqual(M.PAGES.hz, ['media', 'tyres'], 'the widget on the right: now playing, the tyres');
+    assert.deepStrictEqual(M.PAGES.hz, ['media', 'cons', 'tyres'], 'the widget on the right: now playing, the consumption now (0.23.0), the tyres');
     LOOKS.filter((x) => x !== 'HORIZON').forEach((mode) => {
         const o = run80(mk(mode), car);
         assert.ok(!o._hzTripCard() && o.uniforms('route').u_ra[3] === 0 && o.uniforms('route').u_rk === undefined, mode + ': no trip card');
@@ -409,7 +409,9 @@ test('model (0.17.0): BC turns every look\'s widget through its own pages under 
         m.nextPage();
         m.step(33, withRoute(null));
         assert.deepStrictEqual(say(m, k), noCard(mode, k), mode + ': the route over, no card (HORIZON: its trip card again)');
-        if (mode !== 'HORIZON') assert.deepStrictEqual(m.rect('route'), [0, 0, 1, 1], mode);
+        const ua = m.uniforms('route').u_ua, r = m.rect('route');      // 0.23.0: on the consumption's page its bar, the layer round it alone
+        if (mode !== 'HORIZON' && P[2 % P.length] === 'cons' && mode !== 'M') assert.ok(ua[2] > 100 && r[2] < ua[2] + 16 && r[3] < 30 && m.uniforms('route').u_ra[3] === 0, mode + ' ' + r);
+        else if (mode !== 'HORIZON') assert.deepStrictEqual(r, [0, 0, 1, 1], mode);
         else assert.deepStrictEqual(m.uniforms('route').u_rk, [7, 0, 0, 1], mode + ': the pump for the arrow');
         assert.strictEqual(m._page(m.to.key), P[2 % P.length], mode + ': the page stays');
     });

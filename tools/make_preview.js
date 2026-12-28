@@ -16,7 +16,7 @@ const { Fitter } = require('../shared/nsk_fit.js');
 
 const FIT = new Fitter({ j: require('../shared/nsk_textfont.js'), m: require('../shared/nsk_textfont_m.js') });      // titles and streets as the engine writes them (0.19.1)
 
-const LAYERS = ['bg', 'mside', 'mgauge', 'hexa', 'horizon', 'isport', 'isrev', 'isgauge', 'curve', 'info', 'route', 'temps', 'read', 'gear', 'shift', 'assist'];     // draw order (z), as nsk_engine.js; the text layers go on top
+const LAYERS = ['bg', 'mside', 'mgauge', 'hexa', 'horizon', 'isport', 'isrev', 'isgauge', 'curve', 'info', 'temps', 'route', 'read', 'gear', 'shift', 'assist'];     // draw order (z), as nsk_engine.js; the text layers go on top
 const SHADER = { bg: 'bg', mside: 'mside', mgauge: 'mgauge', hexa: 'hexa', horizon: 'horizon', isport: 'isport', isrev: 'isrev', isgauge: 'isgauge', curve: 'curve', assist: 'assist', temps: 'temps', read: 'read', gear: 'gear', info: 'info', route: 'route', shift: 'shift' };
 
 // the info block's inputs (0.3.0): range, consumption, tyres, trip; a scene may add now playing (title / artist)
@@ -84,9 +84,24 @@ const SCENES = [
     { name: 'assist_amber', cfg: { modeSource: 'manual', manualMode: 'AMBER' }, car: { rpm: 2300, speed: 118, gear: 7, driveMode: 7, fuel: 60, range: 640, cruise: { state: 'on', speed: 120 }, limitSign: 120, lane: { wheel: 'green', left: { green: true, dashed: false }, right: { green: true, dashed: true } } } },
     { name: 'id8m_stale', pv: 0, cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: null, speed: null, coolant: null, oil: null, stage: null, gear: null, range: null, cons: null, tyres: null, tyreTemps: null, pUnit: null, tripKm: null, tripMin: null, avgSpeed: null } },
     // 0.9.4, the BC button's pages: each widget one press past the page before it, so the page dots show too (0.17.3: the range pages went)
+    // 0.23.0: M's pages in every look: the consumption now (page_*_cons), a title too long for its line (page_*_media_long)
+    { name: 'page_id8_cons', page: 'info:media', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 2700, speed: 104, gear: 6, driveMode: 1, flow: 14.9, cons: 9.6 } },
+    { name: 'page_id8_media_long', page: 'info:trip', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 2700, speed: 104, gear: 6, driveMode: 1, title: 'Smells Like Teen Spirit (Remastered 2021)', artist: 'Nirvana' } },
+    { name: 'page_id8m_cons', page: 'id8m:media', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 1900, speed: 118, gear: 6, driveMode: 1, fuel: 60, torque: 265, flow: 14.9, cons: 9.6 } },
+    { name: 'page_id8m_media_long', page: 'id8m:trip', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 1900, speed: 118, gear: 6, driveMode: 1, fuel: 60, torque: 265, title: 'Smells Like Teen Spirit (Remastered 2021)', artist: 'Nirvana' } },
+    { name: 'page_curve_cons', page: 'curve:media', cfg: { modeSource: 'manual', manualMode: 'CURVE' }, car: { rpm: 2200, speed: 98, gear: 6, driveMode: 10, flow: 14.9, cons: 9.6 } },
+    { name: 'page_curve_media_long', page: 'curve:trip', cfg: { modeSource: 'manual', manualMode: 'CURVE' }, car: { rpm: 2200, speed: 98, gear: 6, driveMode: 10, title: 'Smells Like Teen Spirit (Remastered 2021)', artist: 'Nirvana' } },
+    { name: 'page_amber_cons', page: 'amber:media', cfg: { modeSource: 'manual', manualMode: 'AMBER' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, fuel: 54, flow: 14.9, cons: 9.6 } },
+    { name: 'page_amber_media_long', page: 'amber:trip', cfg: { modeSource: 'manual', manualMode: 'AMBER' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, fuel: 54, title: 'Smells Like Teen Spirit (Remastered 2021)', artist: 'Nirvana' } },
+    { name: 'page_hz_cons', page: 'hz:media', cfg: { modeSource: 'manual', manualMode: 'HORIZON' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, torque: 150, tripKm: 284, tripMin: 197, avgSpeed: 86, flow: 14.9, cons: 9.6 } },
+    { name: 'page_hz_media_long', page: 'hz:tyres', cfg: { modeSource: 'manual', manualMode: 'HORIZON' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, torque: 150, tripKm: 284, tripMin: 197, avgSpeed: 86, title: 'Smells Like Teen Spirit (Remastered 2021)', artist: 'Nirvana' } },
+    { name: 'page_pk_cons', page: 'pk:media', cfg: { modeSource: 'manual', manualMode: 'POKER' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, fuel: 54, flow: 14.9, cons: 9.6 } },
+    { name: 'page_pk_media_long', page: 'pk:trip', cfg: { modeSource: 'manual', manualMode: 'POKER' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, fuel: 54, title: 'Smells Like Teen Spirit (Remastered 2021)', artist: 'Nirvana' } },
+    { name: 'page_id8_cons_idle', pv: 0, page: 'info:media', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 720, speed: 0, gear: 1, driveMode: 1, flow: 0.9, cons: 9.6 } },      // standing: per hour, no bar
+    { name: 'page_curve_cons_none', pv: 0, page: 'curve:media', cfg: { modeSource: 'manual', manualMode: 'CURVE' }, car: { rpm: 2200, speed: 98, gear: 6, driveMode: 10 } },      // no counter: a dash, the empty bar
     { name: 'page_id8_trip', page: 'info:off', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 2700, speed: 104, gear: 6, driveMode: 1, tripKm: 284, tripMin: 197, avgSpeed: 86, cons: 9.6 } },
-    { name: 'page_id8_media', page: 'info:tyres', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 2700, speed: 104, gear: 6, driveMode: 1, title: 'Midnight City', artist: 'M83' } },
-    { name: 'page_id8_tyres', page: 'info:trip', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 2400, speed: 96, gear: 6 } },
+    { name: 'page_id8_media', page: 'info:trip', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 2700, speed: 104, gear: 6, driveMode: 1, title: 'Midnight City', artist: 'M83' } },
+    { name: 'page_id8_tyres', page: 'info:cons', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 2400, speed: 96, gear: 6 } },
     { name: 'page_m_media', page: 'm:trip', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { fuel: 37, rpm: 1850, speed: 118, gear: 6, title: '\u0413\u0440\u0443\u043f\u043f\u0430 \u043a\u0440\u043e\u0432\u0438', artist: '\u041a\u0438\u043d\u043e' } },      // 0.22.0: one page at a time: now playing
     { name: 'page_m_media_long', page: 'm:trip', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { fuel: 37, rpm: 1850, speed: 118, gear: 6, title: 'Smells Like Teen Spirit (Remastered 2021)', artist: 'Nirvana' } },      // a title in two lines
     { name: 'page_m_cons', zones: 1, page: 'm:media', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { fuel: 37, rpm: 1850, speed: 118, gear: 6, flow: 14.9, cons: 9.6 } },      // 0.22.0: the consumption now, the average's mark
@@ -95,16 +110,16 @@ const SCENES = [
     // ID8 SPORT's widget in the plate (0.14.0; its first page, the tyres round the car since 0.20.0, is id8m_drive's)
     { name: 'page_id8m_trip', page: 'id8m:tyres', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 1900, speed: 118, gear: 6, driveMode: 1, fuel: 60, torque: 265, tripKm: 284, tripMin: 197, avgSpeed: 86, cons: 9.6 } },
     { name: 'page_id8m_media', page: 'id8m:trip', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 1900, speed: 118, gear: 6, driveMode: 1, fuel: 60, title: 'Nightcall', artist: 'Kavinsky' } },
-    { name: 'page_id8m_tyres', page: 'id8m:media', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 1900, speed: 118, gear: 6, driveMode: 1, fuel: 60, torque: 265,     // 0.14.0: the tyres a page
+    { name: 'page_id8m_tyres', page: 'id8m:cons', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 1900, speed: 118, gear: 6, driveMode: 1, fuel: 60, torque: 265,     // 0.14.0: the tyres a page
         tyres: { FL: 2.4, FR: 2.4, RL: 2.6, RR: 2.6 }, tyreTemps: { FL: 24, FR: 25, RL: 24, RR: 25 } } },
-    { name: 'page_curve_trip', page: 'curve:media', cfg: { modeSource: 'manual', manualMode: 'CURVE' }, car: { rpm: 2200, speed: 98, gear: 6, driveMode: 10, tripKm: 284, tripMin: 197, avgSpeed: 86, cons: 9.6 } },
-    { name: 'page_curve_tyres', page: 'curve:trip', cfg: { modeSource: 'manual', manualMode: 'CURVE' }, car: { rpm: 2200, speed: 98, gear: 6, driveMode: 10 } },
-    { name: 'page_pk_media', page: 'pk:gauges', cfg: { modeSource: 'manual', manualMode: 'POKER' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, fuel: 54, title: 'Nightcall', artist: 'Kavinsky' } },
-    { name: 'page_pk_trip', page: 'pk:media', cfg: { modeSource: 'manual', manualMode: 'POKER' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, fuel: 54, tripKm: 284, tripMin: 197, avgSpeed: 86 } },
-    { name: 'page_hz_tyres', page: 'hz:media', cfg: { modeSource: 'manual', manualMode: 'HORIZON' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, torque: 150,
+    { name: 'page_curve_trip', page: 'curve:tyres', cfg: { modeSource: 'manual', manualMode: 'CURVE' }, car: { rpm: 2200, speed: 98, gear: 6, driveMode: 10, tripKm: 284, tripMin: 197, avgSpeed: 86, cons: 9.6 } },
+    { name: 'page_curve_tyres', page: 'curve:cons', cfg: { modeSource: 'manual', manualMode: 'CURVE' }, car: { rpm: 2200, speed: 98, gear: 6, driveMode: 10 } },
+    { name: 'page_pk_media', page: 'pk:trip', cfg: { modeSource: 'manual', manualMode: 'POKER' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, fuel: 54, title: 'Nightcall', artist: 'Kavinsky' } },
+    { name: 'page_pk_trip', page: 'pk:gauges', cfg: { modeSource: 'manual', manualMode: 'POKER' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, fuel: 54, tripKm: 284, tripMin: 197, avgSpeed: 86 } },
+    { name: 'page_hz_tyres', page: 'hz:cons', cfg: { modeSource: 'manual', manualMode: 'HORIZON' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, torque: 150,
         tyres: { FL: 2.4, FR: 2.4, RL: 2.5, RR: 2.5 }, pUnit: 'bar' } },
-    { name: 'page_amber_media', page: 'amber:tyres', cfg: { modeSource: 'manual', manualMode: 'AMBER' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, fuel: 58, range: 780, title: 'Nightcall', artist: 'Kavinsky' } },
-    { name: 'page_amber_trip', page: 'amber:media', cfg: { modeSource: 'manual', manualMode: 'AMBER' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, fuel: 54, range: 780, tripKm: 284, tripMin: 197, avgSpeed: 86 } },
+    { name: 'page_amber_media', page: 'amber:trip', cfg: { modeSource: 'manual', manualMode: 'AMBER' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, fuel: 58, range: 780, title: 'Nightcall', artist: 'Kavinsky' } },
+    { name: 'page_amber_trip', page: 'amber:tyres', cfg: { modeSource: 'manual', manualMode: 'AMBER' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, fuel: 54, range: 780, tripKm: 284, tripMin: 197, avgSpeed: 86 } },
     // 0.9.10: the route card, the next turn as the car's guidance lists it (made by nsk_route.js's own decoder from an event as it comes)
     { name: 'route_m', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { fuel: 49, rpm: 1850, speed: 62, gear: 4,
         route: RT({ intersection: { direction: 'RIGHT', formattedDistance: { distance: '350', unit: 'METER' }, description: { elements: [{ text: '\u0422\u0432\u0435\u0440\u0441\u043a\u0430\u044f \u0443\u043b\u0438\u0446\u0430' }] } } }) } },

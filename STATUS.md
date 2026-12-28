@@ -30,6 +30,20 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 28 2026 (0.23.0, on the bench only): **M's widgets in every look** (the owner: "apply these widgets to every look").
+- **The pages** made for M in 0.22.0, one thing at a time, in ID8, ID8 SPORT, CURVE, AMBER, HORIZON and POKER too, each in its look's own place, type and
+  colours: **now playing** (a title too long for its line goes on in a second one, a size smaller), **the current consumption** (the number and its unit, a
+  bar under it with a white mark at the average, the average), the trip (its length, time and average speed) and the tyres as they were. The average
+  consumption moved from the trip to the consumption's page, as in M.
+- **BC turns them** (`PAGES`): ID8 trip / now playing / consumption / tyres / nothing; ID8 SPORT and AMBER tyres / trip / now playing / consumption; CURVE
+  now playing / consumption / tyres / trip; HORIZON now playing / consumption / tyres; POKER its gauges / trip / now playing / consumption. Each look
+  starts with the page it started with; a saved page is kept. **Two are no pages:** HORIZON's trip stays on its left all the time (its card without
+  the average consumption now), POKER's tyres stay in its row.
+- **The bar** is drawn by the route card's layer (`route`: `u_ua`, `u_ub`, `u_uc`; 2530 tokens, 11 uniform vectors), whose rectangle takes in the bar, the
+  card, or both during a route; in one piece, or in the look's own pieces (ID8 SPORT's dashes, POKER's slanted segments). For it the layer is
+  drawn after POKER's cards now. No new layer (64 of 64), no new signal. M is unchanged.
+- Not known, as in 0.22.0: whether this car sends the counter of injected fuel, and its step. Not seen on this car (test plan step 42).
+
 Dec 28 2026 (0.22.0, on the bench only): **M's widget one thing at a time; the current consumption** (the owner: "there is too much information in the M
 cluster's widgets, make the music a widget of its own, add one more widget for the current fuel consumption").
 - **The right wing** shows one page between its two lines, BC turns them: the trip (its time in the header, its length, the average speed), **now playing**

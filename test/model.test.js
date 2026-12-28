@@ -695,7 +695,7 @@ test('info block: consumption, tyres in the car\'s unit, the trip, now playing, 
     assert.deepStrictEqual(['tFL', 'tFR', 'tRL', 'tRR', 'lbl0', 'unit0', 'sub0', 'lbl2', 'wr0', 'wr1', 'wr2', 'wr3', 'wr4', 'bstV'].map((k) => inf[k].text),
         ['', '', '', '', '', '', '', '', '', '', '', '', '', '']);
     assert.deepStrictEqual(['val0', 'lbl1', 'ln2a', 'ln2b', 'mCoolL', 'mCoolV', 'mOilL', 'mOilV'].map((k) => inf[k].text),
-        ['37 km', 'TRIP', '1:04 h  \u00b7  \u00d8 51 km/h', '\u00d8 9.8 l/100km', 'POWER \u00b7 hp', '\u2014', 'TORQUE \u00b7 Nm', '\u2014'], 'ID8 SPORT: the trip in the widget');
+        ['37 km', 'TRIP', '1:04 h  \u00b7  \u00d8 51 km/h', '', 'POWER \u00b7 hp', '\u2014', 'TORQUE \u00b7 Nm', '\u2014'], 'ID8 SPORT: the trip in the widget');
     inf = mk({}, Object.assign({}, base, tt)).info();
     const P = (n, u) => M.sq(n) + ' ' + M.iu(u);
     assert.deepStrictEqual(['tFL', 'tFR', 'tRL', 'tRR', 'lbl1', 'lbl0', 'unit0', 'sub0', 'lbl2', 'val0', 'ln2a', 'ln2b'].map((k) => inf[k].text).join(''), '', 'ID8 SPORT, the tyres\' page: nothing else in the plate\'s left part');
@@ -711,22 +711,24 @@ test('info block: consumption, tyres in the car\'s unit, the trip, now playing, 
     const t = (k) => inf[k].text;
     assert.deepStrictEqual(Object.keys(inf), M.INFO_SLOTS.map((x) => x.key).concat(M.SCALE_KEYS, M.M_KEYS, M.X_KEYS, M.A_KEYS, M.WR_KEYS));
     // (0.17.0: val0 and unit0 the route card's; 0.17.3: the trip the first page)
-    assert.deepStrictEqual(['lbl0', 'lbl1', 'lbl2', 'sub0', 'tFL', 'tFR', 'tRL', 'tRR', 'wr0', 'wr3'].map(t), ['TRIP', 'TIME', 'Ø SPEED', 'Ø CONS.', '37', '1:04', '51', '9.8', 'km', 'l/100km']);
+    assert.deepStrictEqual(['lbl0', 'lbl1', 'lbl2', 'sub0', 'tFL', 'tFR', 'tRL', 'tRR', 'wr0', 'wr3'].map(t), ['TRIP', 'TIME', 'Ø SPEED', '', '37', '1:04', '51', '', 'km', '']);
     assert.deepStrictEqual(['ln2a', 'ln2b', 'val0', 'unit0'].map(t), ['', '', '', ''], 'the trip page alone');
     inf = pg8(base, 'tyres');
     assert.deepStrictEqual(['lbl1', 'tFL', 'tFR', 'tRL', 'tRR'].map(t), ['TYRES · BAR', '2.4', '2.4', '—', '2.5']);
     inf = pg8(base, 'trip');
-    assert.deepStrictEqual(['tFL', 'tFR', 'tRL', 'tRR', 'wr0', 'wr1', 'wr2', 'wr3'].map(t), ['37', '1:04', '51', '9.8', 'km', 'h', 'km/h', 'l/100km']);      // (0.17.0: the units in wr0..wr3)
+    assert.deepStrictEqual(['tFL', 'tFR', 'tRL', 'tRR', 'wr0', 'wr1', 'wr2', 'wr3'].map(t), ['37', '1:04', '51', '', 'km', 'h', 'km/h', '']);      // (0.17.0: the units in wr0..wr2; 0.23.0: the average consumption on its own page)
+    assert.strictEqual(pg8(base, 'cons').ln2b.text, 'Ø 9.8 l/100 km');
     inf = pg8(Object.assign({}, base, { pUnit: 'psi', tyres: { FL: 35.2, FR: 35, RL: 36, RR: 36 } }), 'tyres');
     assert.strictEqual(inf.lbl1.text, 'TYRES · PSI');
     assert.strictEqual(inf.tFL.text, '35', 'psi whole');
     const none = Object.assign({}, base, { range: null, cons: null, tyres: null, pUnit: null, tripKm: null, tripMin: null, avgSpeed: null });
     inf = i8(none);
-    assert.deepStrictEqual(['tFL', 'tFR', 'tRL', 'tRR'].map((k) => inf[k].text), ['—', '—', '—', '—']);
+    assert.deepStrictEqual(['tFL', 'tFR', 'tRL'].map((k) => inf[k].text), ['—', '—', '—']);
     inf = pg8(none, 'tyres');
     ['tFL', 'tFR', 'tRL', 'tRR'].forEach((k) => assert.strictEqual(inf[k].text, '—', k));
     inf = pg8(none, 'trip');
-    ['tFL', 'tFR', 'tRL', 'tRR'].forEach((k) => assert.strictEqual(inf[k].text, '—', 'trip ' + k));
+    ['tFL', 'tFR', 'tRL'].forEach((k) => assert.strictEqual(inf[k].text, '—', 'trip ' + k));
+    assert.strictEqual(pg8(none, 'cons').ln2b.text, 'Ø — l/100 km');
     inf = pg8(Object.assign({}, base, { title: 'Midnight City', artist: 'M83' }), 'media');
     assert.deepStrictEqual([inf.lbl2.text, inf.ln2a.text, inf.ln2b.text], ['NOW PLAYING', 'Midnight City', 'M83']);
 });
@@ -1013,7 +1015,7 @@ test('POKER (0.18.0, after the owner\'s picture): two dials ringed with chips (m
     // the widget\'s other pages: one wide card, no gauges
     m.nextPage(); for (let i = 0; i < 3; i++) m.step(33, car);
     const b = t(m);
-    assert.deepStrictEqual([m._page('pk'), b.lbl2, b.mOilL, b.mOilV, b.wr5, b.bstV, b.unit0, m.uniforms('temps').u_wm[3], m.uniforms('assist').u_pk[1]], ['media', 'NOW PLAYING', '', '', '', '', '', 0, 0], 'now playing');
+    assert.deepStrictEqual([m._page('pk'), b.lbl2, b.mOilL, b.mOilV, b.wr5, b.bstV, b.unit0, m.uniforms('temps').u_wm[3], m.uniforms('assist').u_pk[1]], ['trip', 'TRIP', '', '', '', '', '', 0, 0], 'the trip');
     const rt = mk({ modeSource: 'manual', manualMode: 'POKER' }, Object.assign({}, car, { route: { active: true, turn: { kind: 'turn', angle: 90, other: 0, side: 'right', say: 'TURN RIGHT', dist: '300', unit: 'm', metres: 300, road: 'Tverskaya St' } } }));
     const r = t(rt);
     assert.deepStrictEqual([rt.uniforms('route').u_ra.slice(0, 3), r.lbl0, r.lbl1, r.wr4, r.sub0, r.mOilL], [M.PK_RC.arrow, 'TURN RIGHT', '300', M.mt('m'), 'Tverskaya St', M.mt('Oil Temp')], 'a route: over the box, the cards stay');

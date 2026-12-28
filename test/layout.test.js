@@ -22,7 +22,7 @@ const ALLOWED = [['shelf', 'kmh'], ['shelf', 'nodata'], ['kmh', 'nodata'], ['nod
     // 0.18.0, POKER: the drive mode in its box; each card's word, number and unit on it; the widget's other pages on the wide card
     ['pkBox', 'text drv']]
     .concat([['mOilL', 'mOilV', 'unit0'], ['wr5', 'bstV', 'val0'], ['mCoolL', 'mCoolV', 'lbl2']].reduce((a, ks, j) => a.concat(ks.map((k) => ['pkCard' + j, 'text ' + k])), []))
-    .concat(['lbl2', 'val0', 'ln2a', 'ln2b'].map((k) => ['pkWide', 'text ' + k]));
+    .concat(['lbl2', 'val0', 'ln2a', 'ln2b', 'unit0'].map((k) => ['pkWide', 'text ' + k])).concat([['pkWide', 'consBar']]);
 const CAR = { rpm: 3000, speed: 95, coolant: 60, oil: 60, stage: 'D', gear: 4, program: 'S', driveMode: null, dayNight: 1 };
 // the widest strings the info block can show
 const WORST = { lbl1: 'TYRES \u00b7 KPA', tFL: '2.4', tFR: '240', tRL: '35', tRR: '2.5', lbl2: 'NOW PLAYING', ln2a: null, ln2b: null,
@@ -46,12 +46,14 @@ const WORST_IS = { mCoolL: ['POWER \u00b7 hp'], mOilL: ['TORQUE \u00b7 Nm'], mCo
 // 0.9.12 (the widgets on the right): every page of ID8 and ID8 SPORT, their first ones too (0.21.0: M's too)
 const TEMPS = ['-40\u00b0C', '288\u00b0F', '\u2014\u00b0F'], PRES = ['2.4', '240', '35', '\u2014'];
 const isPres = (u) => ({ bar: ['2.4', '3.0'], kPa: ['240', '388'], psi: ['35', '58'] })[u].map((x) => M.sq(x) + ' ' + M.iu(u)).concat(['\u2014']);      // 0.20.0, ID8 SPORT's: in the car's unit, after the number
-const TRIP_LONG = '99:59 h  \u00b7  \u00d8 288 km/h', CONS_LONG = ['\u00d8 88.8 l/100km', '\u00d8 88.8 mpg', '\u00d8 88.8 km/l'];
+const TRIP_LONG = ['99:59 h  \u00b7  \u00d8 288 km/h', '99:59 h  \u00b7  \u00d8 288 mph'];
+// 0.22.0 (M), 0.23.0 (every look): the consumption now: its number, its unit, the average under it
+const NOW = ['88.8', '99.9', '\u2014'], NOW_UNIT = ['l/100 km', 'km/l', 'mpg', 'gal/h', 'l/h'], NOW_AVG = ['\u00d8 88.8 l/100 km', '\u00d8 88.8 mpg', '\u00d8 88.8 km/l'];
 const PAGE_WORST = {
     info: {             // (0.17.0: val0 and unit0 the route card's: the trip's units in wr0..wr3, the tyres' front temperatures in lbl0 and lbl2; 0.17.3: no range page)
         keys: INFO_KEYS_ALL().concat(['wr0', 'wr1', 'wr2', 'wr3']),
-        trip: { lbl0: 'TRIP', lbl1: 'TIME', lbl2: '\u00d8 SPEED', sub0: '\u00d8 CONS.', tFL: '99999', tFR: '99:59', tRL: '288', tRR: '88.8',
-            wr0: ['km', 'mi'], wr1: 'h', wr2: ['km/h', 'mph'], wr3: ['l/100km', 'mpg', 'km/l'] },
+        trip: { lbl0: 'TRIP', lbl1: 'TIME', lbl2: '\u00d8 SPEED', tFL: '99999', tFR: '99:59', tRL: '288', wr0: ['km', 'mi'], wr1: 'h', wr2: ['km/h', 'mph'] },
+        cons: { lbl2: 'CONSUMPTION', ln2a: NOW, lbl1: NOW_UNIT, ln2b: NOW_AVG },
         tyres: { lbl1: 'TYRES \u00b7 KPA', tFL: PRES, tFR: PRES, tRL: PRES, tRR: PRES, lbl0: TEMPS, lbl2: TEMPS, ln2a: TEMPS, ln2b: TEMPS },
         media: { lbl2: 'NOW PLAYING', ln2a: null, ln2b: null },
         off: {},
@@ -60,35 +62,38 @@ const PAGE_WORST = {
         keys: INFO_KEYS_ALL(),          // 0.22.0: one page at a time (their headers: WORST_MS.mOilL)
         trip: { lbl0: ['99:59 h', '\u2014 h'], val0: ['99999 km', '\u2014 km'], lbl1: ['\u00d8 288 km/h', '\u00d8 188 mph'] },
         media: { ln2a: null, ln2b: null },
-        cons: { val0: ['88.8', '99.9', '\u2014'], lbl1: ['l/100 km', 'km/l', 'mpg', 'gal/h', 'l/h'], lbl2: ['\u00d8 88.8 l/100 km', '\u00d8 88.8 mpg', '\u00d8 88.8 km/l'] },
+        cons: { val0: NOW, lbl1: NOW_UNIT, lbl2: NOW_AVG },
         tyres: { tFL: PRES, tFR: PRES, tRL: PRES, tRR: PRES, lbl0: TEMPS, val0: TEMPS, lbl1: TEMPS, lbl2: TEMPS },
     },
     id8m: {             // 0.14.0: the widget in the plate (the power and the torque: WORST_IS; 0.17.3: no range page); 0.20.0: the tyres round the car
         // the first page: each pressure with its unit after it (wr0..wr3), its temperature under its line
         keys: ['val0', 'lbl1', 'ln2a', 'ln2b', 'tFL', 'tFR', 'tRL', 'tRR', 'wr0', 'wr1', 'wr2', 'wr3', 'wr4', 'wr5', 'wr6', 'bstV'],
-        trip: { lbl1: 'TRIP', val0: '99999 km', ln2a: TRIP_LONG, ln2b: CONS_LONG },
+        trip: { lbl1: 'TRIP', val0: '99999 km', ln2a: TRIP_LONG },
+        cons: { lbl1: 'CONSUMPTION', val0: NOW, ln2a: NOW_UNIT, ln2b: NOW_AVG },
         media: { lbl1: 'NOW PLAYING', ln2a: null, ln2b: null },
         tyres: { wr0: isPres, wr1: isPres, wr2: isPres, wr3: isPres, wr4: TEMPS, wr5: TEMPS, wr6: TEMPS, bstV: TEMPS },
     },
     curve: {            // 0.10.0, CURVE's widget in the middle: now playing (no label, as the owner's picture; nothing playing: its name and a dash) first
         keys: INFO_KEYS_ALL(),
         media: { ln2a: [null, 'NOW PLAYING'], ln2b: [null, '\u2014'] },
-        trip: { lbl2: 'TRIP', val0: '99999 km', ln2a: TRIP_LONG, ln2b: CONS_LONG },
+        trip: { lbl2: 'TRIP', val0: '99999 km', ln2a: TRIP_LONG },
+        cons: { lbl2: 'CONSUMPTION', val0: NOW, unit0: NOW_UNIT, ln2b: NOW_AVG },
         tyres: { lbl2: 'TYRES \u00b7 KPA', tFL: PRES, tFR: PRES, tRL: PRES, tRR: PRES, val0: TEMPS, unit0: TEMPS, ln2a: TEMPS, ln2b: TEMPS },
     },
     amber: {            // 0.12.0, AMBER's widget (0.12.2: in the right dial over the gear): the tyres round the four wheels, each temperature under its pressure, first; now playing; the trip
         keys: INFO_KEYS_ALL(),
         tyres: { lbl2: ['TYRES \u00b7 BAR', 'TYRES \u00b7 KPA', 'TYRES \u00b7 PSI'], tFL: PRES, tFR: PRES, tRL: PRES, tRR: PRES, val0: TEMPS, unit0: TEMPS, ln2a: TEMPS, ln2b: TEMPS },
         media: { lbl2: 'NOW PLAYING', ln2a: null, ln2b: null },
-        trip: { lbl2: 'TRIP', val0: '99999 km', ln2a: TRIP_LONG, ln2b: CONS_LONG },
+        trip: { lbl2: 'TRIP', val0: '99999 km', ln2a: TRIP_LONG },
+        cons: { lbl2: 'CONSUMPTION', val0: NOW, unit0: NOW_UNIT, ln2b: NOW_AVG },
     },
 };
 // 0.15.0, HORIZON's widget on the right: now playing first, the tyres round the four wheels (AMBER's pages, its own place); 0.17.3: the trip
-// card on the left on every page (no route): TRIP and its time, the trip's length (its unit: WORST_HZ), the average speed and consumption
+// card on the left on every page (no route): TRIP and its time, the trip's length (its unit: WORST_HZ), the average speed (the average
+// consumption too until 0.22.0)
 const HZ_TRIP = { lbl0: ['TRIP  \u00b7  99:59 h', 'TRIP  \u00b7  \u2014 h'], lbl1: ['99999', '\u2014'],
-    sub0: ['km/h', 'mph'].map((s) => CONS_LONG.concat(['\u00d8 \u2014 l/100km']).map((c) => '\u00d8 288 ' + s + '  \u00b7  ' + c)) };
-HZ_TRIP.sub0 = [].concat.apply([], HZ_TRIP.sub0);
-PAGE_WORST.hz = { keys: INFO_KEYS_ALL(), media: Object.assign({}, HZ_TRIP, PAGE_WORST.amber.media), tyres: Object.assign({}, HZ_TRIP, PAGE_WORST.amber.tyres) };
+    sub0: ['\u00d8 288 km/h', '\u00d8 288 mph', '\u00d8 \u2014 km/h'] };
+PAGE_WORST.hz = { keys: INFO_KEYS_ALL(), media: Object.assign({}, HZ_TRIP, PAGE_WORST.amber.media), cons: Object.assign({}, HZ_TRIP, PAGE_WORST.amber.cons), tyres: Object.assign({}, HZ_TRIP, PAGE_WORST.amber.tyres) };
 function INFO_KEYS_ALL() { return M.INFO_SLOTS.map((sl) => sl.key); }
 // 0.9.10, the route card: the widest words, distances (as the car may write them) and units; the street (null) at its whole rect
 const R_SAY = ['ROUNDABOUT \u00b7 EXIT 12', 'FOLLOW THE ROUTE', 'KEEP STRAIGHT', 'DESTINATION', 'SHARP RIGHT'];
@@ -117,13 +122,15 @@ const WORST_HZ = { bstV: [M.lt('8')], mSpeed: [M.lt('288')], mUnit: ['KM/H'],
 // 0.18.0, POKER's widget between the dials: the gauges' units, now playing, the trip (AMBER's pages' strings); the tyres in its row always
 const PK_TYRES = { tFL: PRES, tFR: PRES, tRL: PRES, tRR: PRES };
 PAGE_WORST.pk = { keys: INFO_KEYS_ALL(), gauges: Object.assign({ unit0: '\u00b0C', val0: 'bar', lbl2: '\u00b0C' }, PK_TYRES),
-    media: Object.assign({}, PK_TYRES, PAGE_WORST.amber.media), trip: Object.assign({}, PK_TYRES, PAGE_WORST.amber.trip) };
+    media: Object.assign({}, PK_TYRES, PAGE_WORST.amber.media), trip: Object.assign({}, PK_TYRES, PAGE_WORST.amber.trip),
+    cons: Object.assign({}, PK_TYRES, PAGE_WORST.amber.cons) };
 // 0.18.0, POKER's own: the gear, the speed, km/h, x1000 rpm or READY / OFF, the drive mode's widest names, the cards' words and numbers at their
 // widest (a dash without them), the tyres' unit
 const WORST_PK = { mGear: ['M8', 'S8', 'D', 'P'].map(M.mt), mSpeed: [M.mt('288')], mUnit: [M.mt('km/h')], bstL: ['x1000 rpm', 'READY', 'OFF'].map(M.mt),
     drv: ['INDIVIDUAL', 'COMFORT+', 'ECO PRO+', 'SPORT+', 'ADAPTIVE'].map(M.mt).concat(['\u2014']), mOilL: [M.mt('Oil Temp')], mCoolL: [M.mt('Coolant')], wr5: [M.mt('Boost')],
     mOilV: ['215', '-40', '188'].map(M.mt).concat(['\u2014']), mCoolV: ['215', '-40', '188'].map(M.mt).concat(['\u2014']), bstV: ['-0.8', '2.0', '1.8'].map(M.mt).concat(['\u2014']),
     wr6: ['bar', 'psi', 'kPa'].map(M.mt) };
+const LONG = 'Jumping Gypsy \u00c9pique and the Rhapsody of the Jingle Boys (Remastered Song 2021)';      // a title with tall letters and tails in both its lines
 const R_CAR = { route: { active: true, turn: { kind: 'turn', angle: 90, other: 0, side: 'right', say: 'TURN RIGHT', dist: '350', unit: 'm', metres: 350, road: 'Street' } } };
 // the assistants (0.9.0): the widest set speed and sign
 const WORST_A = { ccV: '210', slV: '130' };
@@ -160,6 +167,7 @@ function cases() {
             const g = M.PAGE_GROUP[mode === 'HORIZON' ? 'hz' : mode === 'POKER' ? 'pk' : mode.toLowerCase()];     // (CURVE: 'curve')
             M.PAGES[g].slice(1).forEach((pg) => out.push({ design: design, mode: mode, base: mode, page: g + ':' + pg }));      // 0.9.4: every page
             if (mode === 'ID8M') ['kPa', 'psi'].forEach((u) => out.push({ design: design, mode: mode, base: mode, unit: u }));      // 0.20.0: its pressures with each unit (bar: the others)
+            [false, true].forEach((rt) => out.push({ design: design, mode: mode, base: mode, page: g + ':media', long: true, route: rt }));      // 0.23.0: a title in two lines, in every look
             out.push({ design: design, mode: mode, base: mode, route: true });            // 0.9.10: the route card (0.17.0: in its own place, over every page)
             M.PAGES[g].slice(1).forEach((pg) => out.push({ design: design, mode: mode, base: mode, page: g + ':' + pg, route: true }));
         });
@@ -169,10 +177,11 @@ function cases() {
 
 function problems(c) {
     const m = new M.NskModel(atlas.meta, { modeSource: 'manual', manualMode: c.mode, design: c.design, bcPage: c.page || '' });
+    if (c.long) m.fit = new Fitter({ j: tf, m: tfm });
     CUT = [];
     // CURVE (0.10.0): the speed's unit follows the number: at the widest speed the car shows (three digits); AMBER (0.12.0): \u00b0C after the
     // coolant too, at its widest (km after the range until 0.17.3)
-    const car = Object.assign({ pUnit: c.unit || 'bar' }, CAR, c.mode === 'CURVE' ? { speed: 288 } : c.mode === 'AMBER' ? { speed: 288, coolant: 150 } : {}, c.route ? R_CAR : {});
+    const car = Object.assign({ pUnit: c.unit || 'bar' }, CAR, c.mode === 'CURVE' ? { speed: 288 } : c.mode === 'AMBER' ? { speed: 288, coolant: 150 } : {}, c.route ? R_CAR : {}, c.long ? { title: LONG, artist: 'Gyroskop Quartett' } : {});
     for (let i = 0; i < 90; i++) m.step(33, car);
     const lb = m.layoutBoxes();
     const grp = M.PAGE_GROUP[m.to.key], pg = m._page(m.to.key);
@@ -193,6 +202,12 @@ function problems(c) {
             return;
         }
         if (PW && PW.keys.indexOf(sl.key) >= 0) {
+            if (c.long && ['ln2a', M.SONG2[grp], 'ln2b'].indexOf(sl.key) >= 0) {      // the song's lines: each as wide as its layer, as high as its letters
+                assert.ok(inf[sl.key].text, c.mode + ': two lines and the artist, ' + sl.key);
+                const b = textBox(sl, inf[sl.key].text);
+                items.push({ id: 'text ' + sl.key, layer: 'text', box: [sl.x, b[1], sl.x + sl.w, b[3]] });
+                return;
+            }
             const w0 = PW[pg][sl.key], w = typeof w0 === 'function' ? w0(car.pUnit) : w0;
             if (w === undefined) return;
             const bs = (Array.isArray(w) ? w : [w]).map((x) => textBox(sl, x));
@@ -259,7 +274,7 @@ function problems(c) {
         if (text === '') return;
         items.push({ id: 'text ' + sl.key, layer: 'text', box: textBox(sl, text) });
     });
-    const name = c.design + ' ' + c.mode + (c.page ? ' ' + c.page : '') + (c.route ? ' route' : '') + (c.unit ? ' ' + c.unit : '');
+    const name = c.design + ' ' + c.mode + (c.page ? ' ' + c.page : '') + (c.route ? ' route' : '') + (c.unit ? ' ' + c.unit : '') + (c.long ? ' long' : '');
     const bad = CUT.map((x) => name + ': ' + x);
     for (let i = 0; i < items.length; i++) {
         const a = items[i];
