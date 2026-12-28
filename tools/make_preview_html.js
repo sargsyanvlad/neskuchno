@@ -58,14 +58,14 @@ const SECTIONS = [
         ['page_pk_cons', 'POKER\'s widget: the current consumption (0.23.0)'],
         ['page_pk_trip', 'POKER\'s widget, one BC press: the trip'],
     ]],
-    ['The place of BMW\'s own messages (0.23.1, 0.23.2)', 'While the car lists a Check Control message (or its list is not known) nothing of ours is at the bottom middle, so BMW\'s own shows whole. Since 0.23.2 the whole look makes room for it, at 0.88 of its size: nothing of it is cut or gone (0.23.1 cut a box out of it).', [
-        ['msg_m', 'M with its route card (its two 8s wait: they would stand where BMW has its turn signals)'],
-        ['msg_id8', 'ID8 with its route card'],
-        ['msg_id8m', 'ID8 SPORT'],
-        ['msg_curve', 'CURVE with its route card'],
-        ['msg_amber', 'AMBER with the assistants under the road'],
-        ['msg_hz', 'HORIZON'],
-        ['msg_pk', 'POKER with the assistants and the tyres\' pressures'],
+    ['BMW\'s own messages on the look (0.24.0)', 'While the car shows a Check Control message, its own words stand on a card at the bottom middle, over BMW\'s own box, which our layers cut in half until then. Nothing of the look gets smaller; what stood in the card\'s place stands beside it meanwhile. A message without words is left to BMW\'s own cluster: every layer steps aside.', [
+        ['msg_m', 'M, a yellow one, with a route: the turn and its distance over the card'],
+        ['msg_id8', 'ID8, a red one, with a route'],
+        ['msg_id8m', 'ID8 SPORT: a door, by the car\'s switch'],
+        ['msg_curve', 'CURVE: the route card over the song meanwhile'],
+        ['msg_amber', 'AMBER: the assistants beside the car meanwhile'],
+        ['msg_hz', 'HORIZON, a white one'],
+        ['msg_pk', 'POKER: the tyres\' pressures further right meanwhile'],
     ]],
     ['Cruise control and speed limit (0.9.0)', 'The set speed of the cruise control (green when it holds it, grey in standby; the speed limiter white), the speed limit sign the car shows and the lane keeping (a steering wheel between two lane lines, green or grey, solid or dashed, as the car\'s own), on every look, from the car\'s display data (read only; whether this car sends them is not verified). While the car warns (a yellow or red wheel, a critical cruise control) Neskuchno draws nothing of its own: the warning is BMW\'s. While BMW shows its assisted driving view the layers turn see-through (setting assistView), as they do for BMW\'s pop-ups.', [
         ['assist_m', 'M: lane keeping (green), the sign and the set speed under the speed'],

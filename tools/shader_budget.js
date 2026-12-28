@@ -227,6 +227,8 @@ if (require.main === module) {
         for (let i = 0; i < 20; i++) m.step(33, car);
         m.configure({ modeSource: 'manual', manualMode: b });
         for (let i = 0; i < 40; i++) { m.step(33, car); LAYERS.forEach((l) => note(l, m.rect(l))); }
+        m.message({ text: 'Engine too hot. Stop the vehicle.', tone: 'red', kind: 'warn' }, true);       // 0.24.0: BMW's message on the look
+        m.step(0, car); LAYERS.forEach((l) => note(l, m.rect(l)));
     }));
     const rows = [];
     let worst = 'ok';

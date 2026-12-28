@@ -150,12 +150,14 @@ function setU(p, name, v) {
   else if (v.length === 3) gl.uniform3fv(loc, v); else gl.uniform4fv(loc, v);
 }
 function drawRect(p, r) { setU(p, 'u_rect', r); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
-function renderScene(scene) {
+// top (0.24.0): only the layers drawn over the text layers (BMW's own message's card), over `back` (the picture so far)
+function renderScene(scene, top) {
   gl.viewport(0, 0, 1920, 720); gl.disable(gl.BLEND);
-  let p = prog(BACK_FS); gl.useProgram(p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex.back); gl.uniform1i(gl.getUniformLocation(p, 'u_back'), 0);
+  let p = prog(BACK_FS); gl.useProgram(p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, top ? tex.mid : tex.back); gl.uniform1i(gl.getUniformLocation(p, 'u_back'), 0);
   drawRect(p, [0, 0, 1920, 720]);
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   for (const L of scene.layers) {
+    if (!!L.top !== !!top) continue;
     p = prog(L.fs); gl.useProgram(p);
     let unit = 0;
     for (const s of L.samplers) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex[s === 'u_font' ? 'atlas' : 'grain']); gl.uniform1i(gl.getUniformLocation(p, s), unit); unit++; }
@@ -237,7 +239,13 @@ def main():
                 print('SHADER ERROR in scene', sc['name'], ':', str(e)[:1800])
                 continue
             im = Image.open(io.BytesIO(base64.b64decode(url.split(',')[1]))).convert('RGB')
-            arr = draw_texts(np.array(im), sc.get('texts'))
+            arr = draw_texts(np.array(im), [t for t in sc.get('texts') or [] if not t.get('top')])
+            if any(L.get('top') and L['rect'][2] > 1 for L in sc['layers']):      # 0.24.0: the msg layer over the words, its own words over it
+                buf = io.BytesIO(); Image.fromarray(arr).save(buf, 'PNG')
+                pg.evaluate('(u) => texImg("mid", u)', 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode())
+                url = pg.evaluate('(s) => renderScene(s, true)', sc)
+                arr = np.array(Image.open(io.BytesIO(base64.b64decode(url.split(',')[1]))).convert('RGB'))
+                arr = draw_texts(arr, [t for t in sc['texts'] if t.get('top')])
             im = Image.fromarray(arr)
             arr_v = arr.copy()
             arr_v[~mask] = (0, 0, 0)

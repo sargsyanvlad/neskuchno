@@ -144,8 +144,8 @@ footer { color: var(--muted); font-size: 12.5px; }
   </section>
 
   <section aria-label="Что умеет @@VERSION@@" class="facts">
-    <div><h3>Приборка уступает место целиком (0.23.2)</h3><p>Пока BMW показывает сообщение внизу по центру, наша приборка плавно уменьшается до 88% и ничего не теряет: ни шкалы, ни цифры, ни карточка поворота не обрезаны. Через 3 секунды после сообщения она возвращается к полному размеру. Пока машина ни разу не прислала список сообщений, приборка стоит уменьшенной: так ни одно сообщение не пропадёт под ней.</p></div>
-    <div><h3>Лампы и сообщения BMW не закрыты (0.23.1)</h3><p>Там, где у BMW горят PARK, AUTO H и другие лампы по бокам, нет ни одного нашего пикселя, ни в одном виде. Своих ламп и предупреждений приложение не рисует: видны только штатные. Здесь, в демо, штатные лампы и сообщение нарисованы эскизом под нашими слоями. Где именно на этой машине значок полосы, ещё не измерено.</p></div>
+    <div><h3>Сообщения BMW на нашей приборке (0.24.0)</h3><p>«Температура ниже 3 °C», «Открыта дверь», «Двигатель перегрет»: приложение читает сообщение из машины и рисует его плашкой внизу по центру, в стиле каждого вида, словами и цветом самой машины. Ничего не уменьшается и не обрезается. Если слов нет или таких букв нет в нашем шрифте, приборка на это время уступает экран штатной. Присылает ли эта машина слова, ещё не проверено.</p></div>
+    <div><h3>Лампы BMW не закрыты (0.23.1)</h3><p>Там, где у BMW горят PARK, AUTO H и другие лампы по бокам, нет ни одного нашего пикселя, ни в одном виде. Своих ламп приложение не рисует: видны только штатные. Здесь, в демо, штатная приборка нарисована эскизом.</p></div>
     <div><h3>Виджеты M во всех видах (0.23.0)</h3><p>Музыка отдельной страницей и текущий расход теперь есть в каждом виде, в его шрифте и цветах. Длинное название переносится на вторую строку, у расхода полоска с меткой среднего. Кнопка BC листает страницы. В HORIZON поездка всегда слева, в POKER шины всегда внизу, поэтому их в списке нет.</p></div>
     <div><h3>M: одно за раз и текущий расход (0.22.0)</h3><p>Правое крыло показывает одну страницу, их листает кнопка BC: поездка, музыка, текущий расход, шины. Длинное название песни переносится на вторую строку. Расход: число, полоска с меткой среднего и средний под ней, стоя в литрах в час. В машине он считается по счётчику впрыснутого топлива; его масштаб ещё не подтверждён, а здесь это прикидка по моменту и оборотам.</p></div>
     <div><h3>LENS и WHITE RING убраны (0.19.2, 0.19.3)</h3><p>Этих видов больше нет. Остальные не изменились. Если в приложении был выбран убранный вид, покажется M.</p></div>
@@ -158,7 +158,7 @@ footer { color: var(--muted); font-size: 12.5px; }
     <div><h3>Семь видов</h3><p>M: два «бумеранга» оборотов, топливо и ОЖ в углах, масло и наддув слева, виджет справа; сам в Sport и Sport+. ID8 SPORT: синяя плашка с виджетом, мощность и момент справа, сам в остальных режимах. ID8, CURVE, AMBER, HORIZON и POKER вручную. Кнопка BC листает виджет вида: поездка, музыка, расход, шины.</p></div>
     <div><h3>Только чтение</h3><p>Приложение ничего не пишет в машину. Пока BMW показывает своё окно, слои Neskuchno прозрачные. При любой ошибке они убираются и остаётся родная приборка.</p></div>
   </section>
-  <footer>Неофициальный любительский проект, не связан с BMW AG. Проверено только на стенде, не в машине: 259 тестов и попиксельная проверка зон.</footer>
+  <footer>Неофициальный любительский проект, не связан с BMW AG. Проверено только на стенде, не в машине: 283 теста и попиксельная проверка зон.</footer>
 </div>
 
 <script>
@@ -172,6 +172,9 @@ const FIT = (function () { const module = { exports: {} }; const exports = modul
 return module.exports; })();
 const FUEL = (function () { const module = { exports: {} }; const exports = module.exports;
 /*@@FUEL@@*/
+return module.exports; })();
+const MESSAGES = (function () { const module = { exports: {} }; const exports = module.exports;
+/*@@MESSAGES@@*/
 return module.exports; })();
 const MODEL = (function () { const module = { exports: {} }; const exports = module.exports;
   const require = (n) => { if (n === './nsk_warmup') return WARMUP; if (n === './nsk_fuel') return FUEL; throw new Error('demo: no module ' + n); };
@@ -252,8 +255,21 @@ return module.exports; })();
   model.fit = new FIT.Fitter({ j: D.text, m: D.textm });           // 0.19.1: as the engine does
   const sim = { drive: false, phase: 'accel', hold: 0, stale: false, popupUntil: -1e9, music: true, track: 0 };
   // BMW's own lamps and messages, for the sketch under our layers (drawUnder)
-  const CC = [['Outside temperature +3 °C', 'Risk of ice'], ['Driver\'s door open', ''], ['Tyre pressure', 'Check tyre pressures'], ['Engine too hot', 'Drive moderately']];
-  const bmw = { park: false, auto: true, lane: true, drift: false, cc: false, text: 0, until: 0, since: -1e9 };
+  // and the messages as the car sends them: the number, its words in the car's language, its colour (1 red, 2 yellow, 3 green, else white); a door by its switch;
+  // one without words. The page feeds them to the app's own rules (shared/nsk_messages.js), and what those say goes to the model.
+  const CC = [
+    { list: 'Температура ниже 3 °C', id: 275, words: 'Outside temperature below +3 °C', colour: 0 },
+    { list: 'Открыта дверь водителя', door: { statusDoorSwitchDRD: 1 }, words: 'Driver\'s door open' },
+    { list: 'Ошибка датчиков шин', id: 63, words: 'Tyre pressure monitor failed', colour: 2 },
+    { list: 'Двигатель перегрет', id: 39, words: 'Engine too hot. Drive carefully.', colour: 1 },
+    { list: 'Длинное, по-русски', id: 40, words: 'Внешняя температура ниже +3 °C. Осторожно, возможна гололедица на дороге.', colour: 0 },
+    { list: 'Машина не прислала слов', id: 926, words: '', colour: 0 },
+  ];
+  const cc = new MESSAGES.BmwMessages({ now: () => performance.now(), can: (t) => model.canSay(t) });
+  const CC_UP = { list: true, shown: true, menu: false, doors: true };
+  const ccList = (c) => cc.feed('list', c ? [{ cCListElement: { cCIdentifer: c.id, cCShortName: c.words, cCColor: c.colour } }] : [{ cCListElement: { cCIdentifer: 0, cCShortName: '', cCColor: 3 } }], 'ccList');
+  const ccShown = (n) => cc.feed('shown', { statusNumberCheckControlMessageDisplay: n }, 'statusDisplayedCCMessage');
+  const bmw = { park: false, auto: true, lane: true, drift: false, cc: false, text: 0, until: 0 };
   const RATIO = [0, 118, 74, 52, 40, 32, 26, 21.5, 18];          // rpm per km/h in each gear of an eight-speed box (near enough)
 
   // ---- controls
@@ -310,8 +326,8 @@ return module.exports; })();
     if (sim.stale) hint('Сигналы пропали: вместо цифр прочерки, никогда не последнее значение.'); });
   function flash(id, ms) { press(id, true); setTimeout(() => press(id, false), ms || 900); }
 
-  // ---- BMW's lamps and messages (0.23.1, 0.23.2)
-  CC.forEach((t, i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = t[0]; $('ccText').appendChild(o); });
+  // ---- BMW's lamps and messages (0.23.1, 0.24.0)
+  CC.forEach((t, i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = t.list; $('ccText').appendChild(o); });
   const ccHint = (t) => { $('ccHint').textContent = t; };
   const lampNames = { lampPark: 'park', lampAuto: 'auto', lampLane: 'lane', lampDrift: 'drift' };
   function showLamps() { Object.keys(lampNames).forEach((id) => press(id, bmw[lampNames[id]])); }
@@ -323,9 +339,16 @@ return module.exports; })();
     ccHint(k === 'drift' && bmw.drift ? 'Уходим с полосы: значок BMW мигает, его ничто не закрывает.' : 'Лампы BMW видны в каждом виде: на их местах нет ни одного нашего пикселя.');
   }));
   function message(on, ms) {
-    bmw.cc = on; bmw.until = on && ms ? performance.now() + ms : 0; if (!on) bmw.since = performance.now();
+    const c = CC[bmw.text];
+    bmw.cc = on; bmw.until = on && ms ? performance.now() + ms : 0;
     press('cc', on);
-    ccHint(on ? 'BMW показывает сообщение: приборка целиком уменьшилась до 88%, внизу свободно, ничего не обрезано.' : 'Сообщение ушло: через 3 секунды приборка вернётся к полному размеру.');
+    const none = { statusDoorSwitchDRD: 0 };
+    cc.feed('doors', on && c.door ? c.door : none, 'CentralLockingSystemAndPanelStatus2');
+    if (on && !c.door) { ccList(c); ccShown(c.id); } else { ccShown(0); ccList(null); }
+    ccHint(!on ? 'Сообщение ушло: приборка такая же, как до него.'
+      : c.door ? 'Дверь открыта: через секунду плашка появится на нашей приборке, по датчику двери.'
+        : c.words ? 'Плашка с сообщением BMW на нашей приборке, словами самой машины. Приборка не уменьшается и не обрезана. Пока плашка видна, BC не листает виджет.'
+          : 'Номер есть, а слов машина не прислала. Своих слов мы не придумываем: наши слои отходят, и сообщение целиком видно на штатной приборке.');
   }
   $('cc').addEventListener('click', () => message(!bmw.cc));
   $('ccText').addEventListener('change', (e) => { bmw.text = Number(e.target.value); message(true); });
@@ -343,7 +366,7 @@ return module.exports; })();
     const AT = { info: 'под скоростью', m: 'под скоростью', id8m: 'в верхней полосе плиты', curve: 'под виджетом', amber: 'над дорогой', hz: 'слева', pk: 'над плашкой режима' };
     $('bcHint').textContent = g ? WIDGET_RU[g] + ': ' + list.map((x) => (x === p ? '[ ' + PAGE_RU[x] + ' ]' : PAGE_RU[x])).join(' · ') + (ra ? '; поворот ' + AT[g] + ' стоит на месте' : '') : '';
   }
-  $('bc').addEventListener('click', () => { model.nextPage(); flash('bc', 400); showPage(); });
+  $('bc').addEventListener('click', () => { if (!cc.press()) model.nextPage(); flash('bc', 400); showPage(); });
   setInterval(showPage, 250);
 
   // ---- a CarPlay route (0.9.10): the turns one after another, each as shared/nsk_route.js gives it to the model; the distance shrinks with the
@@ -423,8 +446,8 @@ return module.exports; })();
   // ---- text layers, as cluster-render lays them out: the font scaled to the layer's height, glyphs on whole pixels, the
   //      spacing between characters, aligned in the rect, cut at its edges (scissor)
   let tprog = null;
-  function drawTexts() {
-    const own = model.slots(), inf = model.info(own), slots = model.placed(own);          // 0.23.2: smaller while BMW has a message to show
+  function drawTexts(message) {
+    const own = model.slots(), inf = model.info(own), slots = own.filter((sl) => (sl.key === 'cc') === message);          // 0.24.0: the words of BMW's message over its card, the look's under it
     gl.useProgram(tprog.p);
     gl.activeTexture(gl.TEXTURE0); gl.uniform1i(tprog.loc.u_tex, 0);
     gl.enable(gl.SCISSOR_TEST);
@@ -452,14 +475,24 @@ return module.exports; })();
     gl.disable(gl.SCISSOR_TEST);
   }
 
-  // ---- BMW's own cluster under our layers (0.23.2; a sketch for this page alone, the app draws none of it): its lamps at the sides, its strip
+  // ---- BMW's own cluster under our layers (0.23.2; a sketch for this page alone, the app draws none of it; 0.24.0: the message box is seen where our layers step aside): its lamps at the sides, its strip
   //      at the bottom, a Check Control message over it. What shows of it is what our layers leave free, pixel by pixel.
   const under = document.createElement('canvas'); under.width = W; under.height = H;
   const ux = under.getContext('2d');
   let underKey = '', underTex = null, uprog = null;
-  function drawUnder(now) {
+  // its own two dials: seen only while every layer of ours steps aside
+  function drawFactory(speed, rpm) {
+    [[-1, speed / 260, String(speed), 'km/h'], [1, rpm / 7000, car.stage + (car.gear || ''), '1/min x 1000']].forEach((d) => {
+      const cx0 = 960 + d[0] * 560, a = (t) => Math.PI * (0.75 + 1.5 * Math.max(0, Math.min(1, t)));
+      ux.lineCap = 'butt'; ux.lineWidth = 5; ux.strokeStyle = '#39414d'; ux.beginPath(); ux.arc(cx0, 350, 236, a(0), a(1)); ux.stroke();
+      ux.lineWidth = 9; ux.strokeStyle = '#d8dde6'; ux.beginPath(); ux.arc(cx0, 350, 236, a(0), a(d[1])); ux.stroke();
+      ux.fillStyle = '#eef1f6'; ux.font = '400 104px Jost, Futura, sans-serif'; ux.fillText(d[2], cx0, 346);
+      ux.fillStyle = '#8c95a3'; ux.font = '400 26px Jost, Futura, sans-serif'; ux.fillText(d[3], cx0, 424);
+    });
+  }
+  function drawUnder(now, alone) {
     const blink = !bmw.drift || now % 700 < 380;
-    const key = [bmw.park, bmw.auto, bmw.lane && blink, bmw.drift && blink, bmw.cc && bmw.text, document.fonts ? document.fonts.status : ''].join();
+    const key = [bmw.park, bmw.auto, bmw.lane && blink, bmw.drift && blink, bmw.cc && bmw.text, alone && Math.round(car.speed || 0), alone && Math.round((car.rpm || 0) / 50), alone && car.gear, car.driveMode, car.stage, document.fonts ? document.fonts.status : ''].join();
     gl.activeTexture(gl.TEXTURE0);
     if (!underTex) {
       underTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, underTex);
@@ -473,6 +506,10 @@ return module.exports; })();
       ux.fillStyle = '#000'; ux.fillRect(0, 0, W, H);
       ux.fillStyle = '#050506'; ux.fillRect(0, D.bottom, W, H - D.bottom);
       ux.textAlign = 'center'; ux.textBaseline = 'middle';
+      if (alone) drawFactory(Math.round(car.speed || 0), car.rpm || 0);
+      ux.fillStyle = '#c9cfd8'; ux.font = '400 30px Jost, Futura, sans-serif';                      // the strip: BMW's own, never ours
+      ux.fillText('402 km', 214, 686); ux.fillText('17:46', 402, 686); ux.fillText('+8.0 °C', 1604, 686); ux.fillText(car.stage || '', 1408, 686);
+      ux.textAlign = 'left'; ux.fillText((DRIVES.filter((d) => d[0] === String(car.driveMode))[0] || ['', ''])[1], 1230, 686); ux.textAlign = 'center';
       ux.font = '500 26px Jost, Futura, sans-serif';
       if (bmw.auto) { ux.fillStyle = green; ux.fillText('AUTO H', 1812, 196); }
       if (bmw.park) { ux.fillStyle = red; ux.fillText('PARK', 1868, 238); }
@@ -488,9 +525,8 @@ return module.exports; })();
         const t = CC[bmw.text];
         const g = ux.createLinearGradient(0, 601, 0, 716); g.addColorStop(0, '#1d2735'); g.addColorStop(1, '#0d1219');
         ux.fillStyle = g; ux.strokeStyle = 'rgba(190, 205, 225, 0.55)'; ux.lineWidth = 2;
-        ux.beginPath(); if (ux.roundRect) ux.roundRect(705, 601, 523, 115, 10); else ux.rect(705, 601, 523, 115); ux.fill(); ux.stroke();
-        ux.fillStyle = '#f2f4f8'; ux.font = '500 30px Jost, Futura, sans-serif'; ux.fillText(t[0], 966, t[1] ? 640 : 658);
-        ux.fillStyle = '#b4bcc8'; ux.font = '400 22px Jost, Futura, sans-serif'; ux.fillText(t[1], 966, 681);
+        ux.beginPath(); if (ux.roundRect) ux.roundRect(706, 602, 519, 113, 10); else ux.rect(706, 602, 519, 113); ux.fill(); ux.stroke();
+        ux.fillStyle = '#f2f4f8'; ux.font = '500 30px Jost, Futura, sans-serif'; ux.fillText(t.words ? t.words.slice(0, 32) : 'Сообщение BMW', 966, 658);
         ux.strokeStyle = '#ffb21c'; ux.fillStyle = '#ffb21c'; ux.lineWidth = 4; ux.lineJoin = 'round';
         ux.beginPath(); ux.moveTo(1251, 592); ux.lineTo(1272, 630); ux.lineTo(1230, 630); ux.closePath(); ux.stroke();
         ux.font = '500 24px Jost, Futura, sans-serif'; ux.fillText('!', 1251, 617);
@@ -529,8 +565,9 @@ return module.exports; })();
     routeStep(dt);
     const popup = now < sim.popupUntil;
     if (bmw.until && now > bmw.until) message(false);
-    model.messagePlace(bmw.cc || now < bmw.since + 3000);      // the engine keeps the place free 3 s after BMW's message has gone
-    model.giveWay(now < sim.popupUntil + 1500);           // the engine holds the give-way 1.5 s after BMW's pop-up has gone
+    const said = cc.current(CC_UP, sim.stale ? null : car.speed, true), aside = !!(said && said.aside);      // as the engine's _stepMessages()
+    model.message(aside ? null : said, false);
+    model.giveWay(aside || now < sim.popupUntil + 1500);           // the engine holds the give-way 1.5 s after BMW's pop-up has gone
     const input = Object.assign({}, car, { torque: torqueNow(), flow: flowNow() });
     if (sim.stale) Object.assign(input, { rpm: null, speed: null, coolant: null, oil: null, stage: null, gear: null, range: null, fuel: null, flow: null, cons: null, torque: null,
       tyres: null, tyreTemps: null, tripKm: null, tripMin: null, avgSpeed: null });
@@ -538,8 +575,8 @@ return module.exports; })();
     model.step(dt, input);
     gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    drawUnder(now);
-    D.layers.forEach((L) => {
+    drawUnder(now, aside || now < sim.popupUntil + 1500);
+    const draw = (L) => {
       const P = program(L.shader), u = model.uniforms(L.name);
       gl.useProgram(P.p);
       let unit = 0;
@@ -547,8 +584,9 @@ return module.exports; })();
       P.decl.forEach((d) => { if (d.type.indexOf('sampler') < 0) setU(P.loc[d.name], d.name === 'u_a' ? 1 : u[d.name]); });
       setU(P.loc.u_rect, model.rect(L.name));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    });
-    drawTexts();
+    };
+    D.layers.filter((L) => L.name !== 'msg').forEach(draw); drawTexts(false);
+    D.layers.filter((L) => L.name === 'msg').forEach(draw); drawTexts(true);       // 0.24.0: BMW's message over everything of ours
     drawOverlay(popup);
     requestAnimationFrame(frame);
   }

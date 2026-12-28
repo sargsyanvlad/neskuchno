@@ -22,7 +22,7 @@ float numeral(vec2 q) {
     return num3(vec2(q.x / u_so.w, q.y), u_sd.xyz, u_so.xyz / u_so.w, u_ls.z / 145.0) + u_ls.w;
 }
 void main() {
-    vec2 p = at(u_box.xy + v_uv * u_box.zw);
+    vec2 p = u_box.xy + v_uv * u_box.zw;
     vec4 acc = vec4(0.0);
     float sc = u_rb.z;
     vec2 q = p - u_ls.xy;

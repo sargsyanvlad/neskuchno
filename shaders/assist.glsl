@@ -52,7 +52,7 @@ vec4 poker(vec2 p) {
 }
 
 void main() {
-    vec2 px = u_box.xy + v_uv * u_box.zw, p = at(px);
+    vec2 p = u_box.xy + v_uv * u_box.zw;
     vec4 acc = vec4(0.0);
     if (u_pk.x > 0.0) acc = poker(p) * u_pk.x;
     // the sign: a soft shadow, the red ring, the white disc
@@ -80,5 +80,5 @@ void main() {
     float W = S * 0.42, wr = length(w);
     float wh = cov(abs(wr - W) - 1.3) + (cov(abs(w.y) - 1.2) + cov(abs(w.x) - 1.2) * step(0.0, w.y)) * step(wr, W);
     put(acc, u_wc.rgb, clamp(wh, 0.0, 1.0) * u_wc.w * u_la.w);
-    finish(acc, u_t.y * lamps(px) * (1.0 - u_t.x * sstep(650.0, 654.0, p.y)));      // (0.23.2: over a message the box's legs end softly, not at the strip)
+    finish(acc, u_t.y * lamps(p));
 }

@@ -7,7 +7,8 @@ onto a transparent canvas and measures, per layer, where it has alpha:
   - in every zone (also the top cowl and the right-edge lamps, NO_READING): zero for the reading layers;
   - where BMW's cluster lights its lamps (visible.js lampAt: AUTO H, PARK, the lane departure's, the brake's; 0.23.1): zero for EVERY
     layer. The panel is drawn over them (until 0.23.0 this file said under them, which the car showed to be wrong);
-  - in the place of BMW's messages (visible.js MESSAGES), in the scenes that have it open (msg_*): zero for EVERY layer;
+  - in the scenes with a message of BMW's on the look (msg_*, 0.24.0): BMW's own box and its mark (visible.js MESSAGES) covered whole by the layers
+    together, so nothing of it shows cut off; the msg layer in BMW's strip only over the box's lower half, between the clock and the drive mode;
   - outside what the driver can see (hood curve and slanted corners): the reading layers (read, gear, temps) must have none.
 
   python3 -I tools/zone_check.py [--json out.json]     exit 1 on a violation
@@ -22,12 +23,14 @@ spec = importlib.util.spec_from_file_location('nsk_render', os.path.join(ROOT, '
 R = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(R)
 # the layers that carry readings: none of their pixels may sit in any zone or under the hood
-READING_LAYERS = ('read', 'gear', 'temps', 'info')
+READING_LAYERS = ('read', 'gear', 'temps', 'info', 'msg')
+STRIP_X = (702, 1226)      # where the msg layer may cover BMW's strip (nsk_model.js MSG.strip); the box's own edges: read off photos, 3 px either way
 
 JS = """
-function renderAlpha(scene, zones, vis, lamp, msg) {
+function renderAlpha(scene, zones, vis, lamp, msg, strip) {
   gl.viewport(0, 0, 1920, 720); gl.disable(gl.BLEND);
   const out = {};
+  const seen = scene.message ? new Float32Array(1920 * 720).fill(1) : null;      // how much of BMW's cluster shows through all of them
   const buf = new Uint8Array(1920 * 720 * 4);
   for (const L of scene.layers) {
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -38,7 +41,7 @@ function renderAlpha(scene, zones, vis, lamp, msg) {
     setU(p, 'u_a', 1.0);
     drawRect(p, L.rect);
     gl.readPixels(0, 0, 1920, 720, gl.RGBA, gl.UNSIGNED_BYTE, buf);
-    const r = { zones: {}, hidden: 0, ink: 0, clip: 0, lamps: 0, msg: 0 };
+    const r = { zones: {}, hidden: 0, ink: 0, clip: 0, lamps: 0, strip: 0 };
     // a layer draws only inside its rectangle: visible paint on the rectangle's own border (not a panel edge) means it is cut off
     const rc = L.rect, X0 = rc[0], Y0 = rc[1], X1 = rc[0] + rc[2], Y1 = rc[1] + rc[3];
     const at = (x, y) => buf[((719 - y) * 1920 + x) * 4 + 3];
@@ -56,14 +59,20 @@ function renderAlpha(scene, zones, vis, lamp, msg) {
       for (let x = 0; x < 1920; x++) {
         const a = buf[row + x * 4 + 3];
         if (a === 0) continue;
+        if (seen) seen[y * 1920 + x] *= 1 - a / 255;
         if (a >= 128) { r.ink++; if (!vis[y * 1920 + x]) r.hidden++; }
         if (a < 6) continue;
         if (lamp[y * 1920 + x]) r.lamps++;
-        if (scene.messages && x >= msg[0] && x < msg[2] && y >= msg[1] && y < msg[3]) r.msg++;
+        if (seen && L.name === 'msg' && y >= 652) { if (x < strip[0] || x >= strip[1]) r.strip++; continue; }
         for (const k in zones) { const z = zones[k]; if (x >= z[0] && x < z[2] && y >= z[1] && y < z[3]) { r.zones[k].n++; if (a > r.zones[k].max) r.zones[k].max = a; if (a >= 48) r.zones[k].solid++; } }
       }
     }
     out[L.name] = r;
+  }
+  if (seen) {
+    let n = 0;
+    [msg.box, msg.mark].forEach((b) => { for (let y = b[1] + 3; y < Math.min(720, b[3] + 3) - 3; y++) for (let x = b[0] + 3; x < b[2] - 3; x++) if (seen[y * 1920 + x] > 0.02) n++; });
+    out.msg.open = n;
   }
   return out;
 }
@@ -151,13 +160,13 @@ def main():
         pg.evaluate('(m) => { const b = atob(m); const a = new Uint8Array(b.length); for (let i = 0; i < a.length; i++) a[i] = b.charCodeAt(i); window.LAMP = a; }', base64.b64encode(lamp.tobytes()).decode())
         for sc in scenes:
             try:
-                res = pg.evaluate('([s, z, m]) => renderAlpha(s, z, window.VIS, window.LAMP, m)', [sc, zones, R.MESSAGES])
+                res = pg.evaluate('([s, z, m, x]) => renderAlpha(s, z, window.VIS, window.LAMP, m, x)', [sc, zones, R.MESSAGES, STRIP_X])
             except Exception as e:
                 print('SHADER ERROR in scene', sc['name'], str(e)[:600])
                 bad.append((sc['name'], 'shader error'))
                 continue
             report[sc['name']] = res
-            seen_msg += 1 if sc.get('messages') else 0
+            seen_msg += 1 if sc.get('message') else 0
             for layer, r in res.items():
                 for zk, z in r['zones'].items():
                     # rules (0.3.0): in a NEVER_PAINT zone (BMW's bottom strip, the belt lamp) no solid pixel (alpha >= 48/255) of ANY
@@ -172,8 +181,10 @@ def main():
                         faint.append((sc['name'], '%s: %d faint glow px (max alpha %d) in zone %s' % (layer, z['n'], z['max'], zk)))
                 if r['lamps'] > 0:
                     bad.append((sc['name'], '%s covers %d px where BMW has its lamps' % (layer, r['lamps'])))
-                if r['msg'] > 0:
-                    bad.append((sc['name'], '%s covers %d px of the place of BMW\'s messages' % (layer, r['msg'])))
+                if r['strip'] > 0:
+                    bad.append((sc['name'], '%s covers %d px of BMW\'s strip beside the message\'s box' % (layer, r['strip'])))
+                if r.get('open', 0) > 0:
+                    bad.append((sc['name'], '%d px of BMW\'s own message show under the look' % r['open']))
                 if r['clip'] > 0:
                     bad.append((sc['name'], '%s is cut off by its own rectangle (%d border px with paint)' % (layer, r['clip'])))
                 if layer in READING_LAYERS and r['hidden'] > 0:
@@ -185,7 +196,7 @@ def main():
         print('note (soft glow only)', sc, why)
     for sc, why in bad:
         print('VIOLATION', sc, why)
-    print('zone check: %d scenes (%d with BMW\'s message place open), %d violations, %d soft-glow notes' % (len(report), seen_msg, len(bad), len(faint)))
+    print('zone check: %d scenes (%d with a message of BMW\'s), %d violations, %d soft-glow notes' % (len(report), seen_msg, len(bad), len(faint)))
     sys.exit(1 if bad else 0)
 
 

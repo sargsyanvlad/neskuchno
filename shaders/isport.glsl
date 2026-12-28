@@ -26,7 +26,7 @@ float fine(float x, float w) { return pow(0.5 + 0.5 * cos(x * TAU / w), 3.0); }
 float seg(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)); }
 
 void main() {
-    vec2 px = u_box.xy + v_uv * u_box.zw, p = at(px);
+    vec2 p = u_box.xy + v_uv * u_box.zw;
     vec4 acc = vec4(0.0);
     vec3 lb = u_c3.rgb, R = u_c1.rgb;
     float k = u_pd.z, nk = inversesqrt(1.0 + k * k);
@@ -69,5 +69,5 @@ void main() {
     float bx = sdBox(d, vec2(u_ia.z, 16.5), 5.0);
     put(acc, vec3(0.05, 0.06, 0.08), cov(bx) * sstep(16.0, -16.0, d.y) * step(1.0, u_ia.z));
     put(acc, u_c0.rgb * mix(0.95, 0.6, sstep(-16.0, 16.0, d.y)), (cov(abs(bx) - 0.8) + exp(-abs(bx) / 3.0) * 0.2) * step(1.0, u_ia.z));
-    finish(acc * u_ia.x, u_t.y * lamps(px));
+    finish(acc * u_ia.x, u_t.y * lamps(p));
 }

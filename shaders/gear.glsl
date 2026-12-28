@@ -35,7 +35,7 @@ float num4(vec2 p, vec4 g, vec4 o, float h, float xs) {
 }
 
 void main() {
-    vec2 p = at(u_box.xy + v_uv * u_box.zw);
+    vec2 p = u_box.xy + v_uv * u_box.zw;
     vec4 acc = vec4(0.0);
     float dim = mix(0.40, 1.0, u_gw.y);
     vec2 q = p - u_gd.yz;

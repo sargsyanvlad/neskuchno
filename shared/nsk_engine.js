@@ -116,11 +116,13 @@ const LAYERS = [                       // draw order = z
     { name: 'info', shader: 'info', samplers: {}, info: true },      // the info block's plates (0.3.0), only with its text layers; under the readings since 0.5.0 (M's left card holds the temperatures)
     { name: 'temps', shader: 'temps', samplers: { u_font: 'atlas' } },
     { name: 'route', shader: 'route', samplers: {}, info: true },    // 0.9.10: the route card's arrow and bar; 0.23.0: the current consumption's bar in the widget, over POKER's card (temps') (only with the info block: their words are its text layers)
-    { name: 'read', shader: 'read', samplers: { u_font: 'atlas' } },
-    { name: 'gear', shader: 'gear', samplers: { u_font: 'atlas' } },
+    { name: 'read', shader: 'read', samplers: { u_font: 'atlas' }, noText: true },     // (0.24.0: only without text layers: with them they drew NO DATA and the limit chip alone, the msg layer's now)
+    { name: 'gear', shader: 'gear', samplers: { u_font: 'atlas' }, noText: true },
     { name: 'shift', shader: 'shift', samplers: {} },                // M's hairline under the gear (COMFORT's shift lights until Dec 5 2026); 0.12.0: AMBER's dials and the row under them; alpha 0 in the other looks
     { name: 'assist', shader: 'assist', samplers: {}, text: true },  // 0.9.0: the cruise control's symbol, the speed limit sign, the lane keeping (the numbers are text)
+    { name: 'msg', shader: 'msg', samplers: { u_font: 'atlas' }, text: true, z: 200 },     // 0.24.0: BMW's own message over everything of ours (its words: the text layer `cc` over it); NO DATA, the limit chip
 ];
+const MSG_Z = 201;                          // the message's words: over its card (the msg layer's z), which is over every other layer
 const MAX_LAYERS = 64, MAX_ASSETS = 15;     // the budgets of the brief (the service's: 64 / 96 layers, 16 / 32 assets)
 
 const q3 = (v) => (typeof v === 'number' && isFinite(v) ? Math.round(v * 1000) / 1000 : 0);
@@ -207,9 +209,10 @@ class NskEngine {
         this.wordLogs = 0;
         this.bc = new BcButton({ log: this.log, now: this.now, onPress: (held, field) => this._bcPress(held, field) });
         this.sig = new Signals({ signals: ctx.signals, log: this.log }, { now: this.now, limits: d.limits, onVehicleCondition: (v, noCrc) => this.vs.feed(v, noCrc),
-            onStalk: (f, v) => this.bc.feed(f, v), onMessages: (v) => this.cc.feed(v) });
-        // 0.23.1: BMW's own messages: when their place at the bottom middle is to be free
-        this.cc = new BmwMessages({ log: this.log, now: this.now, seen: this.settings.get('ccSeen') === true, onSeen: () => this.settings.set('ccSeen', true) });
+            onStalk: (f, v) => this.bc.feed(f, v), onMessages: (what, v, field) => this.cc.feed(what, v, field) });
+        // 0.24.0: BMW's own messages, read from the car and drawn over the look (the model's card); ccAside: one whose words are not known: give way to BMW's cluster
+        this.cc = new BmwMessages({ log: this.log, now: this.now, can: (text) => this.model.canSay(text) });
+        this.ccAside = false;
         // 0.9.10: the route's turns are asked for only while a route runs, Neskuchno shows with its info block and the setting wants the card
         this.route = new Route({ signals: ctx.signals, log: this.log }, { now: this.now, routing: () => this.sig.routing(),
             wanted: () => this.state === 'on' && this.infoOn && this.settings.get('route') !== false, why: () => this.sig.routeWhy() });
@@ -300,6 +303,7 @@ class NskEngine {
         if (this.settings.get('bcButton') === false) return say('the BC button is off in the settings');
         if (this.state !== 'on') return say('Neskuchno is not showing: nothing changes');
         if (this._givingWay()) return say('BMW\'s own view covers the panel: nothing changes');
+        if (this.cc.press()) return say('a message of BMW\'s shows: the press is its own');        // 0.24.0: on this cluster BC hides it for some 8 s
         const r = this.model.nextPage();
         if (!r) return say('this look shows no widget pages now (' + (this.infoOn ? 'mode ' + this.model.mode : 'no info block') + ')');
         say(r.group + ' page ' + (r.index + 1) + ' of ' + r.n + ': ' + r.name);
@@ -497,7 +501,10 @@ class NskEngine {
         this.turnLogs = 0;
         this.guardRow = '';
         this.guardLogs = 0;
-        try { this.model.giveWay(false); this.model.mapWindow(false); } catch (e) { /* the model is plain data */ }
+        this.ccAside = false;
+        this.cc.hidden();
+        this.sig.hiding();                // 0.24.0: the list of BMW's messages is watched only while Neskuchno shows
+        try { this.model.giveWay(false); this.model.message(null, true); this.model.mapWindow(false); } catch (e) { /* the model is plain data */ }
         // 0.19.0: the map goes back to its own target before our layers go (a hosted video is under them)
         try { if (cr && this.map.state !== 'off') cr.unhost('map'); } catch (e) { /* gone */ }
         this.map.reset();
@@ -622,7 +629,7 @@ class NskEngine {
         this.model.configure(this._modelCfg());
         this.textOn = !!cr.texts;
         this.model.textLayers = this.textOn;      // without text layers M keeps the shaders' gear, speed and temperature rows
-        this.layers = LAYERS.filter((L) => (!L.info || this.infoOn) && (!L.text || this.textOn));
+        this.layers = LAYERS.filter((L) => (!L.info || this.infoOn) && (!L.text || this.textOn) && !(L.noText && this.textOn));
         if (this.layers.length + (this.textOn ? this.model.slots().length : 0) > MAX_LAYERS || 4 > MAX_ASSETS) throw new Error('budget');     // the atlas, the grain, the two fonts' atlases
         const a = cr.asset({ target: 'panel', format: 'r8', w: atlas.atlas.w, h: atlas.atlas.h, sampling: 'bilinear' });
         const g = cr.asset({ target: 'panel', format: 'r8', w: atlas.grain.w, h: atlas.grain.h, sampling: 'bilinear' });
@@ -633,13 +640,14 @@ class NskEngine {
         // a first frame of the model so the first uniforms are real (a start-up animation may follow); the model stood still since the last Show
         this.model.wake(this.carWasOff ? Infinity : this.now() - this.last);
         this.carWasOff = false;
-        this.model.messagePlace(this._messagePlace(), true);        // 0.23.1: BMW's message may be up already
+        this.sig.showing().catch((e) => this.log.warn('signals: ' + (e && e.message || e)));      // 0.24.0: what is watched only from now on
+        this._stepMessages(true);        // BMW's message may be up already
         this._stepModel(this.tickMs);
         this.refs = [];
         for (let i = 0; i < this.layers.length; i++) {
             const L = this.layers[i];
             const rect = this.model.rect(L.name);
-            const ref = cr.effect({ target: 'panel', klass: 'content', z: i, x: rect[0], y: rect[1], w: rect[2], h: rect[3], fs: shaders.layers[L.shader].fs });
+            const ref = cr.effect({ target: 'panel', klass: 'content', z: L.z || i, x: rect[0], y: rect[1], w: rect[2], h: rect[3], fs: shaders.layers[L.shader].fs });
             if (!ref) return this.failSafe('the ' + L.name + ' layer was refused by the client');
             this.refs.push(ref);
             Object.keys(L.samplers).forEach((s) => cr.bind(ref, s, this.assetRefs[L.samplers[s]]));
@@ -678,11 +686,11 @@ class NskEngine {
         this.fontRefM = cr.font({ target: 'panel', w: textfontM.w, h: textfontM.h, pixels: textfontM.bytes(), line: textfontM.line, glyphs: textfontM.glyphs, sdf: textfontM.sdf });
         if (!this.fontRefM) { this.failSafe('the M look\'s font was refused by the client'); return false; }
         const slots = this.model.slots();
-        const inf = this.model.info(slots), at = this.model.placed(slots);
+        const inf = this.model.info(slots);
         this.texts = [];
         for (let i = 0; i < slots.length; i++) {
-            const sl = at[i], v = inf[sl.key] || { text: '', color: [0, 0, 0, 0] };
-            const ref = cr.text({ target: 'panel', klass: 'content', z: this.layers.length + i, x: sl.x, y: sl.y, w: sl.w, h: sl.h, font: sl.font === 'm' ? this.fontRefM : this.fontRef,
+            const sl = slots[i], v = inf[sl.key] || { text: '', color: [0, 0, 0, 0] };
+            const ref = cr.text({ target: 'panel', klass: 'content', z: sl.key === 'cc' ? MSG_Z : this.layers.length + i, x: sl.x, y: sl.y, w: sl.w, h: sl.h, font: sl.font === 'm' ? this.fontRefM : this.fontRef,
                 max: sl.max, align: sl.align, spacing: sl.spacing, size: 0, color: v.color, text: v.text });
             if (!ref) { this.failSafe('the info block\'s ' + sl.key + ' text layer was refused by the client'); return false; }
             this.texts.push({ key: sl.key, ref: ref, text: v.text, color: v.color.slice(), rect: [sl.x, sl.y, sl.w, sl.h], align: sl.align, spacing: sl.spacing });
@@ -696,24 +704,24 @@ class NskEngine {
         if (!cr || !this.texts.length) return;
         const slots = {}, all = this.model.slots();
         const inf = this.model.info(all);
-        const at = this.model.placed(all);          // 0.23.2: smaller while BMW has a message to show
-        for (let i = 0; i < at.length; i++) slots[at[i].key] = at[i];
-        const moving = this.model.msg > 0 && this.model.msg < 1;         // ... on its way there: a word that is not shown moves at the end
+        for (let i = 0; i < all.length; i++) slots[all[i].key] = all[i];
+        const swap = this.model.ccA > 0 && this.model.ccA < 1;
         // 0.16.2: compared as numbers and fields, no strings made each frame
         for (let i = 0; i < this.texts.length; i++) {
             const t = this.texts[i], v = inf[t.key], sl = slots[t.key];
             if (!v) continue;
             // a change of design moves the text layers to its layout (the same keys in every layout)
-            if (sl && !(moving && (!v.text || !(v.color[3] > 0)))) {
+            if (sl) {
                 const r = t.rect;
                 if (r[0] !== sl.x || r[1] !== sl.y || r[2] !== sl.w || r[3] !== sl.h) { t.rect = [sl.x, sl.y, sl.w, sl.h]; cr.set(t.ref, { x: sl.x, y: sl.y, w: sl.w, h: sl.h }); this.messages++; }
                 if (sl.align !== t.align || sl.spacing !== t.spacing) { t.align = sl.align; t.spacing = sl.spacing; cr.textStyle(t.ref, { align: sl.align, spacing: sl.spacing }); this.messages++; }
             }
             if (v.text !== t.text) { t.text = v.text; cr.setText(t.ref, v.text); this.messages++; }
             // a colour (the start-up reveal, a pop-up, a mode change) goes at most every third tick, about 10 a second: with 28 text layers
-            // every tick would be most of the traffic, and nobody sees the difference
+            // every tick would be most of the traffic, and nobody sees the difference (0.24.0: but each tick of a message's coming and going, 0.18 s: words
+            // move then, at the moment they are faded out)
             const c = v.color, o = t.color;
-            if ((c[0] !== o[0] || c[1] !== o[1] || c[2] !== o[2] || c[3] !== o[3]) && this.frames % 3 === 0) { t.color = c.slice(); cr.textStyle(t.ref, { color: v.color }); this.messages++; }
+            if ((c[0] !== o[0] || c[1] !== o[1] || c[2] !== o[2] || c[3] !== o[3]) && (this.frames % 3 === 0 || swap)) { t.color = c.slice(); cr.textStyle(t.ref, { color: v.color }); this.messages++; }
         }
     }
 
@@ -778,11 +786,15 @@ class NskEngine {
         this.popup.slot = slot;
     }
 
-    /** True while a pop-up of BMW's own shows, and POPUP_HOLD_MS after it went. */
-    _givingWay() { return !!this.popup.now || !!this.popup.last && this.now() - this.popup.last < POPUP_HOLD_MS; }
+    /** True while a pop-up of BMW's own shows, and POPUP_HOLD_MS after it went; 0.24.0: and while a message of BMW's shows whose words we do not know. */
+    _givingWay() { return this.ccAside || !!this.popup.now || !!this.popup.last && this.now() - this.popup.last < POPUP_HOLD_MS; }
 
-    /** 0.23.1: the place of BMW's messages is to be free now. */
-    _messagePlace() { return this.cc.open(this.sig.messagesUp(), this.settings.get('ccAlways') === true); }
+    /** 0.24.0: BMW's own message now: a card over the look with the car's words, or (they are not known) BMW's own cluster in the look's place. at: at once. */
+    _stepMessages(at) {
+        const sp = this.sig.sig('speed'), c = this.cc.current(this.sig.messagesUp(), sp.valid ? sp.value : null, this.textOn);
+        this.ccAside = !!(c && c.aside);
+        this.model.message(this.ccAside ? null : c, at);
+    }
 
     _deadmanWanted() { return this.settings.get('deadman') !== false; }
 
@@ -903,8 +915,8 @@ class NskEngine {
             tk.n++;
             if (tk.n > 1) { tk.gapMax = Math.max(tk.gapMax, gap); if (gap > 50) tk.over50++; if (gap > 100) tk.over100++; }
             if (this.vs.drop()) return this.failSafe('the car is switching off (vehicle state ' + this.vs.text() + ')');
+            this._stepMessages(false);
             this.model.giveWay(this._givingWay());
-            this.model.messagePlace(this._messagePlace());
             this._stepMap();
             this._stepModel(dt);
             this._logWord();
@@ -959,7 +971,7 @@ class NskEngine {
         const sig = this.sig;
         const bad = ['rpm', 'speed'].filter((k) => !sig.sig(k).valid);
         return 'SHOWING ' + m.mode + (this.settings.get('modeSource') === 'manual' ? ' (manual)' : ' (follows the car)') +
-            (bad.length ? ' | no data: ' + bad.join(', ') : '') + (this.deadman.ok ? '' : ' | deadman unavailable') + (this._givingWay() ? ' | giving way to ' + (ASSIST_SLOTS.indexOf(this.popup.slot) >= 0 ? 'BMW\'s assisted driving view' : 'a BMW pop-up') : '') + (this.infoOn ? '' : ' | no info block' + (this.settings.get('info') === false ? ' (off)' : this.textOn ? ' (from the next Show)' : ' (no text layers)')) +
+            (bad.length ? ' | no data: ' + bad.join(', ') : '') + (this.deadman.ok ? '' : ' | deadman unavailable') + (this._givingWay() ? ' | giving way to ' + (this.ccAside ? 'a message of BMW\'s' : ASSIST_SLOTS.indexOf(this.popup.slot) >= 0 ? 'BMW\'s assisted driving view' : 'a BMW pop-up') : '') + (this.cc.proven() ? '' : ' | BMW\'s messages: none read from this car yet') + (this.infoOn ? '' : ' | no info block' + (this.settings.get('info') === false ? ' (off)' : this.textOn ? ' (from the next Show)' : ' (no text layers)')) +
             (Object.keys(this.layerState).some((r) => this.layerState[r] !== 'shown') ? ' | layers: ' + Object.keys(this.layerState).filter((r) => this.layerState[r] !== 'shown').map((r) => (this._nameOf(Number(r)) || r) + '=' + this.layerState[r]).join(' ') : '');
     }
 

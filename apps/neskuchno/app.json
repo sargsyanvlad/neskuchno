@@ -2,7 +2,7 @@
   "id": "neskuchno",
   "title": "Neskuchno",
   "description": "Neskuchno instrument cluster for the iDrive 7 panel (1920x720): M (an M car's: two boomerang rev counters, squared numerals, the fuel and the coolant in the corners, the oil and the boost on the left, a widget on the right: the trip, now playing, the current consumption or the tyres) by default and for the car's Sport and Sport+, ID8 Sport (a tiled plate with the car and a slanted rev bar) for Comfort, Individual, Eco Pro and Adaptive, and five more by hand: ID8 and Curve (curved-display chevrons), Amber (two dials in one glass outline over a night road), HORIZON (the rpm as dawn on a horizon), POKER (two dials ringed with poker chips); the car's own drive mode and the gearbox's sport program are shown on each, a predictive redline from oil temperature, a warm-up line (ready in about so many minutes, from the oil and, when the car sends it, the gearbox oil) and a turbo cool-down countdown in P, a shift cue, a start-up sweep, a widget on the right of each look, as BMW's own G05 cluster (the BC button on the left stalk turns its pages: the trip, now playing, the current consumption, the tyres), the next turn during a route in a place of its own in every look and the cruise control's set speed, the speed limit sign and the lane keeping as the car reports them; it gives way to BMW's pop-ups and to BMW's assisted driving view. Reads signals only; writes nothing to the car. Starts OFF; the Show button draws it (or, by a setting that is off by default, it shows by itself whenever the car is ready, and turns that setting off after a failure), Hide gives BMW's own cluster back at once; the app page shows a picture of each look, a tap chooses one; Log shows the app's log on the page.",
-  "version": "0.23.2",
+  "version": "0.24.0",
   "vendor": "custom",
   "loggingId": "NSK1",
   "autostart": true,
@@ -43,7 +43,8 @@
       "_optional": "the counter of injected fuel: M's page of the current consumption then shows the average only"
     },
     "de.bmw.infotainment.vehicle.Vehicle2": {
-      "statusCarSpeed2": "rs"
+      "statusCarSpeed2": "rs",
+      "statusDisplayedCCMessage": "rs"
     },
     "de.bmw.infrastructure.VehicleInformation": {
       "statusGearboxDrive": "s",
@@ -75,7 +76,17 @@
       "statusBordcomputerAverage": "rs",
       "statusBordcomputerTravelData": "rs",
       "statusMenuCCMessage": "rs",
-      "_optional": "range, fuel and the trip computer in the info block (dashes without them); which of BMW's own messages are listed (without it their place at the bottom middle stays free all the time)"
+      "_optional": "range, fuel and the trip computer in the info block (dashes without them); the numbers of BMW's own messages listed"
+    },
+    "de.bmw.infotainment.KombiInterface_2": {
+      "ccList": "rs",
+      "newCCMessage": "rs",
+      "_optional": "the words and colours of BMW's own messages, drawn on the look (without them BMW's own cluster shows a message whose number is known)"
+    },
+    "de.bmw.body.DoorsWindowsRoofMirrors": {
+      "CentralLockingSystemAndPanelStatus": "s",
+      "CentralLockingSystemAndPanelStatus2": "s",
+      "_optional": "the switches of the doors, the tailgate and the bonnet: an open one is said on the look where BMW's list has no message for it"
     },
     "de.bmw.infotainment.hmi.hmimediastate.HmiMediaState": {
       "_instances": "HMI_CID",
@@ -340,12 +351,6 @@
       "label": "Give way to BMW's assisted driving view (cruise control, lane keeping: the layers turn see-through while BMW shows it)",
       "type": "bool",
       "default": true
-    },
-    {
-      "key": "ccAlways",
-      "label": "Always keep the place of BMW's messages free (bottom middle; off: only while the car lists one or its list is not known)",
-      "type": "bool",
-      "default": false
     },
     {
       "key": "shiftBefore",

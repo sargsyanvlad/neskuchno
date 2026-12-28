@@ -188,8 +188,8 @@ const KEYS = [
     // its guard turning it off (quiet: no row while the setting was never on)
     { name: 'automatic Show', re: /^(automatic Show|Neskuchno started: .*automatic Show)/, pri: [2.3, 3.2, 6.8, 9.8], quiet: true },
     // 0.23.1: BMW's own messages: the car's list as it came, and when their place is free (quiet: no row while the car never sent it)
-    { name: 'BMW messages', re: /^BMW messages: list /, pri: [2.3, 8.2], quiet: true },
-    { name: 'message place', re: /^BMW messages: their place /, pri: [2.35, 8.3], quiet: true },
+    { name: 'BMW messages', re: /^BMW messages: (list|new message|shown now|numbers|doors) /, pri: [2.3, 8.2], quiet: true },     // 0.24.0: what the car sends of them, raw
+    { name: 'message drawn', re: /^BMW messages: (drawn|number|BC) ?/, pri: [2.35, 8.3], quiet: true },
     // 0.18.1: cluster-render's loss guard: strikes, quarantines, apps let back one at a time (quiet: no row while it never spoke)
     { name: 'loss guard', re: /^cluster-render loss guard: /, pri: [2.4, 8.5], quiet: true },
 ];

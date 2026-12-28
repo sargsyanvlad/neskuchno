@@ -92,6 +92,27 @@ class Fitter {
         return n ? [all.slice(0, n).join(''), this.fit(all.slice(n + 1).join(''), b)] : [this.fit(text, a), ''];
     }
 
+    /** 0.24.0, a message of BMW's: `text` in parts that each fit the slot, broken after whole words, an ellipsis where it goes on; nothing of it left out. */
+    parts(text, sl) {
+        const end = this.letters(ELLIPSIS, sl), out = [], ok = (chars) => { const z = this.size(chars, sl); return z.w <= sl.w && z.ink <= sl.max; };
+        let all = this.letters(text, sl);
+        while (all.length > 1 && !ok(all)) {
+            let n = all.length - 1;
+            while (n > 1 && !ok(all.slice(0, n).concat(end))) n--;
+            const sp = all[n] === ' ' ? n : all.lastIndexOf(' ', n - 1);
+            if (sp > 0) n = sp;
+            out.push(all.slice(0, n).join('') + end.join(''));
+            all = all.slice(all[n] === ' ' ? n + 1 : n);
+        }
+        return out.concat(all.join(''));
+    }
+
+    /** 0.24.0: the font has a letter, its own or a plain one, for every one of the text's (nothing would go missing from it). */
+    whole(text, sl) {
+        const all = Array.from(String(text || '')).filter((ch) => !/[\s\u00ad\u200b-\u200f\ufeff]/.test(ch));
+        return all.length > 0 && all.every((ch) => this.letters(ch, sl).length > 0);
+    }
+
     _fit(text, sl) {
         const all = this.letters(text, sl), ok = (chars) => { const z = this.size(chars, sl); return z.w <= sl.w && z.ink <= sl.max; };
         if (ok(all)) return all.join('');

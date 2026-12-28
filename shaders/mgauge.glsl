@@ -92,9 +92,9 @@ vec4 mgauge(vec2 p) {
 }
 
 void main() {
-    vec2 px = u_box.xy + v_uv * u_box.zw, p = at(px);
+    vec2 p = u_box.xy + v_uv * u_box.zw;
     vec4 acc = vec4(0.0), k = vec4(0.0);
     if (u_gb.w > 0.0) acc = mgauge(p) * u_gb.w;
     if (u_pr.x > 0.0) k = dial(p) * u_pr.x;
-    finish(k + acc * (1.0 - k.a), u_t.y * lamps(px));
+    finish(k + acc * (1.0 - k.a), u_t.y * lamps(p));
 }

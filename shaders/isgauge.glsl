@@ -63,9 +63,9 @@ vec4 gauges(vec2 p) {
 }
 
 void main() {
-    vec2 p = at(u_box.xy + v_uv * u_box.zw);
+    vec2 p = u_box.xy + v_uv * u_box.zw;
     vec4 acc = vec4(0.0);
     if (u_gz.x > 0.0) acc = gauges(p) * u_gz.x;
     if (u_lv.x > 0.0) { vec4 l = behind(p) * u_lv.x; acc = l + acc * (1.0 - l.a); }
-    finish(acc, u_t.y * (1.0 - u_t.x * sstep(650.0, 654.0, p.y)));       // (0.23.2: over a message POKER's car ends softly, not at the strip)
+    finish(acc, u_t.y);
 }

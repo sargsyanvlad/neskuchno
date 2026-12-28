@@ -25,7 +25,7 @@ vec3 edge(vec4 k, float d) {
 }
 
 void main() {
-    vec2 p = at(u_box.xy + v_uv * u_box.zw);
+    vec2 p = u_box.xy + v_uv * u_box.zw;
     float x = mix(p.x, 1920.0 - p.x, step(960.0, p.x)), y = p.y;
     vec3 R = edge(u_kr, y - u_ke.x), I = edge(u_ki, y - u_ke.y);
     I.x = min(I.x, u_ke.w);

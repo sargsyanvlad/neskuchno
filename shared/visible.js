@@ -14,8 +14,10 @@
  *     file said that BMW draws its telltales over our panel, so our background may pass under them. On this car that is wrong for these lamps:
  *     the owner's photos of Dec 7 2026, a minute apart, have AUTO H and PARK on the factory cluster and neither under our M look, and on
  *     Dec 29 2026 the owner said the same of PARK, Auto Hold and the lane departure warning, in several looks.
- *   - MESSAGES (0.23.1): the place of BMW's own Check Control messages over its bottom strip, cut in half by our layers (the owner, Dec 29 2026).
- *     Free of every layer of ours while the car lists a message, or while its list is not known (shared/nsk_messages.js).
+ *   - MESSAGES: the box BMW's cluster draws its own Check Control messages in, and their mark, on another car's photos (a G20's; its place on this car
+ *     is not measured). Our layers cover its upper half, BMW's strip below them shows the lower one: a message was cut in two (the owner, Dec 29 2026).
+ *     Since 0.24.0 the look says the message itself, whole, on a card of its own (nsk_model.js MSG, the msg layer), and the box's lower half in the strip is
+ *     covered in black, between BMW's clock and its drive mode, only while that card shows: the one exception to NEVER_PAINT (SAFETY.md rule 5).
  * 0.2.x cut three windows into the background (top cowl, "gear bracket", "eDrive box"). Those rectangles were measured by another
  * project on a G05 xDrive45e (a plug-in hybrid); on this car they showed bits of BMW's own gauges and nothing useful, and BMW's
  * media / trip widget cannot be shown through a window at all (the KOMBI takes it off screen while the panel is up). So the
@@ -46,8 +48,10 @@ function lampAt(x, y) {
     const L = LAMPS, d = Math.abs(x - W / 2);
     return y >= L.y0 && y <= L.y1 && d >= L.x0 && d >= L.half - L.bend * (y - L.mid) * (y - L.mid);
 }
-/** BMW's own messages (0.23.1): the part of their box over the bottom strip, a little wider (the box x 705..1228, y 601..720 on another car's photos). */
-const MESSAGES = [690, 588, 1280, 652];
+/** BMW's own messages: their box and the mark at its top right corner. */
+const MESSAGES = { box: [705, 601, 1228, 720], mark: [1230, 592, 1272, 630] };
+/** What BMW's strip shows beside that box, on the owner's photos (x): the clock's right end, the belt lamp, the drive mode's left end, the gear's letter. */
+const STRIP = { clock: 441, belt: [587, 626], drive: 1226, gear: 1398 };
 
 /** The first visible y at x: the hood curve (measured, linear between points). */
 const HOOD = [
@@ -79,4 +83,4 @@ function zonesAt(x, y, pad) {
     return Object.keys(ZONES).filter((k) => inRect(x, y, ZONES[k], pad));
 }
 
-module.exports = { W, H, ZONES, NEVER_PAINT, NO_READING, LAMPS, lampAt, MESSAGES, HOOD, hoodY, cornerY, visibleFromY, inRect, zonesAt };
+module.exports = { W, H, ZONES, NEVER_PAINT, NO_READING, LAMPS, lampAt, MESSAGES, STRIP, HOOD, hoodY, cornerY, visibleFromY, inRect, zonesAt };

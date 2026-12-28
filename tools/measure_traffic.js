@@ -42,7 +42,6 @@ async function measureTraffic() {
     const out = {};
     let f = await session();
     f.sig.gear('D', 4); f.sig.temps(90, 95);
-    f.sig.messages(40); f.sig.messages();                                                // (0.23.2: BMW's messages known, none listed: the look at its full size 3 s later)
     await f.run(130, () => { f.sig.rpm(2400); f.sig.speed(70); });                       // past the start-up
     out.steady = await f.run(90, () => { f.sig.rpm(2400); f.sig.speed(70); });           // a steady cruise: nothing changes
     let k = 0;
@@ -54,8 +53,8 @@ async function measureTraffic() {
     f.sig.drive(1);
     out.modeChange = await f.run(45, () => { f.sig.rpm(3000); f.sig.speed(90); });
     await f.run(130, () => { f.sig.rpm(3000); f.sig.speed(90); });
-    f.sig.messages(40);
-    out.message = await f.run(15, () => { f.sig.rpm(3000); f.sig.speed(90); });          // 0.23.2: the look makes room for BMW's message (half a second)
+    f.sig.ccList([[39, 'Engine too hot. Stop the vehicle.', 1]]); f.sig.ccShown(39);
+    out.message = await f.run(15, () => { f.sig.rpm(3000); f.sig.speed(90); });          // 0.24.0: BMW's message comes onto the look (half a second)
     await f.done();
     f = await session();
     out.startup = await f.run(90, null);                                                  // the first 3 s after Show, parked

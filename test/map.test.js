@@ -61,12 +61,12 @@ test('the window: the map target\'s proportions, the shaders\' numbers the modul
     m.mapWindow(true);
     for (let i = 0; i < 80; i++) m.step(33, { rpm: 7000, speed: 188, coolant: 90, oil: 95, stage: 'D', gear: 6, program: 'D', driveMode: 4, title: 'A', artist: 'B', cruise: { on: true, speed: 130 }, limitSign: 100, tripKm: 37, tripMin: 44, route: { active: true, turn: TURN } });
     assert.ok(m.uniforms('bg').u_mp[2] > 0);
-    // 0.23.2: also while the look makes room for BMW's message: the map under the window does not move, so the window does not either
+    // 0.24.0: also with a message of BMW's on the look: the map under the window does not move, so the window does not either
     [false, true].forEach((message) => {
-        m.messagePlace(message, true); m.step(0, m.in);
+        m.message(message ? { text: 'Door open', tone: 'white', kind: 'info' } : null, true); m.step(0, m.in);
         assert.deepStrictEqual(m.uniforms('bg').u_mp, r, 'the window where the map is');
         const t = m.info();
-        m.placed(m.slots()).forEach((s) => {
+        m.slots().forEach((s) => {
             const over = s.x < r[0] + r[2] && s.x + s.w > r[0] && s.y < r[1] + r[3] && s.y + s.h > r[1];
             if (over) assert.strictEqual(t[s.key].text, '', s.key + ' is over the map' + (message ? ' beside a message' : '') + ': ' + t[s.key].text);
         });

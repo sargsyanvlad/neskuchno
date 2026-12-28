@@ -31,7 +31,7 @@ float chev(vec2 p, vec2 v, float r) {
 }
 
 void main() {
-    vec2 px = u_box.xy + v_uv * u_box.zw, p = at(px);
+    vec2 p = u_box.xy + v_uv * u_box.zw;
     float rt = step(960.0, p.x);
     vec2 q = CA + (vec2(mix(p.x, 1920.0 - p.x, rt), p.y) - CA) / CK, e = q - u_gb.xy;
     float yv = mix(u_gv.x, u_gv.y, rt), on = step(0.0, yv);
@@ -45,7 +45,7 @@ void main() {
     vec2 m = vec2((p.x - 960.0) * 0.5 + p.y * 0.866, p.x - 960.0) / 52.0;
     vec3 f3 = abs(fract(vec3(m, m.x - m.y)) - 0.5);
     float mesh = cov((0.5 - max(max(f3.x, f3.y), f3.z)) * 52.0 - 0.6);
-    put(acc, vec3(0.05, 0.16, 0.2), sstep(460.0, 660.0, p.y) * (0.9 - abs(p.x - 960.0) / 1200.0) * (1.0 - u_t.x));      // (0.23.2: none while it makes room: it would end in a line)
+    put(acc, vec3(0.05, 0.16, 0.2), sstep(460.0, 660.0, p.y) * (0.9 - abs(p.x - 960.0) / 1200.0));
     put(acc, vec3(0.4, 0.45, 0.5), mesh * 0.4 * exp(-abs(p.x - 960.0) / 240.0) * sstep(110.0, 220.0, p.y) * sstep(640.0, 480.0, p.y));
     // the band: glass (red at the rpm's end) above the value, the light below it
     vec3 warm = mix(mix(vec3(1.0, 0.97, 0.92), vec3(0.96, 0.72, 0.52), sstep(10.0, 120.0, dv)), vec3(0.4, 0.2, 0.18), sstep(80.0, 300.0, dv));
@@ -81,5 +81,5 @@ void main() {
     art = mix(art, mix(vec3(0.42, 0.47, 0.58), vec3(0.24, 0.29, 0.42), sstep(0.5, 1.0, c.y + 0.3 * c.x)), step(0.53 + 0.22 * c.x, c.y));
     put(acc, art, step(0.0, min(c.x, c.y)) * step(max(c.x, c.y), 1.0) * u_cc.w);
     acc *= u_gv.w;
-    finish(acc, u_t.y * lamps(px));
+    finish(acc, u_t.y * lamps(p));
 }

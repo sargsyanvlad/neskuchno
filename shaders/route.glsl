@@ -23,7 +23,7 @@ float head(vec2 p, vec2 t, vec2 d) { vec2 q = p - t; float u = -dot(q, d); retur
 vec2 dir(float a) { return vec2(sin(a), cos(a)); }
 
 void main() {
-    vec2 p = at(u_box.xy + v_uv * u_box.zw);
+    vec2 p = u_box.xy + v_uv * u_box.zw;
     vec4 acc = vec4(0.0);
     float S = max(u_ra.z, 1.0), k = u_rk.x, T = 0.12, b = 1e4, dm = 1e4;
     vec2 q = vec2(p.x - u_ra.x, u_ra.y - p.y) / S, d = dir(u_rk.y), J = vec2(0.0, -0.1);       // the arrow's own units, y up
