@@ -9,7 +9,8 @@
  * layers for its words, drawn from one font (shared/nsk_textfont.js), only to a service whose hello has `text` 1.
  *
  * What it never does: write to the car (no CAN / diagnostic / SOME/IP method or setter; reads only), show a made-up
- * warning, hide or mimic a factory warning, paint the bottom telltale strip (y >= 652), or draw anything on its own after
+ * warning, hide or mimic a factory warning, paint the bottom telltale strip (y >= 652) or, since 0.23.1, where BMW's cluster has its
+ * lamps (shared/visible.js lampAt) and, while the car lists one, its messages (shared/nsk_messages.js), or draw anything on its own after
  * a boot unless the user asked for it: the state at every start is OFF until the user presses Show, or (0.17.0, the setting
  * autoShow, off by default, the owner: "make it possible to turn the cluster on not every time but permanently") until the
  * car is ready (see _autoTick: the same vehicle state Show needs, held 3 s; cluster-render not up yet is tried again a few
@@ -46,6 +47,7 @@ const textfontM = require('./nsk_textfont_m');      // 0.6.0: the M look's squar
 const { Fitter } = require('./nsk_fit');              // 0.19.1: titles and streets made to fit their text layers
 const BcButton = require('./nsk_bc');                // 0.9.4: the BC button's presses turn the widgets' pages
 const { MapWindow } = require('./nsk_map');           // 0.19.0: the phone's map in HORIZON's window (setting mapWindow, off by default)
+const { BmwMessages } = require('./nsk_messages');      // 0.23.1: when BMW's own messages need their place
 const Route = require('./nsk_route');                // 0.9.10: the route's next turn (the one question the owner allowed), for the widgets' route card
 
 const TICK_MS = 33;
@@ -205,7 +207,9 @@ class NskEngine {
         this.wordLogs = 0;
         this.bc = new BcButton({ log: this.log, now: this.now, onPress: (held, field) => this._bcPress(held, field) });
         this.sig = new Signals({ signals: ctx.signals, log: this.log }, { now: this.now, limits: d.limits, onVehicleCondition: (v, noCrc) => this.vs.feed(v, noCrc),
-            onStalk: (f, v) => this.bc.feed(f, v) });
+            onStalk: (f, v) => this.bc.feed(f, v), onMessages: (v) => this.cc.feed(v) });
+        // 0.23.1: BMW's own messages: when their place at the bottom middle is to be free
+        this.cc = new BmwMessages({ log: this.log, now: this.now, seen: this.settings.get('ccSeen') === true, onSeen: () => this.settings.set('ccSeen', true) });
         // 0.9.10: the route's turns are asked for only while a route runs, Neskuchno shows with its info block and the setting wants the card
         this.route = new Route({ signals: ctx.signals, log: this.log }, { now: this.now, routing: () => this.sig.routing(),
             wanted: () => this.state === 'on' && this.infoOn && this.settings.get('route') !== false, why: () => this.sig.routeWhy() });
@@ -629,6 +633,7 @@ class NskEngine {
         // a first frame of the model so the first uniforms are real (a start-up animation may follow); the model stood still since the last Show
         this.model.wake(this.carWasOff ? Infinity : this.now() - this.last);
         this.carWasOff = false;
+        this.model.messagePlace(this._messagePlace(), true);        // 0.23.1: BMW's message may be up already
         this._stepModel(this.tickMs);
         this.refs = [];
         for (let i = 0; i < this.layers.length; i++) {
@@ -774,6 +779,9 @@ class NskEngine {
     /** True while a pop-up of BMW's own shows, and POPUP_HOLD_MS after it went. */
     _givingWay() { return !!this.popup.now || !!this.popup.last && this.now() - this.popup.last < POPUP_HOLD_MS; }
 
+    /** 0.23.1: the place of BMW's messages is to be free now. */
+    _messagePlace() { return this.cc.open(this.sig.messagesUp(), this.settings.get('ccAlways') === true); }
+
     _deadmanWanted() { return this.settings.get('deadman') !== false; }
 
     /** The deadman cannot be had (refused, or off in the settings): stop what is playing and make sure the layers stay fully opaque. */
@@ -894,6 +902,7 @@ class NskEngine {
             if (tk.n > 1) { tk.gapMax = Math.max(tk.gapMax, gap); if (gap > 50) tk.over50++; if (gap > 100) tk.over100++; }
             if (this.vs.drop()) return this.failSafe('the car is switching off (vehicle state ' + this.vs.text() + ')');
             this.model.giveWay(this._givingWay());
+            this.model.messagePlace(this._messagePlace());
             this._stepMap();
             this._stepModel(dt);
             this._logWord();
@@ -962,7 +971,7 @@ class NskEngine {
             ', messages ' + this.messages + ', pop-ups ' + this.popup.count + ', fail-safes ' + this.failCount + ', deadman ' + (this.deadman.armed ? 'on' : 'off') +
             ', text layers ' + (this.textOn ? 'yes' : 'no') + ', rss ' + rss + ' MB, BC presses ' + this.bc.presses + (this.bc.longs ? ' (+' + this.bc.longs + ' long)' : '') +
             ' [' + this.model.pagesText() + '] | ' + this.signalsLine() + ' | ' + this.warmLine() +
-            ' | turn box ' + (this.turnRow === null ? 'not read' : this.turnRow ? this.turnRow.slice(0, 160) : 'no row') + ' | ' + this.route.status() + ' | ' + this.map.status();
+            ' | turn box ' + (this.turnRow === null ? 'not read' : this.turnRow ? this.turnRow.slice(0, 160) : 'no row') + ' | ' + this.route.status() + ' | ' + this.map.status() + ' | ' + this.cc.status();
     }
 
     /** 0.16.2 (the owner: the rpm's and the speed's runners were not smooth): a line a minute with the frames' own pace since the last one

@@ -150,6 +150,12 @@ const SCENES = [
     { name: 'ready_curve', cfg: { modeSource: 'manual', manualMode: 'CURVE' }, car: { rpm: 0, speed: 0, gear: 1, vstate: 10, driveMode: 4 } },
     { name: 'off_m', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { fuel: 62, rpm: 0, speed: 0, gear: 0, stage: 'P', vstate: 7, coolant: 62, oil: 58 } },
 ];
+// 0.23.1: the place of BMW's own messages open (none of ours there): the assistants' and the route card's scenes of every look again
+[['msg_m', 'route_m'], ['msg_id8', 'route_id8'], ['msg_id8m', 'assist_id8m'], ['msg_curve', 'route_curve'], ['msg_amber', 'assist_amber'], ['msg_hz', 'assist_hz'], ['msg_pk', 'assist_pk']].forEach((p) => {
+    const d = SCENES.filter((s) => s.name === p[1])[0];
+    if (!d) throw new Error('no scene ' + p[1]);
+    SCENES.push({ name: p[0], messages: 1, cfg: d.cfg, car: d.car, page: d.page });
+});
 /** a route running, its next turn read a moment ago (0.9.10) */
 function RT(e) { return { active: true, turn: Route.turnOf(e) }; }
 const STARTUP = [
@@ -173,6 +179,7 @@ function sceneFor(def, setup) {
     // settle the morph from M (the default) to the chosen mode, and the needle
     for (let i = 0; i < 80; i++) m.step(33, car);
     if (def.page) { m.nextPage(); for (let i = 0; i < 6; i++) m.step(33, car); }      // 0.9.4: a BC press a moment ago: the next page, its dots
+    if (def.messages) { m.messagePlace(true, true); m.step(33, car); }
     if (setup) setup(m, car);
     return m;
 }
@@ -184,6 +191,7 @@ function dump(name, m, def) {
         pv: def && def.pv === 0 ? 0 : 1,
         startup: def && def.startup ? 1 : 0,
         zones: def && def.zones ? 1 : 0,
+        messages: def && def.messages ? 1 : 0,
         layers: LAYERS.map((l) => ({
             name: l, fs: shaders.layers[SHADER[l]].fs, rect: m.rect(l), uniforms: m.uniforms(l),
             samplers: shaders.layers[SHADER[l]].uniforms.filter((u) => u.type === 'sampler2D').map((u) => u.name),

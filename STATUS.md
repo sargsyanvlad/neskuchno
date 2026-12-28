@@ -30,6 +30,27 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 29 2026 (0.23.1, on the bench only): **BMW's own lamps and messages no longer covered** (the owner, of the car, in several looks; the version not said: "some of the factory
+signals do not work": PARK burns red at the top right of the factory cluster, "in some of ours there is nothing, in some it lights and goes"; Auto Hold
+cannot be seen; the lane departure warning's green icon does not light; "the main thing": BMW's messages at the bottom middle, "Outside temperature below
+3", "Door is open", a tyre's fault, "come up under our layer and are cut off").
+- **What the car showed.** The panel is drawn OVER these lamps and messages. 0.3.0 closed the background's three windows on the word of cluster-render's
+  notes that BMW draws its telltales over the panel; on this car it does not. The owner's photos of Dec 7 2026 had said so already: AUTO H and PARK on the
+  factory cluster, and a minute later neither under our M look. 0.3.0 to 0.23.0 all cover them: **do not drive with those versions.**
+- **The lamps.** No layer paints where BMW's cluster has its lamps: the panel's upper sides, outside the outer line of BMW's own dials (`shared/visible.js`
+  LAMPS, `shaders/common.glsl` `lamps()`): AUTO H, PARK, the steering's on the right, the lane departure warning, the brake's and the ABS's on the left. The
+  looks whose drawing reached there moved in: ID8's chevrons 44 px, CURVE's 55 px (its glass 26 px narrower, so the speed clears the song's cover), POKER's
+  dials 22 px, AMBER's dials 0.945 of their width, ID8 SPORT's plate 1.085 times the picture's size (was 1.12). M and HORIZON as they were. The two thin
+  lines of light at the panel's edges went.
+- **The messages.** Every layer of ours is see-through at the bottom middle (x 690-1280, y 588-652) while the car lists a Check Control message, and 3 s
+  after it; a word or number of ours that reaches into that place goes whole meanwhile. In any doubt the place is free: the list not known, too old, or no
+  message ever listed on this car yet (M's and CURVE's route card stands there: it is gone as long). Neskuchno shows no message of its own. New in the read-only whitelist: `KombiIF.statusMenuCCMessage` (optional). A new
+  setting, "Always keep the place of BMW's messages free" (off). `shared/nsk_messages.js`; Log view key lines `BMW messages` and `message place`.
+- **The lane departure warning.** Its green, blinking icon is BMW's own lamp: it was covered with the others, and Neskuchno does not imitate it. Where exactly it
+  is on this car is not measured (another project has it at the top left, a place that is free now).
+- The checks: `tools/zone_check.py` finds no pixel of any layer in the lamps' place in any look or change between looks, nor in the messages' while it is
+  open; `test/messages.test.js`; the layout test keeps every text out of the lamps' place. No new layer (64 of 64). Not verified on the car: test plan step 43.
+
 Dec 28 2026 (0.23.0, on the bench only): **M's widgets in every look** (the owner: "apply these widgets to every look").
 - **The pages** made for M in 0.22.0, one thing at a time, in ID8, ID8 SPORT, CURVE, AMBER, HORIZON and POKER too, each in its look's own place, type and
   colours: **now playing** (a title too long for its line goes on in a second one, a size smaller), **the current consumption** (the number and its unit, a

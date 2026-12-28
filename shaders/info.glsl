@@ -71,5 +71,5 @@ void main() {
     vec2 dq = p - u_pg.xy;
     float k = clamp(floor(dq.x / 12.0 + 0.5 * u_pg.z), 0.0, u_pg.z - 1.0), dd = length(dq - vec2((k + 0.5 - 0.5 * u_pg.z) * 12.0, 0.0)), on = step(abs(k - u_pg.w), 0.5);
     put(acc, mix(vec3(1.0), u_c1.rgb, on), mix(cov(abs(dd - 2.4) - 0.6) * 0.6, cov(dd - 3.2), on) * u_i1.w);
-    finish(acc * u_i1.y, u_t.y);
+    finish(acc * u_i1.y, u_t.y, p);
 }

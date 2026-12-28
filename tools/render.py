@@ -17,10 +17,11 @@ from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W, H = 1920, 720
-ZONES = json.loads(os.popen("cd %s && node -e \"const v=require('./shared/visible.js');console.log(JSON.stringify({z:v.ZONES,h:v.HOOD,np:v.NEVER_PAINT,nr:v.NO_READING}))\"" % ROOT).read())
+ZONES = json.loads(os.popen("cd %s && node -e \"const v=require('./shared/visible.js');console.log(JSON.stringify({z:v.ZONES,h:v.HOOD,np:v.NEVER_PAINT,nr:v.NO_READING,lp:v.LAMPS,ms:v.MESSAGES}))\"" % ROOT).read())
 HOOD = ZONES['h']
 NEVER_PAINT = ZONES['np']
 NO_READING = ZONES['nr']
+LAMPS, MESSAGES = ZONES['lp'], ZONES['ms']      # 0.23.1: BMW's lamps and the place of its messages (tools/zone_check.py)
 ZONES = ZONES['z']
 # Chrome with a software WebGL path: NSK_CHROME, else the usual Linux or macOS place
 CHROME = os.environ.get('NSK_CHROME') or next((c for c in ('/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome') if os.path.exists(c)), '/usr/bin/google-chrome')

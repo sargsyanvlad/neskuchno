@@ -27,7 +27,7 @@ float seg(vec2 q, vec2 a, vec2 b) { vec2 e = b - a; return length(q - a - e * cl
 vec4 poker(vec2 p) {
     vec4 acc = vec4(0.0);
     vec3 rd = vec3(0.93, 0.1, 0.07);
-    vec2 q = p - vec2(p.x < 960.0 ? 371.0 : 1549.0, 334.0);
+    vec2 q = p - vec2(p.x < 960.0 ? 393.0 : 1527.0, 334.0);
     float i = floor(atan(q.x, -q.y) / 0.7854 + 0.5) * 0.7854;
     vec2 n = vec2(sin(i), -cos(i)), c = q - n * 237.5;
     float d = sdBox(vec2(atan(dot(q, vec2(-n.y, n.x)), dot(q, n)) * 237.5, length(q) - 237.5), vec2(52.0, 24.5), 7.0);     // curved with its ring
@@ -80,5 +80,5 @@ void main() {
     float W = S * 0.42, wr = length(w);
     float wh = cov(abs(wr - W) - 1.3) + (cov(abs(w.y) - 1.2) + cov(abs(w.x) - 1.2) * step(0.0, w.y)) * step(wr, W);
     put(acc, u_wc.rgb, clamp(wh, 0.0, 1.0) * u_wc.w * u_la.w);
-    finish(acc, u_t.y);
+    finish(acc, u_t.y * lamps(p), p);
 }

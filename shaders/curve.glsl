@@ -21,8 +21,8 @@ uniform vec4 u_cc;   // the cover: its left, top, size, alpha
 
 const float KU = -0.972, KL = 0.675, NU = 0.7171, NL = 0.8289;
 // 0.10.2: the chevrons CK times the picture's size round CA (shared/nsk_model.js CV_K, CV_A: the same numbers); the uniforms are at its size.
-// 0.13.0: CA 560 px further right, so both chevrons sit 39.2 px further out (the owner: "to the edges")
-const vec2 CA = vec2(570.0, 245.0);
+// 0.13.0: CA 560 px further right, so both chevrons sat 39.2 px further out (the owner: "to the edges"); 0.23.1: 55 px back in (BMW's lamps)
+const vec2 CA = vec2(-216.0, 245.0);
 const float CK = 1.07;
 // how far a point is inside (+) a chevron whose edge has its vertex at v: right of both arms, the corner rounded by r
 float chev(vec2 p, vec2 v, float r) {
@@ -81,5 +81,5 @@ void main() {
     art = mix(art, mix(vec3(0.42, 0.47, 0.58), vec3(0.24, 0.29, 0.42), sstep(0.5, 1.0, c.y + 0.3 * c.x)), step(0.53 + 0.22 * c.x, c.y));
     put(acc, art, step(0.0, min(c.x, c.y)) * step(max(c.x, c.y), 1.0) * u_cc.w);
     acc *= u_gv.w;
-    finish(acc, u_t.y);
+    finish(acc, u_t.y * lamps(p), p);
 }

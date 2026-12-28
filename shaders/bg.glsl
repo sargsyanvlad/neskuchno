@@ -1,7 +1,8 @@
 // Neskuchno background, as in the APEX prototype: a graphite-blue floor that darkens towards the edges, the faint accent
-// glow behind the speed numeral, a vignette, two thin vertical rim lights at the panel edges and a brushed-metal grain.
-// Whole since 0.3.0: the three windows of 0.2.x showed only bits of BMW's own gauges on the car, BMW's telltales are drawn over
-// the panel anyway, and its media / trip widget cannot be shown through a window (shared/visible.js). The layer stops at
+// glow behind the speed numeral, a vignette and a brushed-metal grain (0.23.1: the two thin rim lights at the panel's edges went).
+// 0.3.0 took out the three windows of 0.2.x (they showed bits of BMW's own gauges) and took it that BMW draws its telltales over the
+// panel: on this car it does not. 0.23.1: open where BMW's cluster has its lamps (lamps(), common.glsl) and, while the car lists
+// one, where it has its messages (finish()); its media / trip widget cannot be shown through a window (shared/visible.js). It stops at
 // y = 652: BMW's bottom strip (range, clock, drive mode, the gear letter) is never painted.
 // M (Dec 5 2026, after the owner's ID7 Sport picture): two wings of dark glass behind the side readings, their top edge rising towards the rev
 // counters (a cubic fitted to the picture), their inner side following the rev counters' housing; between the rev counters' feet the road
@@ -18,7 +19,6 @@ uniform sampler2D u_grain;
 uniform vec4 u_c0;   // floor colour in the middle (rgb), grain amount
 uniform vec4 u_c1;   // floor colour at the edge (rgb), vignette strength
 uniform vec4 u_c2;   // accent (rgb), glow strength
-uniform vec4 u_c3;   // ambient (rgb), rim light strength
 uniform vec4 u_w;    // start-up scan: x px, strength, grain visibility; M's icons beside its corner arcs (0.21.0; 0: none)
 uniform vec4 u_mp;   // 0.19.0: HORIZON's map window (x, y, w, h; w 0: none): see-through, the phone's map is drawn under this layer
 uniform vec4 u_mw;   // M's wings' alpha, M's road's alpha, HORIZON's sky's alpha (0.15.0), POKER's (0.16.0; 0.18.0 its horizon and road)
@@ -51,15 +51,12 @@ float corners(vec2 o) {
 
 void main() {
     vec2 p = u_box.xy + v_uv * u_box.zw;
-    vec4 acc = vec4(0.0);
     vec2 d = p - vec2(960.0, 330.0);
     vec3 c = mix(u_c0.rgb, u_c1.rgb, clamp(length(d) / 1150.0, 0.0, 1.0));
     c = mix(c, u_c2.rgb, u_c2.a * clamp(1.0 - length(d / vec2(520.0, 330.0)), 0.0, 1.0));
     c *= 1.0 - u_c1.a * clamp((length(p - vec2(960.0, 360.0)) / 1100.0 - 0.55) / 0.45, 0.0, 1.0);
     float g = texture2D(u_grain, fract(p / 256.0)).r - 0.5;
     c += (c + 0.02) * g * u_w.z * 0.9;
-    float ry = clamp(1.0 - abs(p.y - 360.0) / 210.0, 0.0, 1.0);
-    c += u_c3.rgb * u_c3.a * ry * (cov(abs(p.x - 5.5) - 1.5) + cov(abs(p.x - 1914.5) - 1.5));
     float sc = (p.x - u_w.x) / 46.0;
     c += u_c2.rgb * u_w.y * exp(-sc * sc) * 1.6;
     if (u_mw.x + u_mw.y > 0.0) {
@@ -94,7 +91,5 @@ void main() {
         c = mix(c, t, u_mw.w);
     }
     c = mix(c, vec3(0.17, 0.27, 0.42), cov(abs(sdBox(p - u_mp.xy - 0.5 * u_mp.zw, 0.5 * u_mp.zw + 2.0, 16.0)) - 1.0) * step(1.0, u_mp.z));      // its frame
-    put(acc, c, 1.0);
-    acc *= outOf(u_mp, p);
-    finish(acc, sstep(0.0, 0.3, u_t.y));
+    finish(vec4(c, 1.0) * outOf(u_mp, p), sstep(0.0, 0.3, u_t.y) * lamps(p), p);
 }

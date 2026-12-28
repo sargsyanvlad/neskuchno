@@ -41,7 +41,7 @@ void bar(inout vec4 acc, vec2 q, vec4 b, float red, float wm, float a) {
 vec4 poker(vec2 p) {
     vec4 acc = vec4(0.0);
     float s = step(p.x, 960.0), a0 = mix(-2.2689, -2.9671, s), sp = mix(4.5379, 4.7997, s), st = mix(0.32413, 0.21817, s), f = mix(u_pv.y, u_pv.z, s);
-    vec2 q = p - vec2(mix(1549.0, 371.0, s), 334.0), n = vec2(sin(a0 + f * sp), -cos(a0 + f * sp));
+    vec2 q = p - vec2(mix(1527.0, 393.0, s), 334.0), n = vec2(sin(a0 + f * sp), -cos(a0 + f * sp));
     float l = length(q), t = atan(q.x, -q.y) - a0, k = t / st, mj = step(mod(floor(k + 0.5), 2.0), 0.5), al = dot(q, n), pd = abs(q.x * n.y - q.y * n.x);
     put(acc, vec3(0.88), cov(abs(k - floor(k + 0.5)) * st * l - 0.6 - 0.4 * mj) * cov(abs(l - 198.0 + 4.0 * mj) - 4.0 - 4.0 * mj) * step(-0.001, t) * step(t, sp + 0.001));
     put(acc, mix(vec3(0.78, 0.55, 0.36), vec3(0.93, 0.1, 0.07), s), (exp(-pd / (2.0 + al * 0.06)) + cov(pd - 1.1)) * sstep(122.0, 140.0, al) * sstep(212.0, 198.0, al) * step(0.0, f));
@@ -94,5 +94,5 @@ void main() {
     vec4 acc = vec4(0.0), k = vec4(0.0);
     if (u_hv.y > 0.0) acc = id8(p) * u_hv.y;
     if (u_pv.x > 0.0) k = poker(p) * u_pv.x;
-    finish(k + acc * (1.0 - k.a), u_t.y);
+    finish(k + acc * (1.0 - k.a), u_t.y * lamps(p), p);
 }

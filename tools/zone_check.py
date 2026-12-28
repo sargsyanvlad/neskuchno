@@ -4,8 +4,10 @@ zone_check.py - renders every preview scene layer by layer with the REAL fragmen
 onto a transparent canvas and measures, per layer, where it has alpha:
 
   - in BMW's bottom strip and belt lamp (shared/visible.js NEVER_PAINT): zero for EVERY layer (a faint brush of glow at most);
-  - in every zone (also the top cowl and the right-edge lamps, NO_READING): zero for the reading layers; the background and the
-    looks' scale layers may pass under BMW's lamps, which the KOMBI draws over the panel;
+  - in every zone (also the top cowl and the right-edge lamps, NO_READING): zero for the reading layers;
+  - where BMW's cluster lights its lamps (visible.js lampAt: AUTO H, PARK, the lane departure's, the brake's; 0.23.1): zero for EVERY
+    layer. The panel is drawn over them (until 0.23.0 this file said under them, which the car showed to be wrong);
+  - in the place of BMW's messages (visible.js MESSAGES), in the scenes that have it open (msg_*): zero for EVERY layer;
   - outside what the driver can see (hood curve and slanted corners): the reading layers (read, gear, temps) must have none.
 
   python3 -I tools/zone_check.py [--json out.json]     exit 1 on a violation
@@ -23,7 +25,7 @@ spec.loader.exec_module(R)
 READING_LAYERS = ('read', 'gear', 'temps', 'info')
 
 JS = """
-function renderAlpha(scene, zones, vis) {
+function renderAlpha(scene, zones, vis, lamp, msg) {
   gl.viewport(0, 0, 1920, 720); gl.disable(gl.BLEND);
   const out = {};
   const buf = new Uint8Array(1920 * 720 * 4);
@@ -36,7 +38,7 @@ function renderAlpha(scene, zones, vis) {
     setU(p, 'u_a', 1.0);
     drawRect(p, L.rect);
     gl.readPixels(0, 0, 1920, 720, gl.RGBA, gl.UNSIGNED_BYTE, buf);
-    const r = { zones: {}, hidden: 0, ink: 0, clip: 0 };
+    const r = { zones: {}, hidden: 0, ink: 0, clip: 0, lamps: 0, msg: 0 };
     // a layer draws only inside its rectangle: visible paint on the rectangle's own border (not a panel edge) means it is cut off
     const rc = L.rect, X0 = rc[0], Y0 = rc[1], X1 = rc[0] + rc[2], Y1 = rc[1] + rc[3];
     const at = (x, y) => buf[((719 - y) * 1920 + x) * 4 + 3];
@@ -56,6 +58,8 @@ function renderAlpha(scene, zones, vis) {
         if (a === 0) continue;
         if (a >= 128) { r.ink++; if (!vis[y * 1920 + x]) r.hidden++; }
         if (a < 6) continue;
+        if (lamp[y * 1920 + x]) r.lamps++;
+        if (scene.messages && x >= msg[0] && x < msg[2] && y >= msg[1] && y < msg[3]) r.msg++;
         for (const k in zones) { const z = zones[k]; if (x >= z[0] && x < z[2] && y >= z[1] && y < z[3]) { r.zones[k].n++; if (a > r.zones[k].max) r.zones[k].max = a; if (a >= 48) r.zones[k].solid++; } }
       }
     }
@@ -126,6 +130,10 @@ def main():
     atlas = np.load(os.path.join(ROOT, 'tools', 'generated', 'atlas_r8.npy'))
     grain = np.load(os.path.join(ROOT, 'tools', 'generated', 'grain_r8.npy'))
     mask = R.visible_mask().astype(np.uint8)
+    # BMW's lamps (visible.js LAMPS), 5 px in from the edge: the layers' masks fade out over the first four
+    lp, ys, xs = R.LAMPS, np.arange(720)[:, None], np.abs(np.arange(1920)[None, :] - 960)
+    lamp = ((ys >= lp['y0'] + 5) & (ys <= lp['y1'] - 5) & (xs >= lp['x0'] + 5) & (xs >= lp['half'] - lp['bend'] * (ys - lp['mid']) ** 2 + 5)).astype(np.uint8)
+    seen_msg = 0
     zones = {k: v for k, v in R.ZONES.items() if k != 'bottomFull'}
     zones['bottomFull'] = R.ZONES['bottomFull']
     html = R.HTML.replace('alpha: false', 'alpha: true').replace('</script></body></html>', JS + '</script></body></html>')
@@ -140,19 +148,21 @@ def main():
         pg.evaluate('init()')
         pg.evaluate('([a, w, h, g]) => { tex8("atlas", a, w, h); tex8("grain", g, 256, 256); }', [base64.b64encode(atlas.tobytes()).decode(), 1024, 1024, base64.b64encode(grain.tobytes()).decode()])
         pg.evaluate('(m) => { const b = atob(m); const a = new Uint8Array(b.length); for (let i = 0; i < a.length; i++) a[i] = b.charCodeAt(i); window.VIS = a; }', base64.b64encode(mask.tobytes()).decode())
+        pg.evaluate('(m) => { const b = atob(m); const a = new Uint8Array(b.length); for (let i = 0; i < a.length; i++) a[i] = b.charCodeAt(i); window.LAMP = a; }', base64.b64encode(lamp.tobytes()).decode())
         for sc in scenes:
             try:
-                res = pg.evaluate('([s, z]) => renderAlpha(s, z, window.VIS)', [sc, zones])
+                res = pg.evaluate('([s, z, m]) => renderAlpha(s, z, window.VIS, window.LAMP, m)', [sc, zones, R.MESSAGES])
             except Exception as e:
                 print('SHADER ERROR in scene', sc['name'], str(e)[:600])
                 bad.append((sc['name'], 'shader error'))
                 continue
             report[sc['name']] = res
+            seen_msg += 1 if sc.get('messages') else 0
             for layer, r in res.items():
                 for zk, z in r['zones'].items():
                     # rules (0.3.0): in a NEVER_PAINT zone (BMW's bottom strip, the belt lamp) no solid pixel (alpha >= 48/255) of ANY
                     # layer, only a faint brush of soft glow (<= 40/255); in every zone the reading layers have no pixel at all (alpha >= 6).
-                    # The background and the looks' scale layers may pass under a NO_READING zone (BMW's telltales are drawn over the panel).
+                    # BMW's lamps and its messages have rules of their own (0.23.1, below): there no layer has any.
                     reading = layer in READING_LAYERS and z['n'] > 0
                     if zk not in R.NEVER_PAINT and not reading:
                         continue
@@ -160,6 +170,10 @@ def main():
                         bad.append((sc['name'], '%s has %d px (%d solid, max alpha %d) in zone %s' % (layer, z['n'], z['solid'], z['max'], zk)))
                     elif z['n'] > 0:
                         faint.append((sc['name'], '%s: %d faint glow px (max alpha %d) in zone %s' % (layer, z['n'], z['max'], zk)))
+                if r['lamps'] > 0:
+                    bad.append((sc['name'], '%s covers %d px where BMW has its lamps' % (layer, r['lamps'])))
+                if r['msg'] > 0:
+                    bad.append((sc['name'], '%s covers %d px of the place of BMW\'s messages' % (layer, r['msg'])))
                 if r['clip'] > 0:
                     bad.append((sc['name'], '%s is cut off by its own rectangle (%d border px with paint)' % (layer, r['clip'])))
                 if layer in READING_LAYERS and r['hidden'] > 0:
@@ -171,7 +185,7 @@ def main():
         print('note (soft glow only)', sc, why)
     for sc, why in bad:
         print('VIOLATION', sc, why)
-    print('zone check: %d scenes, %d violations, %d soft-glow notes' % (len(report), len(bad), len(faint)))
+    print('zone check: %d scenes (%d with BMW\'s message place open), %d violations, %d soft-glow notes' % (len(report), seen_msg, len(bad), len(faint)))
     sys.exit(1 if bad else 0)
 
 

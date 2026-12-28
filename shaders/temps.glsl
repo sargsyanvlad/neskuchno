@@ -40,7 +40,7 @@ vec4 poker(vec2 p) {
     vec4 z = vec4(0.0);
     float j = clamp(floor((p.x - 664.5) / 197.0), 0.0, 2.0), w = u_wm.w, fu = step(520.0, p.y);
     vec2 q = p - vec2(mix(960.0, 763.0 + 197.0 * j, w), 396.0), b = mix(q - vec2(-74.0, 35.0), p - vec2(222.0, 615.0), fu);
-    float d = sdBox(q, vec2(mix(293.0, 93.0, w), 53.0), 13.0), ke = cov(abs(d) - 0.6) * 0.5, L = mix(148.0, 323.0, fu);
+    float d = sdBox(q, vec2(mix(290.0, 93.0, w), 53.0), 13.0), ke = cov(abs(d) - 0.6) * 0.5, L = mix(148.0, 323.0, fu);
     float f = mix(j < 0.5 ? u_ps.x : j < 1.5 ? u_ps.y : u_ps.z, u_ps.w, fu);
     put(z, mix(vec3(0.06, 0.06, 0.068) * mix(1.3, 0.75, sstep(-53.0, 53.0, q.y)), vec3(0.5, 0.5, 0.55), ke), max(cov(d) * 0.85, ke));
     put(z, mix(vec3(0.21, 0.21, 0.23), mix(vec3(0.93, 0.1, 0.07), vec3(0.94), fu), step(b.x, f * L) * step(0.0, f)),
@@ -55,5 +55,5 @@ void main() {
     vec2 w = p - u_bb.xy - vec2(u_wm.x * u_bb.z, 0.0);                             // where the oil counts as warm: a tick across the bar
     put(acc, u_c2.rgb, cov(abs(w.x) - 0.9) * cov(abs(w.y) - 4.0) * u_wm.y * u_c1.a);
     if (u_wm.z > 0.0) { vec4 z = poker(p) * u_wm.z; acc = z + acc * (1.0 - z.a); }
-    finish(acc, 1.0);
+    finish(acc, 1.0, p);
 }
