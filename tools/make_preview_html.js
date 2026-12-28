@@ -99,7 +99,6 @@ const SECTIONS = [
         ['page_id8_media', 'ID8: now playing'],
         ['page_id8_media_long', 'ID8: a long title in two lines (0.23.0)'],
         ['page_id8_cons', 'ID8: the current consumption (0.23.0), its average marked on the bar'],
-        ['page_id8_cons_idle', 'ID8: standing, per hour, the bar empty'],
         ['page_id8m_tyres', 'ID8 SPORT: the tyres round the car (0.20.0: the first page of the widget in the plate)'],
         ['page_id8m_trip', 'ID8 SPORT: the trip'],
         ['page_id8m_media', 'ID8 SPORT: now playing'],
