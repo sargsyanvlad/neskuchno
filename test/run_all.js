@@ -8,7 +8,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const ALONE = ['engine'];
-const files = ['release', 'model', 'fit', 'bc', 'route', 'map', 'ready', 'picker', 'layout', 'safety', 'build', 'logbook', 'qr', 'warmup', 'zones', 'budget', 'engine'];
+const files = ['release', 'model', 'fit', 'bc', 'route', 'map', 'ready', 'picker', 'layout', 'safety', 'build', 'logbook', 'qr', 'warmup', 'fuel', 'zones', 'budget', 'engine'];
 const jobs = Math.max(1, Number(process.env.NSK_JOBS) || Math.min(4, os.cpus().length - 1));
 const results = {};
 let printed = 0, fail = 0;

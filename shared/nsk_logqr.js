@@ -182,6 +182,7 @@ const KEYS = [
     { name: 'snapshot', re: /^log opened, version /, pri: [4] },
     { name: 'display data', re: /^assist DisplayDataServer2?( members)?: /, pri: [8, 8, 8, 8] },
     { name: 'tachometer word', re: /^tachometer word: /, pri: [7.5, 11.5] },                                  // 0.9.11: OFF / READY, with the state and the rpm
+    { name: 'fuel counter', re: /^fuel counter: /, pri: [2.6, 7.2, 10.5], quiet: true },     // 0.22.0: its raw value once, its litres against the trip computer's (quiet: no row while the car sends none)
     { name: 'smoothness', re: /^smoothness: /, pri: [2.2, 7.8], quiet: true },  // 0.16.2: the frames' pace, the car's rpm and speed samples, the bars' lag (quiet: no row while not in the log)
     // 0.17.0: the automatic Show (setting autoShow): the app's start with the setting on (did mgu Store start it at the boot?), its tries,
     // its guard turning it off (quiet: no row while the setting was never on)

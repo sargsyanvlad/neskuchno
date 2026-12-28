@@ -259,13 +259,17 @@ test('M (0.6.0; 0.21.0 after the owner\'s photo): the mside layer draws both rev
     assert.strictEqual(wb({}, { warmup: false })[3], -1, 'no warm mark with the warm-up line off');
     const none = mk({ modeSource: 'manual', manualMode: 'M' }, Object.assign({}, car, { coolant: null, oil: null, fuel: null, boost: null }));
     assert.deepStrictEqual([none.uniforms('mgauge').u_gv.slice(0, 2), none.uniforms('horizon').u_wb.slice(0, 2)], [[-1, -1], [-1, -1]]);
-    // the right wing: the trip (its length, the average speed and consumption, its time in the header) and now playing at once; dashes without them
+    // the right wing (0.22.0, one page at a time): the trip (its length and the average speed, its time in the header), now playing, the current
+    // consumption (test/fuel.test.js), the tyres; dashes without them
     const W = Object.assign({}, car, { tripKm: 284.2, tripMin: 197, cons: 7.14, consUnit: 'l/100km', avgSpeed: 76.4, speedUnit: 'km/h', title: 'Nightcall', artist: 'Kavinsky' }), T = ['mOilL', 'lbl0', 'val0', 'lbl1', 'lbl2', 'ln2a', 'ln2b'];
     const text = (x, ks) => { const o = x.info(); return ks.map((k) => o[k].text); };
-    const w2 = mk({ modeSource: 'manual', manualMode: 'M' }, W);
-    assert.deepStrictEqual(text(w2, T), ['TRIP', '3:17 h', '284 km', 'Ø 76 km/h', 'Ø 7.1 l/100 km', 'Nightcall', 'Kavinsky']);
-    assert.deepStrictEqual(text(m, T).slice(1), ['— h', '— km', 'Ø — km/h', 'Ø — l/100km'.replace('100km', '100 km'), '—', '']);
-    assert.deepStrictEqual([w2.uniforms('mgauge').u_wp, w2.uniforms('horizon').u_wa, w2.uniforms('shift').u_sl], [[1, 1, 0, 0], [1, 0, 0, 0], [1, 0, 1, 0]], 'its hairlines and icons, the left wing\'s bars and icons');
+    const w2 = mk({ modeSource: 'manual', manualMode: 'M' }, W), pageOf = (p, c) => mk({ modeSource: 'manual', manualMode: 'M', bcPage: 'm:' + p }, c || W);
+    assert.deepStrictEqual(text(w2, T), ['TRIP', '3:17 h', '284 km', 'Ø 76 km/h', '', '', '']);
+    assert.deepStrictEqual(text(m, T), ['TRIP', '— h', '— km', 'Ø — km/h', '', '', '']);
+    assert.deepStrictEqual(text(pageOf('media'), T), ['NOW PLAYING', '', '', '', '', 'Nightcall', 'Kavinsky']);
+    assert.deepStrictEqual(text(pageOf('media', car), T), ['NOW PLAYING', '', '', '', '', '—', '']);
+    assert.deepStrictEqual(['trip', 'media', 'cons', 'tyres'].map((p) => pageOf(p).uniforms('mgauge').u_wp), [[1, 0, 0, 0], [1, 1, 0, 0], [1, 2, 0, 0], [1, 3, 0, 0]], 'its hairlines, its page\'s icons');
+    assert.deepStrictEqual([w2.uniforms('horizon').u_wa, w2.uniforms('shift').u_sl], [[1, -1, -1, 0], [1, 0, 1, 0]], 'the left wing\'s bars and icons');
     // the info block's setting off: the right wing goes; the arcs and the left wing's bars are readings, they stay
     const off = mk({ modeSource: 'manual', manualMode: 'M', info: false }, W), oi = off.info();
     assert.deepStrictEqual(off.uniforms('mgauge').u_wp, [0, 0, 0, 0]);
@@ -274,19 +278,20 @@ test('M (0.6.0; 0.21.0 after the owner\'s photo): the mside layer draws both rev
     // the shaders draw the wings where the model puts their words (MW, MG)
     const src = (f) => require('fs').readFileSync(require('path').join(__dirname, '..', 'shaders', f + '.glsl'), 'utf8'), f1 = (v) => (v % 1 ? String(v) : v.toFixed(1));
     const G = M.MW, has = (f, x) => assert.ok(src(f).indexOf(x) >= 0, f + '.glsl: ' + x);
-    has('horizon', 'vec2(' + f1(G.bar.x) + ', ' + f1(G.bar.y[0]) + ' + ' + (G.bar.y[1] - G.bar.y[0]).toFixed(1) + ' * two)');
+    has('horizon', ' * r, ' + f1(G.bar.y[0]) + ' + ' + (G.bar.y[1] - G.bar.y[0]).toFixed(1) + ' * two - ');      // (the whole place: test/fuel.test.js)
     assert.strictEqual(src('horizon').split(f1(G.bar.w)).length - 1, 4, 'the bars\' width');
     has('horizon', 'floor(e.x / ' + G.bar.w / 4 + ' + 0.5) * ' + G.bar.w / 4);
     has('shift', 'vec2(' + f1(G.icon[0][0]) + ', ' + f1(G.icon[0][1]) + ' + ' + f1(G.icon[1][1] - G.icon[0][1]) + ' * two)');
     has('mgauge', 'vec2(mix(' + f1(G.hair[0][2]) + ', ' + f1(G.hair[1][2]) + ', dn) - p.x, p.y - mix(' + f1(G.hair[0][1]) + ', ' + f1(G.hair[1][1]) + ', dn))');
-    has('mgauge', 'vec2(' + f1(G.rows.x - G.rows.icon) + ', mix(' + f1(G.rows.y[0]) + ' + ' + f1(G.rows.y[1] - G.rows.y[0]) + ' * w, ');
+    has('mgauge', 'vec2(' + f1(G.rows.x - G.rows.icon) + ', ' + f1(G.rows.y[0]) + ' + ' + f1(G.rows.y[1] - G.rows.y[0]) + ' * w)');
+    has('mgauge', 'floor((p.y - ' + f1((3 * G.rows.y[0] - G.rows.y[1]) / 2) + ') / ' + f1(G.rows.y[1] - G.rows.y[0]) + ')');
+    assert.ok(G.song[1] === G.rows.y[0] && G.now[1] === G.rows.y[0], 'the note and the drop in the first line');
     has('bg', 'corners(p - vec2(' + f1(M.MG.icon[0][0]) + ', ' + f1(M.MG.icon[0][1]) + '))');
     has('bg', 'o.x -= ' + f1(M.MG.icon[1][0] - M.MG.icon[0][0]) + ';');
     // the owner (Dec 28 2026: "the old geometry needed no change"): the arcs one the other's mirror image, the left wing's bars the mirror image of the
     // averages' in the right one until 0.20.0 (x 1503.2, w 217.8), the wings' road back
     assert.ok(Math.abs(G.bar.x + G.bar.w + 1503.2 - 1920) < 0.05 && M.MG.icon[0][0] + M.MG.icon[1][0] === 1920);
     assert.deepStrictEqual([m.uniforms('bg').u_mw.slice(0, 2), m.uniforms('bg').u_w[3], mk({ modeSource: 'manual', manualMode: 'ID8' }, car).uniforms('bg').u_w[3]], [[1, 1], 1, 0], 'the wings, the road and the icons beside the arcs');
-    assert.ok(G.rows.y[2] - G.rows.y[1] === G.rows.y[1] - G.rows.y[0]);
     // the shaders' own gear, speed and temperature rows give way to the text layers ...
     assert.strictEqual(m.uniforms('read').u_nv[0], 0);
     assert.strictEqual(m.uniforms('gear').u_gd[0], -1);

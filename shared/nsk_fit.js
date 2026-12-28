@@ -5,7 +5,7 @@
  * the layer is cut through the middle of a letter, at both ends where it is centred. Here:
  *   - a letter the font lacks becomes its plain one (FOLD), or goes; nothing left: '' (the model shows a dash);
  *   - a string too wide for its layer, or with more glyphs than it draws (`max` counts those with ink), ends in an ellipsis, after a whole
- *     word where that keeps most of it.
+ *     word where that keeps most of it (or goes on in a second line: lines()).
  * Pure: the fonts' tables in (nsk_textfont.js, nsk_textfont_m.js), strings out; measured as cluster-render lays a layer out (the advances
  * times the layer's height over the font's line). The engine gives it to the model (model.fit); without it the strings stay as they are.
  * Plain Node 8: no optional chaining, no ??, no object spread; no String.normalize needed (a build without ICU leaves a string as it is).
@@ -71,6 +71,16 @@ class Fitter {
             this.kept.set(key, r);
         }
         return r;
+    }
+
+    /** `text` over two slots (0.22.0, M's song): [what the first shows, what goes on in the second], broken after a whole word, the second made to
+     *  fit; the second '' where the first shows it whole, or where there is no word to break after (one long word: the first made to fit). */
+    lines(text, a, b) {
+        const all = this.letters(text, a), ok = (n) => { const z = this.size(all.slice(0, n), a); return z.w <= a.w && z.ink <= a.max; };
+        if (ok(all.length)) return [all.join(''), ''];
+        let n = 0;
+        all.forEach((ch, j) => { if (ch === ' ' && ok(j)) n = j; });
+        return n ? [all.slice(0, n).join(''), this.fit(all.slice(n + 1).join(''), b)] : [this.fit(text, a), ''];
     }
 
     _fit(text, sl) {

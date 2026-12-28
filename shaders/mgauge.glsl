@@ -1,7 +1,7 @@
 // Neskuchno M gauges (Dec 5 2026, after the owner's ID7 Sport picture; 0.21.0 after the owner's photo of an M car's cluster): the M look's corner
 // arcs: the fuel's in the bottom left corner and the coolant's, its mirror image, in the bottom right one (the coolant's and the oil's until
-// 0.20.0; the bg layer draws a pump and a thermometer beside them), and in the right wing the hairlines and the icons of the trip's lines
-// and of now playing (the averages' bars until 0.20.0). Their numbers and words are text layers.
+// 0.20.0; the bg layer draws a pump and a thermometer beside them), and in the right wing, the widget, the hairlines and its page's icons
+// (0.22.0: one page at a time). Their numbers and words are text layers.
 //   an arc: its rim's outer edge is a superellipse |X / A|^n + |Y / B|^n = 1 round the arc's middle, turned; a value runs along its angle
 //   psi = atan(Y / B, X / A) from the low end (at the bottom, a red mark for the fuel's empty, a blue one for the coolant's cold) to the high end
 //   (at the top; the coolant's red from the hot mark): a white rim, a
@@ -17,7 +17,7 @@
 uniform vec4 u_ga;   // the left arc's middle x, y, A, B
 uniform vec4 u_gb;   // n, the cosine and the sine of its turn, the layer's alpha
 uniform vec4 u_gv;   // the fuel's share of the tank (-1: none), the coolant's of its range, the coolant's hot mark, -
-uniform vec4 u_wp;   // the right wing: its alpha (the info block's setting), 1 the trip's icons (its page), -
+uniform vec4 u_wp;   // the right wing: its alpha (the info block's setting), its page (0 the trip, 1 now playing, 2 the consumption, 3 the tyres), -
 uniform vec4 u_c0;   // ink (rgb), -
 uniform vec4 u_c1;   // red (rgb), -
 uniform vec4 u_c2;   // blue (rgb), -
@@ -42,17 +42,17 @@ vec4 dial(vec2 p) {
 }
 
 // M's right wing (0.21.0; the numbers: shared/nsk_model.js's MW): the hairlines (grey, a brighter slanted piece at the end and two slashes) under
-// the header and under the page, and the icons of the trip's three lines (a dot, an arrow and a stop: the distance; a gauge: the average speed;
-// a drop: the average consumption) and of now playing (a note): how much of p they cover, and how bright
-vec2 trip(vec2 p) {
-    float dn = step(376.0, p.y), w = floor((p.y - 314.0) / 44.0);
-    vec2 e = vec2(mix(1783.0, 1738.0, dn) - p.x, p.y - mix(300.0, 452.0, dn)), o = p - vec2(1494.0, mix(336.0 + 44.0 * w, 486.0, step(2.5, w))), n = o - vec2(3.6, 1.6 * step(o.x, 3.6));
+// the header and under the page, and the page's icons (0.22.0): the trip's two lines (a dot, an arrow and a stop: the distance; a gauge: the
+// average speed), now playing (a note), the consumption (a drop): how much of p they cover, and how bright
+vec2 widget(vec2 p) {
+    float dn = step(376.0, p.y), w = floor((p.y - 323.0) / 54.0), k = u_wp.y < 0.5 ? w + 9.0 * step(1.5, w) : u_wp.y + 1.0 + 9.0 * abs(w);      // k: the icon at p (0 .. 3)
+    vec2 e = vec2(mix(1783.0, 1738.0, dn) - p.x, p.y - mix(300.0, 452.0, dn)), o = p - vec2(1494.0, 350.0 + 54.0 * w), n = o - vec2(3.6, 1.6 * step(o.x, 3.6));
     float u = e.x - e.y * 0.8, r = length(o), ic;
-    if (w > 2.5) ic = min(min(length(vec2(abs(n.x) - 6.0, n.y - 7.0) + vec2(2.4, 0.0)) - 3.6, max(abs(abs(n.x) - 6.0) - 1.0, abs(n.y + 1.0) - 8.0)), max(abs(o.y + 8.3 + 0.2 * o.x) - 2.2, abs(n.x) - 7.0));
-    else if (w < 0.5) ic = min(min(length(o + vec2(14.0, 0.0)) - 2.6, max(abs(o.x + 2.5) - 6.0, abs(o.y) - 1.2)), min(max(3.0 - o.x, abs(o.y) * 0.8 + (o.x - 11.5) * 0.6), max(abs(o.x - 14.5) - 1.0, abs(o.y) - 8.0)));
-    else if (w < 1.5) ic = min(max(abs(r - 12.0) - 1.2, o.y - 7.0), max(abs(o.x * 0.88 - o.y * 0.47 + 0.3) - 1.2, abs(o.y + 2.0) - 4.5));
+    if (k < 0.5) ic = min(min(length(o + vec2(14.0, 0.0)) - 2.6, max(abs(o.x + 2.5) - 6.0, abs(o.y) - 1.2)), min(max(3.0 - o.x, abs(o.y) * 0.8 + (o.x - 11.5) * 0.6), max(abs(o.x - 14.5) - 1.0, abs(o.y) - 8.0)));
+    else if (k < 1.5) ic = min(max(abs(r - 12.0) - 1.2, o.y - 7.0), max(abs(o.x * 0.88 - o.y * 0.47 + 0.3) - 1.2, abs(o.y + 2.0) - 4.5));
+    else if (k < 2.5) ic = min(min(length(vec2(abs(n.x) - 6.0, n.y - 7.0) + vec2(2.4, 0.0)) - 3.6, max(abs(abs(n.x) - 6.0) - 1.0, abs(n.y + 1.0) - 8.0)), max(abs(o.y + 8.3 + 0.2 * o.x) - 2.2, abs(n.x) - 7.0));
     else ic = abs(mix(length(o - vec2(0.0, 3.5)) - 8.0, abs(o.x) * 0.87 - (o.y + 12.5) * 0.5, step(o.y, -0.5))) - 1.1;
-    ic = cov(ic) * max(step(2.5, w), u_wp.y * step(0.0, w));
+    ic = cov(ic) * step(0.0, k) * step(k, 3.5);
     float l = cov(abs(e.y) - 1.0) * cov(1447.0 - p.x) * cov(52.0 - u);
     float s = cov(abs(e.y) - 2.6) * cov(min(abs(u - 32.0) - 17.0, min(abs(u - 9.5) - 1.2, abs(u - 4.0) - 1.0)) * 0.8);
     return vec2(max(max(l, s), ic), mix(mix(0.42, 0.78, s), 0.87, ic));
@@ -63,7 +63,10 @@ vec4 mgauge(vec2 p) {
     float right = step(960.0, p.x);
     vec2 h = vec2(mix(p.x, 1920.0 - p.x, right), p.y);
     vec4 acc = vec4(0.0);
-    if (p.x > 1440.0 && u_wp.x > 0.0) { vec2 t = trip(p); put(acc, vec3(1.0, 1.0, 1.035) * t.y, t.x * u_wp.x); }
+    if (p.x > 1440.0 && u_wp.x > 0.0) {
+        vec2 t = widget(p);
+        put(acc, vec3(1.0, 1.0, 1.035) * t.y, t.x * u_wp.x);
+    }
     if (h.x > 260.0) return acc;                                                  // no arc there
     // the arc: px from the rim's outer edge (+ outwards), the value's fraction along it, px along it from the value
     vec2 q = h - u_ga.xy;

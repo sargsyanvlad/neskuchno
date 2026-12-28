@@ -7,7 +7,7 @@ cluster-render (the cluster service of the idrive-apps project) and installed by
 
 > **Unofficial.** An independent hobby project, not affiliated with, endorsed by or connected to BMW AG. BMW and the names of its models are trademarks of their owners and are used here only to say which car this is for.
 
-> **Status: 0.21.0, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
+> **Status: 0.22.0, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
 > a software WebGL renderer that draws the app's real shaders. The pictures in `preview/` are not photos of a car. What must be checked on the car, and in what
 > order, is in [docs/PARKED_TEST_PLAN.md](docs/PARKED_TEST_PLAN.md). Read [docs/SAFETY.md](docs/SAFETY.md) before the first Show.
 >
@@ -26,7 +26,7 @@ ribbons come from is listed in [STATUS.md](STATUS.md).)
 
 | Mode | Look | Follows the car's drive mode |
 |---|---|---|
-| M | the M cars' own cluster, redrawn Dec 5 2026 after the owner's ID7 Sport picture: two mirrored boomerang rev counters 0-8 (brushed bands in a white rim, lit to the rpm with a red bar, the red end and amber under it), the squared numerals, `6D` big over a rail and the speed; its readings rearranged in 0.21.0 after the owner's photo of an M car's cluster: corner arcs with a needle for the fuel (left) and the coolant (right); in the left wing the oil's temperature and the turbo's boost, each a number over a bar; in the right one the trip (its time, length, average speed and consumption) and now playing (no M logo) | Sport, Sport+ (since Dec 7 2026, when SPORT went); the default and the fallback (and the car's Comfort on a service without text layers) |
+| M | the M cars' own cluster, redrawn Dec 5 2026 after the owner's ID7 Sport picture: two mirrored boomerang rev counters 0-8 (brushed bands in a white rim, lit to the rpm with a red bar, the red end and amber under it), the squared numerals, `6D` big over a rail and the speed; its readings rearranged in 0.21.0 after the owner's photo of an M car's cluster: corner arcs with a needle for the fuel (left) and the coolant (right); in the left wing the oil's temperature and the turbo's boost, each a number over a bar; in the right one, a page at a time since 0.22.0, the trip (its time, length and average speed), now playing, the current consumption (its number over a bar, the average under it) or the tyres (no M logo) | Sport, Sport+ (since Dec 7 2026, when SPORT went); the default and the fallback (and the car's Comfort on a service without text layers) |
 | ID8 | the curved-display cluster in Neskuchno's own drawing (0.9.0; larger since Dec 6 2026): two glass chevrons at the sides, the speed lit along the left edge, the rpm along the right, a faint triangle mesh behind the big speed, the gear in the right chevron, the temperatures in the left one | by hand only |
 | ID8 SPORT | a sport version (0.9.0; the plate 1.12 times as large since Dec 7 2026; every piece redrawn in detail in 0.20.0): a wide arrow of blue engraved glass with the whole car seen from above, its tyres' pressures and temperatures on leaders round it, a red stripe breaking up into lines, the gear on a dark band over the speed, a tall slanted rev bar lit red, the power and the torque, segmented coolant and fuel gauges | Comfort, Comfort+, Individual, Eco Pro, Adaptive (since Dec 5 2026, the owner's choice) |
 | CURVE | (0.10.0) after the owner's picture of BMW's curved-display cluster, as close as Neskuchno's own drawing goes: two silver-edged glass chevrons, the speed 0-220 on the left one (its band lit from the foot to the speed, a flare where the light ends; the glass lit below a fixed cut, a pale beam in it, as the picture), the rpm 0-8 on the right one (red from the car's limit), the drive mode in a blue box at its foot; the speed big with km/h right of the left chevron, `D` (or `S4` / `M4`) left of the right one, the numerals, the speed and the gear in the picture's thin round type (Inter Light); a lattice round the cover; in the middle now playing (a cover tile, the title in amber, the artist), BC: trip / tyres. Differs from the picture: the drive mode's name lies flat (text layers are not turned), the rpm where the picture has ePower %, no song progress (the car sends none), a generic cover tile (no album art), the speed about 30 px further right | by hand only |
@@ -43,10 +43,10 @@ ID8, ID8 SPORT, CURVE, AMBER, HORIZON and POKER need a cluster-render that draws
   with the service's text layers. A dash where there is no data.
 - **The widget on the right, as the G05's own cluster** (0.9.12): every look keeps its on-board computer widget right of the middle, where BMW puts it.
   ID8: one card in the right chevron (the gear moved beside the speed); ID8 SPORT: in the plate's left part (0.14.0);
-  M: its right wing (0.21.0: the trip and now playing at once).
+  M: its right wing.
 - **Pages on the BC button** (0.9.4; the lists since 0.9.12): a short press of BC on the left stalk turns the shown look's widget to its next page; a longer hold is BMW's.
   ID8: trip (the trip, its time, the average speed and consumption) / tyres (pressures and temperatures round the car) /
-  now playing / nothing. M: trip / tyres, now playing always under them (0.21.0). ID8 SPORT: tyres / trip / now playing (the tyres first since 0.20.0).
+  now playing / nothing. M: trip / now playing / the current fuel consumption / tyres (0.22.0). ID8 SPORT: tyres / trip / now playing (the tyres first since 0.20.0).
   Small dots show the page for a moment after a press. Each look keeps its page across restarts; setting
   `bcButton` turns it off. Read only: the press is read from the stalk's switches (the car sent it on Dec 7 2026; every raw value is logged).
 - **The route card** (0.9.10): during a CarPlay route (or BMW's own) each look shows the next turn: an arrow, what to do, the distance as the

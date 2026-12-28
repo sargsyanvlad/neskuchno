@@ -56,7 +56,7 @@ function makeSignals() {
         setAvailable(iface, on) { (subs[iface] || []).forEach((x) => { x.res.available = on; }); },
     };
     const I = {
-        CDS: 'de.bmw.infotainment.vehicle.CDS', V2: 'de.bmw.infotainment.vehicle.Vehicle2', VINFO: 'de.bmw.infrastructure.VehicleInformation',
+        CDS: 'de.bmw.infotainment.vehicle.CDS', CDS2: 'de.bmw.infotainment.vehicle.CDS2', V2: 'de.bmw.infotainment.vehicle.Vehicle2', VINFO: 'de.bmw.infrastructure.VehicleInformation',
         FES: 'de.bmw.infotainment.drivingexcitement.FES', V: 'de.bmw.infotainment.vehicle.Vehicle', VCOND: 'de.bmw.infrastructure.VehicleCondition',
         TPMS: 'de.bmw.infotainment.vehicle.TPMS', KOMBI: 'de.bmw.infotainment.KombiIF', MEDIA: 'de.bmw.infotainment.hmi.hmimediastate.HmiMediaState',
         BDS: 'de.bmw.infrastructure.analytics.BasicDataSet',
@@ -84,6 +84,7 @@ function makeSignals() {
     s.range = (km, litres) => s.feed(I.KOMBI, 'statusRangeTankStatus', { range: km, fluidLevelFuelTank: litres, mileageKilometre: 41234 });
     s.average = (cons, speed) => s.feed(I.KOMBI, 'statusBordcomputerAverage', { consumptionAverage1BC1: Math.round(cons * 10), speedAverage1BC1: Math.round(speed * 10),
         statusUnitOfMeasurementConsumptionBC: 1, statusUnitOfMeasurementSpeedBC: 1 });
+    s.injected = (steps) => s.feed(I.CDS2, 'statusInjectionVolume', { injectionVolumeFuelEngine: Math.floor(steps), oilTemperature: 138 });      // 0.22.0: the counter of injected fuel
     s.travel = (h, m, km) => s.feed(I.KOMBI, 'statusBordcomputerTravelData', { rideDurationHours: h, rideDurationMinutes: m, wayPassed: km });
     // 0.9.0, the assistants: the older display data (ldmSymColor, cruiseCtrlSpeedHUD, the speed limit assist) and DisplayDataServer2's set speed
     s.cruise = (colour, speed, limit, extra) => s.feed(I.DDS, 'functionalLibraryData', Object.assign({ ldmSymColor: colour, cruiseCtrlSpeedHUD: speed, statusLimiter: 0,

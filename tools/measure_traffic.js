@@ -14,7 +14,7 @@ async function session() {
     await mock.start();
     const log = H.makeLog(), settings = H.makeSettings(), sig = H.makeSignals();
     const clock = { t: 5000000 };
-    const eng = new NskEngine({ log, settings, signals: sig, spec: { id: 'neskuchno', config: {} } }, { socketPath: mock.path, now: () => clock.t, tickMs: 2000000000 });
+    const eng = new NskEngine({ log, settings, signals: sig, spec: { id: 'neskuchno', config: {} } }, { manual: true, socketPath: mock.path, now: () => clock.t, tickMs: 2000000000 });
     await eng.start();
     sig.condition('FAHREN'); sig.speed(0); sig.rpm(0); sig.gear('P');
     eng.show();

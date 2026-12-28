@@ -12,7 +12,7 @@ const SECTIONS = [
     ['M and ID8 SPORT', 'M shows for the car\'s Sport and Sport+ (SPORT until the owner took it out, Dec 7 2026) and by default; ID8 SPORT for Comfort, every Individual, Eco Pro and Adaptive (the owner\'s pick, Dec 5 2026, when COMFORT was taken out; M on a service without text layers). Every look says the car\'s own drive mode (and S / M when the gearbox is in its sport or manual programme).', [
         ['individual_id8m', 'The car in Individual: ID8 SPORT, labelled INDIVIDUAL'],
         ['sport_plus_m', 'The car in Sport+ with the gearbox in S: M, labelled SPORT PLUS \u00b7 S'],
-        ['m_drive', 'M (its readings rearranged in 0.21.0 after the owner\'s photo): two mirrored boomerang rev counters, the gear over the speed; the fuel and the coolant in the corners, the oil and the boost on the left, the trip and now playing on the right', 1],
+        ['m_drive', 'M (its readings rearranged in 0.21.0 after the owner\'s photo): two mirrored boomerang rev counters, the gear over the speed; the fuel and the coolant in the corners, the oil and the boost on the left, the trip on the right (0.22.0: the first of its four pages)', 1],
         ['m_park', 'M parked in P with cold oil: the limit comes down and the chip says why'],
     ]],
     ['Two more looks (0.9.0)', 'Chosen by hand (the Mode button, or the setting). Drawn in Neskuchno\'s own way after BMW\'s own clusters and the owner\'s example pictures: the curved-display ID8 and ID8 Sport (a tiled arrow with the car seen from above and a slanted rev bar). WHITE RING, the third, was taken out in 0.19.3. Each has one small layer of its own (no texture read, no loop); the numerals, the gear, the speed and every word are text layers, so on a service without text layers these looks fall back to M.', [
@@ -92,7 +92,10 @@ const SECTIONS = [
         ['page_id8m_tyres', 'ID8 SPORT: the tyres round the car (0.20.0: the first page of the widget in the plate)'],
         ['page_id8m_trip', 'ID8 SPORT: the trip'],
         ['page_id8m_media', 'ID8 SPORT: now playing'],
-        ['page_m_tyres', 'M: the tyres in the trip\'s place (0.21.0), now playing under them as before'],
+        ['page_m_media', 'M (0.22.0: one page at a time): now playing'],
+        ['page_m_media_long', 'M: now playing, a long title in two lines'],
+        ['page_m_cons', 'M: the current consumption (0.22.0) over its bar, a mark on it at the trip\'s average'],
+        ['page_m_tyres', 'M: the tyres'],
     ]],
     ['Intelligence', 'The predicted redline comes from the oil temperature (advisory only: BMW\'s own rev limiter is untouched). The shift cue is a chevron that appears near that limit in a forward gear.', [
         ['redline_cold_oil', 'Cold oil (55 C): the amber strip shows the lowered, predicted limit; the chip says LIMIT and why'],

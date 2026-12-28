@@ -27,7 +27,7 @@ function measure(text, sl) {
     });
     return [w, ink, lack];
 }
-const CAR = { rpm: 3000, speed: 95, coolant: 88, oil: 95, stage: 'D', gear: 4, program: 'S', driveMode: 4, dayNight: 1, boost: 0.4, torque: 200, fuel: 40, cons: 9.1, consUnit: 'l/100km', avgSpeed: 64, speedUnit: 'km/h',
+const CAR = { rpm: 3000, speed: 95, coolant: 88, oil: 95, stage: 'D', gear: 4, program: 'S', driveMode: 4, dayNight: 1, boost: 0.4, torque: 200, fuel: 40, flow: 8.4, cons: 9.1, consUnit: 'l/100km', avgSpeed: 64, speedUnit: 'km/h',
     tripKm: 128, tripMin: 95, pUnit: 'bar', tyres: { FL: 2.4, FR: 2.4, RL: 2.6, RR: 2.6 }, tyreTemps: { FL: 30, FR: 31, RL: 32, RR: 33 }, tUnit: 'C' };
 const SONGS = [['Bohemian Rhapsody', 'Queen'], ['Für Elise', 'Ludwig van Beethoven'], ['Non, je ne regrette rien', 'Édith Piaf'], ['Червона рута', 'Софія Ротару'], ['Группа крови на рукаве', 'Кино'],
     ['Symphony No. 9 in D minor, Op. 125 "Choral": IV. Finale. Presto \u2013 Allegro assai', 'Berliner Philharmoniker & Herbert von Karajan'],
@@ -61,6 +61,28 @@ test('a string too wide ends in an ellipsis, after a whole word where that keeps
     assert.strictEqual(F.fit('', SLOT), '');
     for (let i = 0; i < 300; i++) F.fit('song ' + i, SLOT);
     assert.ok(F.kept.size <= 64, 'what it keeps is bounded');
+});
+
+test('a title over two lines (0.22.0, M\'s song): whole on the first where it fits, else broken after a whole word, the second made to fit; one long word stays on one', () => {
+    const song = 'Smells Like Teen Spirit (Remastered 2021)', m = new M.NskModel(atlas.meta, { modeSource: 'manual', manualMode: 'M', bcPage: 'm:media' });
+    m.fit = F;
+    m.step(33, { title: song, artist: 'Nirvana' });
+    const a = m.slots().filter((x) => x.key === 'ln2a')[0], w = (t) => measure(t, a)[0], info = m.info();       // the slot as M has it
+    assert.deepStrictEqual(F.lines('Karma Police', a, a), ['Karma Police', '']);
+    const t = F.lines(song, a, a);
+    assert.deepStrictEqual([info.ln2a.text, info.val0.text, info.ln2b.text], [t[0], t[1], 'Nirvana'], 'as M shows it');
+    assert.strictEqual(t[0], 'Smells Like Teen');
+    assert.ok(/^Spirit .*\u2026$/.test(t[1]), t[1]);
+    assert.ok(w(t[0]) <= a.w && w(t[1]) <= a.w);
+    assert.deepStrictEqual(F.lines('Everything In Its Right Place', a, a).join(' '), 'Everything In Its Right Place', 'nothing lost between the lines');
+    // M: whole at its size, whole a size smaller on one line, in two lines
+    const shown = (x) => { m.step(33, { title: x, artist: 'x' }); const i = m.info(), s = m.slots().filter((y) => y.key === 'ln2a')[0]; return [i.ln2a.text, i.val0.text, s.h]; };
+    const one0 = shown('Karma Police'), one1 = shown('\u041d\u0430\u0441 \u043d\u0435 \u0434\u043e\u0433\u043e\u043d\u044f\u0442'), two = shown('Bohemian Rhapsody');
+    assert.deepStrictEqual([one0.slice(0, 2), one1.slice(0, 2), two.slice(0, 2)], [['Karma Police', ''], ['\u041d\u0430\u0441 \u043d\u0435 \u0434\u043e\u0433\u043e\u043d\u044f\u0442', ''], ['Bohemian', 'Rhapsody']]);
+    assert.ok(one0[2] > one1[2] && one1[2] === two[2], 'the sizes ' + [one0[2], one1[2], two[2]]);
+    const one = F.lines('Supercalifragilisticexpialidocious', a, a);
+    assert.ok(/\u2026$/.test(one[0]) && one[1] === '', one.join('|'));
+    assert.deepStrictEqual(F.lines('', a, a), ['', '']);
 });
 
 test('in every look and page, with a route and without: every string has its letters in its font, no more glyphs than its layer draws, and fits its width', () => {

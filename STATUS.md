@@ -30,6 +30,27 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 28 2026 (0.22.0, on the bench only): **M's widget one thing at a time; the current consumption** (the owner: "there is too much information in the M
+cluster's widgets, make the music a widget of its own, add one more widget for the current fuel consumption").
+- **The right wing** shows one page between its two lines, BC turns them: the trip (its time in the header, its length, the average speed), **now playing**
+  (the song and the artist, larger; a title too long for its line goes on in a second one, `Fitter.lines()`), **the current consumption**, the tyres
+  (`PAGES.m` trip / media / cons / tyres). The average consumption moved from the trip to the consumption's page. The wing's lines, its header, the arcs,
+  the rev counters and the left wing are as they were.
+- **The consumption's page**: the number now with its unit (l/100 km, km/l or mpg, as the trip computer's; l/h or gal/h while the car stands, under 4 km/h,
+  until it is over 6 again), a bar under it as the oil's and the boost's (to 20 l/100 km, 30 km/l, 60 mpg; empty while standing) with a white mark at the
+  average, the average under it. The flow and the speed are evened out over about a second, the number changes twice a second. No counter: a dash.
+- **Where it comes from**: one new signal, read only like the rest: `CDS2.statusInjectionVolume` (`injectionVolumeFuelEngine`, read once a second), the car's
+  counter of injected fuel, 16 bits, which runs up and starts again (`shared/nsk_fuel.js`: its rise over 1.2 s is the flow). The car's own finished
+  number (`ResetLogic.currentConsumption`) stays empty or 0 on the cars other projects tried it on, so it is not read. **The counter's step, a
+  microlitre, is other projects' reading and is not confirmed on this car**; nor is it known whether this car sends the counter at all. So the log
+  holds it against the trip computer after 10 km, 20, 40 ... (`fuel counter: over 10 km 0.91 l by the counter (a step a microlitre), 0.90 l by the trip
+  computer (+-0.20)`), with the counter's first raw value; both are key lines of the Log view. If the two differ, the step is set from that line.
+- **No new layer** (64 of 64): the icons are `mgauge`'s (`u_wp.y` the page), the consumption's bar a third one of `horizon`'s (`u_wa.yzw`; the layer reaches
+  over to the right wing on that page only, 2849 tokens).
+- Every other look is as in 0.21.0 (every picture compared: no pixel over 2 of 255).
+- Not seen on the car: all of it (test plan step 41).
+- Tests: 247 (six new for the consumption, `test/fuel.test.js`; the traffic measurement no longer counts the engine's own status request, which fell into it on a slow run), also on Node 8.16.2; zones: 79 scenes and 84 frames of the changes between the looks, no violation.
+
 Dec 28 2026 (0.21.0, on the bench only): **M's readings rearranged after the owner's photo, its geometry as it was** (the owner sent a photo of an M
 cluster and four points: the fuel in place of the coolant in the left corner; the coolant in place of the oil in the right one; the oil's temperature and
 the boost where the tyres were; the trip and the music, which the widget on the right lacked). A first version of 0.21.0 redrew the rev counters, the

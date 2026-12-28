@@ -10,6 +10,7 @@ const atlas = require('../shared/nsk_atlas');
 const tf = require('../shared/nsk_textfont');
 const tfm = require('../shared/nsk_textfont_m');      // 0.6.0: the scales' numerals and M's readings
 const V = require('../shared/visible');
+const { Fitter } = require('../shared/nsk_fit');
 
 const GAP = 3;                                   // px between two things, at least
 // pairs drawn on purpose one on the other: the unit on the speed shelf; NO DATA replaces the unit
@@ -35,7 +36,7 @@ const WORST_M = { mGear: M.sq('8'), mSpeed: M.sq('388'), mUnit: 'km/h', mCoolL: 
 // and the boost's numbers with their units over their bars (mOilV, wr4), each a dash without a value; the right wing's header (by the page), the rev
 // counters' unit or READY / OFF, the gear's number left of D
 const WORST_MS = { mOilV: ['215 \u00b0C', '-40 \u00b0C', '\u2014 \u00b0C'], wr4: ['2.0 bar', '-0.8 bar', '\u2014 bar'], mCoolV: ['215', '-40', '\u2014'], mCoolL: ['\u00b0C'], wr0: ['83', '\u2014'], bstL: ['1/min x 1000', 'READY', 'OFF'], bstV: [M.sq('8')], mGear: [M.sq('D')],
-    mOilL: (pg) => (pg === 'tyres' ? ['TYRES \u00b7 KPA', 'TYRES \u00b7 BAR', 'TYRES \u00b7 PSI'] : ['TRIP']) };
+    mOilL: (pg) => ({ tyres: ['TYRES \u00b7 KPA', 'TYRES \u00b7 BAR', 'TYRES \u00b7 PSI'], media: ['NOW PLAYING'], cons: ['CONSUMPTION'] }[pg] || ['TRIP']) };
 const INFO_KEYS = M.INFO_SLOTS.map((sl) => sl.key);
 // ID8 SPORT (Dec 6 2026): each reading the widest of what it can show
 // 0.14.0: the tyres a page of the widget in the plate (PAGE_WORST.id8m.tyres); always: the power and the torque where the widget was (M's
@@ -56,9 +57,11 @@ const PAGE_WORST = {
         off: {},
     },
     m: {
-        keys: INFO_KEYS_ALL(),          // 0.21.0: the trip (its header: WORST_MS.mOilL), or the tyres in its place; now playing under both
-        trip: { lbl0: ['99:59 h', '\u2014 h'], val0: ['99999 km', '\u2014 km'], lbl1: ['\u00d8 288 km/h', '\u00d8 188 mph'], lbl2: ['\u00d8 88.8 l/100 km', '\u00d8 88.8 mpg', '\u00d8 88.8 km/l'], ln2a: null, ln2b: null },
-        tyres: { tFL: PRES, tFR: PRES, tRL: PRES, tRR: PRES, lbl0: TEMPS, val0: TEMPS, lbl1: TEMPS, lbl2: TEMPS, ln2a: null, ln2b: null },
+        keys: INFO_KEYS_ALL(),          // 0.22.0: one page at a time (their headers: WORST_MS.mOilL)
+        trip: { lbl0: ['99:59 h', '\u2014 h'], val0: ['99999 km', '\u2014 km'], lbl1: ['\u00d8 288 km/h', '\u00d8 188 mph'] },
+        media: { ln2a: null, ln2b: null },
+        cons: { val0: ['88.8', '99.9', '\u2014'], lbl1: ['l/100 km', 'km/l', 'mpg', 'gal/h', 'l/h'], lbl2: ['\u00d8 88.8 l/100 km', '\u00d8 88.8 mpg', '\u00d8 88.8 km/l'] },
+        tyres: { tFL: PRES, tFR: PRES, tRL: PRES, tRR: PRES, lbl0: TEMPS, val0: TEMPS, lbl1: TEMPS, lbl2: TEMPS },
     },
     id8m: {             // 0.14.0: the widget in the plate (the power and the torque: WORST_IS; 0.17.3: no range page); 0.20.0: the tyres round the car
         // the first page: each pressure with its unit after it (wr0..wr3), its temperature under its line
@@ -362,6 +365,16 @@ test('room to read (0.19.1): AMBER\'s widget stands off the gear under it on eve
         Object.keys(W).forEach((k) => [].concat(W[k]).forEach((x) => { const b = textBox(at(m, k), x); if (g[1] - b[3] < 12) bad.push('AMBER ' + pg + ': ' + k + ' ' + (g[1] - b[3]).toFixed(1) + ' px over the gear'); }));
     });
     const h = settled('HORIZON');
+    // 0.22.0, M's song in two lines: the lines and the artist off one another, off the note and between the wing's two hairlines
+    const m2 = new M.NskModel(atlas.meta, { modeSource: 'manual', manualMode: 'M', bcPage: 'm:media' });
+    m2.fit = new Fitter({ j: tf, m: tfm });
+    for (let i = 0; i < 90; i++) m2.step(33, Object.assign({}, CAR, { title: 'Smells Like Teen Spirit (Remastered 2021)', artist: 'Gyroskop Quartett' }));
+    const L = ['ln2a', 'val0', 'ln2b'].map((k) => ({ k: k, t: m2.info()[k].text })), box = L.map((x) => textBox(at(m2, x.k), x.t));
+    assert.deepStrictEqual(L.map((x) => x.t !== ''), [true, true, true], 'two lines and the artist: ' + L.map((x) => x.t).join(' / '));
+    box.forEach((b, j) => {
+        if (j && b[1] - box[j - 1][3] < 3) bad.push('M: ' + L[j].k + ' ' + (b[1] - box[j - 1][3]).toFixed(1) + ' px under ' + L[j - 1].k);
+        if (b[1] < 300 || b[3] > 448 || b[0] < 1524 || b[2] > 1790) bad.push('M: ' + L[j].k + ' out of the wing ' + b.map((v) => v.toFixed(0)));
+    });
     [['mCoolL', 'mCoolV'], ['mOilL', 'mOilV'], ['wr0', 'wr1'], ['wr2', 'wr3']].forEach((p) => {
         const w = textBox(at(h, p[0]), h.info()[p[0]].text), n = textBox(at(h, p[1]), M.lt('888'));
         if (n[1] - w[3] < 10) bad.push('HORIZON: ' + p[0] + ' ' + (n[1] - w[3]).toFixed(1) + ' px over ' + p[1]);

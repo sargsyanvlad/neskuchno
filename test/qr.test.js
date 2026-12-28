@@ -262,6 +262,16 @@ test('a fail-safe\'s reason is a key line (0.19.1), the first of them; the end o
     assert.ok(/^FAIL-SAFE: layer isrev error/.test(LogQR.keyRows(new Canvas(1600, 520), k).rows[0].text));
 });
 
+test('the fuel counter\'s lines are key lines (0.22.0): its raw value and its litres against the trip computer\'s; no row without them', () => {
+    const li = [at('18:52:00', 'fuel counter: over 20 km 1.81 l by the counter (a step a microlitre), 1.80 l by the trip computer (+-0.23)'),
+        at('18:42:00', 'fuel counter: over 10 km 0.91 l by the counter (a step a microlitre), 0.90 l by the trip computer (+-0.20)'), at('18:30:00', 'fuel counter: raw {"injectionVolumeFuelEngine":1234,"oilTemperature":138}')];
+    const row = (l) => LogQR.keyLines(l).filter((k) => k.name === 'fuel counter')[0];
+    assert.deepStrictEqual(row(li).items.map((i) => i.time), ['18:52:00', '18:42:00', '18:30:00']);
+    const text = (l) => LogQR.keyRows(new Canvas(1600, 520), LogQR.keyLines(l.concat(KEYLOG))).rows.map((r) => r.text).join('');
+    ['1.81 l by the counter', '1.80 l by the trip computer'].forEach((w) => assert.ok(text(li).indexOf(w) >= 0, 'on the screen: ' + w));
+    assert.ok(text([]).indexOf('fuel counter') < 0, 'quiet: no row while the car sends none');
+});
+
 test('the smoothness lines are key lines (0.16.2): the newest two, on the first screen', () => {
     const sm = (t, n) => at(t, 'smoothness: frames ' + n + ' (longest gap 64 ms, over 50 ms 3, over 100 ms 0, longest work 4 ms) | car rpm 598 samples (usual gap 100 ms, longest 410 ms), speed 301 samples (usual gap 200 ms, longest 2000 ms) | bars run 125 / 250 ms behind');
     const k = LogQR.keyLines([sm('18:42:00', 1799), sm('18:41:00', 1798), sm('18:40:00', 1797)].concat(KEYLOG));

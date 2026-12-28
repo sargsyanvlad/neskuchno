@@ -24,9 +24,9 @@ KOMBI's real limits are unknown; the marks below are other people's cars (see th
 |---|---|---|---|---|---|
 | 0 | bg | bg | 0, 0, 1920, 652 | 91 % | 5700 |
 | 1 | mside | mside | 458, 80, 1004, 566 | 41 % | 4696 |
-| 2 | mgauge | mgauge | 0, 63, 1920, 589 | 82 % | 5103 |
+| 2 | mgauge | mgauge | 0, 63, 1920, 589 | 82 % | 5161 |
 | 3 | hexa | hexa | 30, 56, 1860, 596 | 80 % | 4692 |
-| 4 | horizon | horizon | 0, 180, 1920, 472 | 66 % | 4928 |
+| 4 | horizon | horizon | 0, 180, 1920, 472 | 66 % | 5039 |
 | 5 | isport | isport | 4, 98, 1316, 544 | 52 % | 4643 |
 | 6 | isrev | isrev | 1140, 104, 700, 546 | 28 % | 4130 |
 | 7 | isgauge | isgauge | 820, 344, 1012, 270 | 20 % | 4400 |
@@ -47,9 +47,9 @@ No layer reaches y = 652: the bottom telltale strip is never painted (`test/engi
 |---|---|---|---|---|---|
 | bg | 2979 | 1 | 11 / 10 | 2698 | under every Neskuchno margin |
 | mside | 2737 | 0 | 13 / 13 | 1125 | under every Neskuchno margin |
-| mgauge | 2713 | 0 | 11 / 11 | 2219 | under every Neskuchno margin |
+| mgauge | 2726 | 0 | 11 / 11 | 2230 | under every Neskuchno margin |
 | hexa | 2688 | 0 | 17 / 17 | 2156 | under every Neskuchno margin |
-| horizon | 2795 | 0 | 9 / 9 | 1832 | under every Neskuchno margin |
+| horizon | 2849 | 0 | 9 / 9 | 1868 | under every Neskuchno margin |
 | isport | 2852 | 0 | 13 / 13 | 1477 | under every Neskuchno margin |
 | isrev | 2584 | 0 | 10 / 10 | 714 | under every Neskuchno margin |
 | isgauge | 2506 | 0 | 9 / 9 | 495 | under every Neskuchno margin |
@@ -85,8 +85,8 @@ Counted at the mock socket with a fake clock at the engine's real tick. A unifor
 | Steady cruise (nothing changes) | 0 | 0 |
 | Driving: rpm and speed change every tick | 118 | 7333 |
 | Worst case: rpm, speed and both temperatures change every tick | 290 | 16771 |
-| A mode change (about 1.1 s, one look's layers fade into the other's) | 127 | 8702 |
-| The first 3 s after Show (start-up animation) | 281 | 22340 |
+| A mode change (about 1.1 s, one look's layers fade into the other's) | 125 | 8639 |
+| The first 3 s after Show (start-up animation) | 281 | 22332 |
 
 The deadman re-arms its animations every 2.5 s (64 small messages with the info block, 6 without).
 

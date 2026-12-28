@@ -21,11 +21,16 @@
  * Plain Node 8: no optional chaining, no ??, no object spread.
  */
 
+const Fuel = require('./nsk_fuel');
+
 const isNum = (v) => typeof v === 'number' && isFinite(v);
 
 const VEHICLE = 'de.bmw.infotainment.vehicle.Vehicle';
 const VEHICLE2 = 'de.bmw.infotainment.vehicle.Vehicle2';
 const CDS = 'de.bmw.infotainment.vehicle.CDS';
+// 0.22.0, the current consumption (the owner, Dec 28 2026: a widget for it in M): the car's counter of injected fuel (shared/nsk_fuel.js). Read
+// only, like everything here; not read on this car yet: its first raw value and a check against the trip computer are logged.
+const CDS2 = 'de.bmw.infotainment.vehicle.CDS2';
 const FES = 'de.bmw.infotainment.drivingexcitement.FES';
 const VINFO = 'de.bmw.infrastructure.VehicleInformation';
 const VCOND = 'de.bmw.infrastructure.VehicleCondition';
@@ -65,6 +70,7 @@ const CARPLAY = 'de.bmw.infotainment.a4a.carplay.CarPlayManager';
 /** The only fields this app reads. app.json "signals" must say the same (test/safety.test.js compares them). */
 const WHITELIST = {
     [CDS]: { statusEngineSpeed2: 'rs', statusEngineTemperature: 'rs' },
+    [CDS2]: { statusInjectionVolume: 'rs' },       // 0.22.0: the counter of injected fuel (the current consumption)
     [VEHICLE2]: { statusCarSpeed2: 'rs' },
     [VINFO]: { statusGearboxDrive: 's', DataPowerTrain2: 's' },
     [FES]: { statusFESVehicleDynamicSwitchHMI: 'rs', statusSwitchDriveDynamicSport2: 'rs',     // 0.7.0: the sport display's boost (POKER's boost card; SPORT's right bar until Dec 7 2026, WHITE RING's boost dial until 0.19.3)
@@ -90,15 +96,15 @@ const INSTANCES = { [MEDIA]: 'HMI_CID', [GUIDANCE]: 'Main_Instance', [CARPLAY]: 
 // 5 s, as the other apps for this unit do (their notes: a parked or cruising car sends no speed samples). 0.19.1: the speed and the rpm
 // every second: a value nothing but the read refreshes came back at 2 s and a little, just past its own age limit (LIMITS), and blinked to a
 // dash at a steady speed; at a second one lost read is no dash either.
-const POLL_MS = { [VINFO]: 2000, [FES]: 2000, [VEHICLE]: 5000, [VEHICLE2]: 1000, [CDS]: 1000, [TPMS]: 10000, [KOMBI]: 10000, [DDS]: 5000, [DDS2]: 5000,
+const POLL_MS = { [VINFO]: 2000, [FES]: 2000, [VEHICLE]: 5000, [VEHICLE2]: 1000, [CDS]: 1000, [CDS2]: 1000, [TPMS]: 10000, [KOMBI]: 10000, [DDS]: 5000, [DDS2]: 5000,
     [GUIDANCE]: 2000, [CARPLAY]: 2000 };       // 0.9.14: the route flags (a firmware may not send their changes)
 
 // age limits in ms: cyclic signals are short, slow ones long, state-like ones have none (0)
 const LIMITS = { rpm: 2000, speed: 2000, coolant: 60000, oil: 60000, stage: 0, gear: 0, driveMode: 0, dayNight: 0, boost: 6000, torque: 6000, gearbox: 120000,
     // the info block: the tyres come rarely while parked (10 min, as Redline holds them); the trip computer is polled every 10 s;
     // the units and now playing are state-like (no age limit, the provider must be up)
-    tyreFL: 600000, tyreFR: 600000, tyreRL: 600000, tyreRR: 600000, range: 120000, fuel: 120000, cons: 120000, avgSpeed: 120000,
-    tripKm: 120000, tripMin: 120000, pUnit: 0, consUnit: 0, speedUnit: 0, title: 0, artist: 0,
+    tyreFL: 600000, tyreFR: 600000, tyreRL: 600000, tyreRR: 600000, range: 120000, fuel: 120000, flow: 3000, cons: 120000, avgSpeed: 120000,
+    tripKm: 120000, tripMin: 120000, pUnit: 0, consUnit: 0, consGal: 0, speedUnit: 0, title: 0, artist: 0,
     tyreTFL: 600000, tyreTFR: 600000, tyreTRL: 600000, tyreTRR: 600000, tUnit: 0,          // Dec 5 2026: the tyres' temperatures, as their pressures
     // the assistants (0.9.0): state-like (sent on change), their provider must be up
     ccState: 0, ccSpeed: 0, ccKind: 0, cc2State: 0, cc2Speed: 0, limitSign: 0, laneW: 0, laneL: 0, laneR: 0,
@@ -110,7 +116,7 @@ const NONE_MS = 500, GONE_MS = 5000;
 const HOLD_ZERO = { rpm: true, speed: true };
 const ARRIVALS = { rpm: true, speed: true }, ARRIVALS_KEPT = 3000;        // 0.16.2: the samples' arrival times kept (a minute at 50 a second)       // a 0 stands (the car notifies on change) while the provider is up
 const PROVIDER = { rpm: CDS, speed: VEHICLE2, coolant: CDS, oil: CDS, stage: VINFO, gear: VINFO, driveMode: FES, boost: FES, torque: FES, gearbox: BDS, dayNight: VEHICLE,
-    tyreFL: TPMS, tyreFR: TPMS, tyreRL: TPMS, tyreRR: TPMS, pUnit: VEHICLE, range: KOMBI, fuel: KOMBI, cons: KOMBI, consUnit: KOMBI,
+    tyreFL: TPMS, tyreFR: TPMS, tyreRL: TPMS, tyreRR: TPMS, pUnit: VEHICLE, range: KOMBI, fuel: KOMBI, cons: KOMBI, consUnit: KOMBI, consGal: KOMBI, flow: CDS2,
     avgSpeed: KOMBI, speedUnit: KOMBI, tripKm: KOMBI, tripMin: KOMBI, title: MEDIA, artist: MEDIA,
     tyreTFL: TPMS, tyreTFR: TPMS, tyreTRL: TPMS, tyreTRR: TPMS, tUnit: VEHICLE,
     ccState: DDS, ccSpeed: DDS, ccKind: DDS, limitSign: DDS, laneW: DDS, laneL: DDS, laneR: DDS, cc2State: DDS2, cc2Speed: DDS2,
@@ -172,6 +178,8 @@ function consUnitOf(x) {
     const t = String(x === undefined || x === null ? '' : x).toUpperCase();
     return /100KM/.test(t) ? 'l/100km' : /MPG/.test(t) ? 'mpg' : /KM_S_L|KM\/L/.test(t) ? 'km/l' : null;
 }
+/** Which gallon an mpg is in: 'uk' / 'us' | null (0.22.0). */
+function gallonOf(x) { const t = String(x === undefined || x === null ? '' : x).toUpperCase(); return x === 2 || /MPG_UK/.test(t) ? 'uk' : x === 3 || /MPG_US/.test(t) ? 'us' : null; }
 function speedUnitOf(x) {
     if (x === 1) return 'km/h';
     if (x === 2) return 'mph';
@@ -341,6 +349,7 @@ class Signals {
         this.away = {};               // 0.19.1: iface -> since when its provider is away (0: it is up)
         this.t0 = this.now();
         this.seenRaw = {};            // things logged once
+        this.fuel = new Fuel.FuelCounter();      // 0.22.0: the counter of injected fuel
         this.cpFlagSeen = false;      // 0.9.14: CarPlay's guiding flag has said yes (then the provider alone no longer means a route)
         this.assistLog = { n: 0, last: {}, t: 0, keys: {} };     // 0.9.0: the assistants' raw values, logged as they change (a few dozen lines at most)
         this.laneSeen = [];           // 0.10.1: the lane keeping's raw values logged, each once (16 at most)
@@ -403,6 +412,14 @@ class Signals {
         this.log.info('assist ' + name + ': ' + JSON.stringify(raw) + ' -> ' + JSON.stringify(got));
     }
 
+    /** 0.22.0: the fuel counter's step is not confirmed on this car: its litres against the trip computer's, in the log (after 10 km, 20, 40 ...). */
+    _checkFuel() {
+        const g = (k) => { const x = this.sig(k); return x.valid ? x.value : null; };
+        if (g('consUnit') !== 'l/100km') return;
+        const c = this.fuel.check(g('tripKm'), g('cons'));
+        if (c) this.log.info('fuel counter: over ' + c.km + ' km ' + c.own.toFixed(2) + ' l by the counter (a step a microlitre), ' + c.car.toFixed(2) + ' l by the trip computer (+-' + c.err.toFixed(2) + ')');
+    }
+
     _once(k, msg) {
         if (this.seenRaw[k]) return;
         this.seenRaw[k] = true;
@@ -422,6 +439,12 @@ class Signals {
                 this._put('oil', oi !== null && oi > -41 && oi < 216 ? oi : null);
             },
         };
+        // 0.22.0: the counter of injected fuel -> l/h (null: not known yet, not a value)
+        handlers[CDS2] = { statusInjectionVolume: (v) => {
+            const c = v && typeof v === 'object' ? v.injectionVolumeFuelEngine : null, f = this.fuel.feed(c, this.now());
+            this._once('fuel counter', 'fuel counter: raw ' + String(JSON.stringify(v)).slice(0, 160));
+            if (f !== null) this._put('flow', f);
+        } };
         handlers[VEHICLE2] = { statusCarSpeed2: (v) => this._put('speed', raw(v && v.speedVehicleCentreOfGravity, 0.015625, 0, 65535)) };
         handlers[VINFO] = {
             statusGearboxDrive: (v) => {
@@ -501,12 +524,15 @@ class Signals {
                 this._put('avgSpeed', sp !== null && sp >= 0 && sp < 500 ? sp : null);
                 const cu = consUnitOf(v && v.statusUnitOfMeasurementConsumptionBC), su = speedUnitOf(v && v.statusUnitOfMeasurementSpeedBC);
                 if (cu) this._put('consUnit', cu);
+                const gal = gallonOf(v && v.statusUnitOfMeasurementConsumptionBC);
+                if (gal) this._put('consGal', gal);
                 if (su) this._put('speedUnit', su);
             },
             statusBordcomputerTravelData: (v) => {
                 const h = v && v.rideDurationHours, m = v && v.rideDurationMinutes, w = raw(v && v.wayPassed, 1, 0, 65535);
                 this._put('tripMin', isNum(h) && isNum(m) && h >= 0 && h < 65535 && m >= 0 && m < 60 ? h * 60 + m : null);
                 this._put('tripKm', w !== null && w >= 0 ? w : null);
+                this._checkFuel();
             },
         };
         handlers[BDS] = { basicDataSet: (v) => {
@@ -638,7 +664,7 @@ class Signals {
             // the info block
             tyres: { FL: n('tyreFL'), FR: n('tyreFR'), RL: n('tyreRL'), RR: n('tyreRR') }, pUnit: g('pUnit'),
             tyreTemps: { FL: n('tyreTFL'), FR: n('tyreTFR'), RL: n('tyreTRL'), RR: n('tyreTRR') }, tUnit: g('tUnit'),      // in degC; shown in tUnit
-            range: g('range'), fuel: g('fuel'), cons: g('cons'), consUnit: g('consUnit'), avgSpeed: g('avgSpeed'), speedUnit: g('speedUnit'),
+            range: g('range'), fuel: g('fuel'), cons: g('cons'), consUnit: g('consUnit'), consGal: g('consGal'), flow: g('flow'), avgSpeed: g('avgSpeed'), speedUnit: g('speedUnit'),
             tripKm: g('tripKm'), tripMin: g('tripMin'), title: g('title'), artist: g('artist'),
             // the assistants (0.9.0): DisplayDataServer2 where the car fills it, the older display data otherwise
             cruise: warn ? null : cruiseOf(g('ccState'), g('ccSpeed'), g('ccKind'), g('cc2State'), g('cc2Speed')),
@@ -661,7 +687,7 @@ Signals.WHITELIST = WHITELIST;
 Signals.INSTANCES = INSTANCES;
 Signals.LIMITS = LIMITS;
 Signals.POLL_MS = POLL_MS;
-Signals.decode = { gearOf: gearOf, selectionOf: selectionOf, programOf: programOf, displayProgramOf: displayProgramOf, raw: raw, pressureUnitOf: pressureUnitOf, consUnitOf: consUnitOf, boostOf: boostOf,
+Signals.decode = { gearOf: gearOf, selectionOf: selectionOf, programOf: programOf, displayProgramOf: displayProgramOf, raw: raw, pressureUnitOf: pressureUnitOf, consUnitOf: consUnitOf, gallonOf: gallonOf, boostOf: boostOf,
     torqueOf: torqueOf, gearboxOf: gearboxOf, ldmStateOf: ldmStateOf, ldmKindOf: ldmKindOf, setColourOf: setColourOf, setSpeedOf: setSpeedOf, limitOf: limitOf, cruiseOf: cruiseOf,
     wheelOf: wheelOf, lineOf: lineOf, laneOf: laneOf, yesNo: yesNo, guidingOf: guidingOf, providerOf: providerOf, routeOf: routeOf,
     speedUnitOf: speedUnitOf, tyreOf: tyreOf, tyreTempOf: tyreTempOf, tempUnitOf: tempUnitOf, mediaOf: mediaOf, cleanText: cleanText };

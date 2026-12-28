@@ -1,13 +1,13 @@
 // Neskuchno HORIZON (0.15.0): the rpm as dawn on a horizon, its scale's ticks and the row's bars, in Neskuchno's own drawing. Its sky and floor
 // are the bg layer's, its numerals and words text layers. Until 0.19.3 (WHITE RING taken out) it was a part of WHITE RING's layer, rings.
 // 0.21.0: the gauges in M's left wing in this layer too (after the owner's photo of an M car's cluster): the oil temperature's and the boost's
-// bars (their numbers are text layers, their icons the shift layer's). One of the three looks shows this layer at a time (a change fades one
+// bars (their numbers are text layers, their icons the shift layer's); 0.22.0: a third one in the right wing, the current consumption's. One of the three looks shows this layer at a time (a change fades one
 // into the other).
 // Small and without a loop or a texture read, as cluster-render's author advises; every other look gives it a 1 px rectangle.
 uniform vec4 u_mp;   // 0.19.0: the map window (x, y, w, h; w 0: none): the glow stays off it
 uniform vec4 u_hz;   // its alpha, the rpm's share of 7000 (-1: none), where the red ends start (a share of 7000), -
 uniform vec4 u_lv;   // AMBER's road (0.20.0: here from isport): its alpha, -
-uniform vec4 u_wa;   // M's left wing: its alpha, -
+uniform vec4 u_wa;   // M's bars: their alpha, the consumption's bar: its share, its mark at the average (-1: none), 1 while its page shows
 uniform vec4 u_wb;   // the oil's and the boost's shares of their bars (-1: none), the oil's hot mark, its warm mark (-1: none)
 uniform vec4 u_hb;   // the row: the coolant's, the oil's, the power's and the torque's bars, each 0..1 (-1: none)
 
@@ -66,16 +66,17 @@ vec4 road(vec2 p) {
 
 // M's left wing (the numbers: shared/nsk_model.js's MW, test/model.test.js holds them): two bars as the right wing's until 0.20.0 (the average
 // consumption's and speed's, their mirror image): the fill with a white top edge, a thin track to the end (the oil's red past its hot mark), a
-// scale with quarter ticks under it; the oil's warm mark across its bar
+// scale with quarter ticks under it; the oil's warm mark across its bar. The right wing's one (0.22.0, on its page) drawn the same, its mark at
+// the average
 vec4 wing(vec2 p) {
     vec4 a = vec4(0.0);
-    float two = step(345.0, p.y), f = mix(u_wb.x, u_wb.y, two), fx = max(f, 0.0) * 217.8;
-    vec2 e = p - vec2(199.0, 286.2 + 119.2 * two);
+    float two = step(345.0, p.y), r = step(960.0, p.x), f = mix(mix(u_wb.x, u_wb.y, two), u_wa.y, r), fx = max(f, 0.0) * 217.8, m = mix(mix(u_wb.w, -1.0, two), u_wa.z, r);
+    vec2 e = p - vec2(199.0 + 1285.0 * r, 286.2 + 119.2 * two - 12.4 * r);
     put(a, mix(vec3(0.5, 0.51, 0.55), vec3(0.86, 0.06, 0.09), step(u_wb.z * 217.8, e.x) * (1.0 - two)), cov(abs(e.y + 1.0) - 1.05) * step(fx + 2.0, e.x) * step(e.x, 217.8));
     put(a, mix(vec3(0.52, 0.53, 0.57), vec3(1.0), step(e.y, -2.8)), cov(abs(e.y) - 4.0) * cov(e.x - fx) * step(0.0, e.x) * step(0.0, f));
     put(a, vec3(0.78), max(cov(abs(e.y - 6.6) - 1.05), cov(abs(e.x - floor(e.x / 54.45 + 0.5) * 54.45) - 1.0) * cov(abs(e.y - 7.1) - 3.5)) * step(-1.0, e.x) * step(e.x, 218.8));
-    put(a, vec3(1.0), step(0.0, u_wb.w) * (1.0 - two) * cov(abs(e.x - u_wb.w * 217.8) - 1.2) * cov(abs(e.y + 1.0) - 7.5));
-    return a;
+    put(a, vec3(1.0), step(0.0, m) * cov(abs(e.x - m * 217.8) - 1.2) * cov(abs(e.y + 1.0) - 7.5));
+    return a * max(1.0 - r, u_wa.w * two);
 }
 
 void main() {
