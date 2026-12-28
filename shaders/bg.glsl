@@ -2,7 +2,7 @@
 // glow behind the speed numeral, a vignette and a brushed-metal grain (0.23.1: the two thin rim lights at the panel's edges went).
 // 0.3.0 took out the three windows of 0.2.x (they showed bits of BMW's own gauges) and took it that BMW draws its telltales over the
 // panel: on this car it does not. 0.23.1: open where BMW's cluster has its lamps (lamps(), common.glsl) and, while the car lists
-// one, where it has its messages (finish()); its media / trip widget cannot be shown through a window (shared/visible.js). It stops at
+// one, where it has its messages (0.23.2: with soft edges, the look itself smaller meanwhile: at()); its media / trip widget cannot be shown through a window (shared/visible.js). It stops at
 // y = 652: BMW's bottom strip (range, clock, drive mode, the gear letter) is never painted.
 // M (Dec 5 2026, after the owner's ID7 Sport picture): two wings of dark glass behind the side readings, their top edge rising towards the rev
 // counters (a cubic fitted to the picture), their inner side following the rev counters' housing; between the rev counters' feet the road
@@ -28,9 +28,6 @@ float ray(float m, float dy, float k, float y0, float y1, float w) {
     return cov(abs(m - k) * dy - w) * sstep(y0 - 6.0, y0 + 12.0, dy + 448.4) * sstep(y1 + 3.0, y1 - 9.0, dy + 448.4);
 }
 
-// 0.19.0, HORIZON's map window (rect r: x, y, w, h; w 0: none): how much of a layer stays at p: nothing inside it (corners of 14 px), all outside
-float outOf(vec4 r, vec2 p) { return 1.0 - cov(sdBox(p - r.xy - 0.5 * r.zw, 0.5 * r.zw, 14.0)) * step(1.0, r.z); }
-
 // M's icons beside its corner arcs (0.21.0; the mgauge layer's arcs; shared/nsk_model.js's MG.icon): the fuel's pump with an arrow to the filler's
 // side on the left, the coolant's thermometer over two waves on the right; o: from the left one's middle
 float corners(vec2 o) {
@@ -50,7 +47,7 @@ float corners(vec2 o) {
 }
 
 void main() {
-    vec2 p = u_box.xy + v_uv * u_box.zw;
+    vec2 px = u_box.xy + v_uv * u_box.zw, p = at(px);
     vec2 d = p - vec2(960.0, 330.0);
     vec3 c = mix(u_c0.rgb, u_c1.rgb, clamp(length(d) / 1150.0, 0.0, 1.0));
     c = mix(c, u_c2.rgb, u_c2.a * clamp(1.0 - length(d / vec2(520.0, 330.0)), 0.0, 1.0));
@@ -66,7 +63,7 @@ void main() {
         c = mix(c, vec3(0.059, 0.082, 0.114) * mix(0.35, 1.0, exp(-dt / 120.0)) * mix(0.5, 1.0, sstep(150.0, 350.0, x)), k * 0.95);
         c += vec3(0.24, 0.28, 0.345) * mix(0.6, 1.0, sstep(200.0, 320.0, x)) * cov(abs(dt - 1.1) - 1.1) * k;
         float dy = max(p.y - 448.4, 1.0), m = (960.0 - x) / dy, r = u_mw.y;
-        c = mix(c, vec3(0.118, 0.165, 0.212), sstep(530.0, 590.0, p.y) * step(1.22, m) * step(m, 1.95) * 0.8 * r);     // the shoulder
+        c = mix(c, vec3(0.118, 0.165, 0.212), sstep(530.0, 590.0, p.y) * (1.0 - u_t.x * sstep(590.0, 652.0, p.y)) * step(1.22, m) * step(m, 1.95) * 0.8 * r);     // the shoulder (0.23.2: it ends where the look does)
         c += (vec3(0.247, 0.322, 0.369) * ray(m, dy, 1.95, 531.0, 581.0, 1.0) + vec3(0.141, 0.18, 0.22) * ray(m, dy, 1.83, 547.0, 586.0, 0.8)
             + vec3(0.325, 0.404, 0.471) * ray(m, dy, 1.52, 543.0, 608.0, 1.0) + vec3(0.569, 0.663, 0.725) * ray(m, dy, 1.22, 545.0, 633.0, 1.2)
             + vec3(0.81, 1.0, 1.0) * ray(m, dy, 1.08, 543.0, 578.0, 0.9) + vec3(1.0) * ray(m, dy, 1.16, 604.0, 645.0, 1.2)) * r;
@@ -80,7 +77,7 @@ void main() {
         float fl = cov(abs(fract(m + 0.5) - 0.5) * 1.033 * vy - 0.5) * step(abs(m), 9.5) * (0.05 - abs(floor(m + 0.5)) * 0.003)
             + cov(abs(p.y - 492.0) - 0.5) * 0.025 + cov(abs(p.y - 522.0) - 0.5) * 0.033 + cov(abs(p.y - 566.0) - 0.5) * 0.041 + cov(abs(p.y - 630.0) - 0.5) * 0.049;
         h = mix(h, vec3(0.31, 0.659, 1.0), fl * step(2.0, hd)) + (h + 0.01) * g * u_w.z * 0.5;      // (the grain: no banding in the sky)
-        c = mix(c, h, u_mw.z);
+        c = mix(c, h * smoothstep(0.0, 260.0, 870.0 - 0.0033 * (px.y - 355.0) * (px.y - 355.0) - abs(px.x - 960.0)), u_mw.z);      // 0.23.2: into the dark before BMW's lamps, no edge there
     }
     if (u_mw.w > 0.0) {             // POKER (0.18.0): black, the red glow, the horizon's line (y 530 over x 720..1200, falling to 593 at 624 and 1296), the road
         vec2 o = (p - vec2(960.0, 330.0)) / vec2(340.0, 175.0);
@@ -90,6 +87,8 @@ void main() {
         t += vec3(0.55, 0.56, 0.6) * cov(abs(x / dy - 0.69) * dy - 0.9) * sstep(548.0, 600.0, p.y);
         c = mix(c, t, u_mw.w);
     }
-    c = mix(c, vec3(0.17, 0.27, 0.42), cov(abs(sdBox(p - u_mp.xy - 0.5 * u_mp.zw, 0.5 * u_mp.zw + 2.0, 16.0)) - 1.0) * step(1.0, u_mp.z));      // its frame
-    finish(vec4(c, 1.0) * outOf(u_mp, p), sstep(0.0, 0.3, u_t.y) * lamps(p), p);
+    // 0.19.0, HORIZON's map window (at its own place on the panel, whatever the look does): its frame, nothing inside it (corners of 14 px)
+    float mw = sdBox(px - u_mp.xy - 0.5 * u_mp.zw, 0.5 * u_mp.zw, 14.0), mo = step(1.0, u_mp.z);
+    c = mix(c, vec3(0.17, 0.27, 0.42), cov(abs(mw - 2.0) - 1.0) * mo);
+    finish(vec4(c, 1.0) * (1.0 - cov(mw) * mo), sstep(0.0, 0.3, u_t.y) * lamps(px) * (1.0 - u_t.x * clamp(0.0357 * min(323.0 - abs(px.x - 985.0), px.y - 560.0), 0.0, 1.0)));
 }

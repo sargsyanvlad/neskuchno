@@ -1172,61 +1172,106 @@ test('BMW\'s lamps (0.23.1, the owner: PARK, Auto Hold and the lane departure wa
     [[1774, 175, 1871, 205], [1835, 220, 1905, 249]].forEach((b) => [b[0], b[2]].forEach((x) => [b[1], b[3]].forEach((y) => assert.ok(V.lampAt(x, y), 'BMW\'s lamp at ' + [x, y]))));
     assert.ok(!V.lampAt(960, 300) && !V.lampAt(300, 300) && !V.lampAt(1900, 500), 'not the rest of the panel');
     // the background and every look's own layers that reach there cut themselves (the pixels: tools/zone_check.py)
-    ['bg', 'mgauge', 'hexa', 'isport', 'isrev', 'curve', 'shift', 'horizon', 'assist'].forEach((n) => assert.ok(/finish\(.*lamps\(p\), p\);/.test(glsl(n)), n + '.glsl'));
+    ['bg', 'mgauge', 'hexa', 'isport', 'isrev', 'curve', 'shift', 'horizon', 'assist'].forEach((n) => assert.ok(/finish\(.*lamps\(px\).*\);/.test(glsl(n)), n + '.glsl'));
 });
 
 const LOOKS7 = ['M', 'ID8', 'ID8M', 'CURVE', 'AMBER', 'HORIZON', 'POKER'];
-test('BMW\'s messages (0.23.1, the owner: Check Control came up under our layers, cut off): their place is one and the same in visible.js, the model and the shaders; every layer leaves it free', () => {
+test('BMW\'s messages (0.23.1, the owner: Check Control came up under our layers, cut off; 0.23.2: and no look cut off for them): their place is one and the same in visible.js, the model and the shaders; the background is free there, every other layer makes room', () => {
     assert.deepStrictEqual(M.MSG_PLACE, V.MESSAGES);
-    const q = V.MESSAGES, cx = (q[0] + q[2]) / 2, ramp = 8;
-    const k = /u_t\.x \* clamp\(0\.125 \* min\(([\d.]+) - abs\(p\.x - ([\d.]+)\), p\.y - ([\d.]+)\), 0\.0, 1\.0\)/.exec(glsl('common'));
-    assert.ok(k, 'finish() opens it');
-    assert.deepStrictEqual([Number(k[1]), Number(k[2]), Number(k[3])], [(q[2] - q[0]) / 2 + ramp, cx, q[1] - ramp], 'free all over it, fading in 8 px round it');
+    const q = V.MESSAGES, R = M.ROOM, ramp = 28;
+    // the background: the one layer that covers the panel, see-through in the place, softly round it
+    const k = /1\.0 - u_t\.x \* clamp\(([\d.]+) \* min\(([\d.]+) - abs\(px\.x - ([\d.]+)\), px\.y - ([\d.]+)\), 0\.0, 1\.0\)/.exec(glsl('bg'));
+    assert.ok(k, 'bg.glsl opens it');
+    assert.deepStrictEqual([Number(k[2]), Number(k[3]), Number(k[4])], [(q[2] - q[0]) / 2 + ramp, (q[0] + q[2]) / 2, q[1] - ramp], 'free all over it, fading round it');
+    assert.ok(Number(k[1]) * ramp > 0.999 && Number(k[1]) * ramp < 1.01, 'in ' + ramp + ' px');
     assert.strictEqual(q[3], 652, 'down to BMW\'s strip, which nothing of ours ever paints');
+    // the look's size: the shaders' at() is the model's roomAt() turned round
+    const a = /vec2 at\(vec2 p\) \{ vec2 o = vec2\(([\d.]+), ([\d.]+)\); return o \+ \(p - o\) \* \(1\.0 \+ ([\d.]+) \* u_t\.x\); \}/.exec(glsl('common'));
+    assert.ok(a, 'common.glsl at()');
+    assert.deepStrictEqual(a.slice(1, 4).map(Number), [R.x, R.y, R.k]);
+    assert.ok(M.roomAt([0, 0, 1920, 652], 1).reduce((x, y, n) => (n === 1 || n === 3 ? x + y : x), 0) <= q[1], 'what ends at the strip ends over the place');
+    assert.deepStrictEqual(M.roomAt([10, 20, 30, 40], 0), [10, 20, 30, 40]);
     const dir = require('fs').readdirSync(require('path').join(__dirname, '..', 'shaders')).map((x) => x.replace('.glsl', '')).filter((n) => ['common', 'font', 'car'].indexOf(n) < 0);
     dir.forEach((n) => {
         const src = glsl(n);
-        assert.ok(/finish\([^;]*, p\);\n\}\s*$/.test(src) && !/gl_FragColor = (?!vec4\(0\.0\);)/.test(src), n + '.glsl ends through finish(), with its pixel (or draws nothing)');
+        assert.ok(/finish\([^;]*\);[^\n]*\n\}\s*$/.test(src) && !/gl_FragColor = (?!vec4\(0\.0\);)/.test(src), n + '.glsl ends through finish() (or draws nothing)');
+        if (/void main\(\) \{\s*gl_FragColor = vec4\(0\.0\);\s*\}/.test(src)) return;
+        assert.ok(/p = at\((px|u_box\.xy \+ v_uv \* u_box\.zw)\);/.test(src), n + '.glsl draws the look where it stands');
     });
     LOOKS7.forEach((mode) => {
-        const m = mk({ modeSource: 'manual', manualMode: mode }, CAR);
+        const m = mk({ modeSource: 'manual', manualMode: mode }, CAR), rects = () => LAYERS.map((l) => m.rect(l));
+        const full = rects(), slots = m.slots();
         assert.strictEqual(m.uniforms('bg').u_t[0], 0, mode + ': closed');
-        m.messagePlace(true); m.step(33, CAR);
-        const a = m.uniforms('bg').u_t[0];
-        assert.ok(a > 0 && a < 1, mode + ': it opens at a run, ' + a);
-        for (let i = 0; i < 10; i++) m.step(33, CAR);
-        LAYERS.filter((l) => m.rect(l)[2] > 1 && m.uniforms(l).u_t.some((v) => v > 0)).forEach((l) => assert.strictEqual(m.uniforms(l).u_t[0], 1, mode + ' ' + l + ': open'));
+        assert.strictEqual(m.placed(slots), slots, 'its words at their own places');
+        m.messagePlace(true);
+        let was = 0, moves = 0;
+        for (let i = 0; i < 16; i++) {
+            m.step(33, CAR);
+            const e = m.uniforms('bg').u_t[0];
+            assert.ok(e >= was && e <= 1 && e - was < 0.4, mode + ': at a run, ' + was + ' -> ' + e);
+            moves += e > was ? 1 : 0;
+            was = e;
+            // a layer draws in panel px over its own rectangle: the two are one
+            LAYERS.forEach((l) => assert.deepStrictEqual(m.uniforms(l).u_box, m.rect(l), mode + ' ' + l));
+        }
+        assert.strictEqual(was, 1, mode + ': open in half a second');
+        assert.ok(moves >= 4 && moves <= R.steps, mode + ': in a few steps, ' + moves);
+        LAYERS.forEach((l, n) => {
+            const r = m.rect(l), f = full[n];
+            if (l === 'bg' || f[2] <= 1) { assert.deepStrictEqual(r, f, mode + ' ' + l + ': as it was'); return; }
+            assert.strictEqual(m.uniforms(l).u_t[0], 1, mode + ' ' + l);
+            const b = M.roomAt(f, 1);
+            assert.ok(r[0] <= b[0] && r[1] <= b[1] && r[0] + r[2] >= b[0] + b[2] - 1e-6 && r[1] + r[3] >= b[1] + b[3] - 1e-6, mode + ' ' + l + ': all of it, ' + r);
+            assert.ok(r[1] + r[3] <= q[1] || r[0] >= q[2] || r[0] + r[2] <= q[0], mode + ' ' + l + ': clear of the place, ' + r);
+        });
         m.messagePlace(false);
-        for (let i = 0; i < 10; i++) m.step(33, CAR);
+        for (let i = 0; i < 16; i++) m.step(33, CAR);
         assert.strictEqual(m.uniforms('bg').u_t[0], 0, mode + ': closed again');
+        assert.deepStrictEqual(rects(), full, mode + ': as before');
     });
 });
 
-test('BMW\'s messages (0.23.1): no word or number of ours in their place, whole or in part, while it is open, on any page, with a route and the assistants; all of them back after it', () => {
+test('BMW\'s messages (0.23.2): every word and number of a look stays while their place is open, on every page, with a route and the assistants, whole, clear of that place, the lamps, the cowl and the hood; M\'s two 8s alone wait', () => {
     const { Fitter } = require('../shared/nsk_fit');
     const fonts = { j: require('../shared/nsk_textfont'), m: require('../shared/nsk_textfont_m') };
     const LONG = Object.assign({}, CAR, { cruise: { state: 'on', speed: 120 }, limitSign: 130, coolant: 40, oil: 35 });
     const TURN = { active: true, turn: { kind: 'turn', angle: 90, other: 0, side: 'right', say: 'TURN RIGHT', dist: '350', unit: 'm', metres: 350, road: 'Leningradskoye Shosse' } };
-    let gone = 0;
     const group = { M: 'm', ID8: 'info', ID8M: 'id8m', CURVE: 'curve', AMBER: 'amber', HORIZON: 'hz', POKER: 'pk' };
+    let words = 0;
     LOOKS7.forEach((mode) => M.PAGES[group[mode]].forEach((page) => [null, TURN].forEach((route) => {
-        const g = group[mode];
+        const g = group[mode], where = mode + ' ' + page + (route ? ' with a route' : '') + ': ';
         const m = new M.NskModel(atlas.meta, { modeSource: 'manual', manualMode: mode, bcPage: g + ':' + page });
         m.fit = new Fitter(fonts);
         const car = Object.assign({}, LONG, route ? { route: route } : {});
         for (let i = 0; i < 90; i++) m.step(33, car);
-        const vis = () => { const inf = m.info(); return m.slots().filter((sl) => inf[sl.key] && inf[sl.key].text && inf[sl.key].color[3] > 0).map((sl) => ({ key: sl.key, box: m.fit.box(inf[sl.key].text, sl) })); };
-        const before = vis().map((t) => t.key).sort();
+        const vis = () => {
+            const inf = m.info(), own = m.slots();
+            return m.placed(own).filter((sl) => inf[sl.key] && inf[sl.key].text && inf[sl.key].color[3] > 0)
+                .map((sl) => ({ key: sl.key, text: inf[sl.key].text, sl: sl, own: own.filter((o) => o.key === sl.key)[0] }));
+        };
+        const before = vis().map((t) => t.key + ' ' + t.text).sort();
         m.messagePlace(true, true); m.step(33, car);
         const now = vis();
-        gone += before.length - now.length;
-        now.forEach((t) => assert.ok(!(t.box[0] < V.MESSAGES[2] && t.box[2] > V.MESSAGES[0] && t.box[1] < V.MESSAGES[3] && t.box[3] > V.MESSAGES[1]), mode + ' ' + page + (route ? ' with a route' : '') + ': ' + t.key + ' ' + JSON.stringify(t.box) + ' in the place of BMW\'s messages'));
-        const tyres = now.filter((t) => ['tFL', 'tFR', 'tRL', 'tRR'].indexOf(t.key) >= 0).length;
-        if (mode === 'POKER' || page === 'tyres') assert.ok(tyres === 0 || tyres === 4, mode + ' ' + page + ': the four pressures all or none, ' + tyres);
+        assert.deepStrictEqual(now.map((t) => t.key + ' ' + t.text).sort(), before.filter((k) => mode !== 'M' || !/^[sr]n7 /.test(k)), where + 'all there');
+        now.forEach((t) => {
+            words++;
+            const b = m.fit.box(t.text, t.sl), what = where + t.key + ' ' + t.text + ' ' + b.map(Math.round);
+            assert.ok(!(b[0] < V.MESSAGES[2] && b[2] > V.MESSAGES[0] && b[1] < V.MESSAGES[3] && b[3] > V.MESSAGES[1]), what + ' in the place of BMW\'s messages');
+            [[0, 1], [2, 1], [0, 3], [2, 3]].forEach((c) => {
+                const x = b[c[0]], y = b[c[1]];
+                assert.ok(!V.lampAt(x, y), what + ' over BMW\'s lamps');
+                assert.ok(!V.inRect(x, y, V.ZONES.cowl), what + ' in the cowl');
+                assert.ok(y >= V.visibleFromY(x), what + ' under the hood');
+            });
+            // the same word, smaller: its middle where the look has it, none of its letters cut by its layer
+            const o = m.fit.box(t.text, t.own), e = M.roomAt([o[0], o[1], o[2] - o[0], o[3] - o[1]], 1);
+            assert.ok(Math.abs((b[0] + b[2]) / 2 - e[0] - e[2] / 2) < 3 && Math.abs((b[1] + b[3]) / 2 - e[1] - e[3] / 2) < 2, what + ' at its place, ' + e.map(Math.round));
+            assert.ok(m.fit.size(Array.from(t.text), t.sl).w <= t.sl.w + 0.5, what + ' whole in its layer');
+        });
         m.messagePlace(false, true); m.step(33, car);
-        assert.deepStrictEqual(vis().map((t) => t.key).sort(), before, mode + ': all back');
+        assert.deepStrictEqual(vis().map((t) => t.key + ' ' + t.text).sort(), before, mode + ': all back');
     })));
-    assert.ok(gone > 20, 'some of ours do stand there: ' + gone);
+    assert.ok(words > 1000, words + ' words looked at');
 });
 
 run('model.test.js').then((n) => process.exit(n ? 1 : 0));

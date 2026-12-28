@@ -678,10 +678,10 @@ class NskEngine {
         this.fontRefM = cr.font({ target: 'panel', w: textfontM.w, h: textfontM.h, pixels: textfontM.bytes(), line: textfontM.line, glyphs: textfontM.glyphs, sdf: textfontM.sdf });
         if (!this.fontRefM) { this.failSafe('the M look\'s font was refused by the client'); return false; }
         const slots = this.model.slots();
-        const inf = this.model.info(slots);
+        const inf = this.model.info(slots), at = this.model.placed(slots);
         this.texts = [];
         for (let i = 0; i < slots.length; i++) {
-            const sl = slots[i], v = inf[sl.key] || { text: '', color: [0, 0, 0, 0] };
+            const sl = at[i], v = inf[sl.key] || { text: '', color: [0, 0, 0, 0] };
             const ref = cr.text({ target: 'panel', klass: 'content', z: this.layers.length + i, x: sl.x, y: sl.y, w: sl.w, h: sl.h, font: sl.font === 'm' ? this.fontRefM : this.fontRef,
                 max: sl.max, align: sl.align, spacing: sl.spacing, size: 0, color: v.color, text: v.text });
             if (!ref) { this.failSafe('the info block\'s ' + sl.key + ' text layer was refused by the client'); return false; }
@@ -696,13 +696,15 @@ class NskEngine {
         if (!cr || !this.texts.length) return;
         const slots = {}, all = this.model.slots();
         const inf = this.model.info(all);
-        for (let i = 0; i < all.length; i++) slots[all[i].key] = all[i];
+        const at = this.model.placed(all);          // 0.23.2: smaller while BMW has a message to show
+        for (let i = 0; i < at.length; i++) slots[at[i].key] = at[i];
+        const moving = this.model.msg > 0 && this.model.msg < 1;         // ... on its way there: a word that is not shown moves at the end
         // 0.16.2: compared as numbers and fields, no strings made each frame
         for (let i = 0; i < this.texts.length; i++) {
             const t = this.texts[i], v = inf[t.key], sl = slots[t.key];
             if (!v) continue;
             // a change of design moves the text layers to its layout (the same keys in every layout)
-            if (sl) {
+            if (sl && !(moving && (!v.text || !(v.color[3] > 0)))) {
                 const r = t.rect;
                 if (r[0] !== sl.x || r[1] !== sl.y || r[2] !== sl.w || r[3] !== sl.h) { t.rect = [sl.x, sl.y, sl.w, sl.h]; cr.set(t.ref, { x: sl.x, y: sl.y, w: sl.w, h: sl.h }); this.messages++; }
                 if (sl.align !== t.align || sl.spacing !== t.spacing) { t.align = sl.align; t.spacing = sl.spacing; cr.textStyle(t.ref, { align: sl.align, spacing: sl.spacing }); this.messages++; }

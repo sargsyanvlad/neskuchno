@@ -4,7 +4,7 @@
 //
 // Uniform contract (names are the same in every layer that declares them; the engine sends only what a shader has):
 //   u_box  vec4  this layer's rectangle: x, y, w, h (px on the panel)   (set once, and when the rect changes)
-//   u_t    vec4  x BMW's message place open 0..1 (0.23.1), y reveal 0..1 (start-up), z brightness 0..1, w shown 0..1 (0 while the layers give
+//   u_t    vec4  x how far the look makes room for BMW's messages 0..1 (0.23.1; 0.23.2: at()), y reveal 0..1 (start-up), z brightness 0..1, w shown 0..1 (0 while the layers give
 //                way to a pop-up of BMW's own)
 //   u_a    float alive 0..1: the deadman, animated by the renderer itself and multiplied into every alpha
 precision highp float;
@@ -28,8 +28,11 @@ float lamps(vec2 p) {
     float x = abs(p.x - 960.0), y = p.y - 355.0;
     return clamp(1.0 - 0.25 * min(min(x - 765.0, x - 882.0 + 0.0033 * y * y), min(y + 243.0, 65.0 - y)), 0.0, 1.0);
 }
-// straight-alpha output: brightness on the colour, the deadman and the start-up reveal on the alpha; 0.23.1: nothing in the place of BMW's
-// messages (Check Control: x 690..1280 from y 588 down, p the pixel on the panel) while it is open
-void finish(vec4 a, float shown, vec2 p) {
-    gl_FragColor = vec4(a.rgb / max(a.a, 0.0001) * u_t.z, a.a * u_a * shown * u_t.w * (1.0 - u_t.x * clamp(0.125 * min(303.0 - abs(p.x - 985.0), p.y - 580.0), 0.0, 1.0)));
+// 0.23.2 (the owner: "if the looks are cut off for BMW's lamps and messages, that is bad"): the place of a pixel of the panel in the look's own
+// drawing. While BMW has a message to show (Check Control: x 690..1280 from y 588 down) the whole look makes room for it: 0.88 of its size
+// about (960, 100), so it ends at y 586, whole; the model puts the layers' rectangles and the text layers at the same places (nsk_model.js ROOM)
+vec2 at(vec2 p) { vec2 o = vec2(960.0, 100.0); return o + (p - o) * (1.0 + 0.13636 * u_t.x); }
+// straight-alpha output: brightness on the colour, the deadman and the start-up reveal on the alpha
+void finish(vec4 a, float shown) {
+    gl_FragColor = vec4(a.rgb / max(a.a, 0.0001) * u_t.z, a.a * u_a * shown * u_t.w);
 }

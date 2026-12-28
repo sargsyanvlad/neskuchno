@@ -35,7 +35,7 @@ float num4(vec2 p, vec4 g, vec4 o, float h, float xs) {
 }
 
 void main() {
-    vec2 p = u_box.xy + v_uv * u_box.zw;
+    vec2 p = at(u_box.xy + v_uv * u_box.zw);
     vec4 acc = vec4(0.0);
     float dim = mix(0.40, 1.0, u_gw.y);
     vec2 q = p - u_gd.yz;
@@ -63,5 +63,5 @@ void main() {
         float c2 = chev(p - u_ch.xy - vec2(0.0, u_ch.z * 0.62), u_ch.z);
         put(acc, mix(zb, u_c3.rgb, step(0.9, u_ch.w)), max(cov(c1), cov(c2) * 0.55) * u_ch.w);
     }
-    finish(acc, 1.0, p);
+    finish(acc, 1.0);
 }

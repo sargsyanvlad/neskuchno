@@ -90,9 +90,9 @@ vec4 id8(vec2 p) {
 }
 
 void main() {
-    vec2 p = u_box.xy + v_uv * u_box.zw;
+    vec2 px = u_box.xy + v_uv * u_box.zw, p = at(px);
     vec4 acc = vec4(0.0), k = vec4(0.0);
     if (u_hv.y > 0.0) acc = id8(p) * u_hv.y;
     if (u_pv.x > 0.0) k = poker(p) * u_pv.x;
-    finish(k + acc * (1.0 - k.a), u_t.y * lamps(p), p);
+    finish(k + acc * (1.0 - k.a), u_t.y * lamps(px));
 }

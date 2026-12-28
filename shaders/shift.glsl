@@ -46,7 +46,7 @@ float icons(vec2 p) {
 }
 
 void main() {
-    vec2 p = u_box.xy + v_uv * u_box.zw;
+    vec2 px = u_box.xy + v_uv * u_box.zw, p = at(px);
     vec4 acc = vec4(0.0), l = vec4(0.0);
     if (u_sl.z > 0.0) {                                                   // M's rail and the triangles, grey and white
         vec2 m = p - u_sb.xy;
@@ -109,5 +109,5 @@ void main() {
         put(l, BAA, max(cov(max(bt, bp.x + hw - 2.0 * hw * max(sh, 0.0))) * step(0.0, sh), cov(ic)));
         l *= u_la.w;
     }
-    finish(l + acc * (1.0 - l.a), u_t.y * lamps(p), p);
+    finish(l + acc * (1.0 - l.a), u_t.y * lamps(px));
 }

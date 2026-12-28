@@ -605,7 +605,7 @@ const pkAt = (j, k) => {
 const PK_DIAL = [100, 63, 1720, 542];       // the mgauge layer's in POKER: both dials' faces and bands
 const PK_TICK = [150, 113, 1620, 442];      // the hexa layer's: their ticks and needles
 const PK_CHIP = [95, 58, 1730, 584];        // the assist layer's: the chips with their shadows, the box, the row's icons and separators
-const PK_CAR = [870, 526, 180, 126];        // the car (0.20.0: the isgauge layer's; isport's until then)
+const PK_CAR = [870, 526, 180, 132];        // the car (0.20.0: the isgauge layer's; isport's until then)
 /** POKER's layout: the read and gear layers' numerals give way to its text layers (their places for NO DATA, the LIMIT chip in the rev counter). */
 const pkLay = () => ({
     speed: { x: PK.speed[0], y: PK.speed[1], h: PK.speed[2], wg: 540, wd: 90 }, shelf: { a: 0 }, tray: { y: 190, a: 0 }, shift: { x: 960, y: 150, w: 300, h: 3, a: 0, n: 1, line: 1 },
@@ -1463,10 +1463,20 @@ class Follow {
     }
 }
 const FACTORY = { bottom: 652 };      // factory zone constant the layers rely on (shared/visible.js has the full set)
-const MSG_PLACE = [690, 588, 1280, 652];      // 0.23.1: BMW's own messages (shared/visible.js MESSAGES, shaders/common.glsl finish(); test/model.test.js holds the three together)
+const MSG_PLACE = [690, 588, 1280, 652];      // 0.23.1: BMW's own messages (shared/visible.js MESSAGES, the hole in shaders/bg.glsl; test/model.test.js holds the three together)
+// 0.23.2 (the owner: "if the looks are cut off for BMW's lamps and messages, that is bad"): while BMW has a message to show the whole look makes room for
+// it: at its size / (1 + k) (0.88) about (x, y), so what ends at y 652 ends at 586, over the message's box; nothing is cut, nothing goes. The shaders
+// draw it so (common.glsl at()), the layers' rectangles and the text layers move with it (roomAt); ms, steps: the way
+// there and back, in steps of two frames (every layer and word moves in each: at 30 a second it would be six times the busiest traffic)
+const ROOM = { x: 960, y: 100, k: 0.13636, ms: 450, steps: 7 };
+/** Where a box [x, y, w, h] of the look stands while it makes room (e: 0 none .. 1 all of it). */
+function roomAt(b, e) {
+    const s = 1 / (1 + ROOM.k * e);
+    return [ROOM.x + (b[0] - ROOM.x) * s, ROOM.y + (b[1] - ROOM.y) * s, b[2] * s, b[3] * s];
+}
 const RPM_TOP = 8000;       // 0.19.1: the rpm is shown up to here, each look's bar up to its own scale's end (the setting's 6000 stopped every bar at 6000, whatever the scale)
 const COOLANT_RANGE = [40, 130], OIL_RANGE = [40, 150], COOLANT_HOT = 115, OIL_HOT = 125;
-const rect4 = (x0, y0, x1, y1) => { const a = Math.max(0, Math.floor(x0)), b = Math.max(0, Math.floor(y0)), c = Math.min(1920, Math.ceil(x1)), d = Math.min(FACTORY.bottom, Math.ceil(y1)); return [a, b, c - a, d - b]; };
+const rect4 = (x0, y0, x1, y1) => { const a = Math.max(0, Math.floor(x0)), b = Math.max(0, Math.floor(y0)), c = Math.min(1920, Math.ceil(x1)), d = Math.min(720, Math.ceil(y1)); return [a, b, c - a, d - b]; };      // (rect() ends it at the strip)
 const grow = (b, d) => [b[0] - d, b[1] - d, b[2] + d, b[3] + d];
 const unionOf = (a, b) => (a ? [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])] : b);
 
@@ -1503,7 +1513,8 @@ class NskModel {
         this.mapOn = false;             // 0.19.0: HORIZON's map window is open (the engine decides, mapWindow())
         this.giving = false;            // a BMW pop-up is showing: every layer of ours turns transparent (the engine decides, giveWay())
         this.msgOn = false;             // 0.23.1: BMW's messages have their place at the bottom middle (the engine decides, messagePlace())
-        this.msg = 0;                   // how far it is open (0.12 s each way)
+        this.msg = 0;                   // how far it is open (ROOM.ms each way), eased:
+        this.room = 0;
         this.vis = 1;                   // 1 - how far we have given way (0.12 s each way)
         this.startup = { on: false, t: 0, sweep: false };
         this.reveal = 0;
@@ -1562,13 +1573,20 @@ class NskModel {
 
     /** A pop-up of BMW's own is showing (true) or gone (false): the layers turn transparent while it shows, the slot stays ours. */
     giveWay(on) { this.giving = !!on; }
-    /** 0.23.1: the place of BMW's own messages (Check Control, MSG_PLACE) is to be free (shared/nsk_messages.js decides): every layer is
-     *  see-through there, and a word of ours that reaches into it goes whole. at: at once (a Show). */
-    messagePlace(on, at) { this.msgOn = !!on; if (at) this.msg = on ? 1 : 0; }
-    /** Whether a box reaches into that place. */
-    _inMsg(b) { return b[0] < MSG_PLACE[2] && b[2] > MSG_PLACE[0] && b[1] < MSG_PLACE[3] && b[3] > MSG_PLACE[1]; }
-    /** The route card's arrow would be cut by it: the whole card goes while it is open (M's, CURVE's). */
-    _msgCard() { const R = this.msg > 0 ? this._routeShown() : null, A = R && R.at.arrow; return !!A && this._inMsg([A[0] - A[2], A[1] - A[2], A[0] + A[2], A[1] + A[2]]); }
+    /** 0.23.1: the place of BMW's own messages (Check Control, MSG_PLACE) is to be free (shared/nsk_messages.js decides): the background is
+     *  see-through there and (0.23.2) the whole look makes room for it (ROOM). at: at once (a Show). */
+    messagePlace(on, at) { this.msgOn = !!on; if (at) { this.msg = on ? 1 : 0; this.room = this.msg; } }
+    /** 0.23.2: the text layers' places on the panel, from the look's own (slots()): the same but while it makes room for a message. The heights are
+     *  the type's sizes; a slot's middle and its aligned edge stay the look's. */
+    placed(slots) {
+        const e = this.room;
+        if (!(e > 0)) return slots;
+        return slots.map((sl) => {
+            const r = roomAt([sl.x, sl.y, sl.w, sl.h], e), w = Math.max(1, Math.round(r[2])) + 4, h = Math.max(1, Math.round(r[3]));     // (4 px of room: its size is a whole number of px)
+            const x = sl.align === 'left' ? r[0] : sl.align === 'right' ? r[0] + r[2] - w : r[0] + (r[2] - w) / 2;
+            return Object.assign({}, sl, { x: Math.round(x), y: Math.round(r[1] + (r[3] - h) / 2), w: w, h: h });
+        });
+    }
     /** 0.19.0, HORIZON's map window (shared/nsk_map.js decides): open, the left card gives its place to the phone's map, drawn under our layers. */
     mapWindow(on) { this.mapOn = !!on; }
     /** Whether the look shown now has a place for it: HORIZON, chosen and settled, its start-up over, its widgets on. */
@@ -1625,7 +1643,8 @@ class NskModel {
         else if (this.bst === null || this.bstAge >= IS_PW.hold) { this.bstAge = 0; this.bst = this.in.boost; }
         this.now.step(dt, this.in);
         this.vis = clamp(this.vis + (this.giving ? -1 : 1) * dt / 120, 0, 1);
-        this.msg = clamp(this.msg + (this.msgOn ? 1 : -1) * dt / 120, 0, 1);
+        this.msg = clamp(this.msg + (this.msgOn ? 1 : -1) * dt / ROOM.ms, 0, 1);
+        this.room = Math.round(ease(Math.round(this.msg * ROOM.steps) / ROOM.steps) * 1000) / 1000;      // (as it is sent: the rectangles and the shaders agree)
         const ws = this.warm.step(dt, this.in, this.oilReady());          // tracked even with the line off, so turning it on shows the truth
         this.warmState = this._warmOn() ? ws : { phase: 'none', text: '', tone: 'ink' };
         this.view = this._view();
@@ -1686,8 +1705,12 @@ class NskModel {
     /** The layer rectangles. Every layer stops at y 652 (the bottom strip is never painted). */
     rect(layer) {
         // 0.19.1: whole pixels (ID8's card was 270.2 wide), and never over the strip, whatever a look asks for
-        const r = this._rect(layer).map(Math.round), over = r[1] + r[3] - FACTORY.bottom;
-        return over > 0 ? [r[0], r[1], r[2], r[3] - over] : r;
+        const r = this._rect(layer).map(Math.round), room = layer === 'bg' || r[2] <= 1 ? 0 : this.room;
+        if (!(room > 0)) { const over = r[1] + r[3] - FACTORY.bottom; if (over > 0) r[3] -= over; return r; }
+        // 0.23.2: making room for BMW's message (the background stays whole, a hidden layer its 1 px): what is drawn right down to the strip
+        // now ends over the message's place, with the soft edge the strip cuts off otherwise
+        const b = roomAt(r, room), over = b[0] < MSG_PLACE[2] && b[0] + b[2] > MSG_PLACE[0];
+        return rect4(b[0], b[1], b[0] + b[2], Math.min(b[1] + b[3], over ? FACTORY.bottom + (MSG_PLACE[1] - FACTORY.bottom) * room : FACTORY.bottom));
     }
     _rect(layer) {
         switch (layer) {
@@ -1742,8 +1765,8 @@ class NskModel {
         const L = V.L, th = L.th, lay = L.lay;
         const u = {};
         u.u_box = this.rect(layer);
-        // x (0.23.1): how far the place of BMW's messages is open, z: the brightness
-        u.u_t = [this.msg, this.reveal, clamp(this.dayLevel * (this.cfg.brightness / 100), 0.2, 1), this.vis];      // w: 0 while giving way to a BMW pop-up
+        // x (0.23.1): how far the place of BMW's messages is open (0.23.2: how far the look makes room for them), z: the brightness
+        u.u_t = [this.room, this.reveal, clamp(this.dayLevel * (this.cfg.brightness / 100), 0.2, 1), this.vis];      // w: 0 while giving way to a BMW pop-up
         const nl = this.cfg.nightLevel;
         const kNight = nl < 0.999 ? clamp((1 - this.dayLevel) / (1 - nl), 0, 1) : 0;
         const D = designOf(this.cfg);
@@ -2028,7 +2051,7 @@ class NskModel {
             u.u_uc = U ? U.slice(3) : [1, 0, 0, 1];
             if (!R) { u.u_ra = [0, 0, 1, 0]; u.u_rk = [0, 0, 0, 0]; u.u_rc = c4(th.ink, 0.38); u.u_rh = c4(th.accent, 0.95); u.u_rb = [0, 0, 0, 0]; return u; }
             const A = R.at.arrow, B = R.at.bar, t = R.turn;
-            u.u_ra = [A[0], A[1], A[2], (t || R.trip ? 1 : 0) * (this._msgCard() ? 1 - this.msg : 1)];
+            u.u_ra = [A[0], A[1], A[2], t || R.trip ? 1 : 0];
             u.u_rk = R.trip ? [7, 0, 0, 1] : routeDraw(t);          // (0.17.3: HORIZON's trip card: a road)
             u.u_rc = c4(th.ink, 0.38);
             u.u_rh = c4(this.to.key === 'hz' ? th.zoneC : th.accent, 0.95);     // (0.15.0: HORIZON's blue; 0.18.0: POKER's red, its accent)
@@ -2567,8 +2590,6 @@ class NskModel {
             t[rk[3]] = this.fit ? road : cut(rk[3], road);
         }
         const ma = q(this.reveal * this.vis * this._mt(V.L));
-        const cardGone = (this._msgCard() ? ROUTE_KEYS[this._widgetGroup(this.to.key)] : [])       // 0.23.1: under BMW's message place
-            .concat(this.msg > 0 && this.to.key === 'pk' ? ['tFL', 'tFR', 'tRL', 'tRR', 'wr6'] : []);     // POKER's four pressures, half of them there: all or none
         const words = this.fit ? [title, singer, road].concat(cvOn ? [title.toUpperCase(), singer.toUpperCase()] : []).filter(Boolean) : [];       // 0.19.1: the free words, made to fit their layers
         (slots || this.slots()).forEach((sl) => {
             if (words.length && words.indexOf(t[sl.key]) >= 0) t[sl.key] = this.fit.fit(t[sl.key], sl) || (t[sl.key] === singer || t[sl.key] === road ? '' : DASH);
@@ -2589,8 +2610,7 @@ class NskModel {
             if (pkG && PK_UNITS.indexOf(sl.key) >= 0) c[3] = t[sl.key] ? ma : 0;      // its gauges' units: readings, whatever the info setting
             if (M_KEYS.indexOf(sl.key) >= 0) c[3] = t[sl.key] ? ma : 0;  // whatever the info block's setting: these are readings
             if (X_KEYS.indexOf(sl.key) >= 0) c[3] = t[sl.key] ? sa : 0;
-            // 0.23.1: the place of BMW's messages open: a word that reaches into it goes, whole
-            if (this.msg > 0 && c[3] > 0 && (cardGone.indexOf(sl.key) >= 0 || (this._inMsg([sl.x, sl.y, sl.x + sl.w, sl.y + sl.h]) && (!this.fit || this._inMsg(this.fit.box(t[sl.key], sl)))))) c[3] = q(c[3] * (1 - this.msg));
+            if (this.room > 0 && this.to.key === 'm' && n % SCALE.n === SCALE.n - 1) c[3] = q(c[3] * (1 - this.room));      // 0.23.2: M's two 8s would stand in the cowl (BMW's turn signals) meanwhile
             out[sl.key] = { text: t[sl.key], color: c };
         });
         return out;
@@ -2973,6 +2993,6 @@ module.exports = {
     PAGES, PAGE_GROUP, parsePages, KEY_MAX, SONG2, ROUTE_KEYS, ROUTE_M, routeDraw,
     NskModel, MODES, DEFAULTS, MORPH_MS, STARTUP_MS, LAY, THEMES, INFO, INFO_SLOTS, INFO_LAYOUTS, DESIGNS,
     SCALE, SCALE_KEYS, M_KEYS, X_KEYS, A_KEYS, WR_KEYS, ASSIST_AT, BOOST, M_SIDE, M_F, MFONT, sq, lt, mt, it, iu, LT_ADV, MT_ADV, mY, CV_K, CV_A, LN, lnR, lnRo, MG, mgAt, MW,
-    LIM_PITCH, MSG_PLACE, IS_PW, psOf, HZ, hzY, HZ_RC, HZ_RU, HZ_MAP, PK, PK_RC, PK_RU, PK_SPEED, pkAt, pkSpeedU,
+    LIM_PITCH, MSG_PLACE, ROOM, roomAt, IS_PW, psOf, HZ, hzY, HZ_RC, HZ_RU, HZ_MAP, PK, PK_RC, PK_RU, PK_SPEED, pkAt, pkSpeedU,
     modeFromDrive, driveName, predictRedline, oilReadyAt, layoutText, layoutTab, layoutTemp, layoutNum, layoutSlots, numStyle, lerpTree, look, GLYPH, blendLook,
 };

@@ -55,7 +55,7 @@ vec4 suv(vec2 q) {
 }
 
 void main() {
-    vec2 p = u_box.xy + v_uv * u_box.zw;
+    vec2 p = at(u_box.xy + v_uv * u_box.zw);
     vec4 acc = vec4(0.0);
     float d0 = card(p, u_r0), d1 = card(p, u_r1), d2 = card(p, u_r2);
     vec4 r = d0 < d1 ? (d0 < d2 ? u_r0 : u_r2) : (d1 < d2 ? u_r1 : u_r2);           // the nearest card
@@ -71,5 +71,5 @@ void main() {
     vec2 dq = p - u_pg.xy;
     float k = clamp(floor(dq.x / 12.0 + 0.5 * u_pg.z), 0.0, u_pg.z - 1.0), dd = length(dq - vec2((k + 0.5 - 0.5 * u_pg.z) * 12.0, 0.0)), on = step(abs(k - u_pg.w), 0.5);
     put(acc, mix(vec3(1.0), u_c1.rgb, on), mix(cov(abs(dd - 2.4) - 0.6) * 0.6, cov(dd - 3.2), on) * u_i1.w);
-    finish(acc * u_i1.y, u_t.y, p);
+    finish(acc * u_i1.y, u_t.y);
 }

@@ -80,10 +80,10 @@ vec4 wing(vec2 p) {
 }
 
 void main() {
-    vec2 p = u_box.xy + v_uv * u_box.zw;
+    vec2 px = u_box.xy + v_uv * u_box.zw, p = at(px);
     vec4 acc = vec4(0.0);
-    if (u_hz.x > 0.0) acc = horizon(p) * u_hz.x * outOf(u_mp, p);
+    if (u_hz.x > 0.0) acc = horizon(p) * u_hz.x * outOf(u_mp, px);
     if (u_lv.x > 0.0) { vec4 l = road(p) * u_lv.x; acc = l + acc * (1.0 - l.a); }
     if (u_wa.x > 0.0) { vec4 l = wing(p) * u_wa.x; acc = l + acc * (1.0 - l.a); }
-    finish(acc, u_t.y * lamps(p), p);
+    finish(acc, u_t.y * lamps(px));
 }

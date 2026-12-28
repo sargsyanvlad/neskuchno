@@ -7,14 +7,14 @@ cluster-render (the cluster service of the idrive-apps project) and installed by
 
 > **Unofficial.** An independent hobby project, not affiliated with, endorsed by or connected to BMW AG. BMW and the names of its models are trademarks of their owners and are used here only to say which car this is for.
 
-> **Status: 0.23.1, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
+> **Status: 0.23.2, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
 > a software WebGL renderer that draws the app's real shaders. The pictures in `preview/` are not photos of a car. What must be checked on the car, and in what
 > order, is in [docs/PARKED_TEST_PLAN.md](docs/PARKED_TEST_PLAN.md). Read [docs/SAFETY.md](docs/SAFETY.md) before the first Show.
 >
 > **What the car has shown so far:** 0.2.0 blanked the whole cluster about 1.5 s after its first Show. 0.2.1 (a much lighter ribbon shader) ran once, parked, for about 18 s and
 > did not blank it. 0.3.0 fixed what that run showed (windows with bits of BMW's gauges, a dead right ribbon, an unreadable LIMIT line, BMW's media / tyre / trip widget gone);
 > 0.3.0 to 0.8.0 have not been run on the car; 0.9.0 ran once, standing in D (one photo, the cluster not blanked); 0.9.1 to 0.9.5 not yet; 0.9.6 or 0.9.7 ran parked on Dec 7 (M, every reading shown, the cluster not blanked);
-> 0.9.15's route card showed CarPlay's turns in the widget (Dec 9, the owner's word; no photo yet). 0.12.2 ran on Dec 10, standing in D during a CarPlay route (ID8 and LENS, a look taken out in 0.19.2; two photos, the cluster not blanked), AMBER on Dec 11 (one photo). On Dec 29 the owner reported of several looks on the car that BMW's PARK, AUTO H and lane departure lamps and the top of its messages were covered by our layers; 0.23.1 is made to leave them free.
+> 0.9.15's route card showed CarPlay's turns in the widget (Dec 9, the owner's word; no photo yet). 0.12.2 ran on Dec 10, standing in D during a CarPlay route (ID8 and LENS, a look taken out in 0.19.2; two photos, the cluster not blanked), AMBER on Dec 11 (one photo). On Dec 29 the owner reported of several looks on the car that BMW's PARK, AUTO H and lane departure lamps and the top of its messages were covered by our layers; 0.23.1 is made to leave them free, 0.23.2 without cutting anything off our looks.
 > If the cluster goes dark, press Hide, wait, and report.
 
 ![M, the default look and the car's Sport: this app's real shaders in a software renderer](preview/m_drive.png)
@@ -89,8 +89,8 @@ ID8, ID8 SPORT, CURVE, AMBER, HORIZON and POKER need a cluster-render that draws
 
 It writes nothing to the car and adds no warnings, telltales or messages of its own. It keeps its readings out of BMW's own zones (the top cowl, the
 AUTO H / PARK corner, the bottom telltale strip), and it never paints the bottom strip at all. Since 0.23.1 it paints nothing either where BMW's cluster
-lights its lamps (both upper sides: AUTO H, PARK, the lane departure warning, the brake's), and its layers leave the bottom middle free while the car
-has a Check Control message to show there (0.3.0 to 0.23.0 covered both on the car: do not drive with those versions). See [docs/SAFETY.md](docs/SAFETY.md).
+lights its lamps (both upper sides: AUTO H, PARK, the lane departure warning, the brake's), and the bottom middle is free while the car
+has a Check Control message to show there: since 0.23.2 the whole look makes room for it, a little smaller, nothing cut off (0.3.0 to 0.23.0 covered both on the car: do not drive with those versions). See [docs/SAFETY.md](docs/SAFETY.md).
 
 ## Install (mgu Store)
 

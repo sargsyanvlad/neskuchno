@@ -18,7 +18,7 @@ uniform vec4 u_c1;   // red (rgb), -
 uniform vec4 u_pw;   // 0.14.0: the power's and the torque's shares (0..1, -1: none), their bars' middle y
 
 void main() {
-    vec2 p = u_box.xy + v_uv * u_box.zw;
+    vec2 px = u_box.xy + v_uv * u_box.zw, p = at(px);
     vec4 acc = vec4(0.0);
     vec3 R = u_c1.rgb, hot = vec3(1.0, 0.52, 0.32);
     float k = u_rb.w, nk = inversesqrt(1.0 + k * k);
@@ -65,5 +65,5 @@ void main() {
     // the bars: b the lower one (the torque's), w px right of the widget's edge, lit to the share of its length; er: px left of the hairline's right end
     float b = step((u_pw.z + u_pw.w) * 0.5, p.y), wu = u - 262.0, er = u_rh.y - p.x;
     put(acc, u_c0.rgb * max(0.13, step(wu, mix(u_pw.x, u_pw.y, b) * (er + wu))), cov(abs(p.y - mix(u_pw.z, u_pw.w, b)) - 3.0) * step(0.0, wu * er) * step(2.5, mod(wu, 11.0)));
-    finish(acc * u_ra.x, u_t.y * lamps(p), p);
+    finish(acc * u_ra.x, u_t.y * lamps(px));
 }

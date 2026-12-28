@@ -3,8 +3,8 @@
  * nsk_messages.js - when BMW's own messages (Check Control: "Door open", "Outside temperature below 3", a tyre's fault ...) need their place
  * at the bottom middle of the cluster (0.23.1; the owner, Dec 29 2026: they came up under Neskuchno's layers, cut off at their edge).
  *
- *   - Neskuchno shows no message of its own and repeats none: while the place is open none of its layers paints there (shaders/common.glsl
- *     finish(), shared/visible.js MESSAGES), so BMW's own message shows whole.
+ *   - Neskuchno shows no message of its own and repeats none: while the place is open none of its layers paints there (shared/visible.js
+ *     MESSAGES; since 0.23.2 the whole look makes room, a little smaller: nsk_model.js ROOM), so BMW's own message shows whole.
  *   - The car's list of messages: KombiIF.statusMenuCCMessage, three members ending in Message1..3: a number while a message is listed, 0 or
  *     65534 an empty place, 65535 not available. Another app's author saw on a G20 that a pop-up's number is listed exactly while it shows, and that
  *     some stay listed after it (their notes, MIT, facts only). NOT seen on this car yet: every new value is logged.

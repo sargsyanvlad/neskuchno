@@ -88,6 +88,8 @@ test('traffic: nothing sent while nothing changes; the worst case stays far unde
     assert.ok(t.driving.perSecond < 200, 'driving ' + t.driving.perSecond);
     assert.ok(t.worstCase.perSecond < 450, 'worst ' + t.worstCase.perSecond);
     assert.ok(t.modeChange.bytesPerSecond < 100 * 1024);
+    assert.ok(t.message.messages < 450, 'making room for BMW\'s message, half a second: ' + t.message.messages);
+    assert.ok(t.message.messages > 100, 'it was measured: ' + t.message.messages);
     assert.ok(t.startup.perSecond < 300);
 }, 60000);
 

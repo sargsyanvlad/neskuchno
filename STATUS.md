@@ -30,6 +30,28 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 29 2026 (0.23.2, on the bench only): **no look cut off for BMW's lamps and messages** (the owner, of 0.23.1: "if the looks are cut off for BMW's lamps
+and messages, that is bad"; and the demo did not show either).
+- **What 0.23.1 did.** While BMW's message place was open it cut a box out of every layer: M's rev counter's foot and its road, ID8 SPORT's red bar, POKER's
+  car and tyres, AMBER's bottom line, CURVE's haze; every word that reached into it went, M's and CURVE's route card with them.
+- **Now the look makes room.** It becomes 0.88 of its size about (960, 100) in 0.45 s, so what ends at BMW's strip (y 652) ends at y 586, over the message's
+  place (y 588); every scale, number and route card stays, at the same place in the look. It goes back to its full size 3 s after the message, as before
+  (`ROOM`, `roomAt()`, `room`, `rect()`, `placed()` in the model; `at()` in `shaders/common.glsl`; the text layers get their smaller rectangles, their
+  type follows the height). Only the background, which covers the panel, is see-through there, softly (28 px).
+- **M's two 8s** wait meanwhile: at the smaller size they would stand in the cowl, where BMW's turn signals light.
+- **In doubt it is small.** The place is open until this car's list has carried a message once, and whenever the list is not known: the look then stands at
+  0.88 all the time. If the car does not send the list at all, it always will: whole, 12 % smaller.
+- **The sides.** HORIZON's sky faded into BMW's lamps' place with a visible step; it goes dark softly before it now. The map window (0.19.0) keeps its place
+  on the panel, since the map under it does not move.
+- **Traffic:** the way there and back goes in 7 steps (about 15 a second) and moves only the words that show: 401 messages in half a second on the bench, 0
+  after it (`docs/BUDGET.md`).
+- **The web demo** shows BMW's lamps (PARK, AUTO H, the lane departure warning, still or blinking) and its messages, a sketch of this page alone under our
+  layers, so what is seen of it is what our layers leave free. The app draws none of it.
+- `test/model.test.js`: the shaders' `at()` and the background's place held to the model; every word of every look, on every page, with a route and the
+  assistants, there while the place is open, whole, and clear of the message, the lamps, the cowl and the hood. No new layer or signal. The geometry at the
+  full size is 0.23.1's.
+- **Not seen on this car:** test plan step 44.
+
 Dec 29 2026 (0.23.1, on the bench only): **BMW's own lamps and messages no longer covered** (the owner, of the car, in several looks; the version not said: "some of the factory
 signals do not work": PARK burns red at the top right of the factory cluster, "in some of ours there is nothing, in some it lights and goes"; Auto Hold
 cannot be seen; the lane departure warning's green icon does not light; "the main thing": BMW's messages at the bottom middle, "Outside temperature below

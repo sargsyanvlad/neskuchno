@@ -58,14 +58,14 @@ const SECTIONS = [
         ['page_pk_cons', 'POKER\'s widget: the current consumption (0.23.0)'],
         ['page_pk_trip', 'POKER\'s widget, one BC press: the trip'],
     ]],
-    ['The place of BMW\'s own messages (0.23.1)', 'While the car lists a Check Control message (or its list is not known) nothing of ours is at the bottom middle, so BMW\'s own shows whole; a word of ours that reaches into it goes meanwhile.', [
-        ['msg_m', 'M: the road and the numerals at the rev counters\' feet gone meanwhile (its route card too)'],
-        ['msg_id8', 'ID8: the route card without its street'],
+    ['The place of BMW\'s own messages (0.23.1, 0.23.2)', 'While the car lists a Check Control message (or its list is not known) nothing of ours is at the bottom middle, so BMW\'s own shows whole. Since 0.23.2 the whole look makes room for it, at 0.88 of its size: nothing of it is cut or gone (0.23.1 cut a box out of it).', [
+        ['msg_m', 'M with its route card (its two 8s wait: they would stand where BMW has its turn signals)'],
+        ['msg_id8', 'ID8 with its route card'],
         ['msg_id8m', 'ID8 SPORT'],
-        ['msg_curve', 'CURVE (its route card gone meanwhile)'],
-        ['msg_amber', 'AMBER: the assistants under the road gone meanwhile'],
+        ['msg_curve', 'CURVE with its route card'],
+        ['msg_amber', 'AMBER with the assistants under the road'],
         ['msg_hz', 'HORIZON'],
-        ['msg_pk', 'POKER: the tyres\' pressures gone meanwhile'],
+        ['msg_pk', 'POKER with the assistants and the tyres\' pressures'],
     ]],
     ['Cruise control and speed limit (0.9.0)', 'The set speed of the cruise control (green when it holds it, grey in standby; the speed limiter white), the speed limit sign the car shows and the lane keeping (a steering wheel between two lane lines, green or grey, solid or dashed, as the car\'s own), on every look, from the car\'s display data (read only; whether this car sends them is not verified). While the car warns (a yellow or red wheel, a critical cruise control) Neskuchno draws nothing of its own: the warning is BMW\'s. While BMW shows its assisted driving view the layers turn see-through (setting assistView), as they do for BMW\'s pop-ups.', [
         ['assist_m', 'M: lane keeping (green), the sign and the set speed under the speed'],

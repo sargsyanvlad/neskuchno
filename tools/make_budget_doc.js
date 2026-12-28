@@ -91,6 +91,7 @@ async function build() {
     row('Driving: rpm and speed change every tick', traffic.driving);
     row('Worst case: rpm, speed and both temperatures change every tick', traffic.worstCase);
     row('A mode change (about 1.1 s, one look\'s layers fade into the other\'s)', traffic.modeChange);
+    row('BMW shows a message: the look makes room for it (half a second, ' + traffic.message.messages + ' messages in all)', traffic.message);
     row('The first 3 s after Show (start-up animation)', traffic.startup);
     P();
     P('The deadman re-arms its animations every 2.5 s (' + (L.length + nText) + ' small messages with the info block, ' + L.filter((l) => !l.info && !l.text).length + ' without).');

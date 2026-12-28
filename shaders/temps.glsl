@@ -48,12 +48,12 @@ vec4 poker(vec2 p) {
     return z;
 }
 void main() {
-    vec2 p = u_box.xy + v_uv * u_box.zw;
+    vec2 p = at(u_box.xy + v_uv * u_box.zw);
     vec4 acc = vec4(0.0);
     row(acc, p, u_ta, u_da, u_oa, u_la, u_ba, u_c0.rgb, u_c0.a, SP_COOLANT, 0.5);
     row(acc, p, u_tb, u_db, u_ob, u_lb, u_bb, u_c1.rgb, u_c1.a, SP_OIL, 0.5);
     vec2 w = p - u_bb.xy - vec2(u_wm.x * u_bb.z, 0.0);                             // where the oil counts as warm: a tick across the bar
     put(acc, u_c2.rgb, cov(abs(w.x) - 0.9) * cov(abs(w.y) - 4.0) * u_wm.y * u_c1.a);
     if (u_wm.z > 0.0) { vec4 z = poker(p) * u_wm.z; acc = z + acc * (1.0 - z.a); }
-    finish(acc, 1.0, p);
+    finish(acc, 1.0);
 }

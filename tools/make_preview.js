@@ -197,7 +197,7 @@ function dump(name, m, def) {
             samplers: shaders.layers[SHADER[l]].uniforms.filter((u) => u.type === 'sampler2D').map((u) => u.name),
         })),
         // the info block's text layers as the engine makes them (cluster-render lays them out; tools/render.py draws them with the same font)
-        texts: (() => { const inf = m.info(); return m.slots().map((sl) => ({ key: sl.key, x: sl.x, y: sl.y, w: sl.w, h: sl.h, align: sl.align, spacing: sl.spacing,
+        texts: (() => { const inf = m.info(); return m.placed(m.slots()).map((sl) => ({ key: sl.key, x: sl.x, y: sl.y, w: sl.w, h: sl.h, align: sl.align, spacing: sl.spacing,
             font: sl.font || '', text: inf[sl.key] ? inf[sl.key].text : '', color: inf[sl.key] ? inf[sl.key].color : [0, 0, 0, 0] })); })(),
     };
 }
