@@ -30,26 +30,29 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
-Dec 28 2026 (0.21.0, on the bench only): **M redrawn after the owner's photo** (the owner sent a photo of an M cluster and four points: the fuel in place
-of the coolant in the left corner; the coolant in place of the oil in the right one; the oil's temperature and the boost where the tyres were; the trip and
-the music, which the widget on the right lacked). Neskuchno's own drawing, no BMW badge.
-- **The corners**: the fuel on the left (0, 1/2, 1, a red end by the 0, a pump), the coolant on the right (50, 90, 130 °C, blue by the 50, red from 115, a
-  thermometer), each an arc with a needle; no needle without the reading.
-- **The left wing**: the oil's temperature (50-150 °C, red from 125, the warm-up's mark) and the turbo's boost (0-1 bar; a bar past its end stays full, the
-  number goes on), each an icon and a number over a slanted bar. Under them the speed limit sign, as before.
+Dec 28 2026 (0.21.0, on the bench only): **M's readings rearranged after the owner's photo, its geometry as it was** (the owner sent a photo of an M
+cluster and four points: the fuel in place of the coolant in the left corner; the coolant in place of the oil in the right one; the oil's temperature and
+the boost where the tyres were; the trip and the music, which the widget on the right lacked). A first version of 0.21.0 redrew the rev counters, the
+wings and the arcs after the photo too; the owner: "it does not match the picture; the old geometry did not even need changing". So Dec 5 2026's drawing is
+back: the rev counters, the rail and its triangles, the wings' glass, the road and the corner arcs are 0.20.0's, and only what they show changed.
+- **The corners**, in the same arcs with the same words, numbers and needles: the fuel on the left (`FUEL`, the litres in the tank, the mark past the low
+  end red), the coolant on the right (`COOLANT`, 50-130 °C, blue at the cold end, red from 115). A small pump and a thermometer beside them, as in the photo.
+- **The left wing**, where the tyres were: the oil's temperature (50-150 °C, red from 125, the warm-up's mark) and the turbo's boost (0-1 bar; a bar past its
+  end stays full, the number goes on): the two bars the right wing had for the averages, mirrored, each with an icon and its number over it. Under them
+  the speed limit sign, as before.
 - **The right wing**: the trip (its time in the header; its length, the average speed and the average consumption, each with an icon) and under it now
   playing, both at once. **The BC button** puts the tyres (pressures, temperatures round the four wheels) in the trip's place and back; the music stays. The
-  pages are `trip` and `tyres` (`PAGES.m`); a saved `avg` or `media` reads as the trip.
-- **The rev counters**: a thin white rim with longer ticks at the even thousands, grey glass with a light edge up to the rpm, a hatched red bar on it and a
-  red glow with a fine grid over it; the red end and the amber before it from the predicted limit, as before. Under the gear a thin line with slanted ends.
-- **The wings' outline** is a closed glass shape (`bg`), the road under the speed went; the route's card keeps its place there.
-- **No new layer or signal** (64 of 64): the oil's and the boost's bars are a part of `horizon` (`u_wa`, `u_wb`; 2890 tokens, now the largest), their icons
-  of `shift` (`u_sl.x`), the trip's of `bg` (`u_wp`), the arcs of `mgauge`. The boost is POKER's signal: **it is not known whether this car sends it**; a
-  dash and an empty bar without it. M's consumption and speed bars went; the average consumption is a line of the trip.
-- The start-up sends as little as before (298 messages a second at most, the test's bound is 300): the wings' texts come up in steps of a tenth.
-- Every other look is as in 0.20.0: 36 of their pictures compared, no pixel more than 2 of 255 away. Five pictures of ID8 SPORT (the start-up, parked, cold
-  oil, stale signals, the cool-down) had stayed as before 0.20.0; they are drawn again.
-- Not in it though in the photo: the clock, the outside temperature and the range (BMW's strip shows them), the odometer (Neskuchno has no such signal).
+  pages are `trip` and `tyres` (`PAGES.m`); a saved `avg` or `media` reads as the trip. The LIMIT chip and the warm-up line, in that wing until now, are
+  under the drive mode between the rev counters.
+- **No new layer or signal** (64 of 64): the oil's and the boost's bars are a part of `horizon` (`u_wa`, `u_wb`), their icons of `shift` (`u_sl.x`), the
+  arcs and the right wing's lines and icons of `mgauge` (`u_wp`), the pump and the thermometer of `bg` (`u_w.w`; 2979 tokens, now the largest). The boost
+  is POKER's signal: **it is not known whether this car sends it**; a dash and an empty bar without it.
+- **Less is sent**: the layers of looks that do not show (`temps`' rows, POKER's shares in `mgauge` and `temps`) no longer send a reading that nobody sees:
+  290 messages a second at the worst (446 in 0.20.0), 281 in the start-up.
+- Every other look is as in 0.20.0: 36 of their pictures compared, no pixel more than 2 of 255 away. Five pictures of ID8 SPORT (the start-up, parked, cold oil, stale signals, the cool-down) had stayed as before
+  0.20.0; they are drawn again.
+- Not in it though in the photo: the numerals along the corner arcs (the number is inside, as M has had it), the clock, the outside temperature and the range
+  (BMW's strip shows them), the odometer (Neskuchno has no such signal), BMW's badge.
 - Not seen on the car: all of it (test plan step 40).
 - Tests: 239, also on Node 8.16.2; zones: 0 violations on 75 scenes and 84 mid-change ones.
 

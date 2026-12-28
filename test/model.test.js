@@ -200,7 +200,7 @@ test('the ribbons are gone (0.9.6; no look drew them after SPORT went, Dec 7 202
 });
 
 const unsq = (t) => t.replace(/[\ue000-\ue07f]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xe000));     // the M font's squared numerals, read back
-test('M (0.6.0; 0.21.0 after the owner\'s photo): the mside layer draws both rev counters (boomerangs, the rpm along the rim), mgauge the fuel\'s and the coolant\'s corner arcs, horizon the oil\'s and the boost\'s bars, bg the trip\'s icons', () => {
+test('M (0.6.0; 0.21.0 after the owner\'s photo): the mside layer draws both rev counters (boomerangs, the rpm along the rim), mgauge the fuel\'s and the coolant\'s corner arcs, the trip\'s icons, horizon the oil\'s and the boost\'s bars', () => {
     const car = Object.assign({}, CAR, { rpm: 3500, speed: 134, gear: 4, oil: 104, coolant: 93, fuel: 41.5, boost: 0.62 });
     const m = mk({ modeSource: 'manual', manualMode: 'M' }, car);
     assert.ok(m.to.twin && m.to.ms === 1);
@@ -239,17 +239,16 @@ test('M (0.6.0; 0.21.0 after the owner\'s photo): the mside layer draws both rev
     assert.strictEqual(inf.bstL.text, '1/min x 1000');
     assert.strictEqual(unsq(inf.mSpeed.text), '134');
     assert.strictEqual(inf.mOilV.text, '104 °C');
-    assert.strictEqual(inf.mCoolV.text, '0.6 bar');
-    assert.strictEqual(inf.mCoolL.text, '°C', 'by the coolant\'s arc');
-    assert.deepStrictEqual(['wr0', 'wr1', 'wr2', 'wr3', 'wr4', 'wr5'].map((k) => unsq(inf[k].text)), ['0', '1/2', '1', '50', '90', '130'], 'the corner arcs\' numerals');
+    assert.deepStrictEqual([inf.mCoolV.text, inf.mCoolL.text], ['93', '°C'], 'the coolant in the right arc, over its unit');
+    assert.deepStrictEqual(['wr0', 'wr1', 'wr2', 'wr3', 'wr4', 'wr5'].map((k) => inf[k].text), ['42', 'L', 'FUEL', 'COOLANT', '0.6 bar', ''], 'the fuel in the left arc over its unit, the arcs\' words, the boost over its bar');
     assert.ok(inf.mGear.color[3] > 0.99);
     const p = mk({ modeSource: 'manual', manualMode: 'M' }, Object.assign({}, car, { stage: 'P' })).info();
     assert.strictEqual(unsq(p.mGear.text), 'P');
     assert.strictEqual(p.bstV.text, '', 'no number beside P');
-    const st = mk({ modeSource: 'manual', manualMode: 'M' }, Object.assign({}, car, { speed: null, coolant: null, oil: null, boost: null, rpm: null })).info();
+    const st = mk({ modeSource: 'manual', manualMode: 'M' }, Object.assign({}, car, { speed: null, coolant: null, oil: null, boost: null, fuel: null, rpm: null })).info();
     assert.strictEqual(unsq(st.mSpeed.text), '--');
     assert.strictEqual(st.mUnit.text, '', 'NO DATA (the read layer) instead of the unit');
-    assert.deepStrictEqual([st.mOilV.text, st.mCoolV.text], ['— °C', '— bar']);
+    assert.deepStrictEqual([st.mOilV.text, st.wr4.text, st.mCoolV.text, st.wr0.text], ['— °C', '— bar', '—', '—']);
     assert.strictEqual(mk({ modeSource: 'manual', manualMode: 'M' }, Object.assign({}, car, { rpm: null })).uniforms('mside').u_st[0], -1, 'no rpm: no fill, no bar');
     // the corner arcs (0.21.0): the fuel's share of the tank, the coolant's of its range; the left wing's bars: the oil's, the boost's, the oil's hot
     // mark and its warm one; none: -1 (no needle, nothing lit)
@@ -266,22 +265,27 @@ test('M (0.6.0; 0.21.0 after the owner\'s photo): the mside layer draws both rev
     const w2 = mk({ modeSource: 'manual', manualMode: 'M' }, W);
     assert.deepStrictEqual(text(w2, T), ['TRIP', '3:17 h', '284 km', 'Ø 76 km/h', 'Ø 7.1 l/100 km', 'Nightcall', 'Kavinsky']);
     assert.deepStrictEqual(text(m, T).slice(1), ['— h', '— km', 'Ø — km/h', 'Ø — l/100km'.replace('100km', '100 km'), '—', '']);
-    assert.deepStrictEqual([w2.uniforms('bg').u_wp, w2.uniforms('horizon').u_wa, w2.uniforms('shift').u_sl], [[1, 1, 0, 0], [1, 0, 0, 0], [1, 0, 1, 0]], 'its hairlines and icons, the left wing\'s bars and icons');
+    assert.deepStrictEqual([w2.uniforms('mgauge').u_wp, w2.uniforms('horizon').u_wa, w2.uniforms('shift').u_sl], [[1, 1, 0, 0], [1, 0, 0, 0], [1, 0, 1, 0]], 'its hairlines and icons, the left wing\'s bars and icons');
     // the info block's setting off: the right wing goes; the arcs and the left wing's bars are readings, they stay
     const off = mk({ modeSource: 'manual', manualMode: 'M', info: false }, W), oi = off.info();
-    assert.deepStrictEqual(off.uniforms('bg').u_wp, [0, 0, 0, 0]);
+    assert.deepStrictEqual(off.uniforms('mgauge').u_wp, [0, 0, 0, 0]);
     assert.ok(T.every((k) => oi[k].color[3] === 0), 'no words in the right wing: ' + T.map((k) => oi[k].color[3]));
-    assert.ok(['mOilV', 'mCoolV', 'sn1', 'rn3', 'wr0', 'wr5'].every((k) => oi[k].color[3] > 0) && off.uniforms('horizon').u_wa[0] === 1, 'the readings stay');
+    assert.ok(['mOilV', 'mCoolV', 'sn1', 'rn3', 'wr0', 'wr4'].every((k) => oi[k].color[3] > 0) && off.uniforms('horizon').u_wa[0] === 1, 'the readings stay');
     // the shaders draw the wings where the model puts their words (MW, MG)
     const src = (f) => require('fs').readFileSync(require('path').join(__dirname, '..', 'shaders', f + '.glsl'), 'utf8'), f1 = (v) => (v % 1 ? String(v) : v.toFixed(1));
     const G = M.MW, has = (f, x) => assert.ok(src(f).indexOf(x) >= 0, f + '.glsl: ' + x);
-    has('horizon', 'vec2(' + f1(G.bar.x) + ', ' + f1(G.bar.top[0]) + ' + ' + f1(G.bar.top[1] - G.bar.top[0]) + ' * two)');
-    has('horizon', '(e.x - e.y * ' + f1(G.bar.lean) + ') / ' + f1(G.bar.w));
+    has('horizon', 'vec2(' + f1(G.bar.x) + ', ' + f1(G.bar.y[0]) + ' + ' + (G.bar.y[1] - G.bar.y[0]).toFixed(1) + ' * two)');
+    assert.strictEqual(src('horizon').split(f1(G.bar.w)).length - 1, 4, 'the bars\' width');
+    has('horizon', 'floor(e.x / ' + G.bar.w / 4 + ' + 0.5) * ' + G.bar.w / 4);
     has('shift', 'vec2(' + f1(G.icon[0][0]) + ', ' + f1(G.icon[0][1]) + ' + ' + f1(G.icon[1][1] - G.icon[0][1]) + ' * two)');
-    has('bg', 'vec2(mix(' + f1(G.hair[0][2]) + ', ' + f1(G.hair[1][2]) + ', dn) - p.x, p.y - mix(' + f1(G.hair[0][1]) + ', ' + f1(G.hair[1][1]) + ', dn))');
-    has('bg', 'vec2(' + f1(G.rows.x - G.rows.icon) + ', mix(' + f1(G.rows.y[0]) + ' + ' + f1(G.rows.y[1] - G.rows.y[0]) + ' * w, ');
-    has('bg', '(x - ' + f1(G.wing.side[0]) + ') * ' + G.wing.side[2] + ' - (p.y - ' + f1(G.wing.side[1]) + ') * ' + G.wing.side[3] + ', ' + f1(G.wing.r[0]));
-    has('bg', 'corner(w, ' + f1(G.wing.foot) + ' - p.y, ' + f1(G.wing.r[1]) + ')');
+    has('mgauge', 'vec2(mix(' + f1(G.hair[0][2]) + ', ' + f1(G.hair[1][2]) + ', dn) - p.x, p.y - mix(' + f1(G.hair[0][1]) + ', ' + f1(G.hair[1][1]) + ', dn))');
+    has('mgauge', 'vec2(' + f1(G.rows.x - G.rows.icon) + ', mix(' + f1(G.rows.y[0]) + ' + ' + f1(G.rows.y[1] - G.rows.y[0]) + ' * w, ');
+    has('bg', 'corners(p - vec2(' + f1(M.MG.icon[0][0]) + ', ' + f1(M.MG.icon[0][1]) + '))');
+    has('bg', 'o.x -= ' + f1(M.MG.icon[1][0] - M.MG.icon[0][0]) + ';');
+    // the owner (Dec 28 2026: "the old geometry needed no change"): the arcs one the other's mirror image, the left wing's bars the mirror image of the
+    // averages' in the right one until 0.20.0 (x 1503.2, w 217.8), the wings' road back
+    assert.ok(Math.abs(G.bar.x + G.bar.w + 1503.2 - 1920) < 0.05 && M.MG.icon[0][0] + M.MG.icon[1][0] === 1920);
+    assert.deepStrictEqual([m.uniforms('bg').u_mw.slice(0, 2), m.uniforms('bg').u_w[3], mk({ modeSource: 'manual', manualMode: 'ID8' }, car).uniforms('bg').u_w[3]], [[1, 1], 1, 0], 'the wings, the road and the icons beside the arcs');
     assert.ok(G.rows.y[2] - G.rows.y[1] === G.rows.y[1] - G.rows.y[0]);
     // the shaders' own gear, speed and temperature rows give way to the text layers ...
     assert.strictEqual(m.uniforms('read').u_nv[0], 0);
@@ -359,7 +363,7 @@ test('the 0.9.0 looks: each draws with its own layer (hexa: ID8; isport, isrev a
         m.configure({ modeSource: 'manual', manualMode: 'M' });
         for (let i = 0; i < 80; i++) m.step(33, CAR);
         ls.forEach((l) => {
-            assert.deepStrictEqual(m.rect(l), l === 'horizon' ? [190, 288, 232, 152] : [0, 0, 1, 1]);      // (0.21.0: the bars in M's left wing)
+            assert.deepStrictEqual(m.rect(l), l === 'horizon' ? [194, 276, 228, 144] : [0, 0, 1, 1]);      // (0.21.0: the bars in M's left wing)
             assert.strictEqual(alpha(m, l), 0, mode + ' -> M: ' + l + ' alpha 0');
         });
     });
@@ -944,7 +948,7 @@ test('HORIZON (0.15.0): the rpm as dawn on the horizon (the horizon layer; its s
     const d = t(n), un = n.uniforms('horizon');
     assert.deepStrictEqual([d.mCoolV, d.mOilV, d.wr1, d.wr3, un.u_hz[1], un.u_hb], ['\u2014', '\u2014', '\u2014', '\u2014', '\u2014', -1, [-1, -1, -1, -1]].filter((x, j) => j !== 4), 'dashes, no light, empty tracks');
     const off = mk({ modeSource: 'manual', manualMode: 'M' }, car);
-    assert.deepStrictEqual([off.rect('horizon'), off.uniforms('horizon').u_hz, off.uniforms('bg').u_mw[2]], [[190, 288, 232, 152], [0, -1, 1, 0], 0], 'M: none of it (and none left over; 0.21.0: M\'s left wing\'s bars in the layer)');
+    assert.deepStrictEqual([off.rect('horizon'), off.uniforms('horizon').u_hz, off.uniforms('bg').u_mw[2]], [[194, 276, 228, 144], [0, -1, 1, 0], 0], 'M: none of it (and none left over; 0.21.0: M\'s left wing\'s bars in the layer)');
     assert.strictEqual(mkNoText({ modeSource: 'manual', manualMode: 'HORIZON' }, car).to.key, 'm', 'without text layers: M');
 });
 

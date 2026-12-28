@@ -31,9 +31,10 @@ const WORST = { lbl1: 'TYRES \u00b7 KPA', tFL: '2.4', tFR: '240', tRL: '35', tRR
 const WORST_M = { mGear: M.sq('8'), mSpeed: M.sq('388'), mUnit: 'km/h', mCoolL: 'COOLANT', mCoolV: '215 \u00b0C', mOilL: 'OIL', mOilV: '215 \u00b0C',
     drv: 'COMFORT PLUS  \u00b7  S', bstL: 'BOOST', bstV: '254 kPa',      // 0.7.0: the drive label, the boost (SPORT's in kPa until Dec 7 2026)
     wrm: null };                                                          // 0.8.0: the warm-up line: the widest of WRM below
-// M (0.21.0): the oil's and the boost's numbers with their units (a dash without), \u00b0C by the coolant's arc, the right wing's header (by the page),
-// the rev counters' unit or READY / OFF, the gear's number left of D (the corner arcs' numerals, wr0..wr5, as they are)
-const WORST_MS = { mOilV: ['215 \u00b0C', '-40 \u00b0C', '\u2014 \u00b0C'], mCoolV: ['2.0 bar', '-0.8 bar', '\u2014 bar'], mCoolL: ['\u00b0C'], bstL: ['1/min x 1000', 'READY', 'OFF'], bstV: [M.sq('8')], mGear: [M.sq('D')],
+// M (0.21.0): the coolant's number over its unit in the right arc, the fuel's in the left one (wr0, wr1; their words wr2, wr3 as they are), the oil's
+// and the boost's numbers with their units over their bars (mOilV, wr4), each a dash without a value; the right wing's header (by the page), the rev
+// counters' unit or READY / OFF, the gear's number left of D
+const WORST_MS = { mOilV: ['215 \u00b0C', '-40 \u00b0C', '\u2014 \u00b0C'], wr4: ['2.0 bar', '-0.8 bar', '\u2014 bar'], mCoolV: ['215', '-40', '\u2014'], mCoolL: ['\u00b0C'], wr0: ['83', '\u2014'], bstL: ['1/min x 1000', 'READY', 'OFF'], bstV: [M.sq('8')], mGear: [M.sq('D')],
     mOilL: (pg) => (pg === 'tyres' ? ['TYRES \u00b7 KPA', 'TYRES \u00b7 BAR', 'TYRES \u00b7 PSI'] : ['TRIP']) };
 const INFO_KEYS = M.INFO_SLOTS.map((sl) => sl.key);
 // ID8 SPORT (Dec 6 2026): each reading the widest of what it can show

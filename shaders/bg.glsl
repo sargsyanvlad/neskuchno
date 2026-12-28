@@ -3,48 +3,50 @@
 // Whole since 0.3.0: the three windows of 0.2.x showed only bits of BMW's own gauges on the car, BMW's telltales are drawn over
 // the panel anyway, and its media / trip widget cannot be shown through a window (shared/visible.js). The layer stops at
 // y = 652: BMW's bottom strip (range, clock, drive mode, the gear letter) is never painted.
-// M (Dec 5 2026; 0.21.0 after the owner's photo of an M car's cluster): two wings of dark glass behind the side readings, each in one thin closed
-// line: its top edge rising towards the rev counters (a cubic), its outer side slanting in under a round corner past the corner arc, its foot
-// level at y 591; it fades out towards the rev counters. (The road running towards the speed between their feet went with 0.21.0: the photo has
-// none.) In the right one the hairlines and the icons of the trip's lines and of now playing, their words text layers. Still: nothing moves.
+// M (Dec 5 2026, after the owner's ID7 Sport picture): two wings of dark glass behind the side readings, their top edge rising towards the rev
+// counters (a cubic fitted to the picture), their inner side following the rev counters' housing; between the rev counters' feet the road
+// running towards the speed: a glass shoulder each side and light streaks from a vanishing point under the speed. Still: nothing moves.
+// 0.21.0: the icons beside its corner arcs.
 // HORIZON (0.15.0): its sky over the horizon's line (y = 468 + 16 ((x - 960) / 860)², shared/nsk_model.js's HZ), lighter downwards, its last
 // band brighter still, a black floor under it with faint lines to the vanishing point (19, fainter outwards) and four across; still too (its
 // light, the rpm, is the horizon layer's).
 // POKER (0.18.0, redrawn after the owner's picture; a card table in lines from 0.16.0 to 0.17.3): near black, a dark red glow behind the
 // drive mode's box and the cards; between the dials' feet a red horizon over the road: its line flat over the middle and falling at its
-// ends, brightest in the middle, a red glow over it, darker under it, and the road's two edges from a vanishing point under the speed (the car on it is
+// ends, brightest in the middle, a red glow over it, darker under it, and the road's two edges from M's vanishing point (the car on it is
 // the isport layer's); still (shared/nsk_model.js's PK).
 uniform sampler2D u_grain;
 uniform vec4 u_c0;   // floor colour in the middle (rgb), grain amount
 uniform vec4 u_c1;   // floor colour at the edge (rgb), vignette strength
 uniform vec4 u_c2;   // accent (rgb), glow strength
 uniform vec4 u_c3;   // ambient (rgb), rim light strength
-uniform vec4 u_w;    // start-up scan: x px, strength, grain visibility, -
+uniform vec4 u_w;    // start-up scan: x px, strength, grain visibility; M's icons beside its corner arcs (0.21.0; 0: none)
 uniform vec4 u_mp;   // 0.19.0: HORIZON's map window (x, y, w, h; w 0: none): see-through, the phone's map is drawn under this layer
-uniform vec4 u_wp;   // M's right wing: its alpha (the info block's setting), 1 the trip's icons (its page), -
-uniform vec4 u_mw;   // M's wings' alpha, -, HORIZON's sky's alpha (0.15.0), POKER's (0.16.0; 0.18.0 its horizon and road)
+uniform vec4 u_mw;   // M's wings' alpha, M's road's alpha, HORIZON's sky's alpha (0.15.0), POKER's (0.16.0; 0.18.0 its horizon and road)
 
-// two distances' round corner (px inside each; r: how far from it the line starts to bend)
-float corner(float a, float b, float r) { float h = max(r - abs(a - b), 0.0); return min(a, b) - h * h / (4.0 * r); }
+// a streak of the road: a ray from the vanishing point with dx / dy = k, seen from y0 to y1, w px wide
+float ray(float m, float dy, float k, float y0, float y1, float w) {
+    return cov(abs(m - k) * dy - w) * sstep(y0 - 6.0, y0 + 12.0, dy + 448.4) * sstep(y1 + 3.0, y1 - 9.0, dy + 448.4);
+}
 
 // 0.19.0, HORIZON's map window (rect r: x, y, w, h; w 0: none): how much of a layer stays at p: nothing inside it (corners of 14 px), all outside
 float outOf(vec4 r, vec2 p) { return 1.0 - cov(sdBox(p - r.xy - 0.5 * r.zw, 0.5 * r.zw, 14.0)) * step(1.0, r.z); }
 
-// M's right wing (0.21.0; the numbers: shared/nsk_model.js's MW): the hairlines (grey, a brighter slanted piece at the end and two slashes) under
-// the header and under the page, and the icons of the trip's three lines (a dot, an arrow and a stop: the distance; a gauge: the average speed;
-// a drop: the average consumption) and of now playing (a note): how much of p they cover, and how bright
-vec2 trip(vec2 p) {
-    float dn = step(376.0, p.y), w = floor((p.y - 314.0) / 44.0);
-    vec2 e = vec2(mix(1783.0, 1738.0, dn) - p.x, p.y - mix(300.0, 452.0, dn)), o = p - vec2(1494.0, mix(336.0 + 44.0 * w, 486.0, step(2.5, w))), n = o - vec2(3.6, 1.6 * step(o.x, 3.6));
-    float u = e.x - e.y * 0.8, r = length(o), ic;
-    if (w > 2.5) ic = min(min(length(vec2(abs(n.x) - 6.0, n.y - 7.0) + vec2(2.4, 0.0)) - 3.6, max(abs(abs(n.x) - 6.0) - 1.0, abs(n.y + 1.0) - 8.0)), max(abs(o.y + 8.3 + 0.2 * o.x) - 2.2, abs(n.x) - 7.0));
-    else if (w < 0.5) ic = min(min(length(o + vec2(14.0, 0.0)) - 2.6, max(abs(o.x + 2.5) - 6.0, abs(o.y) - 1.2)), min(max(3.0 - o.x, abs(o.y) * 0.8 + (o.x - 11.5) * 0.6), max(abs(o.x - 14.5) - 1.0, abs(o.y) - 8.0)));
-    else if (w < 1.5) ic = min(max(abs(r - 12.0) - 1.2, o.y - 7.0), max(abs(o.x * 0.88 - o.y * 0.47 + 0.3) - 1.2, abs(o.y + 2.0) - 4.5));
-    else ic = abs(mix(length(o - vec2(0.0, 3.5)) - 8.0, abs(o.x) * 0.87 - (o.y + 12.5) * 0.5, step(o.y, -0.5))) - 1.1;
-    ic = cov(ic) * max(step(2.5, w), u_wp.y * step(0.0, w));
-    float l = cov(abs(e.y) - 1.0) * cov(1447.0 - p.x) * cov(52.0 - u);
-    float s = cov(abs(e.y) - 2.6) * cov(min(abs(u - 32.0) - 17.0, min(abs(u - 9.5) - 1.2, abs(u - 4.0) - 1.0)) * 0.8);
-    return vec2(max(max(l, s), ic), mix(mix(0.42, 0.78, s), 0.87, ic));
+// M's icons beside its corner arcs (0.21.0; the mgauge layer's arcs; shared/nsk_model.js's MG.icon): the fuel's pump with an arrow to the filler's
+// side on the left, the coolant's thermometer over two waves on the right; o: from the left one's middle
+float corners(vec2 o) {
+    float ic, wy, b = abs(o.x + 3.0);
+    if (o.x < 100.0) {
+        ic = max(max(b - 7.5, abs(o.y) - 11.5), 0.6 - max(b - 4.8, abs(o.y + 5.2) - 3.6));
+        ic = min(ic, min(max(b - 9.5, abs(o.y - 12.0) - 1.3), max(abs(o.x - 8.6) - 1.0, abs(o.y - 1.5) - 7.0)));
+        ic = min(ic, max(15.0 - o.x, abs(o.y - 1.0) * 0.8 + (o.x - 24.0) * 0.6));
+    } else {
+        o.x -= 1868.0;
+        wy = o.y - 1.5 * sin(o.x * 0.62) - 13.0;
+        ic = min(max(abs(o.x) - 1.9, abs(o.y + 6.0) - 10.0), length(o - vec2(0.0, 4.0)) - 4.4);
+        ic = min(ic, max(max(abs(o.x - 4.6) - 3.2, abs(mod(o.y + 16.0, 5.0) - 1.2) - 0.9), abs(o.y + 8.5) - 8.0));
+        ic = min(ic, max(abs(abs(wy) - 2.4) - 0.95, abs(o.x) - 15.5));
+    }
+    return cov(ic);
 }
 
 void main() {
@@ -60,16 +62,19 @@ void main() {
     c += u_c3.rgb * u_c3.a * ry * (cov(abs(p.x - 5.5) - 1.5) + cov(abs(p.x - 1914.5) - 1.5));
     float sc = (p.x - u_w.x) / 46.0;
     c += u_c2.rgb * u_w.y * exp(-sc * sc) * 1.6;
-    if (u_mw.x > 0.0) {
-        float x = min(p.x, 1920.0 - p.x), e = max(518.0 - x, 0.0), sl = 0.06326 + e * (-0.00088372 + e * 0.000009);
-        // px in from the top edge, from the outer side (a line), from the foot; the three joined with round corners
-        float w = corner((p.y - 126.3 - e * (0.06326 + e * (-0.00044186 + e * 0.000003))) * inversesqrt(1.0 + sl * sl), (x - 101.0) * 0.883 - (p.y - 345.0) * 0.47, 70.0);
-        w = corner(w, 591.0 - p.y, 40.0);
-        float yd = p.y - 325.3, xi = 455.0 - 0.166 * yd + 0.67 * (sqrt(yd * yd + 4078.0) - 63.86), k = cov(-w) * u_mw.x, in1 = sstep(xi, xi - 60.0, x);      // the rev counters' rim, less 20 px
-        c = mix(c, vec3(0.052, 0.058, 0.07) * mix(0.42, 1.0, exp(-w / 90.0)), k * in1 * 0.95);
-        c += vec3(0.21, 0.22, 0.24) * cov(abs(w - 1.1) - 0.8) * k * in1;
-        if (p.x > 1440.0 && u_wp.x > 0.0) { vec2 t = trip(p); c = mix(c, vec3(1.0, 1.0, 1.035) * t.y, t.x * u_wp.x * u_mw.x); }
+    if (u_mw.x + u_mw.y > 0.0) {
+        float x = min(p.x, 1920.0 - p.x), e = max(518.0 - x, 0.0), dt = p.y - 126.3 - e * (0.06326 + e * (-0.00044186 + e * 0.000003));
+        float yd = p.y - 325.3, xi = 431.7 - 0.166 * yd + 0.67 * (sqrt(yd * yd + 4078.0) - 63.86);      // the rev counters' housing, less 45 px
+        float k = cov(-dt) * sstep(105.0, 140.0, x) * sstep(605.0, 585.0, p.y) * sstep(xi, xi - 30.0, x) * u_mw.x;
+        c = mix(c, vec3(0.059, 0.082, 0.114) * mix(0.35, 1.0, exp(-dt / 120.0)) * mix(0.5, 1.0, sstep(150.0, 350.0, x)), k * 0.95);
+        c += vec3(0.24, 0.28, 0.345) * mix(0.6, 1.0, sstep(200.0, 320.0, x)) * cov(abs(dt - 1.1) - 1.1) * k;
+        float dy = max(p.y - 448.4, 1.0), m = (960.0 - x) / dy, r = u_mw.y;
+        c = mix(c, vec3(0.118, 0.165, 0.212), sstep(530.0, 590.0, p.y) * step(1.22, m) * step(m, 1.95) * 0.8 * r);     // the shoulder
+        c += (vec3(0.247, 0.322, 0.369) * ray(m, dy, 1.95, 531.0, 581.0, 1.0) + vec3(0.141, 0.18, 0.22) * ray(m, dy, 1.83, 547.0, 586.0, 0.8)
+            + vec3(0.325, 0.404, 0.471) * ray(m, dy, 1.52, 543.0, 608.0, 1.0) + vec3(0.569, 0.663, 0.725) * ray(m, dy, 1.22, 545.0, 633.0, 1.2)
+            + vec3(0.81, 1.0, 1.0) * ray(m, dy, 1.08, 543.0, 578.0, 0.9) + vec3(1.0) * ray(m, dy, 1.16, 604.0, 645.0, 1.2)) * r;
     }
+    if (u_w.w > 0.0 && p.y > 580.0 && abs(p.x - 960.0) > 890.0) c = mix(c, vec3(0.8, 0.8, 0.83), corners(p - vec2(26.0, 616.0)) * u_w.w);
     if (u_mw.z > 0.0) {
         float dx = p.x - 960.0, ax = dx / 860.0, hd = p.y - 468.0 - 16.0 * ax * ax, vy = max(p.y - 448.7, 1.0), m = dx / vy / 1.033;
         vec3 h = mix(vec3(0.012, 0.02, 0.039), vec3(0.027, 0.071, 0.149), clamp(p.y / 446.0, 0.0, 1.0));

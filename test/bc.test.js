@@ -183,10 +183,10 @@ test('M\'s right wing (0.21.0): the trip or, one press on, the tyres round the f
     const scales = () => txt(m, ['sn1', 'sn3', 'sn5', 'rn1', 'rn3', 'rn5']);
     const S = ['50', '100', '150', '0.0', '0.5', '1.0'], TRIP = ['TRIP', '1:04 h', '37 km', 'Ø 51 km/h', 'Ø 9.8 l/100 km', '', '', '', '', 'Midnight City', 'M83'];
     assert.deepStrictEqual([txt(m, K), scales()], [TRIP, S]);
-    assert.deepStrictEqual([m.uniforms('bg').u_wp.slice(0, 2), m.uniforms('info').u_i1[1]], [[1, 1], 0], 'the trip\'s icons, no wheels');
+    assert.deepStrictEqual([m.uniforms('mgauge').u_wp.slice(0, 2), m.uniforms('info').u_i1[1]], [[1, 1], 0], 'the trip\'s icons, no wheels');
     turn(m);
     assert.deepStrictEqual([txt(m, K), scales()], [['TYRES · BAR', '24°C', '—°C', '25°C', '26°C', '2.4', '2.4', '—', '2.5', 'Midnight City', 'M83'], S], 'each temperature under its pressure');
-    assert.deepStrictEqual([m.uniforms('bg').u_wp.slice(0, 2), m.uniforms('info').u_ik[3]], [[1, 0], 1], 'the wheels in place of the icons');
+    assert.deepStrictEqual([m.uniforms('mgauge').u_wp.slice(0, 2), m.uniforms('info').u_ik[3]], [[1, 0], 1], 'the wheels in place of the icons');
     turn(m);
     assert.deepStrictEqual(txt(m, K), TRIP, 'round');
 });

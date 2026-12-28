@@ -12,7 +12,7 @@ const SECTIONS = [
     ['M and ID8 SPORT', 'M shows for the car\'s Sport and Sport+ (SPORT until the owner took it out, Dec 7 2026) and by default; ID8 SPORT for Comfort, every Individual, Eco Pro and Adaptive (the owner\'s pick, Dec 5 2026, when COMFORT was taken out; M on a service without text layers). Every look says the car\'s own drive mode (and S / M when the gearbox is in its sport or manual programme).', [
         ['individual_id8m', 'The car in Individual: ID8 SPORT, labelled INDIVIDUAL'],
         ['sport_plus_m', 'The car in Sport+ with the gearbox in S: M, labelled SPORT PLUS \u00b7 S'],
-        ['m_drive', 'M (0.21.0, after the owner\'s photo): two mirrored boomerang rev counters, the gear over the speed; the fuel and the coolant in the corners, the oil and the boost on the left, the trip and now playing on the right', 1],
+        ['m_drive', 'M (its readings rearranged in 0.21.0 after the owner\'s photo): two mirrored boomerang rev counters, the gear over the speed; the fuel and the coolant in the corners, the oil and the boost on the left, the trip and now playing on the right', 1],
         ['m_park', 'M parked in P with cold oil: the limit comes down and the chip says why'],
     ]],
     ['Two more looks (0.9.0)', 'Chosen by hand (the Mode button, or the setting). Drawn in Neskuchno\'s own way after BMW\'s own clusters and the owner\'s example pictures: the curved-display ID8 and ID8 Sport (a tiled arrow with the car seen from above and a slanted rev bar). WHITE RING, the third, was taken out in 0.19.3. Each has one small layer of its own (no texture read, no loop); the numerals, the gear, the speed and every word are text layers, so on a service without text layers these looks fall back to M.', [
@@ -100,7 +100,7 @@ const SECTIONS = [
         ['shift_m', 'Shift cue, M: the rev counters flash at the limit'],
     ]],
     ['Warm-up (0.8.0)', 'A line under the LIMIT chip: how long until the oil, and the gearbox oil when the car sends it, is warm, from the rate it warms at; READY when it is (where the cold-oil limit ends: 83 C at a 6500 ceiling, a tick on the oil bar). In P after a hard drive, a turbo cool-down countdown: an estimate from the load, advice only.', [
-        ['warmup_m', 'M, 3 minutes after a cold start: the line under the speed, the warm mark on the oil\'s bar in the left wing'],
+        ['warmup_m', 'M, 3 minutes after a cold start: the line under the drive mode, the warm mark on the oil\'s bar in the left wing'],
         ['cooldown_park', 'In P after a hard drive: the turbo cool-down counts down'],
     ]],
     ['Missing data and night', 'A signal that is missing or stale is never shown as a number: dashes, an empty dim track and a NO DATA label. Night follows the car\'s day / night signal and dims everything.', [

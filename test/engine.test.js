@@ -1066,7 +1066,7 @@ test('M\'s wings (0.21.0): the oil and the boost on the left, the trip and now p
     const P = ['tFL', 'tFR', 'tRL', 'tRR'], T = ['lbl0', 'val0', 'lbl1', 'lbl2'];
     assert.deepStrictEqual(P.map(f.textOf), ['2.4', '2.4', '2.5', '2.6']);
     assert.deepStrictEqual(T.map(f.textOf), ['34\u00b0C', '34\u00b0C', '24\u00b0C', '25\u00b0C']);
-    assert.deepStrictEqual(['mOilL', 'mOilV', 'mCoolV', 'ln2a', 'ln2b'].map(f.textOf), ['TYRES \u00b7 BAR', '104 \u00b0C', '\u2014 bar', 'Song', 'Singer'], 'no boost sent: a dash');
+    assert.deepStrictEqual(['mOilL', 'mOilV', 'mCoolV', 'wr4', 'wr0', 'ln2a', 'ln2b'].map(f.textOf), ['TYRES \u00b7 BAR', '104 \u00b0C', '90', '\u2014 bar', '\u2014', 'Song', 'Singer'], 'no boost, no fuel sent: dashes');
     assert.ok(f.log.has(/tyre temperature: raw/), 'the raw values are logged once');
     // a corner reported as none: a dash at once (never the last value); the pressures the same
     f.sig.feed(f.sig.I.TPMS, 'statusTyreTemperature', { actualValueTemperatureTyreFLH: 65535, actualValueTemperatureTyreFRH: 74, actualValueTemperatureTyreRLH: 64, actualValueTemperatureTyreRRH: 65 });
