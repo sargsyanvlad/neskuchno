@@ -43,7 +43,7 @@ function uniformsOf(src) {
 function build() {
     const common = strip(read('shaders/common.glsl'));
     const font = strip(read('shaders/font.glsl'));
-    const car = strip(read('shaders/car.glsl'));          // Dec 6 2026: the one car icon (M, ID8 SPORT, the info block's tyre card)
+    const car = strip(read('shaders/car.glsl'));          // Dec 6 2026: the one car icon (the info block's four wheels)
     const layers = {};
     MODULES.forEach((m) => {
         const body = strip(read('shaders/' + m + '.glsl'));

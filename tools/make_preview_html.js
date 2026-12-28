@@ -12,7 +12,7 @@ const SECTIONS = [
     ['M and ID8 SPORT', 'M shows for the car\'s Sport and Sport+ (SPORT until the owner took it out, Dec 7 2026) and by default; ID8 SPORT for Comfort, every Individual, Eco Pro and Adaptive (the owner\'s pick, Dec 5 2026, when COMFORT was taken out; M on a service without text layers). Every look says the car\'s own drive mode (and S / M when the gearbox is in its sport or manual programme).', [
         ['individual_id8m', 'The car in Individual: ID8 SPORT, labelled INDIVIDUAL'],
         ['sport_plus_m', 'The car in Sport+ with the gearbox in S: M, labelled SPORT PLUS \u00b7 S'],
-        ['m_drive', 'M: two mirrored boomerang rev counters, the gear over the speed, the side screens', 1],
+        ['m_drive', 'M (0.21.0, after the owner\'s photo): two mirrored boomerang rev counters, the gear over the speed; the fuel and the coolant in the corners, the oil and the boost on the left, the trip and now playing on the right', 1],
         ['m_park', 'M parked in P with cold oil: the limit comes down and the chip says why'],
     ]],
     ['Two more looks (0.9.0)', 'Chosen by hand (the Mode button, or the setting). Drawn in Neskuchno\'s own way after BMW\'s own clusters and the owner\'s example pictures: the curved-display ID8 and ID8 Sport (a tiled arrow with the car seen from above and a slanted rev bar). WHITE RING, the third, was taken out in 0.19.3. Each has one small layer of its own (no texture read, no loop); the numerals, the gear, the speed and every word are text layers, so on a service without text layers these looks fall back to M.', [
@@ -61,8 +61,8 @@ const SECTIONS = [
         ['assist_pk', 'POKER: the set speed over the speed, the sign and the lane keeping in the row'],
     ]],
     ['The route card (0.9.10; 0.17.0: static in every look)', 'During a route (CarPlay\'s or BMW\'s own) each look shows the next turn, read by one question to the car\'s guidance list (queryContent, a read that changes nothing): what to do, an arrow, the distance as the car writes it with a bar that empties over the last kilometre, the street. Since 0.17.0 (the owner: "in every look the navigation\'s arrows static, not in the widgets") the card stays in its own place in every look while BC turns the widget through its pages; the route over, the card goes. One small layer of its own (route: no texture read, no loop).', [
-        ['route_m', 'M: turn right in 350 m, under the speed, on the road between its lines (the right wing keeps its averages)'],
-        ['route_m_trip', 'M: the same card while BC has the right wing on the trip'],
+        ['route_m', 'M: turn right in 350 m, under the speed, on the road between its lines (the right wing keeps the trip)'],
+        ['route_m_tyres', 'M: the same card while BC has the right wing on the tyres'],
         ['route_id8', 'ID8: the roundabout, third exit, under the speed (the way round lit, the rest of the ring dim; the card on the right keeps its page)'],
         ['route_id8m', 'ID8 SPORT: a motorway exit on the right, in the plate\'s top band over the gear (the road not taken dim; the widget keeps its page)'],
         ['route_curve', 'CURVE: turn left in 200 m, under the widget in the middle'],
@@ -92,8 +92,7 @@ const SECTIONS = [
         ['page_id8m_tyres', 'ID8 SPORT: the tyres round the car (0.20.0: the first page of the widget in the plate)'],
         ['page_id8m_trip', 'ID8 SPORT: the trip'],
         ['page_id8m_media', 'ID8 SPORT: now playing'],
-        ['page_m_trip', 'M: the trip in the right wing'],
-        ['page_m_media', 'M: now playing'],
+        ['page_m_tyres', 'M: the tyres in the trip\'s place (0.21.0), now playing under them as before'],
     ]],
     ['Intelligence', 'The predicted redline comes from the oil temperature (advisory only: BMW\'s own rev limiter is untouched). The shift cue is a chevron that appears near that limit in a forward gear.', [
         ['redline_cold_oil', 'Cold oil (55 C): the amber strip shows the lowered, predicted limit; the chip says LIMIT and why'],
@@ -101,7 +100,7 @@ const SECTIONS = [
         ['shift_m', 'Shift cue, M: the rev counters flash at the limit'],
     ]],
     ['Warm-up (0.8.0)', 'A line under the LIMIT chip: how long until the oil, and the gearbox oil when the car sends it, is warm, from the rate it warms at; READY when it is (where the cold-oil limit ends: 83 C at a 6500 ceiling, a tick on the oil bar). In P after a hard drive, a turbo cool-down countdown: an estimate from the load, advice only.', [
-        ['warmup_m', 'M, 3 minutes after a cold start: the line in the left screen, the warm tick on the oil bar'],
+        ['warmup_m', 'M, 3 minutes after a cold start: the line under the speed, the warm mark on the oil\'s bar in the left wing'],
         ['cooldown_park', 'In P after a hard drive: the turbo cool-down counts down'],
     ]],
     ['Missing data and night', 'A signal that is missing or stale is never shown as a number: dashes, an empty dim track and a NO DATA label. Night follows the car\'s day / night signal and dims everything.', [

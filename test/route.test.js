@@ -357,7 +357,7 @@ test('model (0.17.3): HORIZON\'s trip card on the left while no route runs (0.17
 
 test('model: no card without a route, before its first turn, with the setting or the info block off, or without text layers; a stale turn: dashes, no arrow', () => {
     const page = (mode, r, cfg, noText) => { const m = mk(mode, cfg); if (noText) m.textLayers = false; run80(m, withRoute(r)); return m; };
-    assert.strictEqual(page('M', null)._page('m'), 'avg');
+    assert.strictEqual(page('M', null)._page('m'), 'trip');
     assert.ok(!page('M', null)._routeCard('m'));
     assert.deepStrictEqual(page('M', null).rect('route'), [0, 0, 1, 1]);
     assert.deepStrictEqual(page('M', null).uniforms('route').u_t, [0, 0, 0, 0], 'a hidden layer sends nothing that changes');

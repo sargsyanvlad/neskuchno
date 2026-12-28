@@ -25,25 +25,23 @@ const ALLOWED = [['shelf', 'kmh'], ['shelf', 'nodata'], ['kmh', 'nodata'], ['nod
 const CAR = { rpm: 3000, speed: 95, coolant: 60, oil: 60, stage: 'D', gear: 4, program: 'S', driveMode: null, dayNight: 1 };
 // the widest strings the info block can show
 const WORST = { lbl1: 'TYRES \u00b7 KPA', tFL: '2.4', tFR: '240', tRL: '35', tRR: '2.5', lbl2: 'NOW PLAYING', ln2a: null, ln2b: null,
-    bottom: { lbl0: '', val0: '', unit0: '', sub0: '\u00d8 23.5 l/100km' },      // (0.17.3: no range: BMW's strip shows it)
-    // M (Dec 5 2026): the averages over their bars in the right wing, the tyres round the car in the left one (0.10.2: the unit in the label)
-    side: { lbl0: '\u00d8 l/100 km', val0: '88.8', unit0: '', sub0: '', lbl1: 'TYRES \u00b7 KPA', tFL: '240', tFR: '240', tRL: '240', tRR: '240',
-        lbl2: '\u00d8 km/h', ln2a: '288', ln2b: '' } };
+    bottom: { lbl0: '', val0: '', unit0: '', sub0: '\u00d8 23.5 l/100km' } };      // (0.17.3: no range: BMW's strip shows it; M's: PAGE_WORST.m)
 
 // M's own text layers (0.6.0): the widest each can show
 const WORST_M = { mGear: M.sq('8'), mSpeed: M.sq('388'), mUnit: 'km/h', mCoolL: 'COOLANT', mCoolV: '215 \u00b0C', mOilL: 'OIL', mOilV: '215 \u00b0C',
     drv: 'COMFORT PLUS  \u00b7  S', bstL: 'BOOST', bstV: '254 kPa',      // 0.7.0: the drive label, the boost (SPORT's in kPa until Dec 7 2026)
     wrm: null };                                                          // 0.8.0: the warm-up line: the widest of WRM below
-// M (Dec 5 2026): the temperatures' number over its unit, the rev counters' unit, the gear's number left of D; the tyres' temperatures
-const WORST_MS = { mCoolV: '215', mCoolL: '\u00b0F', mOilV: '215', mOilL: '\u00b0F', bstL: '1/min x 1000', bstV: M.sq('8'), mGear: M.sq('D'),
-    wr0: '288\u00b0F', wr1: '288\u00b0F', wr2: '288\u00b0F', wr3: '288\u00b0F' };
+// M (0.21.0): the oil's and the boost's numbers with their units (a dash without), \u00b0C by the coolant's arc, the right wing's header (by the page),
+// the rev counters' unit or READY / OFF, the gear's number left of D (the corner arcs' numerals, wr0..wr5, as they are)
+const WORST_MS = { mOilV: ['215 \u00b0C', '-40 \u00b0C', '\u2014 \u00b0C'], mCoolV: ['2.0 bar', '-0.8 bar', '\u2014 bar'], mCoolL: ['\u00b0C'], bstL: ['1/min x 1000', 'READY', 'OFF'], bstV: [M.sq('8')], mGear: [M.sq('D')],
+    mOilL: (pg) => (pg === 'tyres' ? ['TYRES \u00b7 KPA', 'TYRES \u00b7 BAR', 'TYRES \u00b7 PSI'] : ['TRIP']) };
 const INFO_KEYS = M.INFO_SLOTS.map((sl) => sl.key);
 // ID8 SPORT (Dec 6 2026): each reading the widest of what it can show
 // 0.14.0: the tyres a page of the widget in the plate (PAGE_WORST.id8m.tyres); always: the power and the torque where the widget was (M's
 // temperature keys: each word, each number at its widest, a dash); the range by the fuel gauge (wr4) from 0.14.0 to 0.17.2
 const WORST_IS = { mCoolL: ['POWER \u00b7 hp'], mOilL: ['TORQUE \u00b7 Nm'], mCoolV: ['888', '999', '\u2014'].map(M.sq), mOilV: ['888', '999', '\u2014'].map(M.sq) };      // (more than 999: a dash)
 // 0.9.4, the BC button's pages: the keys each page owns and their widest strings (null: a song, its whole rect; a list: each measured).
-// 0.9.12 (the widgets on the right): every page of ID8 and ID8 SPORT, their first ones too (M's first: WORST.side)
+// 0.9.12 (the widgets on the right): every page of ID8 and ID8 SPORT, their first ones too (0.21.0: M's too)
 const TEMPS = ['-40\u00b0C', '288\u00b0F', '\u2014\u00b0F'], PRES = ['2.4', '240', '35', '\u2014'];
 const isPres = (u) => ({ bar: ['2.4', '3.0'], kPa: ['240', '388'], psi: ['35', '58'] })[u].map((x) => M.sq(x) + ' ' + M.iu(u)).concat(['\u2014']);      // 0.20.0, ID8 SPORT's: in the car's unit, after the number
 const TRIP_LONG = '99:59 h  \u00b7  \u00d8 288 km/h', CONS_LONG = ['\u00d8 88.8 l/100km', '\u00d8 88.8 mpg', '\u00d8 88.8 km/l'];
@@ -57,9 +55,9 @@ const PAGE_WORST = {
         off: {},
     },
     m: {
-        keys: ['lbl0', 'val0', 'lbl2', 'ln2a', 'ln2b'],
-        trip: { lbl0: 'TRIP', val0: '99999 km', lbl2: 'TIME', ln2a: '99:59 h' },
-        media: { lbl0: 'NOW PLAYING', ln2a: null, ln2b: null },
+        keys: INFO_KEYS_ALL(),          // 0.21.0: the trip (its header: WORST_MS.mOilL), or the tyres in its place; now playing under both
+        trip: { lbl0: ['99:59 h', '\u2014 h'], val0: ['99999 km', '\u2014 km'], lbl1: ['\u00d8 288 km/h', '\u00d8 188 mph'], lbl2: ['\u00d8 88.8 l/100 km', '\u00d8 88.8 mpg', '\u00d8 88.8 km/l'], ln2a: null, ln2b: null },
+        tyres: { tFL: PRES, tFR: PRES, tRL: PRES, tRR: PRES, lbl0: TEMPS, val0: TEMPS, lbl1: TEMPS, lbl2: TEMPS, ln2a: null, ln2b: null },
     },
     id8m: {             // 0.14.0: the widget in the plate (the power and the torque: WORST_IS; 0.17.3: no range page); 0.20.0: the tyres round the car
         // the first page: each pressure with its unit after it (wr0..wr3), its temperature under its line
@@ -180,7 +178,7 @@ function problems(c) {
     const RW = c.route ? R_WORST[grp] : null;                                           // 0.17.0: the route card's keys at their widest
     const items = lb.boxes.slice();
     const mm = m.to.key === 'm';
-    const worst = Object.assign({}, WORST, WORST[mm ? 'side' : 'bottom']);
+    const worst = Object.assign({}, WORST, WORST.bottom);
     const inf = m.info();
     m.slots().forEach((sl) => {
         // the info block for its widest strings; the scales' numerals as they are
@@ -246,11 +244,12 @@ function problems(c) {
             items.push({ id: 'text ' + sl.key, layer: 'text', box: bs.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]) });
             return;
         }
-        if (mm && M.WR_KEYS.indexOf(sl.key) >= 0 && WORST_MS[sl.key]) {      // M's tyre temperatures: their widest
-            items.push({ id: 'text ' + sl.key, layer: 'text', box: textBox(sl, WORST_MS[sl.key]) });
+        if (mm && WORST_MS[sl.key]) {               // M's own at their widest
+            const w = WORST_MS[sl.key], bs = (typeof w === 'function' ? w(pg) : w).map((x) => textBox(sl, x));
+            items.push({ id: 'text ' + sl.key, layer: 'text', box: bs.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]) });
             return;
         }
-        const wg = sl.key === 'mGear' && m.to.key === 'id8m' ? M.sq('D8') : sl.key === 'bstL' && m.to.key === 'id8m' ? M.it('RPM x 1000') : sl.key === 'mUnit' && m.to.key === 'id8m' ? M.it('km/h') : mm && WORST_MS[sl.key] ? WORST_MS[sl.key] : WORST_M[sl.key];      // 0.9.0: ID8 SPORT shows D and the gear
+        const wg = sl.key === 'mGear' && m.to.key === 'id8m' ? M.sq('D8') : sl.key === 'bstL' && m.to.key === 'id8m' ? M.it('RPM x 1000') : sl.key === 'mUnit' && m.to.key === 'id8m' ? M.it('km/h') : WORST_M[sl.key];      // 0.9.0: ID8 SPORT shows D and the gear
         const wm = m.to.nums === 'tx' ? unsq(wg) : wg;      // 0.9.0: ID8 shows the plain numerals
         const text = M.SCALE_KEYS.indexOf(sl.key) >= 0 || M.WR_KEYS.indexOf(sl.key) >= 0 ? inf[sl.key].text : mk ? (inf[sl.key].color[3] > 0 ? wm : '') : worst[sl.key];
         if (text === '') return;

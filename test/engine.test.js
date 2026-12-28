@@ -631,7 +631,7 @@ test('the log (0.6.0): a health line every minute while showing (state, mode, tr
     await f.step(2, 31000, () => { f.sig.rpm(2400); f.sig.speed(70); });
     const h = f.log.lines.filter((l) => /health:/.test(l));
     assert.strictEqual(h.length, n0 + 1, 'one a minute: ' + h.join(' / '));
-    assert.ok(/health: on, mode M, \d+ layers \+ \d+ text, frames \d+, messages \d+, pop-ups 0, fail-safes 0, deadman (on|off), text layers no, rss \d+ MB, BC presses 0 \[info:trip m:avg id8m:tyres curve:media amber:tyres hz:media pk:gauges\] \| rpm .* speed /.test(h[h.length - 1]), h[h.length - 1]);
+    assert.ok(/health: on, mode M, \d+ layers \+ \d+ text, frames \d+, messages \d+, pop-ups 0, fail-safes 0, deadman (on|off), text layers no, rss \d+ MB, BC presses 0 \[info:trip m:trip id8m:tyres curve:media amber:tyres hz:media pk:gauges\] \| rpm .* speed /.test(h[h.length - 1]), h[h.length - 1]);
     assert.ok(/^health: on/.test(f.eng.health()));
     await f.done();
 });
@@ -1058,30 +1058,34 @@ test('info block: the car\'s values reach the text layers in the car\'s units; w
     await f.done();
 });
 
-test('M\'s wings (Dec 5 2026): the tyres\' pressures and temperatures in the car\'s units, the averages; a corner the car reports as none is a dash at once', async () => {
-    const f = await setup({ hello: { text: 1 }, settings: { modeSource: 'manual', manualMode: 'M' } });
+test('M\'s wings (0.21.0): the oil and the boost on the left, the trip and now playing on the right; one BC press on, the tyres in the car\'s units; a corner the car reports as none is a dash at once', async () => {
+    const f = await setup({ hello: { text: 1 }, settings: { modeSource: 'manual', manualMode: 'M', bcPage: 'm:tyres' } });
     await f.show();
-    f.sig.units(1, 1); f.sig.tyres(2.4, 2.4, 2.5, 2.6); f.sig.tyreTemps(34, 34, 24, 25); f.sig.average(7.1, 76);
-    await f.step(110, 33);
-    assert.deepStrictEqual(['tFL', 'tFR', 'tRL', 'tRR'].map(f.textOf), ['2.4', '2.4', '2.5', '2.6']);
-    assert.deepStrictEqual(['wr0', 'wr1', 'wr2', 'wr3'].map(f.textOf), ['34\u00b0C', '34\u00b0C', '24\u00b0C', '25\u00b0C']);
-    // 0.10.2: the units in the label (TYRES \u00b7 BAR) and after each temperature, not stacked beside TYRES
-    assert.deepStrictEqual(['lbl0', 'val0', 'lbl2', 'ln2a', 'unit0', 'sub0', 'lbl1'].map(f.textOf), ['\u00d8 l/100 km', '7.1', '\u00d8 km/h', '76', '', '', 'TYRES \u00b7 BAR']);
+    f.sig.units(1, 1); f.sig.tyres(2.4, 2.4, 2.5, 2.6); f.sig.tyreTemps(34, 34, 24, 25); f.sig.average(7.1, 76); f.sig.temps(90, 104);
+    await f.step(110, 33, () => f.sig.media('Song', 'Singer'));
+    const P = ['tFL', 'tFR', 'tRL', 'tRR'], T = ['lbl0', 'val0', 'lbl1', 'lbl2'];
+    assert.deepStrictEqual(P.map(f.textOf), ['2.4', '2.4', '2.5', '2.6']);
+    assert.deepStrictEqual(T.map(f.textOf), ['34\u00b0C', '34\u00b0C', '24\u00b0C', '25\u00b0C']);
+    assert.deepStrictEqual(['mOilL', 'mOilV', 'mCoolV', 'ln2a', 'ln2b'].map(f.textOf), ['TYRES \u00b7 BAR', '104 \u00b0C', '\u2014 bar', 'Song', 'Singer'], 'no boost sent: a dash');
     assert.ok(f.log.has(/tyre temperature: raw/), 'the raw values are logged once');
     // a corner reported as none: a dash at once (never the last value); the pressures the same
     f.sig.feed(f.sig.I.TPMS, 'statusTyreTemperature', { actualValueTemperatureTyreFLH: 65535, actualValueTemperatureTyreFRH: 74, actualValueTemperatureTyreRLH: 64, actualValueTemperatureTyreRRH: 65 });
     f.sig.feed(f.sig.I.TPMS, 'statusTyrePressure', { actualValuePressureTyreFLH: 65535, actualValuePressureTyreFRH: 24, actualValuePressureTyreRLH: 25, actualValuePressureTyreRRH: 26 });
     await f.step(3, 33);
-    assert.strictEqual(f.textOf('wr0'), '\u2014\u00b0C');
+    assert.strictEqual(f.textOf('lbl0'), '\u2014\u00b0C');
     assert.strictEqual(f.textOf('tFL'), '\u2014');
     // the car set to degF: its temperatures are sent and shown in degF
     f.sig.units(1, 2); f.sig.tyreTemps(93, 93, 93, 93);
     await f.step(3, 33);
-    assert.strictEqual(f.textOf('wr1'), '93\u00b0F');
+    assert.strictEqual(f.textOf('val0'), '93\u00b0F');
     // TPMS goes away: dashes
     f.sig.setAvailable(f.sig.I.TPMS, false);
     await f.step(2);
-    assert.deepStrictEqual([f.textOf('tFR'), f.textOf('wr1')], ['\u2014', '\u2014\u00b0F']);
+    assert.deepStrictEqual([f.textOf('tFR'), f.textOf('val0')], ['\u2014', '\u2014\u00b0F']);
+    // BC: the trip in the tyres' place, the averages in it
+    f.sig.stalk(0); f.clock.t += 300; f.sig.stalk(64); f.clock.t += 200; f.sig.stalk(0);
+    await f.step(3, 33);
+    assert.deepStrictEqual(['mOilL'].concat(T, P).map(f.textOf), ['TRIP', '\u2014 h', '\u2014 km', '\u00d8 76 km/h', '\u00d8 7.1 l/100 km', '', '', '', '']);
     await f.done();
 });
 
@@ -1108,7 +1112,7 @@ test('info block: none on a service without text layers (hello text 0); with the
     await f.done();
 });
 
-test('M: the rev counters (the mside layer) with their numerals; the hairline under the gear never lit (COMFORT\'s shift lights gone Dec 5 2026)', async () => {
+test('M: the rev counters (the mside layer) with their numerals; the hairline under the gear and the left wing\'s icons never lit (COMFORT\'s shift lights gone Dec 5 2026)', async () => {
     const f = await setup({ hello: { text: 1 }, settings: { modeSource: 'manual', manualMode: 'M' } });
     await f.show();
     f.sig.gear('D', 3); f.sig.temps(90, 100);
@@ -1116,7 +1120,7 @@ test('M: the rev counters (the mside layer) with their numerals; the hairline un
     assert.ok(Math.abs(f.u('mside', 'u_st')[0] - 5900 / 8000) < 0.01, 'M: the rpm on its rev counters (to 8000) ' + f.u('mside', 'u_st'));
     assert.ok(f.eng.layers.every((l) => l.shader !== 'dial'), 'no ribbon layers (gone in 0.9.6)');
     assert.deepStrictEqual([0, 2, 4, 6].map((k) => unsq(f.textOf('rn' + k))), ['0', '2', '4', '6'], 'M: the rev counter\'s numerals');
-    assert.deepStrictEqual(f.u('shift', 'u_sl').slice(0, 2), [0, 0], 'M: the hairline under the gear is never lit');
+    assert.deepStrictEqual(f.u('shift', 'u_sl'), [1, 0, 1, 0], 'M: the hairline under the gear is never lit; 0.21.0: the icons beside the left wing\'s bars');
     f.settings.set('manualMode', 'ID8');
     await f.step(60, 33, () => { f.sig.rpm(5900); f.sig.speed(140); });
     assert.strictEqual(f.u('shift', 'u_sl')[2], 0, 'no shift lights in ID8');
@@ -1314,7 +1318,7 @@ test('the BC button (0.9.4): a short press turns the shown look\'s widget to its
     assert.deepStrictEqual(['lbl0', 'tFL', 'wr0'].map(f.textOf), ['TRIP', '\u2014', 'km'], 'the first page: the trip (no trip sent: a dash; 0.17.0: its units in wr0..wr3; 0.17.3: the range page went)');
     await press(180);
     assert.ok(f.log.has(/BC press \(180 ms, IndicatorSteeringColumn\): info page 2 of 4: tyres/), f.log.lines.join('\n'));
-    assert.strictEqual(f.settings.get('bcPage'), 'info:tyres m:avg id8m:tyres curve:media amber:tyres hz:media pk:gauges');
+    assert.strictEqual(f.settings.get('bcPage'), 'info:tyres m:trip id8m:tyres curve:media amber:tyres hz:media pk:gauges');
     await f.step(3, 33);
     assert.deepStrictEqual(['lbl1', 'tFL', 'wr0'].map(f.textOf), ['TYRES', '\u2014', ''], 'the tyres page on the panel (no tyres sent: dashes, no unit)');
     f.clock.t += 300;
@@ -1325,7 +1329,7 @@ test('the BC button (0.9.4): a short press turns the shown look\'s widget to its
     await press(1500);
     assert.ok(f.log.has(/BC held 1500 ms \(IndicatorSteeringColumn\): a long press, left to BMW/));
     assert.strictEqual(f.settings.get('bcPage').split(' ')[0], 'info:media', 'a long press: BMW\'s');
-    assert.ok(/BC presses 3 \(\+1 long\) \[info:media m:avg id8m:tyres curve:media amber:tyres hz:media pk:gauges\]/.test(f.eng.health()), f.eng.health());
+    assert.ok(/BC presses 3 \(\+1 long\) \[info:media m:trip id8m:tyres curve:media amber:tyres hz:media pk:gauges\]/.test(f.eng.health()), f.eng.health());
     f.mock.slotTable = 'slot 0x202 status 2: 0x1000351 class 0 map 1';
     await f.sync(); await f.step(10, 33);
     await press();
@@ -1336,11 +1340,11 @@ test('the BC button (0.9.4): a short press turns the shown look\'s widget to its
     f.settings.set('manualMode', 'M');
     await f.step(60, 33);
     await press();
-    assert.strictEqual(f.settings.get('bcPage'), 'info:media m:trip id8m:tyres curve:media amber:tyres hz:media pk:gauges', 'M\'s own page');
+    assert.strictEqual(f.settings.get('bcPage'), 'info:media m:tyres id8m:tyres curve:media amber:tyres hz:media pk:gauges', 'M\'s own page');
     f.settings.set('bcButton', false);
     await press();
     assert.ok(f.log.has(/the BC button is off in the settings/));
-    assert.strictEqual(f.settings.get('bcPage'), 'info:media m:trip id8m:tyres curve:media amber:tyres hz:media pk:gauges');
+    assert.strictEqual(f.settings.get('bcPage'), 'info:media m:tyres id8m:tyres curve:media amber:tyres hz:media pk:gauges');
     await f.done();
     // the saved pages come back after a restart
     f = await setup({ hello: { text: 1 }, settings: { modeSource: 'manual', manualMode: 'ID8', bcPage: 'info:media' } });
@@ -1362,13 +1366,13 @@ test('the route card (0.9.10): a route runs, the one question is asked, the card
     assert.strictEqual(f.sig.queries.length, 0, 'nothing asked before Show');
     await f.show();
     await f.step(110, 33);
-    const avg = f.textOf('lbl0');
-    assert.ok(/l\/100 km/.test(avg), 'no turn read yet (none asked before Show): M\'s averages as they were: ' + avg);
+    const cons = f.textOf('lbl2');
+    assert.ok(/l\/100 km/.test(cons), 'no turn read yet (none asked before Show): M\'s trip as it was: ' + cons);
     await ask();
     assert.strictEqual(f.sig.queries.length, 1);
     assert.deepStrictEqual(f.sig.queries.map((q) => [q.iface, q.inst, q.method]), [['de.bmw.infotainment.navigation.guiding.GuidanceEventList', 'Main_Instance', 'queryContent']]);
     assert.deepStrictEqual(['unit0', 'wr6', 'sub0'].map(f.textOf), ['TURN RIGHT', sq('350') + ' m', 'Tverskaya St'], 'M\'s card under the speed');
-    assert.strictEqual(f.textOf('lbl0'), avg, 'the averages stay');
+    assert.strictEqual(f.textOf('lbl2'), cons, 'the trip stays');
     assert.strictEqual(f.u('route', 'u_ra')[3], 1, 'the arrow');
     assert.ok(f.log.has(/route flag CarPlay guiding: raw true -> yes/), f.log.lines.join('\n'));
     assert.ok(f.log.has(/route: next: TURN RIGHT \(intersection RIGHT\), street <12 chars> in 350 m/));
@@ -1385,12 +1389,12 @@ test('the route card (0.9.10): a route runs, the one question is asked, the card
     f.settings.set('route', false);
     f.clock.t += 40000;
     await ask(); await f.step(10, 33);
-    assert.deepStrictEqual(['unit0', 'wr6', 'sub0', 'lbl0'].map(f.textOf), ['', '', '', avg]);
+    assert.deepStrictEqual(['unit0', 'wr6', 'sub0', 'lbl2'].map(f.textOf), ['', '', '', cons]);
     assert.strictEqual(f.sig.queries.length, n);
     f.settings.set('route', true);
     f.sig.carplayGuiding(false);
     await ask(); await f.step(10, 33);
-    assert.deepStrictEqual(['unit0', 'wr6', 'sub0', 'lbl0'].map(f.textOf), ['', '', '', avg], 'the route over');
+    assert.deepStrictEqual(['unit0', 'wr6', 'sub0', 'lbl2'].map(f.textOf), ['', '', '', cons], 'the route over');
     assert.strictEqual(f.sig.queries.length, n);
     // Hide: no question, whatever the car says
     f.sig.bmwGuiding('GUIDANCE_STATE_ACTIVE');

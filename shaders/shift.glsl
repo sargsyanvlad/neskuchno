@@ -1,6 +1,6 @@
 // Neskuchno's shift layer. It drew COMFORT's and SPORT's shift lights (0.4.0) until those looks went (Dec 2026); since Dec 5 2026 M's rail
-// under the gear (white end pieces, a grey line between them, a full-width line under them, lighter in the middle, a grey triangle either side
-// of the gear: the owner's ID7 Sport picture), never lit. 0.12.0 (Dec 9 2026, the owner: a new look after a picture of a lens-shaped
+// under the gear, never lit (0.21.0, after the owner's photo of an M car's cluster: a thin grey line, a slanted white piece at either end and two
+// slashes past it; the triangles either side of the gear went) and the icons over the bars in its left wing (0.21.0). 0.12.0 (Dec 9 2026, the owner: a new look after a picture of a lens-shaped
 // cluster, warm): AMBER's two dials in the same layer (64 of 64 layers: no room for one of its own; M and AMBER never show together, a morph
 // fades one into the other; the road between the dials is the isport layer's). In the picture's px (it is drawn for this panel, 1920 x 720)
 // pressed to KY of its height about its top: the two dials are one glass outline, each lobe about its middle (LC; the right one the left's
@@ -13,8 +13,8 @@
 // 0.19.2 (the owner: "remove the LENS look"): LENS's white and blue light, its band along the scale and the blend between the two went
 // (0.11.0 drew these dials for it; AMBER had its own outline, ticks, bezel, notch, bottom, box and bars from 0.12.0 to 0.12.1).
 uniform vec4 u_sb;   // M's rail: centre x, y, width, height px
-uniform vec4 u_sl;   // M's rail: -, -, alpha, -
-uniform vec4 u_c2;   // M's rail: the triangles' grey
+uniform vec4 u_sl;   // M: its icons (1: with their words, the text layers), -, the alpha, -
+uniform vec4 u_c2;   // M's rail: its end pieces' white
 uniform vec4 u_la;   // AMBER: the speed's place on its scale (knots from the 0; -1: none), the rpm's (its own knots), the red end's start, alpha
 uniform vec4 u_lb;   // AMBER: the fuel's share (-1: none), the coolant's share (-1: none), -, the rpm scale's end (rad)
 uniform vec4 u_lf;   // the outline's radius: cos(k w a) parts, k 1..4
@@ -33,18 +33,27 @@ const vec2 LC = vec2(430.0, 328.0);
 const float LW = 1.3846154, KY = 0.97, AY = 52.0, LL = 126.0;    // the series' frequency (360 / 260), the height, its anchor, px per knot (LN)
 const vec3 GLA = vec3(1.0, 0.56, 0.3), FLA = vec3(1.0, 0.86, 0.7), LIA = vec3(0.36, 0.2, 0.1), BAA = vec3(0.96, 0.87, 0.78);     // the glow, the flare and the beam, the lit ticks, the bars and icons
 
+// M's icons over the bars in its left wing (0.21.0; the horizon layer's bars; shared/nsk_model.js's MW.icon): an oil can with a thermometer; a
+// turbocharger (its housing, its outlet and inlet, eight blades)
+float icons(vec2 p) {
+    float two = step(326.0, p.y);
+    vec2 o = p - vec2(213.0, 256.0 + 126.0 * two);
+    float r = length(o), oil = min(min(abs(sdBox(o - vec2(-3.0, 7.0), vec2(12.0, 5.5), 2.0)), abs(o.y - 10.0 + 0.6 * o.x) * 0.86 + 9.0 * step(5.5, abs(o.x - 14.5))) - 1.1, max(abs(o.x + 3.0) - 1.5, abs(o.y + 5.0) - 11.0));
+    oil = min(min(oil, max(max(abs(o.x - 1.0) - 2.5, abs(mod(o.y + 16.0, 5.0) - 1.0) - 0.9), abs(o.y + 9.0) - 7.0)), length(o - vec2(21.0, 5.0)) - 1.8);
+    float tb = max(min(max(abs(o.x - 9.5) - 10.0, abs(o.y + 10.0) - 3.2), max(abs(o.x + 12.0) - 6.0, abs(o.y - 9.5) - 3.0)), 11.5 - r);
+    tb = min(min(tb, abs(r - 11.5) - 1.6), max(max(r - 8.4, 2.2 - r), 0.8 - abs(sin(atan(o.y, o.x) * 4.0)) * r * 0.32));
+    return cov(mix(oil, tb, two));
+}
+
 void main() {
     vec2 p = u_box.xy + v_uv * u_box.zw;
     vec4 acc = vec4(0.0), l = vec4(0.0);
-    if (u_sl.z > 0.0) {                                                   // M's rail and the triangles, grey and white
+    if (u_sl.z > 0.0) {                                                   // M's rail: e px in from its end, slanting (the ends lean apart upwards)
         vec2 m = p - u_sb.xy;
-        float h = 0.5 * u_sb.z, ax = abs(m.x);
-        vec2 t = vec2(ax - h + 39.6, m.y + 64.2);
-        put(acc, vec3(0.65, 0.67, 0.7), cov(max(-t.x, (abs(t.y) * 13.4 + t.x * 10.9 - 146.0) / 17.27)));
-        put(acc, vec3(0.36, 0.37, 0.4), cov(abs(m.y + 1.4) - 1.05) * cov(ax - h + 65.5));
-        put(acc, vec3(0.165, 0.18, 0.2), cov(abs(m.y - 0.65) - 1.05) * cov(ax - h));
-        put(acc, vec3(mix(0.27, 0.52, exp(-m.x * m.x / 30000.0))), cov(abs(m.y - 2.8) - 1.1) * cov(ax - h));
-        put(acc, u_c2.rgb, cov(sdBox(vec2(ax - h + 31.1, m.y + 2.55), vec2(31.1, 2.05), 0.6)));
+        float e = 0.5 * u_sb.z - abs(m.x) - m.y * 0.75;
+        put(acc, vec3(0.5, 0.5, 0.53), cov(abs(m.y) - 1.0) * cov(66.0 - e));
+        put(acc, u_c2.rgb, cov(abs(m.y) - 4.0) * cov(min(abs(e - 39.0) - 22.0, min(abs(e - 12.0) - 1.4, abs(e - 6.0) - 1.2)) * 0.8));
+        if (p.x < 250.0) put(acc, u_c2.rgb * 0.88, icons(p) * u_sl.x);
         acc *= u_sl.z;
     }
     if (u_la.w > 0.0) {

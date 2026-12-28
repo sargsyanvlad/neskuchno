@@ -1,9 +1,14 @@
 // Neskuchno HORIZON (0.15.0): the rpm as dawn on a horizon, its scale's ticks and the row's bars, in Neskuchno's own drawing. Its sky and floor
 // are the bg layer's, its numerals and words text layers. Until 0.19.3 (WHITE RING taken out) it was a part of WHITE RING's layer, rings.
+// 0.21.0: the gauges in M's left wing in this layer too (after the owner's photo of an M car's cluster): the oil temperature's and the boost's
+// bars (their numbers are text layers, their icons the shift layer's). One of the three looks shows this layer at a time (a change fades one
+// into the other).
 // Small and without a loop or a texture read, as cluster-render's author advises; every other look gives it a 1 px rectangle.
 uniform vec4 u_mp;   // 0.19.0: the map window (x, y, w, h; w 0: none): the glow stays off it
 uniform vec4 u_hz;   // its alpha, the rpm's share of 7000 (-1: none), where the red ends start (a share of 7000), -
 uniform vec4 u_lv;   // AMBER's road (0.20.0: here from isport): its alpha, -
+uniform vec4 u_wa;   // M's left wing: its alpha, -
+uniform vec4 u_wb;   // the oil's and the boost's shares of their bars (-1: none), the oil's hot mark, its warm mark (-1: none)
 uniform vec4 u_hb;   // the row: the coolant's, the oil's, the power's and the torque's bars, each 0..1 (-1: none)
 
 // The numbers are shared/nsk_model.js's HZ (test/model.test.js holds them to it). The rpm as dawn on the horizon's line,
@@ -59,10 +64,27 @@ vec4 road(vec2 p) {
     return l;
 }
 
+// M's left wing (the numbers: shared/nsk_model.js's MW, test/model.test.js holds them)
+vec4 wing(vec2 p) {
+    vec4 a = vec4(0.0);
+    // the two bars, their ends slanting: a grey track (the oil's red past its hot mark), the fill twice as high, greyer at its start, a cut at
+    // the middle, small slanted ticks under the ends and the middle; the oil's warm mark across its bar
+    float two = step(357.0, p.y), f = mix(u_wb.x, u_wb.y, two), on = step(0.0, f);
+    vec2 e = p - vec2(197.0, 294.0 + 126.0 * two);
+    float u = (e.x - e.y * 0.75) / 208.0, j = abs(u - floor(u * 2.0 + 0.5) * 0.5) * 166.4, in1 = cov(-u * 166.4) * cov(u * 166.4 - 166.4), g = (u - f) * 166.4;
+    put(a, mix(vec3(0.46, 0.46, 0.49), vec3(0.86, 0.06, 0.09), step(u_wb.z, u) * (1.0 - two)), cov(abs(e.y - 3.5) - 3.5) * in1 * step(0.8, j));
+    put(a, vec3(0.6), cov(abs(e.y - 11.5) - 2.0) * cov(j - 0.9) * step(abs(u - 0.5), 0.6));
+    put(a, vec3(0.0), on * cov(g - 2.5) * in1 * cov(abs(e.y - 7.0) - 7.5));
+    put(a, vec3(0.92) * mix(0.5, 1.05, u / max(f, 0.01)), on * cov(g) * in1 * cov(abs(e.y - 7.0) - 7.0));
+    put(a, vec3(1.0), step(0.0, u_wb.w) * (1.0 - two) * cov(abs(u - u_wb.w) * 166.4 - 1.0) * cov(abs(e.y - 5.0) - 9.0));
+    return a;
+}
+
 void main() {
     vec2 p = u_box.xy + v_uv * u_box.zw;
     vec4 acc = vec4(0.0);
     if (u_hz.x > 0.0) acc = horizon(p) * u_hz.x * outOf(u_mp, p);
     if (u_lv.x > 0.0) { vec4 l = road(p) * u_lv.x; acc = l + acc * (1.0 - l.a); }
+    if (u_wa.x > 0.0) { vec4 l = wing(p) * u_wa.x; acc = l + acc * (1.0 - l.a); }
     finish(acc, u_t.y);
 }

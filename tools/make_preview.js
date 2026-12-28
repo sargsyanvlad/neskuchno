@@ -26,20 +26,20 @@ const CAR = Object.assign({ rpm: 2100, speed: 87, coolant: 91, oil: 98, stage: '
 // pv: 0 = not drawn as a preview picture (still in scenes.json for the zone check); zones: 1 = also a *_zones.png with strong outlines
 const SCENES = [
     // the car's Sport+ in AUTO: M since SPORT went (Dec 7 2026), labelled SPORT PLUS
-    { name: 'sport_plus_m', cfg: {}, car: { rpm: 4750, speed: 142, gear: 4, program: 'S', driveMode: 2, oil: 106, coolant: 94, boost: 1.12, title: 'Группа крови', artist: 'Кино' } },
-    { name: 'm_drive', zones: 1, cfg: { modeSource: 'manual', manualMode: 'M' }, car: { rpm: 1850, speed: 118, gear: 6, oil: 104, coolant: 93, cons: 7.1, avgSpeed: 76,       // as the owner's ID7 Sport picture
+    { name: 'sport_plus_m', cfg: {}, car: { fuel: 31, rpm: 4750, speed: 142, gear: 4, program: 'S', driveMode: 2, oil: 106, coolant: 94, boost: 1.12, title: 'Группа крови', artist: 'Кино' } },
+    { name: 'm_drive', zones: 1, cfg: { modeSource: 'manual', manualMode: 'M' }, car: { fuel: 37, rpm: 1850, speed: 118, gear: 6, oil: 104, coolant: 93, cons: 7.1, avgSpeed: 76,       // as the owner's ID7 Sport picture
         tyres: { FL: 2.4, FR: 2.4, RL: 2.4, RR: 2.6 }, limitSign: 100, title: 'Nightcall', artist: 'Kavinsky' } },
-    { name: 'm_park', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { rpm: 760, speed: 0, gear: 0, stage: 'P', coolant: 72, oil: 64 } },
+    { name: 'm_park', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { fuel: 62, rpm: 760, speed: 0, gear: 0, stage: 'P', coolant: 72, oil: 64 } },
     { name: 'redline_cold_oil', cfg: {}, car: { rpm: 4150, speed: 58, gear: 3, oil: 55, coolant: 58, driveMode: 4 } },
     { name: 'stale_signals', cfg: {}, car: { rpm: null, speed: null, coolant: null, oil: null, stage: null, gear: null, range: null, cons: null, tyres: null, tyreTemps: null, pUnit: null, tripKm: null, tripMin: null, avgSpeed: null } },
     { name: 'hot_oil_redline', cfg: {}, car: { rpm: 5100, speed: 176, gear: 5, oil: 138, coolant: 108, program: 'S', driveMode: 1 } },
-    { name: 'shift_m', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { rpm: 6200, speed: 110, gear: 3, oil: 100, coolant: 92 } },
+    { name: 'shift_m', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { fuel: 44, rpm: 6200, speed: 110, gear: 3, oil: 100, coolant: 92 } },
     { name: 'individual_id8m', cfg: {}, car: { rpm: 1600, speed: 62, gear: 5, driveMode: 6, oil: 96, coolant: 90 } },     // the car's Individual: ID8M (COMFORT until Dec 5 2026, then M for a day), labelled INDIVIDUAL
-    { name: 'night_m', cfg: { modeSource: 'manual', manualMode: 'M', dayNight: 'night' }, car: { rpm: 2600, speed: 112, gear: 6, dayNight: 2 } },
+    { name: 'night_m', cfg: { modeSource: 'manual', manualMode: 'M', dayNight: 'night' }, car: { fuel: 58, rpm: 2600, speed: 112, gear: 6, dayNight: 2 } },
     { name: 'park_idle', cfg: {}, car: { rpm: 780, speed: 0, gear: 0, stage: 'P', coolant: 40, oil: 38 } },
     // 0.8.0, the warm-up line: a cold start driven gently for 3 minutes (the oil 2 degC a minute: N MIN LEFT), in each look; then a parked
     // stop after a hard drive (the turbo cool-down in P)
-    { name: 'warmup_m', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { rpm: 1900, speed: 48, gear: 3, oil: 63, coolant: 77 }, history: { ms: 180000, oil: [57, 63], rpm: 1900 } },
+    { name: 'warmup_m', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { fuel: 71, rpm: 1900, speed: 48, gear: 3, oil: 63, coolant: 77 }, history: { ms: 180000, oil: [57, 63], rpm: 1900 } },
     { name: 'cooldown_park', cfg: {}, car: { rpm: 820, speed: 0, gear: 0, stage: 'P', oil: 108, coolant: 97, boost: 0 },
         history: { ms: 90000, oil: [104, 108], rpm: 5400, torque: 430, speed: 150 } },
     // 0.9.0: more looks, chosen by hand (ID8, ID8 SPORT)
@@ -51,7 +51,7 @@ const SCENES = [
     { name: 'id8m_night', cfg: { modeSource: 'manual', manualMode: 'ID8M', dayNight: 'night' }, car: { rpm: 2900, speed: 64, gear: 4, program: 'D', dayNight: 2, driveMode: 7, oil: 97, coolant: 90, fuel: 71, torque: 180,      // 0.20.0: the pressures in kPa, one tyre without
         pUnit: 'kPa', tyres: { FL: 240, FR: 240, RL: 260, RR: null }, tyreTemps: { FL: 24, FR: 25, RL: 24, RR: null } } },
     // 0.9.0, the assistants: the cruise control's set speed (green: it holds the speed; grey: standby) and the speed limit sign, on every look
-    { name: 'assist_m', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { rpm: 2400, speed: 129, gear: 7, oil: 100, coolant: 91, cruise: { state: 'on', speed: 130 }, limitSign: 130, lane: { wheel: 'green', left: { green: true, dashed: false }, right: { green: true, dashed: false } } } },
+    { name: 'assist_m', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { fuel: 49, rpm: 2400, speed: 129, gear: 7, oil: 100, coolant: 91, cruise: { state: 'on', speed: 130 }, limitSign: 130, lane: { wheel: 'green', left: { green: true, dashed: false }, right: { green: true, dashed: false } } } },
     { name: 'assist_id8', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 2100, speed: 88, gear: 6, oil: 99, coolant: 90, cruise: { state: 'on', speed: 90, lim: true }, limitSign: 90 } },
     { name: 'assist_standby', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 2600, speed: 97, gear: 6, oil: 101, coolant: 92, driveMode: 2, cruise: { state: 'standby', speed: 110 }, limitSign: 100, lane: { wheel: 'grey', left: { green: false, dashed: false }, right: { green: false, dashed: true } } } },
     { name: 'assist_id8m', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 3100, speed: 118, gear: 6, program: 'S', driveMode: 1, oil: 103, coolant: 93, cruise: { state: 'on', speed: 120 }, limitSign: 100, lane: { wheel: 'green', left: { green: true, dashed: false }, right: { green: true, dashed: false } } } },
@@ -87,8 +87,7 @@ const SCENES = [
     { name: 'page_id8_trip', page: 'info:off', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 2700, speed: 104, gear: 6, driveMode: 1, tripKm: 284, tripMin: 197, avgSpeed: 86, cons: 9.6 } },
     { name: 'page_id8_media', page: 'info:tyres', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 2700, speed: 104, gear: 6, driveMode: 1, title: 'Midnight City', artist: 'M83' } },
     { name: 'page_id8_tyres', page: 'info:trip', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 2400, speed: 96, gear: 6 } },
-    { name: 'page_m_trip', page: 'm:avg', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { rpm: 1850, speed: 118, gear: 6, tripKm: 284, tripMin: 197 } },
-    { name: 'page_m_media', page: 'm:trip', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { rpm: 1850, speed: 118, gear: 6, title: '\u0413\u0440\u0443\u043f\u043f\u0430 \u043a\u0440\u043e\u0432\u0438', artist: '\u041a\u0438\u043d\u043e' } },
+    { name: 'page_m_tyres', page: 'm:trip', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { fuel: 37, rpm: 1850, speed: 118, gear: 6, title: '\u0413\u0440\u0443\u043f\u043f\u0430 \u043a\u0440\u043e\u0432\u0438', artist: '\u041a\u0438\u043d\u043e' } },      // 0.21.0: the tyres in the trip's place, now playing under them
     // ID8 SPORT's widget in the plate (0.14.0; its first page, the tyres round the car since 0.20.0, is id8m_drive's)
     { name: 'page_id8m_trip', page: 'id8m:tyres', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 1900, speed: 118, gear: 6, driveMode: 1, fuel: 60, torque: 265, tripKm: 284, tripMin: 197, avgSpeed: 86, cons: 9.6 } },
     { name: 'page_id8m_media', page: 'id8m:trip', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 1900, speed: 118, gear: 6, driveMode: 1, fuel: 60, title: 'Nightcall', artist: 'Kavinsky' } },
@@ -103,10 +102,10 @@ const SCENES = [
     { name: 'page_amber_media', page: 'amber:tyres', cfg: { modeSource: 'manual', manualMode: 'AMBER' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, fuel: 58, range: 780, title: 'Nightcall', artist: 'Kavinsky' } },
     { name: 'page_amber_trip', page: 'amber:media', cfg: { modeSource: 'manual', manualMode: 'AMBER' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, fuel: 54, range: 780, tripKm: 284, tripMin: 197, avgSpeed: 86 } },
     // 0.9.10: the route card, the next turn as the car's guidance lists it (made by nsk_route.js's own decoder from an event as it comes)
-    { name: 'route_m', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { rpm: 1850, speed: 62, gear: 4,
+    { name: 'route_m', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { fuel: 49, rpm: 1850, speed: 62, gear: 4,
         route: RT({ intersection: { direction: 'RIGHT', formattedDistance: { distance: '350', unit: 'METER' }, description: { elements: [{ text: '\u0422\u0432\u0435\u0440\u0441\u043a\u0430\u044f \u0443\u043b\u0438\u0446\u0430' }] } } }) } },
     // 0.17.0: the card static, over another page of the widget
-    { name: 'route_m_trip', cfg: { modeSource: 'manual', manualMode: 'M', bcPage: 'm:trip' }, car: { rpm: 1850, speed: 62, gear: 4,
+    { name: 'route_m_tyres', cfg: { modeSource: 'manual', manualMode: 'M', bcPage: 'm:tyres' }, car: { fuel: 49, rpm: 1850, speed: 62, gear: 4,
         route: RT({ intersection: { direction: 'LEFT', formattedDistance: { distance: '1.5', unit: 'KM' }, description: { elements: [{ text: 'Leningradskoye Sh' }] } } }) } },
     { name: 'route_id8', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 2100, speed: 74, gear: 5, driveMode: 1,
         route: RT({ roundabout: { exitNumber: 3, exitAngle: 270, driveDirection: 'RIGHT', formattedDistance: { distance: '1.2', unit: 'KM' }, description: { elements: [{ text: 'Leningradskoye Sh' }] } } }) } },
@@ -123,14 +122,14 @@ const SCENES = [
     { name: 'route_curve_home', cfg: { modeSource: 'manual', manualMode: 'CURVE' }, car: { rpm: 1600, speed: 38, gear: 3, fuel: 52, title: 'Nightcall', artist: 'Kavinsky',
         route: RT({ destinationManeuver: { isCheckeredFlag: true, formattedDistance: { distance: '150', unit: 'METER' }, description: { elements: [{ text: 'Home' }] } } }) } },
     // 0.9.11: BMW's words in the tachometer: READY at a light, the engine stopped by Auto Start/Stop (drive-ready, state 10); OFF with the ignition on
-    { name: 'ready_m', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { rpm: 0, speed: 0, gear: 1, vstate: 10, limitSign: 60 } },
+    { name: 'ready_m', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { fuel: 24, rpm: 0, speed: 0, gear: 1, vstate: 10, limitSign: 60 } },
     { name: 'ready_id8', cfg: { modeSource: 'manual', manualMode: 'ID8' }, car: { rpm: 0, speed: 0, gear: 1, vstate: 10 } },
     { name: 'ready_id8m', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 0, speed: 0, gear: 1, vstate: 10, fuel: 60 } },
     { name: 'ready_amber', cfg: { modeSource: 'manual', manualMode: 'AMBER' }, car: { rpm: 0, speed: 0, gear: 1, vstate: 10, driveMode: 4, fuel: 58, range: 780 } },
     { name: 'ready_hz', cfg: { modeSource: 'manual', manualMode: 'HORIZON' }, car: { rpm: 0, speed: 0, gear: 1, vstate: 10, driveMode: 4 } },
     { name: 'ready_pk', cfg: { modeSource: 'manual', manualMode: 'POKER' }, car: { rpm: 0, speed: 0, gear: 1, vstate: 10, driveMode: 4, fuel: 54 } },
     { name: 'ready_curve', cfg: { modeSource: 'manual', manualMode: 'CURVE' }, car: { rpm: 0, speed: 0, gear: 1, vstate: 10, driveMode: 4 } },
-    { name: 'off_m', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { rpm: 0, speed: 0, gear: 0, stage: 'P', vstate: 7, coolant: 62, oil: 58 } },
+    { name: 'off_m', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { fuel: 62, rpm: 0, speed: 0, gear: 0, stage: 'P', vstate: 7, coolant: 62, oil: 58 } },
 ];
 /** a route running, its next turn read a moment ago (0.9.10) */
 function RT(e) { return { active: true, turn: Route.turnOf(e) }; }

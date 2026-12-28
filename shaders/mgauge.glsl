@@ -1,10 +1,11 @@
-// Neskuchno M gauges (Dec 5 2026, after the owner's ID7 Sport picture): the M look's coolant arc in the bottom left corner and the oil's, its
-// mirror image, in the bottom right; the car seen from above between the tyres' readings in the left wing; the average consumption's and the
-// average speed's bars in the right wing. Their numbers and words are text layers.
+// Neskuchno M gauges (Dec 5 2026, after the owner's ID7 Sport picture; 0.21.0 after the owner's photo of an M car's cluster): the M look's corner
+// arcs: the fuel in the bottom left corner (0, 1/2, 1; a pump and the filler's side beside it) and the coolant, its mirror image, in the
+// bottom right one (a thermometer beside it); until 0.20.0 they were the coolant and the oil. Their numerals are text layers.
 //   an arc: its rim's outer edge is a superellipse |X / A|^n + |Y / B|^n = 1 round the arc's middle, turned; a value runs along its angle
-//   psi = atan(Y / B, X / A) from the cold end (at the bottom, a blue mark) to the hot end (at the top, red from the hot mark): a white rim, a
-//   dark track with ticks, an inner line lit from the cold end up to the value with a glow inside it, a red needle across them at the value
-// The tyres are drawn neutral, never as a warning (the car's own tyre warning stays the car's).
+//   psi = atan(Y / B, X / A) from its low end (at the bottom) to its high one (at the top): a thin glass line, a white rim with a spike at the
+//   half and at the top, small ticks at the quarters, dark glass inside it, lit up to the value behind an inner line, a red needle at the
+//   value. The low end is red on the fuel's (empty), blue on the coolant's (cold), with a step past the 0; the coolant's top red from the hot
+//   mark. Without a value: no needle, nothing lit.
 // POKER (0.18.0, redrawn after the owner's picture, Dec 12 2026; a ring of chips round the speed from 0.16.0 to 0.17.3): its two dials in
 // this layer too, each part skipped while its alpha is 0 (in a change between M and POKER both show): the speedometer on the left, the rev
 // counter on the right (shared/nsk_model.js's PK), each a near-black face, a band of chips (its chips, ivory with a club, are the assist
@@ -15,10 +16,7 @@
 // Small and without a loop or a texture read; every other look gives it a 1 px rectangle. Only with text layers (its words are text).
 uniform vec4 u_ga;   // the left arc's middle x, y, A, B
 uniform vec4 u_gb;   // n, the cosine and the sine of its turn, the layer's alpha
-uniform vec4 u_gv;   // the coolant's fraction of its range (-1: none), the oil's, the coolant's hot mark, the oil's
-uniform vec4 u_gc;   // the car's middle x, y; the tyres' and the bars' alpha (the info block's setting); the oil's warm mark (-1: none)
-uniform vec4 u_r0;   // the consumption's bar: x of its left end, y of the fill's middle, width, fill 0..1 (-1: none)
-uniform vec4 u_r1;   // the average speed's bar
+uniform vec4 u_gv;   // the fuel's share of the tank (-1: none), the coolant's of its range, the coolant's hot mark, -
 uniform vec4 u_c0;   // ink (rgb), -
 uniform vec4 u_c1;   // red (rgb), -
 uniform vec4 u_c2;   // blue (rgb), -
@@ -42,43 +40,53 @@ vec4 dial(vec2 p) {
     return acc;
 }
 
-// M's arcs, car and bars
+// M's arcs and their icons
 vec4 mgauge(vec2 p) {
     float right = step(960.0, p.x);
     vec2 h = vec2(mix(p.x, 1920.0 - p.x, right), p.y);
-    if (h.x > 460.0) return vec4(0.0);                                            // the middle: nothing of M's
+    if (h.x > 230.0) return vec4(0.0);                                            // nothing of M's
     vec4 acc = vec4(0.0);
     // the arc: px from the rim's outer edge (+ outwards), the value's fraction along it, px along it from the value
     vec2 q = h - u_ga.xy;
     vec2 r = vec2(q.x * u_gb.y + q.y * u_gb.z, q.y * u_gb.y - q.x * u_gb.z) / u_ga.zw;
     vec2 a = abs(r) + 0.0001, pw = pow(a, vec2(u_gb.x));
     float S = pw.x + pw.y, Rr = pow(S, 1.0 / u_gb.x);
-    float d = (Rr - 1.0) / length(Rr / S * pw / a / u_ga.zw);
+    float d = (Rr - 1.0) / length(Rr / S * pw / a / u_ga.zw), i = max(-d, 0.0);
     float L = length(q) * PS, v = (atan(r.y, r.x) - P0) / PS;
-    float val = mix(u_gv.x, u_gv.y, right), on = step(0.0, val), below = on * step(v, val);
-    float inA = step(-0.02, v) * step(v, 1.02), tr = cov(abs(d + 11.15) - 3.35) * inA;
-    put(acc, vec3(0.22, 0.22, 0.24), cov(abs(d - 10.5) - 0.75) * inA);                                // the glass's outer edge
-    put(acc, u_c0.rgb, cov(abs(d + 1.95) - 1.95) * sstep(-0.05, 0.0, v) * step(v, 1.02));             // the rim
-    put(acc, vec3(0.063, 0.071, 0.078), tr * 0.9);                                                     // the track
-    put(acc, vec3(0.32), cov(abs(v - floor(v * 16.0 + 0.5) / 16.0) * L - 0.8) * cov(abs(d + 11.15) - 2.0) * inA);
-    put(acc, u_c0.rgb, cov(abs(v - floor(v * 4.0 + 0.5) / 4.0) * L - 1.1) * tr);                       // ticks at the quarters
-    put(acc, u_c1.rgb * mix(0.7, 1.0, sstep(-14.5, -3.9, d)), cov(abs(d + 9.2) - 5.3) * step(mix(u_gv.z, u_gv.w, right), v) * inA);   // hot
-    put(acc, u_c2.rgb, cov(abs(d + 4.8) - 2.75) * step(-0.21, v) * step(v, -0.02));                    // cold: a blue mark past the rim's end
-    put(acc, u_c0.rgb, cov(abs(v - u_gc.w) * L - 1.2) * cov(abs(d + 11.15) - 5.0) * right * step(0.0, u_gc.w));   // the oil's warm mark (0.8.0)
-    put(acc, mix(vec3(0.24), vec3(0.91, 0.92, 0.94), below), cov(abs(d + 17.8) - 1.1) * inA);          // the inner line, lit up to the value
-    put(acc, vec3(0.95), exp((d + 18.9) / 11.0) * step(d, -18.9) * inA * mix(0.06, 0.5, below));       // and its glow inside
-    put(acc, u_c1.rgb, cov(abs(v - val) * L - 3.3) * cov(max(-45.0 - d, d + 1.0)) * on);               // the needle
-    // the car seen from above (left; shaders/car.glsl, every look's since Dec 6 2026; 0.10.2: its four wheels, the tyres' lines went)
-    carIcon(acc, h - u_gc.xy, 1.0, (1.0 - right) * u_gc.z);
-    // the bars (right): the fill with a white top edge, a thin track to the end; the first one an end tick, the second one a scale with quarter ticks
-    float two = step(abs(p.y - u_r1.y), abs(p.y - u_r0.y));
-    vec4 b = mix(u_r0, u_r1, two);
-    vec2 e = p - b.xy;
-    float ba = right * u_gc.z, fx = max(b.w, 0.0) * b.z, inb = step(-1.0, e.x) * step(e.x, b.z + 1.0);
-    put(acc, vec3(0.5, 0.51, 0.55), cov(abs(e.y + 1.0) - 1.05) * step(fx + 2.0, e.x) * step(e.x, b.z) * ba * mix(1.0, 0.6, two));
-    put(acc, mix(vec3(0.52, 0.53, 0.57), vec3(1.0), step(e.y, -2.8)), cov(abs(e.y) - 4.0) * cov(e.x - fx) * step(0.0, e.x) * step(0.0, b.w) * ba);
-    put(acc, vec3(0.6), cov(abs(e.x - b.z + 1.65) - 1.65) * cov(abs(e.y - 2.7) - 1.5) * (1.0 - two) * ba);
-    put(acc, vec3(0.78), max(cov(abs(e.y - 6.6) - 1.05), cov(abs(e.x - floor(e.x / b.z * 4.0 + 0.5) * b.z / 4.0) - 1.0) * cov(abs(e.y - 7.1) - 3.5)) * inb * two * ba);
+    float val = mix(u_gv.x, u_gv.y, right), on = step(0.0, val), lit = on * step(v, val), inA = step(0.0, v) * step(v, 1.0);
+    vec3 low = mix(u_c1.rgb, u_c2.rgb, right), rim = mix(u_c0.rgb, low, step(v, 0.11));
+    rim = mix(rim, u_c1.rgb, right * step(u_gv.z, v));
+    // the glass: its outer line, the dark inside, the lit part behind its inner line
+    put(acc, vec3(0.32), cov(abs(d - 5.5) - 0.7) * step(-0.05, v) * step(v, 1.03));
+    put(acc, vec3(0.2, 0.2, 0.215), inA * step(3.5, i) * (1.0 - lit) * exp((3.5 - i) / 15.0));
+    put(acc, vec3(0.095), inA * cov(3.5 - i) * cov(i - 19.0) * lit);
+    put(acc, vec3(0.66, 0.65, 0.68), inA * lit * step(19.0, i) * exp((19.0 - i) / 10.0) * 0.85);
+    put(acc, vec3(0.93), inA * lit * cov(abs(i - 19.6) - 1.1));
+    // past the low end: a step in from the rim, the end's colour fading away along the arc
+    put(acc, low, cov(abs(i - 9.0) - 5.0) * step(v, 0.0) * sstep(-0.21, -0.02, v) + cov(abs(v) * L - 1.3) * cov(i - 14.0) * cov(d));
+    // the rim; the quarters' ticks, the half's and the top's spikes, a line fading in from the top's
+    float k = floor(v * 4.0 + 0.5), dt = abs(v - k * 0.25) * L, big = step(abs(abs(k - 3.0) - 1.0), 0.1);
+    put(acc, rim, cov(abs(i - 1.8) - 1.7) * step(d, 0.5) * inA);
+    put(acc, rim, step(d, 0.0) * step(0.5, k) * step(k, 4.5) * cov(i - mix(8.0, 16.0, big)) * cov(dt - mix(1.0, mix(3.2, 1.0, i / 16.0), big)));
+    put(acc, mix(u_c0.rgb, u_c1.rgb, right), cov(abs(p.y - 468.0) - 0.9) * step(50.0, h.x) * sstep(96.0, 54.0, h.x));
+    // the needle, narrower inwards
+    put(acc, u_c1.rgb, cov(abs(v - val) * L - mix(4.3, 1.6, i / 36.0)) * cov(3.0 - i) * cov(i - 36.0) * on);
+    // the icons outside the arcs: the fuel's pump with the filler's side, the coolant's thermometer over two waves
+    vec2 o = h - vec2(30.5, 613.0);
+    float ic;
+    if (right < 0.5) {
+        vec2 b = o + vec2(3.0, 0.0);
+        ic = min(max(sdBox(b, vec2(7.5, 11.5), 1.5), 0.6 - sdBox(b + vec2(0.0, 5.2), vec2(4.8, 3.6), 0.8)), sdBox(b - vec2(0.0, 12.0), vec2(9.5, 1.3), 0.5));
+        ic = min(ic, max(abs(sdBox(o - vec2(7.0, 1.0), vec2(4.0, 8.0), 3.0)) - 0.9, 5.0 - o.x));
+        ic = min(ic, max(16.0 - o.x, abs(o.y - 1.0) * 0.8 + (o.x - 24.0) * 0.6));
+    } else {
+        o.x = -o.x;
+        float wy = o.y - 1.5 * sin(o.x * 0.62);
+        ic = min(sdBox(o + vec2(0.0, 5.0), vec2(1.9, 10.5), 1.9), length(o - vec2(0.0, 6.0)) - 4.2);
+        ic = min(ic, max(max(abs(o.x - 4.6) - 3.2, abs(mod(o.y + 15.0, 5.0) - 1.2) - 0.9), abs(o.y + 7.5) - 8.0));
+        ic = min(ic, max(max(min(abs(wy - 8.0), abs(wy - 13.0)) - 0.95, abs(o.x) - 15.5), step(wy, 10.5) * (6.5 - abs(o.x))));
+    }
+    put(acc, vec3(0.8, 0.8, 0.83), cov(ic));
     return acc;
 }
 
