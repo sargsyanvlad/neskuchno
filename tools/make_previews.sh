@@ -1,7 +1,7 @@
 #!/bin/sh
 # make_previews.sh - everything under preview/ in one go (needs node, python3 with Pillow / numpy / playwright, Chrome):
 #   1. the scenes, drawn with the real shaders      -> preview/<scene>.png, a few *_zones.png, startup.png
-#   2. the zone check on the same scenes (and on the 40 mid-morph scenes)
+#   2. the zone check on the same scenes (and half way between any two looks)
 #   3. the side-by-side with the APEX prototype      -> preview/compare_<mode>.png, compare_all.png
 #      (only if the prototype's reference shots are there: REF_DIR, default /home/claude/ref_shots)
 #   4. preview/index.html

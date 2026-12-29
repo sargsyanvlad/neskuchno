@@ -2,7 +2,7 @@
 // The real fragment shaders, rendered in headless Chrome (software WebGL), layer by layer onto a transparent canvas:
 // nothing paints BMW's bottom strip, no reading sits in any factory zone, the readings stay in the visible area, no layer is cut off
 // by its own rectangle.
-// Scenes: every mode with realistic signals, stale signals, night, the start-up frames and 40 mid-morph states.
+// Scenes: every mode with realistic signals, stale signals, night, the start-up frames and the states half way between any two looks.
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');

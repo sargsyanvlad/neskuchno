@@ -64,7 +64,7 @@ test('a string too wide ends in an ellipsis, after a whole word where that keeps
 });
 
 test('a long title in every look (0.23.0): in two lines, nothing lost where they hold it, each line within its layer; a short one on its one line, larger; without the fitter as it is', () => {
-    const LOOKS = { ID8: 'info', ID8M: 'id8m', CURVE: 'curve', AMBER: 'amber', HORIZON: 'hz', POKER: 'pk' };
+    const LOOKS = { ID8: 'info', ID8M: 'id8m', CURVE: 'curve', AMBER: 'amber', HORIZON: 'hz', POKER: 'pk', WHITE: 'wd' };
     Object.keys(LOOKS).forEach((mode) => {
         const g = LOOKS[mode], k2 = M.SONG2[g], up = (t) => (mode === 'CURVE' ? t.toUpperCase() : t);
         const m = new M.NskModel(atlas.meta, { modeSource: 'manual', manualMode: mode, bcPage: g + ':media' });

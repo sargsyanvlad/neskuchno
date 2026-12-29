@@ -14,7 +14,7 @@ uniform vec4 u_r0;   // card 1: x, y, w, h
 uniform vec4 u_r1;   // card 2
 uniform vec4 u_r2;   // card 3
 uniform vec4 u_ik;   // the car: its middle x, y, scale, alpha
-uniform vec4 u_iv;   // ID8 SPORT's car: its middle x, y, its alpha, -
+uniform vec4 u_iv;   // the whole car, ID8 SPORT's (0.25.0: WHITE's too): its middle x, y, its alpha, WHITE's scale (0: ID8 SPORT's, blue, at 1; else white)
 uniform vec4 u_i1;   // corner radius, shown 0..1, edge brightness, the page dots' alpha
 uniform vec4 u_pg;   // the page dots: their middle x, y, how many, the one shown
 
@@ -66,7 +66,12 @@ void main() {
     put(acc, vec3(1.0), cov(abs(p.y - r.y - 1.5) - 0.5) * cov(d + 6.0) * 0.24 * u_i1.z);
     put(acc, u_c1.rgb, cov(sdBox(p - vec2(r.x + 9.0, r.y + 19.0), vec2(1.5, 7.0), 1.0)) * u_c1.a);   // the accent mark
     carIcon(acc, p - u_ik.xy, u_ik.z, u_ik.w);                                     // the car (shaders/car.glsl, every look's since Dec 6 2026)
-    if (u_iv.z > 0.0) { vec4 a = suv(p - u_iv.xy) * u_iv.z; acc = a + acc * (1.0 - a.a); }
+    if (u_iv.z > 0.0) {
+        float w = step(0.01, u_iv.w);
+        vec4 a = suv((p - u_iv.xy) / mix(1.0, u_iv.w, w)) * u_iv.z;
+        a.rgb = mix(a.rgb, vec3(max(a.r, a.b)), w * step(a.r, a.b));
+        acc = a + acc * (1.0 - a.a);
+    }
     // the page dots, 12 px apart
     vec2 dq = p - u_pg.xy;
     float k = clamp(floor(dq.x / 12.0 + 0.5 * u_pg.z), 0.0, u_pg.z - 1.0), dd = length(dq - vec2((k + 0.5 - 0.5 * u_pg.z) * 12.0, 0.0)), on = step(abs(k - u_pg.w), 0.5);

@@ -58,7 +58,7 @@ async function build() {
         P('| ' + i + ' | ' + l.name + ' | ' + l.shader + ' | ' + r.rect.join(', ') + ' | ' + (100 * area(r.rect) / (1920 * 720)).toFixed(0) + ' % | ' + r.bytes + ' |');
     });
     P();
-    P('`read` and `gear` are made only without text layers, the layers `msg`, `mgauge`, `hexa` ... only with them. No layer reaches y = 652, so BMW\'s bottom strip is never painted, with one exception (0.24.0): while a message of BMW\'s shows, the `msg` layer covers the lower half of BMW\'s own message box there (`test/engine.test.js`, `test/model.test.js`, `test/zones.test.js`).');
+    P('`read`, `gear` and (0.25.0) `temps` are made only without text layers, the layers `msg`, `faces`, `mgauge`, `hexa` ... only with them. No layer reaches y = 652, so BMW\'s bottom strip is never painted, with one exception (0.24.0): while a message of BMW\'s shows, the `msg` layer covers the lower half of BMW\'s own message box there (`test/engine.test.js`, `test/model.test.js`, `test/zones.test.js`).');
     P();
     P('## Shaders (GLSL ES 1.00, inlined as the KOMBI compiles them)');
     P();

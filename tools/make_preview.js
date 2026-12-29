@@ -16,8 +16,8 @@ const { Fitter } = require('../shared/nsk_fit.js');
 
 const FIT = new Fitter({ j: require('../shared/nsk_textfont.js'), m: require('../shared/nsk_textfont_m.js') });      // titles and streets as the engine writes them (0.19.1)
 
-const LAYERS = ['bg', 'mside', 'mgauge', 'hexa', 'horizon', 'isport', 'isrev', 'isgauge', 'curve', 'info', 'temps', 'route', 'shift', 'assist', 'msg'];     // draw order (z), as nsk_engine.js with text layers; those go on top, and msg over them (0.24.0)
-const SHADER = { bg: 'bg', mside: 'mside', mgauge: 'mgauge', hexa: 'hexa', horizon: 'horizon', isport: 'isport', isrev: 'isrev', isgauge: 'isgauge', curve: 'curve', assist: 'assist', temps: 'temps', info: 'info', route: 'route', shift: 'shift', msg: 'msg' };
+const LAYERS = ['bg', 'mside', 'mgauge', 'hexa', 'horizon', 'isport', 'isrev', 'isgauge', 'curve', 'info', 'faces', 'route', 'shift', 'assist', 'msg'];     // draw order (z), as nsk_engine.js with text layers; those go on top, and msg over them (0.24.0)
+const SHADER = { bg: 'bg', mside: 'mside', mgauge: 'mgauge', hexa: 'hexa', horizon: 'horizon', isport: 'isport', isrev: 'isrev', isgauge: 'isgauge', curve: 'curve', assist: 'assist', faces: 'faces', info: 'info', route: 'route', shift: 'shift', msg: 'msg' };
 
 // the info block's inputs (0.3.0): range, consumption, tyres, trip; a scene may add now playing (title / artist)
 const INFO_CAR = { range: 412, cons: 9.8, consUnit: 'l/100km', tyres: { FL: 2.4, FR: 2.4, RL: 2.5, RR: 2.5 }, pUnit: 'bar', tyreTemps: { FL: 34, FR: 34, RL: 24, RR: 25 }, tUnit: 'C', tripKm: 37, tripMin: 44,
@@ -76,6 +76,15 @@ const SCENES = [
     { name: 'assist_pk', cfg: { modeSource: 'manual', manualMode: 'POKER' }, car: { rpm: 2300, speed: 118, gear: 7, driveMode: 7, cruise: { state: 'on', speed: 120 }, limitSign: 120, fuel: 60,
         lane: { wheel: 'green', left: { green: true, dashed: false }, right: { green: true, dashed: true } } } },
     { name: 'assist_hz', cfg: { modeSource: 'manual', manualMode: 'HORIZON' }, car: { rpm: 2300, speed: 118, gear: 7, driveMode: 7, torque: 210, cruise: { state: 'on', speed: 120 }, limitSign: 120, lane: { wheel: 'green', left: { green: true, dashed: false }, right: { green: true, dashed: true } } } },
+    // 0.25.0: WHITE, after the owner's three photos of a white-faced cluster: by day (light discs, blue needles), in Sport (black discs, a red glow, violet
+    // needles), by night (black discs, white rims), in P with a cold engine; the assistants; its widget's pages; a route; READY; no signals
+    { name: 'wd_drive', zones: 1, cfg: { modeSource: 'manual', manualMode: 'WHITE' }, car: { rpm: 2100, speed: 87, gear: 6, program: 'D', driveMode: 4, oil: 98, coolant: 91, fuel: 54 } },
+    { name: 'wd_sport', cfg: { modeSource: 'manual', manualMode: 'WHITE' }, car: { rpm: 6700, speed: 168, gear: 4, program: 'S', driveMode: 2, oil: 112, coolant: 98, fuel: 30 } },
+    { name: 'wd_night', cfg: { modeSource: 'manual', manualMode: 'WHITE', dayNight: 'night' }, car: { rpm: 1700, speed: 54, gear: 5, dayNight: 2, driveMode: 4, fuel: 12, title: 'Nightcall', artist: 'Kavinsky' } },
+    { name: 'wd_park', cfg: { modeSource: 'manual', manualMode: 'WHITE' }, car: { rpm: 760, speed: 0, gear: 0, stage: 'P', driveMode: 4, coolant: 62, oil: 55, fuel: 70 } },
+    { name: 'wd_stale', cfg: { modeSource: 'manual', manualMode: 'WHITE' }, car: { rpm: null, speed: null, coolant: null, oil: null, stage: null, gear: null, fuel: null, cons: null, tyres: null, tyreTemps: null, pUnit: null, tripKm: null, tripMin: null, avgSpeed: null, driveMode: null } },
+    { name: 'assist_wd', cfg: { modeSource: 'manual', manualMode: 'WHITE' }, car: { rpm: 2300, speed: 118, gear: 7, driveMode: 7, cruise: { state: 'on', speed: 120 }, limitSign: 120, fuel: 60,
+        lane: { wheel: 'green', left: { green: true, dashed: false }, right: { green: true, dashed: true } } } },
     // 0.12.0: AMBER, after the owner's second picture (82 km/h, D, COMFORT, 1700 rpm, the range over 0 1/2 1, 90 degC); its other pages; the assistants
     { name: 'amber_drive', zones: 1, cfg: { modeSource: 'manual', manualMode: 'AMBER' }, car: { rpm: 1700, speed: 82, gear: 6, program: 'D', driveMode: 4, oil: 96, coolant: 90, fuel: 58, range: 780,
         tyres: { FL: 2.5, FR: 2.5, RL: 2.5, RR: 2.5 }, pUnit: 'bar' } },
@@ -116,6 +125,10 @@ const SCENES = [
     { name: 'page_curve_tyres', page: 'curve:cons', cfg: { modeSource: 'manual', manualMode: 'CURVE' }, car: { rpm: 2200, speed: 98, gear: 6, driveMode: 10 } },
     { name: 'page_pk_media', page: 'pk:trip', cfg: { modeSource: 'manual', manualMode: 'POKER' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, fuel: 54, title: 'Nightcall', artist: 'Kavinsky' } },
     { name: 'page_pk_trip', page: 'pk:gauges', cfg: { modeSource: 'manual', manualMode: 'POKER' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, fuel: 54, tripKm: 284, tripMin: 197, avgSpeed: 86 } },
+    { name: 'page_wd_trip', page: 'wd:tyres', cfg: { modeSource: 'manual', manualMode: 'WHITE' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, fuel: 54, tripKm: 284, tripMin: 197, avgSpeed: 86 } },
+    { name: 'page_wd_media', page: 'wd:trip', cfg: { modeSource: 'manual', manualMode: 'WHITE' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, fuel: 54, title: 'Nightcall', artist: 'Kavinsky' } },
+    { name: 'page_wd_media_long', page: 'wd:trip', cfg: { modeSource: 'manual', manualMode: 'WHITE' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, fuel: 54, title: 'Smells Like Teen Spirit (Remastered 2021)', artist: 'Nirvana' } },
+    { name: 'page_wd_cons', page: 'wd:media', cfg: { modeSource: 'manual', manualMode: 'WHITE' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, fuel: 54, flow: 14.9, cons: 9.6 } },
     { name: 'page_hz_tyres', page: 'hz:cons', cfg: { modeSource: 'manual', manualMode: 'HORIZON' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, torque: 150,
         tyres: { FL: 2.4, FR: 2.4, RL: 2.5, RR: 2.5 }, pUnit: 'bar' } },
     { name: 'page_amber_media', page: 'amber:trip', cfg: { modeSource: 'manual', manualMode: 'AMBER' }, car: { rpm: 2000, speed: 82, gear: 6, driveMode: 4, fuel: 58, range: 780, title: 'Nightcall', artist: 'Kavinsky' } },
@@ -136,6 +149,8 @@ const SCENES = [
         route: RT({ intersection: { direction: 'RIGHT', formattedDistance: { distance: '350', unit: 'METER' }, description: { elements: [{ text: 'Tverskaya Ulitsa' }] } } }) } },
     { name: 'route_pk', cfg: { modeSource: 'manual', manualMode: 'POKER' }, car: { rpm: 1900, speed: 56, gear: 4, driveMode: 4, fuel: 54, title: 'Nightcall', artist: 'Kavinsky',
         route: RT({ intersection: { direction: 'RIGHT', formattedDistance: { distance: '300', unit: 'METER' }, description: { elements: [{ text: 'Tverskaya St' }] } } }) } },
+    { name: 'route_wd', cfg: { modeSource: 'manual', manualMode: 'WHITE' }, car: { rpm: 1900, speed: 56, gear: 4, driveMode: 4, fuel: 54,
+        route: RT({ intersection: { direction: 'RIGHT', formattedDistance: { distance: '300', unit: 'METER' }, description: { elements: [{ text: 'Tverskaya St' }] } } }) } },
     { name: 'route_hz', cfg: { modeSource: 'manual', manualMode: 'HORIZON' }, car: { rpm: 1900, speed: 56, gear: 4, driveMode: 4, torque: 120, title: 'Nightcall', artist: 'Kavinsky',
         route: RT({ intersection: { direction: 'RIGHT', formattedDistance: { distance: '300', unit: 'METER' }, description: { elements: [{ text: 'Tverskaya St' }] } } }) } },
     { name: 'route_curve_home', cfg: { modeSource: 'manual', manualMode: 'CURVE' }, car: { rpm: 1600, speed: 38, gear: 3, fuel: 52, title: 'Nightcall', artist: 'Kavinsky',
@@ -147,6 +162,7 @@ const SCENES = [
     { name: 'ready_amber', cfg: { modeSource: 'manual', manualMode: 'AMBER' }, car: { rpm: 0, speed: 0, gear: 1, vstate: 10, driveMode: 4, fuel: 58, range: 780 } },
     { name: 'ready_hz', cfg: { modeSource: 'manual', manualMode: 'HORIZON' }, car: { rpm: 0, speed: 0, gear: 1, vstate: 10, driveMode: 4 } },
     { name: 'ready_pk', cfg: { modeSource: 'manual', manualMode: 'POKER' }, car: { rpm: 0, speed: 0, gear: 1, vstate: 10, driveMode: 4, fuel: 54 } },
+    { name: 'ready_wd', cfg: { modeSource: 'manual', manualMode: 'WHITE' }, car: { rpm: 0, speed: 0, gear: 1, vstate: 10, driveMode: 4, fuel: 54 } },
     { name: 'ready_curve', cfg: { modeSource: 'manual', manualMode: 'CURVE' }, car: { rpm: 0, speed: 0, gear: 1, vstate: 10, driveMode: 4 } },
     { name: 'off_m', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { fuel: 62, rpm: 0, speed: 0, gear: 0, stage: 'P', vstate: 7, coolant: 62, oil: 58 } },
 ];
@@ -154,7 +170,7 @@ const SCENES = [
 const CC = (text, tone, open) => ({ text: text, tone: tone, kind: open ? 'doors' : tone === 'white' || tone === 'green' ? 'info' : 'warn', open: open || null });
 [['m', CC('Outside temperature +3 °C', 'yellow')], ['id8', CC('Engine too hot. Stop vehicle.', 'red')], ['id8m', CC('Driver\'s door open', 'white', { fl: true })],
     ['curve', CC('Tyre Pressure Monitor fault', 'yellow')], ['amber', CC('Осторожно, горячий двигатель', 'yellow')], ['hz', CC('Drive-ready state active', 'white')],
-    ['pk', CC('2 doors, tailgate open', 'white', { fl: true, rr: true, boot: true })]].forEach((p) => {
+    ['pk', CC('2 doors, tailgate open', 'white', { fl: true, rr: true, boot: true })], ['wd', CC('Outside temperature +3 °C', 'yellow')]].forEach((p) => {
     const by = (kind) => { const d = SCENES.filter((s) => s.name === kind + '_' + p[0])[0]; if (!d) throw new Error('no scene ' + kind + '_' + p[0]); return d; };
     SCENES.push({ name: 'msg_' + p[0], message: p[1], cfg: by('assist').cfg, car: Object.assign({}, by('assist').car, { route: by('route').car.route }) });
 });

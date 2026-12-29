@@ -58,6 +58,17 @@ const SECTIONS = [
         ['page_pk_cons', 'POKER\'s widget: the current consumption (0.23.0)'],
         ['page_pk_trip', 'POKER\'s widget, one BC press: the trip'],
     ]],
+    ['WHITE (0.25.0)', 'After the owner\'s three photos of a white-faced cluster, in Neskuchno\'s own drawing: two round dials with needles, the speed 0-270 on the left and the rpm 0-8 on the right, a white face with a greyer disc, a black rim with a white line (slotted at every 500 rpm), amber over the last 1000 rpm before the predicted limit and red from it; a small gauge in each foot, the fuel and the oil temperature; the gear on a silver plate, the drive mode in the disc. Between them the speed, the widget (its first page a white car from above with the tyres), the sign, the cruise control and the lane keeping, M\'s road; the coolant and the oil in the bottom corners. In Sport and Sport+ the discs black with a red glow, the rims red, the needles violet; by night the discs black. The faces layer draws the dials, the msg layer the needles over the numerals. Not drawn: the badges, the clock, the outside temperature, the range, the odometer, the battery.', [
+        ['wd_drive', 'WHITE by day: 87 km/h, D, COMFORT, 2100 rpm', 1],
+        ['wd_sport', 'WHITE in Sport+ with the gearbox in S: S4, 168 km/h, 6700 rpm', 1],
+        ['wd_night', 'WHITE at night'],
+        ['wd_park', 'WHITE in P, cold'],
+        ['wd_stale', 'WHITE without data: dashes, no needle'],
+        ['page_wd_trip', 'WHITE\'s widget, one BC press: the trip'],
+        ['page_wd_media', 'WHITE\'s widget: now playing'],
+        ['page_wd_media_long', 'WHITE\'s widget: a long title in two lines'],
+        ['page_wd_cons', 'WHITE\'s widget: the current consumption'],
+    ]],
     ['BMW\'s own messages on the look (0.24.0)', 'While the car shows a Check Control message, its own words stand on a card at the bottom middle, over BMW\'s own box, which our layers cut in half until then. Nothing of the look gets smaller; what stood in the card\'s place stands beside it meanwhile. A message without words is left to BMW\'s own cluster: every layer steps aside.', [
         ['msg_m', 'M, a yellow one, with a route: the turn and its distance over the card'],
         ['msg_id8', 'ID8, a red one, with a route'],
@@ -66,6 +77,7 @@ const SECTIONS = [
         ['msg_amber', 'AMBER: the assistants beside the car meanwhile'],
         ['msg_hz', 'HORIZON, a white one'],
         ['msg_pk', 'POKER: the tyres\' pressures further right meanwhile'],
+        ['msg_wd', 'WHITE: the card under the car, the line over BMW\'s strip gone meanwhile'],
     ]],
     ['Cruise control and speed limit (0.9.0)', 'The set speed of the cruise control (green when it holds it, grey in standby; the speed limiter white), the speed limit sign the car shows and the lane keeping (a steering wheel between two lane lines, green or grey, solid or dashed, as the car\'s own), on every look, from the car\'s display data (read only; whether this car sends them is not verified). While the car warns (a yellow or red wheel, a critical cruise control) Neskuchno draws nothing of its own: the warning is BMW\'s. While BMW shows its assisted driving view the layers turn see-through (setting assistView), as they do for BMW\'s pop-ups.', [
         ['assist_m', 'M: lane keeping (green), the sign and the set speed under the speed'],
@@ -76,6 +88,7 @@ const SECTIONS = [
         ['assist_amber', 'AMBER: in the box under the road'],
         ['assist_hz', 'HORIZON: left of the speed, the sign over the set speed'],
         ['assist_pk', 'POKER: the set speed over the speed, the sign and the lane keeping in the row'],
+        ['assist_wd', 'WHITE: the sign and the lane keeping left of the speed, the set speed right of it'],
     ]],
     ['The route card (0.9.10; 0.17.0: static in every look)', 'During a route (CarPlay\'s or BMW\'s own) each look shows the next turn, read by one question to the car\'s guidance list (queryContent, a read that changes nothing): what to do, an arrow, the distance as the car writes it with a bar that empties over the last kilometre, the street. Since 0.17.0 (the owner: "in every look the navigation\'s arrows static, not in the widgets") the card stays in its own place in every look while BC turns the widget through its pages; the route over, the card goes. One small layer of its own (route: no texture read, no loop).', [
         ['route_m', 'M: turn right in 350 m, under the speed, on the road between its lines (the right wing keeps the trip)'],
@@ -87,6 +100,7 @@ const SECTIONS = [
         ['route_amber', 'AMBER: turn right in 350 m, over the road'],
         ['route_hz', 'HORIZON: turn right in 300 m, on the left (the widget on the right keeps its page)'],
         ['route_pk', 'POKER: turn right in 300 m over the drive mode\'s box, the cards stay'],
+        ['route_wd', 'WHITE: turn right in 300 m under the widget, in the road\'s place'],
     ]],
     ['READY and OFF in the tachometer (0.9.11)', 'As BMW\'s own cluster (the G05 owner\'s manual): READY in the rev counter while Auto Start/Stop has the engine stopped and the car is drive-ready (vehicle state 10, a valid rpm under 300 for 0.8 s), OFF with the ignition on and the engine off (state 7). The word takes the rev counter\'s unit text; ID8, which has none, shows it under its gear. A missing or stale rpm or an unknown state shows no word. Neither state has been seen with the engine stopped on this car.', [
         ['ready_m', 'M at a light: READY at the right rev counter\'s foot'],
@@ -96,6 +110,7 @@ const SECTIONS = [
         ['ready_amber', 'AMBER: READY over the rpm\'s 0'],
         ['ready_hz', 'HORIZON: READY under the horizon\'s middle, the light out'],
         ['ready_pk', 'POKER: READY under the gear, the needle at 0'],
+        ['ready_wd', 'WHITE: READY in the rev counter\'s disc, the needle at 0'],
         ['off_m', 'M with the ignition on, the engine off: OFF'],
     ]],
     ['The app page: the look picker (0.9.13)', 'Not the cluster: the app\'s own page on the head unit, as the software path draws it (1600 x 520; the faint line is the part the car shows in the kit\'s full layout). A picture of each look; a tap (or the iDrive controller) chooses it; the status card bottom right. AUTO\'s place shows the look the car\'s drive mode picks lit and the other dimmed.', [
@@ -158,8 +173,8 @@ figcaption{padding:8px 12px;color:#aeb9cb;font-size:13.5px}
 label{margin-left:14px;color:#aeb9cb;cursor:pointer}
 .warn{background:#2a1c0c;border:1px solid #5a3b12;color:#f1c98a;padding:10px 14px;border-radius:8px;max-width:980px;margin:12px 0}
 </style></head><body><header><h1>Neskuchno - preview</h1>
-<p class="n">Every picture is rendered from the app's real GLSL shaders (the same six layers, the same numbers the engine sends) in a software WebGL renderer, on a plain dark panel. BMW's own pieces (gear bracket, eDrive box, cowl, telltale strip) are not imitated: they are only marked with faint outlines, and the hood and bezel cut-out is applied. The comparison sheets are the exception: there the app is drawn without the hood cut, so it lines up with the prototype's picture.</p>
-<div class="warn">These are not photos of a car. Nothing has been run on a car. The panel looks different on a real cluster (brightness, colour, blur): see docs/PARKED_TEST_PLAN.md.</div>
+<p class="n">Every picture is rendered from the app's real GLSL shaders (the same layers, the same numbers the engine sends) in a software WebGL renderer, on a plain dark panel. BMW's own pieces (gear bracket, eDrive box, cowl, telltale strip) are not imitated: they are only marked with faint outlines, and the hood and bezel cut-out is applied. The comparison sheets are the exception: there the app is drawn without the hood cut, so it lines up with the prototype's picture.</p>
+<div class="warn">These are not photos of a car. This version has not been run on a car. The panel looks different on a real cluster (brightness, colour, blur): see docs/PARKED_TEST_PLAN.md.</div>
 <label><input type="checkbox" id="z"> strongly outline the factory zones (cowl, gear bracket, eDrive, telltale strip, belt light) on the pictures that have that variant</label></header>`;
 SECTIONS.forEach((s) => {
     const items = s[2].filter((x) => have(x[0]));

@@ -5,7 +5,7 @@
  * The owner (Dec 8 2026): "a menu with previews; I tap one and the cluster switches", in place of pressing Mode round the looks.
  * The page (1600 x 520, the part the car shows x 12-1588, y 38-520) is a grid of five by two (three by two until 0.10.0 brought
  * CURVE, four by two until 0.12.0, five by three from 0.16.0 until 0.19.2 took LENS out): AUTO, M, ID8 SPORT, CURVE, ID8 over
- * AMBER, HORIZON, POKER and the status card, two places since 0.19.3 took WHITE RING out (what the page said before: SHOWING / OFF,
+ * AMBER, HORIZON, POKER, WHITE (0.25.0) and the status card, one place (two from 0.19.3 to 0.24.0; what the page said before: SHOWING / OFF,
  * the choice, the engine's status, the signals).
  * Each look is a picture of it baked from the bench renderings (shared/nsk_thumbs.js, tools/bake_thumbs.py); AUTO's shows M and
  * ID8 SPORT side by side (it picks between them by the car's drive mode) and dims the one it does not show now.
@@ -30,10 +30,11 @@ const LOOKS = [
     { id: 'AMBER', name: 'AMBER', note: 'by hand' },
     { id: 'HORIZON', name: 'HORIZON', note: 'by hand' },
     { id: 'POKER', name: 'POKER', note: 'by hand' },
+    { id: 'WHITE', name: 'WHITE', note: 'by hand' },
 ];
 /** The Mode button's round (as since 0.9.5; CURVE last since 0.10.0, AMBER after it since 0.12.0, HORIZON
- *  after AMBER since 0.15.0, POKER after HORIZON since 0.16.0), where taps do not reach the page. */
-const CYCLE = ['AUTO', 'M', 'ID8', 'ID8M', 'CURVE', 'AMBER', 'HORIZON', 'POKER'];
+ *  after AMBER since 0.15.0, POKER after HORIZON since 0.16.0, WHITE after POKER since 0.25.0), where taps do not reach the page. */
+const CYCLE = ['AUTO', 'M', 'ID8', 'ID8M', 'CURVE', 'AMBER', 'HORIZON', 'POKER', 'WHITE'];
 const NAMES = {};
 LOOKS.forEach((l) => { NAMES[l.id] = l.name; });
 
@@ -42,7 +43,7 @@ const SHOWN = { x: 12, y: 38, w: 1576, h: 482 };          // the part of the pag
 const TW = T.W, TH = T.H;                                 // a picture
 const LABEL_H = 40;                                       // the name and the note under it
 const GAP_X = 16, GAP_Y = 18;                          // (GAP_X 24 until 0.12.0's fifth column; GAP_Y 12 with 0.16.0's third row)
-const COLS = 5, ROWS = 2;                                 // five by two: eight looks and the status card, two places (0.16.0 to 0.19.1: ten looks, a third row for the card; 0.19.2: nine)
+const COLS = 5, ROWS = 2;                                 // five by two: nine looks and the status card (0.16.0 to 0.19.1: ten looks, a third row for the card; 0.19.3 to 0.24.0: eight)
 // the grid in the middle of the part shown
 const X0 = Math.round((1600 - (COLS * TW + (COLS - 1) * GAP_X)) / 2), Y0 = Math.round(SHOWN.y + (SHOWN.h - ROWS * (TH + LABEL_H) - (ROWS - 1) * GAP_Y) / 2);
 const IMG0 = 9101;                                        // the kit's pixel image ids: 9101 + the look's place in LOOKS
@@ -83,6 +84,18 @@ function next(settings) {
     return n;
 }
 
+/** The engine's status as the card says it, without what the card says already (its word, the look): a fail-safe is its reason and what to do next. */
+function statusWords(s, failed, on) {
+    s = String(s || '');
+    if (failed) {
+        const auto = / \(It shows by itself [^)]*\)$/.test(s);
+        s = s.replace(/^OFF \(fail-safe\): /, '').replace(/ \(It shows by itself [^)]*\)$/, '').replace(/ BMW's own cluster is showing\./, '');
+        if (auto) s = s.replace(/Press Show to try again\.$/, 'It shows by itself when the car is ready.');
+        return s.charAt(0).toUpperCase() + s.slice(1);
+    }
+    return on ? s.replace(/^SHOWING \S+ \((manual|follows the car)\)( \| )?/, '') : s;
+}
+
 /** What the page shows, from the engine (or null: it did not start) and the settings. note: the last Show's answer. */
 function state(eng, settings, note) {
     const on = !!eng && eng.state === 'on';
@@ -105,6 +118,7 @@ function state(eng, settings, note) {
     let choice = sel === 'AUTO' ? 'AUTO' + (pick ? ': now ' + name(pick) : '') + ' · follows the car' : name(sel) + ' · my choice';
     // a look that needs the text layers shows M without them (the model's chosenMode): say so
     if (sel !== 'AUTO' && pick && pick !== sel) choice = name(sel) + ' · shows ' + name(pick) + ' (no text layers)';
+    if (failed) choice = sel === 'AUTO' ? 'AUTO · follows the car' : name(sel) + ' · my choice';       // one line: the reason needs the room
     let status = '', signals = '';
     // (0.19.1: the last Show's answer only while it is still the engine's own reason: a fail-safe after a Show says why on the page)
     try { status = eng ? (note && !on && eng.reason === note ? note : eng.status()) : 'The engine did not start (see the log)'; } catch (e) { status = ''; }
@@ -112,7 +126,7 @@ function state(eng, settings, note) {
     return {
         sel, pick, autoPick, on: on ? (eng.model && eng.model.mode) || pick : null,
         word, wordCol: on ? C.on : failed ? C.fail : C.dim,
-        choice, status: String(status || ''), signals: String(signals || ''),
+        choice, failed, status: statusWords(status, failed, on), signals: String(signals || ''),
     };
 }
 
@@ -210,9 +224,9 @@ function drawLook(cv, i, st, choose) {
     if (choose && cv.target) cv.target(c.x - 6, c.y - 6, c.w + 12, c.h + LABEL_H + 8, () => choose(l.id), 'look:' + l.id, 12);
 }
 
-/** The status card: the state, the choice, the engine's status and the signals (what the page said before 0.9.13); two places wide
- *  and lower since 0.12.0 (one place in 0.11.0): the choice and the status in up to two lines each, the signals in one, the
- *  baselines y0 + dc per choice line + 2 + ds per status line. */
+/** The status card (one place since 0.25.0): the state, the choice (up to two lines), the engine's status and under it the signals in one line
+ *  (what the page said before 0.9.13), the status in as many lines as there is room for, over the signals' (a fail-safe's reason takes theirs too).
+ *  Baselines: y0 + dc per choice line + 2 + ds per status line. */
 const ST = { word: 32, choice: 17, status: 15, signals: 14, wy: 38, y0: 62, dc: 21, ds: 18 };
 function drawStatus(cv, st) {
     const b = statusCard(), x = b.x + 16, w = b.w - 32;
@@ -222,8 +236,9 @@ function drawStatus(cv, st) {
     let y = b.y + ST.y0;
     wrap(cv, st.choice, ST.choice, w, 2, 'label').forEach((l) => { cv.text(l, x, y, ST.choice, C.text, { literal: true }); y += ST.dc; });
     y += 2;
-    wrap(cv, st.status, ST.status, w, 2, 'label').forEach((l) => { cv.text(l, x, y, ST.status, C.dim, { literal: true }); y += ST.ds; });
-    wrap(cv, st.signals, ST.signals, w, 1, 'label').forEach((l) => { if (y < b.y + b.h - 4) cv.text(l, x, y, ST.signals, C.note, { literal: true }); });
+    const room = Math.floor((b.y + b.h - 4 - y) / ST.ds) + 1, sig = st.failed ? '' : st.signals;
+    wrap(cv, st.status, ST.status, w, room - (sig ? 1 : 0), 'label').forEach((l) => { cv.text(l, x, y, ST.status, C.dim, { literal: true }); y += ST.ds; });
+    if (sig) cv.text(fit(cv, sig, ST.signals, w, 'label'), x, y, ST.signals, C.note, { literal: true });
 }
 
 /**
@@ -239,4 +254,4 @@ function draw(cv, st, opts) {
     return cv;
 }
 
-module.exports = { LOOKS, CYCLE, SHOWN, LABEL_H, IMG0, ST, LBL, cell, statusCard, current, choose, next, state, draw, pictures, wrap, fit };
+module.exports = { LOOKS, CYCLE, SHOWN, LABEL_H, IMG0, ST, LBL, cell, statusCard, current, choose, next, state, statusWords, draw, drawStatus, pictures, wrap, fit };

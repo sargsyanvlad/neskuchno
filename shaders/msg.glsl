@@ -6,6 +6,8 @@
 //     car's: red, yellow, green, white), with a glow under the upper one; a dark halo round it over the look;
 //   - the icon: a triangle with "!" (red, yellow), a circle with "i" (white, green), or the car from above with what is open swung out.
 // Also what the read and gear layers draw where there are no text layers: NO DATA while the speed is not valid, and the predicted limit chip.
+// 0.25.0: and, under all of that, WHITE's needles and hubs: they pass over the dials' numerals, which are text layers, and this layer alone lies over those.
+// The speed and the fuel on the left dial, the rpm and the oil on the right; a value that is not there has none.
 uniform vec4 u_ul;   // NO DATA: x, y, px per texel, alpha
 uniform vec4 u_lg;   // limit chip digit glyph indices x4 (tabular)
 uniform vec4 u_lp;   // limit chip: centre x, y, digit height px, alpha (0 = none)
@@ -16,6 +18,9 @@ uniform vec4 u_ms;   // the card's alpha, its upper corners' cut and radius (px)
 uniform vec4 u_mc;   // the plate's colour (rgb), the icon's middle: x
 uniform vec4 u_me;   // the message's colour (rgb), -
 uniform vec4 u_md;   // open doors: front left, front right, rear left, rear right
+uniform vec4 u_w0;   // WHITE's needles' directions, the left dial's: the speed's sine and cosine from straight up, the fuel's from straight down (a cosine of 9: no value, no needle)
+uniform vec4 u_w1;   // the right one's: the rpm's, the oil's
+uniform vec4 u_wc;   // the needles' colour (rgb), WHITE's alpha
 uniform vec4 u_mk;   // open tailgate, open bonnet; the box's lower half in BMW's strip: from x, to x
 
 float num4(vec2 p, vec4 g, float h) {              // the chip's four digits, 0.76 of their height apart (nsk_model.js LIM_PITCH)
@@ -24,9 +29,23 @@ float num4(vec2 p, vec4 g, float h) {              // the chip's four digits, 0.
 }
 float seg(vec2 p, vec2 a, vec2 b) { vec2 q = p - a, d = b - a; return length(q - d * clamp(dot(q, d) / dot(d, d), 0.0, 1.0)); }
 
+// WHITE's: the needle p is nearer to (j 1: the small one, in the cone of the dial's foot), its hub at v = 0 (v up its scale's middle)
+vec4 needles(vec2 p) {
+    vec2 q = p - vec2(p.x < 960.0 ? 466.0 : 1454.0, 345.0);
+    vec4 k = p.x < 960.0 ? u_w0 : u_w1;
+    float j = step(max(abs(q.x) + 41.0, 70.0), q.y), n = mix(143.0, 83.0, j);
+    vec2 v = vec2(q.x, mix(-q.y, q.y - 121.0, j)), e = mix(k.xy, k.zw, j);
+    float l = dot(v, e) - n, h = length(v) - mix(45.0, 26.0, j);
+    float d = min(h, max(abs(v.x * e.y - v.y * e.x) - (n - 0.75 * l) * 0.032, abs(l) - n)), a = cov(d);
+    // the needle, silver at its hub; the hub: black, a grey ring, a lit edge; a soft shadow under both
+    vec3 c = mix(mix(vec3(0.72, 0.76, 0.82), u_wc.rgb, sstep(4.0, 16.0, h)), mix(vec3(0.035), vec3(0.2), sstep(-17.0, -14.0, h)) + 0.35 * cov(abs(h + 1.4) - 0.7), cov(h - 1.0));
+    return vec4(c * a, a + (1.0 - a) * exp(-max(d, 0.0) / 4.0) * 0.4);
+}
+
 void main() {
     vec2 p = u_box.xy + v_uv * u_box.zw;
     vec4 acc = vec4(0.0);
+    if (u_wc.w > 0.0) acc = needles(p) * u_wc.w * u_t.y;
     if (u_ul.w > 0.01) put(acc, vec3(1.0, 0.72, 0.18), cov(-label(p - u_ul.xy, SP_NODATA, u_ul.z)) * u_ul.w);
     if (u_lp.w > 0.01 && abs(p.y - u_lp.y) < 24.0) {                       // one line: LIMIT 4250 COLD OIL
         float h = u_lp.z, ls = 0.42, pw = 0.76 * h;                        // ls: the label scale, nsk_model.js LBL.lim
