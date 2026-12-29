@@ -76,5 +76,5 @@ void main() {
     put(c, u_ub.rgb, bar * step(e.x, w * u_ua.w) * step(0.0, u_ua.w));
     put(c, vec3(1.0), cov(abs(e.x - w * u_ub.w) - 1.2) * cov(abs(e.y) - u_uc.x - 5.0) * step(0.0, u_ub.w));
     acc = mix(acc, c + acc * (1.0 - c.a), step(1.0, w));
-    finish(acc, u_t.y, p);
+    finish(acc, u_t.y);
 }

@@ -65,5 +65,5 @@ void main() {
     // the bars: b the lower one (the torque's), w px right of the widget's edge, lit to the share of its length; er: px left of the hairline's right end
     float b = step((u_pw.z + u_pw.w) * 0.5, p.y), wu = u - 262.0, er = u_rh.y - p.x;
     put(acc, u_c0.rgb * max(0.13, step(wu, mix(u_pw.x, u_pw.y, b) * (er + wu))), cov(abs(p.y - mix(u_pw.z, u_pw.w, b)) - 3.0) * step(0.0, wu * er) * step(2.5, mod(wu, 11.0)));
-    finish(acc * u_ra.x, u_t.y * lamps(p), p);
+    finish(acc * u_ra.x, u_t.y * lamps(p));
 }

@@ -80,5 +80,5 @@ void main() {
     float W = S * 0.42, wr = length(w);
     float wh = cov(abs(wr - W) - 1.3) + (cov(abs(w.y) - 1.2) + cov(abs(w.x) - 1.2) * step(0.0, w.y)) * step(wr, W);
     put(acc, u_wc.rgb, clamp(wh, 0.0, 1.0) * u_wc.w * u_la.w);
-    finish(acc, u_t.y * lamps(p), p);
+    finish(acc, u_t.y * lamps(p));
 }

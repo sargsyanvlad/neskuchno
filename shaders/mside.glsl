@@ -80,5 +80,5 @@ void main() {
     put(acc, mix(u_c0.rgb, mix(vec3(0.5), vec3(0.89, 0.8, 0.8), redz), inner), cov(dR));
     put(acc, vec3(0.12), cov(abs(x - xo - 2.75) - 0.55) * split * cov(dR));
     put(acc, vec3(0.93, 0.95, 0.94), cov(abs(x - I.x) * I.y - 1.5) * cov(max(top - y, y - cut - 9.5)));    // the inner edge's line
-    finish(acc * u_ky.y, u_t.y, p);
+    finish(acc * u_ky.y, u_t.y);
 }

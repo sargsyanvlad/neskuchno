@@ -1235,8 +1235,8 @@ const CC_GREEN = [0.24, 0.86, 0.36], CC_GREY = [0.62, 0.64, 0.68], CC_LIM = [0.9
 const ccColour = (cc) => (cc && cc.state === 'on' ? (cc.lim ? CC_LIM : CC_GREEN) : CC_GREY);
 const LK_W = 0.95;      // the lane mark's half width, of its half height
 const assistAt = (key) => ASSIST_AT[key] || ASSIST_AT.m;
-function aSlots(key) {
-    const a = assistAt(key), sl = a.sl, cc = a.cc;
+function aSlots(key, at) {
+    const a = at || assistAt(key), sl = a.sl, cc = a.cc;
     return [SLM('ccV', cc[0] + cc[2] * 0.9, cc[1], a.cw || 110, cc[2], 'left', 'tx', 'ink'),
         SLM('slV', sl[0] - sl[2], sl[1], sl[2] * 2, sl[2] * (a.sc || 0.58), 'center', 'tx', 'ink')];
 }
@@ -1463,10 +1463,32 @@ class Follow {
     }
 }
 const FACTORY = { bottom: 652 };      // factory zone constant the layers rely on (shared/visible.js has the full set)
-const MSG_PLACE = [690, 588, 1280, 652];      // 0.23.1: BMW's own messages (shared/visible.js MESSAGES, shaders/common.glsl finish(); test/model.test.js holds the three together)
+// 0.24.0, BMW's own message on the look (the msg layer, drawn over every other one; the owner, Dec 29 2026: "read these messages and draw them on ours"):
+// a card over the upper half of BMW's own message box (visible.js MESSAGES: x 705..1228, y 601..720 with its mark at the top right, on another car's
+// photos), which our layers cut in two. It ends over BMW's strip; the box's lower half in the strip is covered in black (`strip`, no wider than the box), so
+// BMW's clock (it ends at x 441 on the owner's photos), belt lamp (626), drive mode (from 1226) and gear's letter (1398) stay: the only thing ever painted from y 652
+// down, and only while a card shows. The icon and the words stand in its middle together: `icon` the icon's half width, `gap` from it to the words, `pad` beside them,
+// `caps` the cap heights they may have (the largest that fits; words too long for that come in parts, each `turn` ms, nothing left out); `ms`: how long it takes to come and to go. `corner`: its corners in each
+// look, [cut, round] (cut in the looks with slanted plates); MSG_TONE: the message's colour, the car's own (red, yellow, green, white).
+const MSG = { at: { any: [640, 640], id8m: [500, 620], pk: [668, 588], hz: [652, 616] }, y: 584, h: 66, halo: 28, strip: [702, 1226], icon: 24, gap: 18, pad: 18, caps: [21, 18, 16], ms: 180, turn: 3000, corner: { m: [16, 0], id8m: [16, 0], pk: [12, 0] }, r: [0, 14] };
+// What makes room for the card, whole (nothing of a look is cut by it, nothing made smaller): it goes out and comes back in at its other place while the card
+// comes (`_swap`). `route`: the route card, or in M and ID8 its arrow and distance (`keys`, `d` px; `bar` its bar too), without what was under them; M's
+// "TURN RIGHT" gives them its line (`gone`). `assist`: the assistants' marks that stand where the card does; `tyres`: POKER's tyres, further right. Any other
+// word the card reaches goes whole while it shows, and is back after it.
+const MSG_ROOM = {
+    m: { route: { keys: ['wr6'], d: [0, -42], gone: ['unit0'] } },
+    id8: { route: { keys: ['val0', 'wr4', 'wr5'], d: [0, -8] } },
+    curve: { route: { keys: ['lbl0', 'lbl1', 'bstV', 'sub0'], d: [0, -442], bar: true } },
+    amber: { assist: { sl: [788, 524, 18], cc: [1104, 524, 18], lk: [788, 476, 14] } },
+    pk: { assist: { sl: PK.sl, cc: PK.cc, lk: [960, 500, 15] }, tyres: 56 },
+};
+const MOVED = new Map();       // the info layouts with a message's card (_infoLayout)
+const PK_TYRE_KEYS = ['tFL', 'tFR', 'tRL', 'tRR', 'wr6'];
+const MSG_MAX = 64;            // the words' glyphs with ink at the most (their text layer's `max`)
+const MSG_TONE = { red: [1, 0.2, 0.16], yellow: [1, 0.72, 0.18], green: [0.3, 0.88, 0.45], white: [0.9, 0.93, 0.97] };
 const RPM_TOP = 8000;       // 0.19.1: the rpm is shown up to here, each look's bar up to its own scale's end (the setting's 6000 stopped every bar at 6000, whatever the scale)
 const COOLANT_RANGE = [40, 130], OIL_RANGE = [40, 150], COOLANT_HOT = 115, OIL_HOT = 125;
-const rect4 = (x0, y0, x1, y1) => { const a = Math.max(0, Math.floor(x0)), b = Math.max(0, Math.floor(y0)), c = Math.min(1920, Math.ceil(x1)), d = Math.min(FACTORY.bottom, Math.ceil(y1)); return [a, b, c - a, d - b]; };
+const rect4 = (x0, y0, x1, y1) => { const a = Math.max(0, Math.floor(x0)), b = Math.max(0, Math.floor(y0)), c = Math.min(1920, Math.ceil(x1)), d = Math.min(FACTORY.bottom, Math.ceil(y1)); return [a, b, c - a, d - b]; };      // (rect() ends it at the strip)
 const grow = (b, d) => [b[0] - d, b[1] - d, b[2] + d, b[3] + d];
 const unionOf = (a, b) => (a ? [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])] : b);
 
@@ -1502,8 +1524,11 @@ class NskModel {
         this.shiftPhase = 0;
         this.mapOn = false;             // 0.19.0: HORIZON's map window is open (the engine decides, mapWindow())
         this.giving = false;            // a BMW pop-up is showing: every layer of ours turns transparent (the engine decides, giveWay())
-        this.msgOn = false;             // 0.23.1: BMW's messages have their place at the bottom middle (the engine decides, messagePlace())
-        this.msg = 0;                   // how far it is open (0.12 s each way)
+        this.cc = null;                 // 0.24.0: BMW's own message drawn over the look (the engine reads it from the car, message()); kept while it fades out
+        this.ccOn = false;
+        this.ccA = 0;                   // how far its card shows (MSG.ms each way)
+        this.ccMs = 0;                  // since when these words show (the parts of long ones take turns)
+        this.ccKept = {};               // while messages take turns: words -> where they were
         this.vis = 1;                   // 1 - how far we have given way (0.12 s each way)
         this.startup = { on: false, t: 0, sweep: false };
         this.reveal = 0;
@@ -1562,13 +1587,23 @@ class NskModel {
 
     /** A pop-up of BMW's own is showing (true) or gone (false): the layers turn transparent while it shows, the slot stays ours. */
     giveWay(on) { this.giving = !!on; }
-    /** 0.23.1: the place of BMW's own messages (Check Control, MSG_PLACE) is to be free (shared/nsk_messages.js decides): every layer is
-     *  see-through there, and a word of ours that reaches into it goes whole. at: at once (a Show). */
-    messagePlace(on, at) { this.msgOn = !!on; if (at) this.msg = on ? 1 : 0; }
-    /** Whether a box reaches into that place. */
-    _inMsg(b) { return b[0] < MSG_PLACE[2] && b[2] > MSG_PLACE[0] && b[1] < MSG_PLACE[3] && b[3] > MSG_PLACE[1]; }
-    /** The route card's arrow would be cut by it: the whole card goes while it is open (M's, CURVE's). */
-    _msgCard() { const R = this.msg > 0 ? this._routeShown() : null, A = R && R.at.arrow; return !!A && this._inMsg([A[0] - A[2], A[1] - A[2], A[0] + A[2], A[1] + A[2]]); }
+    /** 0.24.0: BMW's own message shows (m: { text, tone, kind, open } of shared/nsk_messages.js, the car's words), or none does (null): the msg layer
+     *  draws its card over everything, where BMW's cluster has its own. at: at once (a Show). */
+    message(m, at) {
+        this.ccOn = !!(m && m.text);
+        if (!this.ccOn) this.ccKept = {};
+        else {
+            // another message's turn: this one goes on later at the part it was at, so that every part of a long one has its time
+            if (!this.cc || this.cc.text !== m.text) {
+                if (this.cc) this.ccKept[this.cc.text] = Math.floor(this.ccMs / MSG.turn) * MSG.turn;
+                this.ccMs = this.ccKept[m.text] || 0;
+            }
+            this.cc = m;
+        }
+        if (at) this.ccA = this.ccOn ? 1 : 0;
+    }
+    /** 0.24.0: our font has every letter of a message's words (what it cannot draw whole BMW's own cluster shows). */
+    canSay(text) { return !!text && (!this.fit || this.fit.whole(text, {})); }
     /** 0.19.0, HORIZON's map window (shared/nsk_map.js decides): open, the left card gives its place to the phone's map, drawn under our layers. */
     mapWindow(on) { this.mapOn = !!on; }
     /** Whether the look shown now has a place for it: HORIZON, chosen and settled, its start-up over, its widgets on. */
@@ -1625,7 +1660,9 @@ class NskModel {
         else if (this.bst === null || this.bstAge >= IS_PW.hold) { this.bstAge = 0; this.bst = this.in.boost; }
         this.now.step(dt, this.in);
         this.vis = clamp(this.vis + (this.giving ? -1 : 1) * dt / 120, 0, 1);
-        this.msg = clamp(this.msg + (this.msgOn ? 1 : -1) * dt / 120, 0, 1);
+        this.ccA = clamp(this.ccA + (this.ccOn ? 1 : -1) * dt / MSG.ms, 0, 1);
+        this.ccMs += dt;
+        if (!this.ccA && !this.ccOn) this.cc = null;
         const ws = this.warm.step(dt, this.in, this.oilReady());          // tracked even with the line off, so turning it on shows the truth
         this.warmState = this._warmOn() ? ws : { phase: 'none', text: '', tone: 'ink' };
         this.view = this._view();
@@ -1687,7 +1724,7 @@ class NskModel {
     rect(layer) {
         // 0.19.1: whole pixels (ID8's card was 270.2 wide), and never over the strip, whatever a look asks for
         const r = this._rect(layer).map(Math.round), over = r[1] + r[3] - FACTORY.bottom;
-        return over > 0 ? [r[0], r[1], r[2], r[3] - over] : r;
+        return over > 0 && !(layer === 'msg' && this.ccA > 0) ? [r[0], r[1], r[2], r[3] - over] : r;      // (0.24.0: but for BMW's own message's card, while it shows)
     }
     _rect(layer) {
         switch (layer) {
@@ -1702,6 +1739,7 @@ class NskModel {
         case 'curve': return this._settledOff('cv') ? [0, 0, 1, 1] : CV_RECT.slice();
         case 'assist': return this._assistRect();
         case 'route': return this._routeRect();
+        case 'msg': return this._msgRect();
         case 'read': return this._layerRect('read', 16);           // the numeral's weight, shadow and glow, the labels' soft edges
         case 'gear': return this._layerRect('gear', 12);
         case 'temps': return this._layerRect('temps', 10);
@@ -1714,6 +1752,71 @@ class NskModel {
         }
         default: return [0, 0, 1920, FACTORY.bottom];
         }
+    }
+
+    /** The card's place in the look shown: [x, y, w, h]. */
+    _msgBox() { const at = MSG.at[this.to.key] || MSG.at.any; return [at[0], MSG.y, at[1], MSG.h]; }
+    /** What makes room for the card stands in its other place (the card is more than half there). */
+    _moved() { return this.ccA > 0.5; }
+    /** How far what makes room shows, on its way out of one place and into the other: 1, 0 half way, 1. */
+    _swap() { return Math.round(Math.abs(1 - 2 * this.ccA) * 20) / 20; }
+    /** A key's way to its other place, [dx, dy], or null (it stays). */
+    _roomOf(key) {
+        const R = MSG_ROOM[this.to.key];
+        if (!R) return null;
+        if (R.route && R.route.keys.indexOf(key) >= 0) return R.route.d;
+        return R.tyres && PK_TYRE_KEYS.indexOf(key) >= 0 ? [R.tyres, 0] : null;
+    }
+    /** The assistants' marks' places in a look (POKER's lane keeping and AMBER's row give the card theirs). */
+    _assistAt(key) { const R = MSG_ROOM[key]; return this._moved() && R && R.assist ? R.assist : assistAt(key); }
+    /** How far a word of the look shows beside a message's card: on its way to its other place, gone (the card reaches it), or as it was. */
+    _msgShare(sl, text) {
+        const R = MSG_ROOM[this.to.key], a = this._assistAt(this.to.key);
+        if (this._roomOf(sl.key)) return this._swap();
+        if (sl.key === 'slV' || sl.key === 'ccV') return a ? this._assistSwap(this.to.key, sl.key === 'slV' ? 'sl' : 'cc') : 1;
+        const B = this._msgBox(), b = this.fit ? this.fit.box(text, sl) : [sl.x, sl.y, sl.x + sl.w, sl.y + sl.h];
+        const hit = b[0] < B[0] + B[2] + 2 && b[2] > B[0] - 2 && b[1] < B[1] + B[3] && b[3] > B[1] - 2;
+        return hit || (R && R.route && this._routeCard(this.to.key) && (R.route.gone || []).indexOf(sl.key) >= 0) ? 1 - this.ccA : 1;
+    }
+    /** How far a mark (sl, cc, lk) shows: it may be on its way to its other place. */
+    _assistSwap(key, mark) { const R = MSG_ROOM[key]; return R && R.assist && String(R.assist[mark]) !== String(assistAt(key)[mark]) ? this._swap() : 1; }
+
+    /** 0.24.0, the message's line in its card: { parts (the words; in more than one where they are too long, in turn: _msgText()), slot, icon (its middle,
+     *  x) }: the largest cap that fits, the icon and the words centred together. Made once for a message (the engine's fitter measures the words; without it,
+     *  in a test or the demo, they start at one place). */
+    _msgLine() {
+        const text = this.cc ? this.cc.text : '', c = this._msgKept, B = this._msgBox(), room = B[2] - 2 * (MSG.icon + MSG.pad) - MSG.gap;
+        if (c && c.for === text && c.fit === this.fit && c.x === B[0]) return c;
+        const mid = MSG.y + MSG.h / 2, at = (cap, x, w) => SLJ('cc', x + w / 2, mid, w, cap, 'left', 'ink');
+        let cap = MSG.caps[0], out = [text], w = room;
+        if (this.fit) {
+            const sl = (k) => Object.assign(at(k, 0, room - 6), { max: MSG_MAX }), one = MSG.caps.filter((k) => this.fit.parts(text, sl(k)).length < 2)[0];
+            cap = one || MSG.caps[MSG.caps.length - 1];
+            out = this.fit.parts(text, sl(cap));
+            w = Math.min(room, Math.ceil(Math.max.apply(null, out.map((x) => this.fit.size(Array.from(x), sl(cap)).w))) + 6);
+        }
+        const x = Math.round(B[0] + B[2] / 2 - (2 * MSG.icon + MSG.gap + w) / 2);
+        const kept = { for: text, fit: this.fit, x: B[0], parts: out, icon: x + MSG.icon, slot: Object.assign(at(cap, x + 2 * MSG.icon + MSG.gap, w), { max: MSG_MAX }) };
+        this._msgKept = kept;
+        return kept;
+    }
+
+    /** What of the words shows now: all of them, or their parts in turn. */
+    _msgText() { const p = this._msgLine().parts; return p[Math.floor(this.ccMs / MSG.turn) % p.length]; }
+
+    /** 0.24.0, the msg layer: BMW's message's card while it shows, else round NO DATA and the limit chip while either does (with text layers they are drawn
+     *  here; the read and gear layers are not made). Only the card goes below y 652. */
+    _msgRect() {
+        const V = this.view;
+        let u = null;
+        if (V && V.L) {
+            const want = [V.speedOk ? '' : 'nodata', V.redl.reason !== 'none' && V.rpmOk ? 'limit' : ''];
+            [this.to].concat(this.from && this.morphT < 1 ? [this.from] : []).forEach((L) => this._boxesOf(L).forEach((b) => { if (b.layer === 'msg' && want.indexOf(b.id) >= 0) u = unionOf(u, grow(b.box, 12)); }));
+        }
+        const r = u ? rect4(u[0], u[1], u[2], u[3]) : null;
+        if (!(this.ccA > 0)) return r || [0, 0, 1, 1];
+        const h = MSG.halo, B = this._msgBox(), b = [Math.min(B[0] - h, MSG.strip[0] - 8), B[1] - h, Math.max(B[0] + B[2] + h, MSG.strip[1] + 8), 720], c = r ? unionOf(b, [r[0], r[1], r[0] + r[2], r[1] + r[3]]) : b;
+        return [c[0], c[1], c[2] - c[0], c[3] - c[1]];
     }
 
     /** Settled in a look without this own layer (k: ms, hx, rg, is, cv, ln), or in a morph between two looks without it: it draws nothing and gets a 1 px rectangle. */
@@ -1742,8 +1845,7 @@ class NskModel {
         const L = V.L, th = L.th, lay = L.lay;
         const u = {};
         u.u_box = this.rect(layer);
-        // x (0.23.1): how far the place of BMW's messages is open, z: the brightness
-        u.u_t = [this.msg, this.reveal, clamp(this.dayLevel * (this.cfg.brightness / 100), 0.2, 1), this.vis];      // w: 0 while giving way to a BMW pop-up
+        u.u_t = [0, this.reveal, clamp(this.dayLevel * (this.cfg.brightness / 100), 0.2, 1), this.vis];      // w: 0 while giving way to a BMW pop-up
         const nl = this.cfg.nightLevel;
         const kNight = nl < 0.999 ? clamp((1 - this.dayLevel) / (1 - nl), 0, 1) : 0;
         const D = designOf(this.cfg);
@@ -1810,7 +1912,7 @@ class NskModel {
             const own = L.is, i = this.in;
             if (layer === 'isgauge') {
                 const pkc = L.pk > L.ln;                    // 0.18.0: POKER's car (in a change between AMBER and POKER the one shown more)
-                u.u_lv = [L.ln + L.pk, 0, pkc ? PK.road.car[2] : 0, pkc ? PK.road.car[1] : 0];
+                u.u_lv = [L.ln + L.pk * (1 - this.ccA), 0, pkc ? PK.road.car[2] : 0, pkc ? PK.road.car[1] : 0];
             }
             if (!own) {
                 if (layer === 'isport') return { u_box: u.u_box, u_t: [0, 0, 0, 0], u_ia: [0, 0, 0, 0] };
@@ -1907,18 +2009,35 @@ class NskModel {
         } else if (layer === 'assist') {
             // 0.9.0: the cruise control's symbol (green: it holds the speed; grey: standby) and the speed limit sign; nothing shown: nothing that
             // changes is sent (no start-up traffic), alphas 0
-            const A = this._assist(), a = assistAt(L.key), pk = this._settledOff('pk') ? 0 : L.pk;
+            const A = this._assist(), a = this._assistAt(L.key), pk = this._settledOff('pk') ? 0 : L.pk;
             if (!A.cc && A.sign === null && !A.lane && !pk) return { u_box: u.u_box, u_t: [0, 0, 0, 0], u_sa: [0, 0, 1, 0], u_ca: [0, 0, 1, 0], u_la: [0, 0, 1, 0], u_pk: [0, 0, 0, 0] };
             // 0.18.0, POKER: its chips, box, separators and icons' alpha; its cards' icons on the gauges' page
             u.u_pk = [pk, this._page('pk') === null || this._page('pk') === 'gauges' ? 1 : 0, 0, 0];
-            u.u_sa = [a.sl[0], a.sl[1], a.sl[2], A.sign !== null ? 1 : 0];
-            u.u_ca = [a.cc[0], a.cc[1], a.cc[2] * 0.6, A.cc ? 1 : 0];
+            u.u_sa = [a.sl[0], a.sl[1], a.sl[2], A.sign !== null ? this._assistSwap(L.key, 'sl') : 0];
+            u.u_ca = [a.cc[0], a.cc[1], a.cc[2] * 0.6, A.cc ? this._assistSwap(L.key, 'cc') : 0];
             u.u_cc = c4(ccColour(A.cc), A.cc && A.cc.lim ? 1 : 0);
             const lk = A.lane, line = (o) => (o ? c4(o.green ? CC_GREEN : CC_GREY, o.dashed ? 1 : 0) : [0, 0, 0, -1]);
-            u.u_la = [a.lk[0], a.lk[1], a.lk[2], lk ? 1 : 0];
+            u.u_la = [a.lk[0], a.lk[1], a.lk[2], lk ? this._assistSwap(L.key, 'lk') : 0];
             u.u_lc = line(lk && lk.left);
             u.u_rc = line(lk && lk.right);
             u.u_wc = c4(lk && lk.wheel === 'green' ? CC_GREEN : CC_GREY, lk && lk.wheel ? 1 : 0);
+        } else if (layer === 'msg') {
+            // 0.24.0: BMW's message over the look; NO DATA and the predicted limit chip (the read and gear layers' without text layers), each skipped at alpha 0
+            const R = this.uniforms('read'), G = this.uniforms('gear'), m = this.cc, on = m && this.ccA > 0, key = this.to.key;
+            u.u_ul = V.speedOk ? [0, 0, 1, 0] : [R.u_ul[0], R.u_ul[1], R.u_ul[2] * 1.5, 1];
+            const chip = G.u_lp[3] > 0;
+            u.u_lg = chip ? G.u_lg : [0, 0, 0, 0];
+            u.u_lp = chip ? G.u_lp : [0, 0, 1, 0];
+            u.u_lr = chip ? G.u_lr : [0, 0, 1, 1];
+            u.u_c0 = chip ? [th.zoneB[0], th.zoneB[1], th.zoneB[2], 1] : [0, 0, 0, 1];
+            const T = this.to.th, tone = MSG_TONE[m && m.tone] || MSG_TONE.white, cr = MSG.corner[key] || MSG.r, o = (m && m.open) || {};
+            const kind = !on ? 0 : m.kind === 'doors' ? 3 : m.kind === 'warn' ? 1 : 2;
+            u.u_mb = this._msgBox();
+            u.u_ms = [on ? Math.round(ease(this.ccA) * 20) / 20 : 0, cr[0], cr[1], kind];
+            u.u_mc = on ? c4(T.card, this._msgLine().icon) : [0, 0, 0, 0];
+            u.u_me = on ? c4(tone, 1) : [0, 0, 0, 0];
+            u.u_md = kind === 3 ? ['fl', 'fr', 'rl', 'rr'].map((k) => (o[k] ? 1 : 0)) : [0, 0, 0, 0];
+            u.u_mk = [kind === 3 && o.boot ? 1 : 0, kind === 3 && o.bonnet ? 1 : 0, MSG.strip[0], MSG.strip[1]];
         } else if (layer === 'read') {
             const sp = lay.speed;
             const txt = V.speedInt === null ? '--' : String(V.speedInt);
@@ -2014,6 +2133,7 @@ class NskModel {
             u.u_c1 = c4(this.to.key === 'hz' || this.to.key === 'pk' ? th.zoneC : th.accent, 0.9);         // HORIZON's and POKER's dots their own colour
             u.u_r0 = IL.cards[0].slice(); u.u_r1 = IL.cards[1].slice(); u.u_r2 = IL.cards[2].slice();
             u.u_ik = IL.car.slice();
+            if (this.to.key === 'pk') u.u_ik[3] *= this._swap();          // (0.24.0: on the way to their other place)
             u.u_i1 = [10, this._infoShown() ? 1 : 0, D.rim, dA];
             u.u_iv = [IS.car[0], IS.car[1], this.to.key === 'id8m' && this._isCar() ? L.is : 0, 0];      // 0.20.0: ID8 SPORT's whole car, coming with its plate in a change to it
             const dk = g ? this._dotsOf(g) : null;
@@ -2028,11 +2148,12 @@ class NskModel {
             u.u_uc = U ? U.slice(3) : [1, 0, 0, 1];
             if (!R) { u.u_ra = [0, 0, 1, 0]; u.u_rk = [0, 0, 0, 0]; u.u_rc = c4(th.ink, 0.38); u.u_rh = c4(th.accent, 0.95); u.u_rb = [0, 0, 0, 0]; return u; }
             const A = R.at.arrow, B = R.at.bar, t = R.turn;
-            u.u_ra = [A[0], A[1], A[2], (t || R.trip ? 1 : 0) * (this._msgCard() ? 1 - this.msg : 1)];
+            const rm = MSG_ROOM[this.to.key], sw = rm && rm.route ? this._swap() : 1;       // 0.24.0: making room for a message's card
+            u.u_ra = [A[0], A[1], A[2], t || R.trip ? sw : 0];
             u.u_rk = R.trip ? [7, 0, 0, 1] : routeDraw(t);          // (0.17.3: HORIZON's trip card: a road)
             u.u_rc = c4(th.ink, 0.38);
             u.u_rh = c4(this.to.key === 'hz' ? th.zoneC : th.accent, 0.95);     // (0.15.0: HORIZON's blue; 0.18.0: POKER's red, its accent)
-            u.u_rb = [B[0], B[1], R.trip ? 0 : B[2], t && isNum(t.metres) ? Math.round(clamp(t.metres / ROUTE_M, 0, 1) * 100) / 100 : 0];     // (the trip card: no bar)
+            u.u_rb = !B || sw < 1 ? [0, 0, 0, 0] : [B[0], B[1], R.trip ? 0 : B[2], t && isNum(t.metres) ? Math.round(clamp(t.metres / ROUTE_M, 0, 1) * 100) / 100 : 0];     // (the trip card: no bar)
         } else if (layer === 'temps') {
             const keep = 1 - this._mt(L);                       // in M (with text layers) the left screen's rows instead
             const cOk = V.coolOk && keep > 0, oOk = V.oilOk && keep > 0;      // 0.21.0: rows that do not show send no values (they stand on their dashes, alpha 0)
@@ -2102,7 +2223,7 @@ class NskModel {
         if (R) {
             const A = R.at.arrow, B = R.at.bar, r = A[2] * 1.05 + 20;
             b = unionOf(b, [A[0] - r, A[1] - r, A[0] + r, A[1] + r]);
-            if (!R.trip) b = unionOf(b, [B[0] - 2, B[1] - 4, B[0] + B[2] + 2, B[1] + 4]);
+            if (!R.trip && B) b = unionOf(b, [B[0] - 2, B[1] - 4, B[0] + B[2] + 2, B[1] + 4]);
         }
         return b ? rect4(b[0], b[1], b[2], b[3]) : [0, 0, 1, 1];
     }
@@ -2110,8 +2231,17 @@ class NskModel {
     _dotsOf(g) { return { n: PAGES[g].length, k: PAGES[g].indexOf(this.pages[g]) }; }
     /** The info layout of a look on its page. */
     _infoLayout(key) {
-        const two = this._song(key);
-        return two ? PAGE_LAYOUTS[PAGE_GROUP[key]][two[1] ? 'media2' : 'media1'] : infoLayout(this.cfg, key, this._page(key));
+        const two = this._song(key), IL = two ? PAGE_LAYOUTS[PAGE_GROUP[key]][two[1] ? 'media2' : 'media1'] : infoLayout(this.cfg, key, this._page(key)), R = MSG_ROOM[key];
+        if (!R || !this._moved()) return IL;
+        // 0.24.0, a message's card shows: the route card's arrow (and bar), POKER's wheels in their other places; made once for a layout
+        let M = MOVED.get(IL);
+        if (!M) {
+            const d = R.route ? R.route.d : null, by = (b, x, y) => [b[0] + x, b[1] + y].concat(b.slice(2));
+            M = Object.assign({}, IL, d ? { arrow: by(IL.arrow, d[0], d[1]), bar: R.route.bar ? by(IL.bar, d[0], d[1]) : null } : {},
+                R.tyres ? { car: by(IL.car, R.tyres, 0), rect: by(IL.rect, R.tyres, 0) } : {});
+            MOVED.set(IL, M);
+        }
+        return M;
     }
     /** 0.22.0 (0.23.0: in every look), a look's page of now playing: a title too long for its line, as shown a size smaller: [its line, its second
      *  line ('': it fits one)]; null: the line as it is (or another page). */
@@ -2181,7 +2311,9 @@ class NskModel {
             const gx = Math.round(HZ.gear[0] + fW('lt', this._hzGear()[0], HZ.gear[2]) + 6);
             x = x.map((sl) => (sl.key === 'bstV' ? Object.assign({}, sl, { x: gx }) : sl));
         }
-        return this._infoLayout(k).slots.map((sl) => (sl.max === KEY_MAX[sl.key] ? sl : Object.assign({}, sl, { max: KEY_MAX[sl.key] }))).concat(this._scaleSlots(this.to), own, x, aSlots(k), m ? M_WR : k === 'id8m' ? isw : cv ? CV_WR : am ? LN_WR : k === 'hz' ? HZ_WR : k === 'pk' ? PK_WR : ID8_WR);
+        const all = this._infoLayout(k).slots.map((sl) => (sl.max === KEY_MAX[sl.key] ? sl : Object.assign({}, sl, { max: KEY_MAX[sl.key] }))).concat(this._scaleSlots(this.to), own, x, aSlots(k, this._assistAt(k)), m ? M_WR : k === 'id8m' ? isw : cv ? CV_WR : am ? LN_WR : k === 'hz' ? HZ_WR : k === 'pk' ? PK_WR : ID8_WR, this._msgLine().slot);      // (0.24.0: BMW's message's words, in every look, over the msg layer)
+        if (!this._moved() || !MSG_ROOM[k]) return all;
+        return all.map((sl) => { const d = this._roomOf(sl.key); return d ? Object.assign({}, sl, { x: sl.x + d[0], y: sl.y + d[1] }) : sl; });
     }
 
     /** The tyres' pressures as written (front left, front right, rear left, rear right): in the car's unit, bar with a decimal, psi and kPa whole; a dash without one. */
@@ -2240,7 +2372,7 @@ class NskModel {
 
     /** The assist layer's rectangle: round the sign and the symbol shown (their shadow and glow), a 1 px rectangle with neither. */
     _assistRect() {
-        const A = this._assist(), a = assistAt(this.to.key);
+        const A = this._assist(), a = this._assistAt(this.to.key);
         let u = null;
         if (A.sign !== null) { const r = a.sl[2] + 13; u = unionOf(u, [a.sl[0] - r, a.sl[1] - r, a.sl[0] + r, a.sl[1] + r]); }     // the sign's shadow is faint by then
         if (A.cc) { const r = a.cc[2] * 0.6 + 4; u = unionOf(u, [a.cc[0] - r, a.cc[1] - r, a.cc[0] + r, a.cc[1] + r]); }
@@ -2567,8 +2699,6 @@ class NskModel {
             t[rk[3]] = this.fit ? road : cut(rk[3], road);
         }
         const ma = q(this.reveal * this.vis * this._mt(V.L));
-        const cardGone = (this._msgCard() ? ROUTE_KEYS[this._widgetGroup(this.to.key)] : [])       // 0.23.1: under BMW's message place
-            .concat(this.msg > 0 && this.to.key === 'pk' ? ['tFL', 'tFR', 'tRL', 'tRR', 'wr6'] : []);     // POKER's four pressures, half of them there: all or none
         const words = this.fit ? [title, singer, road].concat(cvOn ? [title.toUpperCase(), singer.toUpperCase()] : []).filter(Boolean) : [];       // 0.19.1: the free words, made to fit their layers
         (slots || this.slots()).forEach((sl) => {
             if (words.length && words.indexOf(t[sl.key]) >= 0) t[sl.key] = this.fit.fit(t[sl.key], sl) || (t[sl.key] === singer || t[sl.key] === road ? '' : DASH);
@@ -2589,8 +2719,8 @@ class NskModel {
             if (pkG && PK_UNITS.indexOf(sl.key) >= 0) c[3] = t[sl.key] ? ma : 0;      // its gauges' units: readings, whatever the info setting
             if (M_KEYS.indexOf(sl.key) >= 0) c[3] = t[sl.key] ? ma : 0;  // whatever the info block's setting: these are readings
             if (X_KEYS.indexOf(sl.key) >= 0) c[3] = t[sl.key] ? sa : 0;
-            // 0.23.1: the place of BMW's messages open: a word that reaches into it goes, whole
-            if (this.msg > 0 && c[3] > 0 && (cardGone.indexOf(sl.key) >= 0 || (this._inMsg([sl.x, sl.y, sl.x + sl.w, sl.y + sl.h]) && (!this.fit || this._inMsg(this.fit.box(t[sl.key], sl)))))) c[3] = q(c[3] * (1 - this.msg));
+            if (this.ccA > 0 && sl.key !== 'cc' && c[3] > 0) c[3] = q(c[3] * this._msgShare(sl, t[sl.key]));      // 0.24.0: a word that makes room for BMW's message, or goes while it shows
+            if (sl.key === 'cc') { t.cc = this.cc ? this._msgText() : ''; c[3] = t.cc ? q(ease(this.ccA) * this.vis) : 0; }      // 0.24.0: BMW's own words
             out[sl.key] = { text: t[sl.key], color: c };
         });
         return out;
@@ -2616,7 +2746,7 @@ class NskModel {
     /** The boxes of what the reading layers draw in a look's layout (see layoutBoxes); kept on the look, which never changes. A box `hidden`: its
      *  layer draws it with alpha 0 in this look (M's text layers stand in), so it counts for the layer's rectangle but not for the layout. */
     _boxesOf(L) {
-        const key = this.cfg.design + (this.textLayers ? ' text' : '') + ' ' + this._page(L.key) + (this._pageGroup(L.key) ? ' dots' : '') + (this._routeCard(L.key) ? ' route' : '') + (this._mapOpen() ? ' map' : '');      // 0.9.4: and its page (0.12.2: and a route card in its own place)
+        const key = this.cfg.design + (this.textLayers ? ' text' : '') + ' ' + this._page(L.key) + (this._pageGroup(L.key) ? ' dots' : '') + (this._routeCard(L.key) ? ' route' : '') + (this._mapOpen() ? ' map' : '') + (this._moved() ? ' card' : '');      // 0.9.4: and its page (0.12.2: and a route card in its own place)
         if (L._boxes && L._boxesFor === key) return L._boxes;
         const lay = L.lay, D = designOf(this.cfg), meta = this.meta, mt = this._mt(L) >= 1;
         const em = (meta.glyphPt || 211.37) / (meta.digitH || 145);
@@ -2635,7 +2765,7 @@ class NskModel {
         const ky = lay.shelf.a > 0.01 ? top + 25 * sc + 4 * (D.lbl - 1) : sp.y + sp.h / 2 + 10 * sc + Math.max(ns.w, 0) + 6 + 17 * LBL.kmh * D.lbl * Math.max(sc, unitMin);
         const un = unitAt(lay, sp.x, ky);
         add('kmh', 'read', lbl('KMH', un[0], un[1], LBL.kmh * D.lbl * Math.max(sc, unitMin)), mt);
-        add('nodata', 'read', lbl('NODATA', un[0], un[1], LBL.kmh * D.lbl * Math.max(sc, unitMin) * 1.5));
+        add('nodata', this.textLayers ? 'msg' : 'read', lbl('NODATA', un[0], un[1], LBL.kmh * D.lbl * Math.max(sc, unitMin) * 1.5));
         if (lay.tray.a > 0.01) {
             add('wordmark', 'read', lbl('NSK', 960, lay.tray.y, 0.46));
             add('mode', 'read', lbl(meta.sprites[L.mode] ? L.mode : 'NSK', 960, lay.tray.y + 21, 0.61 * Math.min(D.lbl, 1.2)), this.textLayers);   // the drive label instead (0.7.0)
@@ -2655,7 +2785,7 @@ class NskModel {
         if (lay.chev.a > 0.01) { const c = lay.chev; add('chevrons', 'gear', [c.x - 1.16 * c.s, c.y - 0.66 * c.s, c.x + 1.16 * c.s, c.y + 0.78 * c.s]); }
         const lh = lay.lim.h, ls = LBL.lim, cs = meta.sprites.COLDOIL, pw = LIM_PITCH * lh;
         const lt = meta.sprites.LIMIT.w * ls + 7 + 4 * pw + 7 + cs.w * ls;
-        add('limit', 'gear', [lay.lim.x - lt / 2, lay.lim.y - Math.max(lh / 2, 11 * ls) - 1, lay.lim.x + lt / 2, lay.lim.y + Math.max(lh / 2, 11 * ls) + 1]);
+        add('limit', this.textLayers ? 'msg' : 'gear', [lay.lim.x - lt / 2, lay.lim.y - Math.max(lh / 2, 11 * ls) - 1, lay.lim.x + lt / 2, lay.lim.y + Math.max(lh / 2, 11 * ls) + 1]);
         // the temperature rows (temps layer)
         [['coolant', lay.cool, 'COOLANT'], ['oil', lay.oil, 'OIL']].forEach((x) => {
             const a = x[1];
@@ -2735,7 +2865,7 @@ class NskModel {
             add('pkFuel', 'temps', [PK.fuel[0] - 1, PK.row - 5, PK.fuel[1] + 4, PK.row + 5]);
             add('pkPump', 'assist', [P[0] - 12, P[1] - 13, P[0] + 12, P[1] + 13]);
             PK.sep.forEach((x, j) => add('pkSep' + j, 'assist', [x - 1, PK.row - 16, x + 1, PK.row + 16]));
-            add('pkCar', 'isgauge', [rc[0] - 120 * rc[2], rc[1] - 100 * rc[2], rc[0] + 120 * rc[2], rc[1] + 104 * rc[2]]);       // (with its shadow)
+            if (!this._moved()) add('pkCar', 'isgauge', [rc[0] - 120 * rc[2], rc[1] - 100 * rc[2], rc[0] + 120 * rc[2], rc[1] + 104 * rc[2]]);       // (with its shadow)
         }
         if (L.hz >= 1) {             // HORIZON (0.15.0): the row's bars (horizon layer)
             const R = HZ.row;
@@ -2753,10 +2883,10 @@ class NskModel {
         if ((this._routeCard(L.key) || tripCard) && IL.arrow) {      // 0.9.10: the route card's arrow (its widest turn) and bar (0.17.3: HORIZON's trip card's road, no bar)
             const a = IL.arrow, r = a[2] * 1.05, b = IL.bar;
             add('routeArrow', 'route', [a[0] - r, a[1] - r, a[0] + r, a[1] + r]);
-            if (!tripCard) add('routeBar', 'route', [b[0], b[1] - 2, b[0] + b[2], b[1] + 2]);
+            if (!tripCard && b) add('routeBar', 'route', [b[0], b[1] - 2, b[0] + b[2], b[1] + 2]);
         }
         // the assistants (0.9.0): the sign (its red ring) and the cruise control's symbol, wherever they may show (text layers only)
-        const A = assistAt(L.key);
+        const A = this._assistAt(L.key);
         if (A.sl) add('assistSign', 'assist', [A.sl[0] - A.sl[2] - 1, A.sl[1] - A.sl[2] - 1, A.sl[0] + A.sl[2] + 1, A.sl[1] + A.sl[2] + 1], !this.textLayers);
         add(A.chip ? 'assistChip' : 'assistIcon', 'assist', [A.cc[0] - A.cc[2] * 0.6 - 2, A.cc[1] - A.cc[2] * 0.6 - 2, A.cc[0] + A.cc[2] * 0.6 + 2, A.cc[1] + A.cc[2] * 0.6 + 2], !this.textLayers);
         add('assistLane', 'assist', [A.lk[0] - A.lk[2] * LK_W - 2, A.lk[1] - A.lk[2] - 2, A.lk[0] + A.lk[2] * LK_W + 2, A.lk[1] + A.lk[2] + 2], !this.textLayers);
@@ -2973,6 +3103,6 @@ module.exports = {
     PAGES, PAGE_GROUP, parsePages, KEY_MAX, SONG2, ROUTE_KEYS, ROUTE_M, routeDraw,
     NskModel, MODES, DEFAULTS, MORPH_MS, STARTUP_MS, LAY, THEMES, INFO, INFO_SLOTS, INFO_LAYOUTS, DESIGNS,
     SCALE, SCALE_KEYS, M_KEYS, X_KEYS, A_KEYS, WR_KEYS, ASSIST_AT, BOOST, M_SIDE, M_F, MFONT, sq, lt, mt, it, iu, LT_ADV, MT_ADV, mY, CV_K, CV_A, LN, lnR, lnRo, MG, mgAt, MW,
-    LIM_PITCH, MSG_PLACE, IS_PW, psOf, HZ, hzY, HZ_RC, HZ_RU, HZ_MAP, PK, PK_RC, PK_RU, PK_SPEED, pkAt, pkSpeedU,
+    LIM_PITCH, MSG, MSG_ROOM, MSG_MAX, MSG_TONE, IS_PW, psOf, HZ, hzY, HZ_RC, HZ_RU, HZ_MAP, PK, PK_RC, PK_RU, PK_SPEED, pkAt, pkSpeedU,
     modeFromDrive, driveName, predictRedline, oilReadyAt, layoutText, layoutTab, layoutTemp, layoutNum, layoutSlots, numStyle, lerpTree, look, GLYPH, blendLook,
 };

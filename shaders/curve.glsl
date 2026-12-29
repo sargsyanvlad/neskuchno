@@ -81,5 +81,5 @@ void main() {
     art = mix(art, mix(vec3(0.42, 0.47, 0.58), vec3(0.24, 0.29, 0.42), sstep(0.5, 1.0, c.y + 0.3 * c.x)), step(0.53 + 0.22 * c.x, c.y));
     put(acc, art, step(0.0, min(c.x, c.y)) * step(max(c.x, c.y), 1.0) * u_cc.w);
     acc *= u_gv.w;
-    finish(acc, u_t.y * lamps(p), p);
+    finish(acc, u_t.y * lamps(p));
 }

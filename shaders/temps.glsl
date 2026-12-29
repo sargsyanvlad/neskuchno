@@ -55,5 +55,5 @@ void main() {
     vec2 w = p - u_bb.xy - vec2(u_wm.x * u_bb.z, 0.0);                             // where the oil counts as warm: a tick across the bar
     put(acc, u_c2.rgb, cov(abs(w.x) - 0.9) * cov(abs(w.y) - 4.0) * u_wm.y * u_c1.a);
     if (u_wm.z > 0.0) { vec4 z = poker(p) * u_wm.z; acc = z + acc * (1.0 - z.a); }
-    finish(acc, 1.0, p);
+    finish(acc, 1.0);
 }

@@ -30,6 +30,36 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 29 2026 (0.24.0, on the bench only): **BMW's own messages drawn on the look** (the owner, of 0.23.2, which made the look smaller while BMW showed a message:
+"no, that will not do. Making it smaller, cutting it off and so on will not do. Either read these messages and draw them on ours, or take them away. One example
+that works now and is drawn over our cluster without cutting is the collision warning").
+- **What is drawn.** While the car says that a message shows, a card stands at the bottom middle, over every layer and word of the look: an icon and the car's own
+  words in the car's colour (red, yellow, green, white), its corners each look's own. Every look stays at its full size and whole; what stood in the card's place
+  stands beside it meanwhile (M's distance to the turn, CURVE's route card, AMBER's assistants, POKER's tyres) or waits (a street's name). It comes and goes in
+  0.18 s. Words too long for the card come in parts, 3 s each, nothing left out.
+- **What is read** (`shared/nsk_messages.js`, `test/messages.test.js`; read only, all of it optional): the list with the words (`KombiInterface_2.ccList`,
+  `newCCMessage`, watched only while Neskuchno shows), the number of the message on the cluster now (`Vehicle2.statusDisplayedCCMessage`), the numbers listed
+  (`KombiIF.statusMenuCCMessage`), the switches of the doors, the tailgate and the bonnet. The members and what they do are other owners' notes on their cars.
+- **Without words nothing is guessed.** A number without a name (a G20 showed 285, 926, 927 and 184 so, some 6 s each), or letters our font lacks: every layer
+  steps aside and BMW's own cluster shows the message whole, 20 s a message at the most; still up then, the look comes back with the car's number alone, in its colour.
+- **How long.** As long as the cluster names it; where the car sends no such number: 20 s, a red one as long as it is listed. What the car had stored before the
+  Show: red or yellow, 20 s. BC: the press is the message's, no page turns, for the first 20 s.
+- **A door** is said by its switch (`Driver's door open`, in Russian where the car's messages are), white, a second after it opens, only until the car has
+  named a message of its own for one.
+- **BMW's box under the card.** Its lower half is in BMW's strip: while a card shows, that place (x 702-1226) is covered in black, the first thing ever painted
+  from y 652 down. The clock, the belt lamp, the drive mode and the gear's letter are beside it. The box's place is off another car's photos.
+- **0.23.2 was never merged** (the look at 0.88 of its size while a message showed: refused); what stays of it: HORIZON's sky goes dark softly before BMW's
+  lamps, and the web demo's sketch of BMW's lamps. 0.23.1's place cut free at the bottom and its setting `ccAlways` are gone; its free places for the lamps stay.
+- **Layers:** the card is a layer of its own (`msg`) with one text layer; with text layers `read` and `gear` are not made any more (they drew only NO DATA and the
+  LIMIT chip there, which `msg` draws now): still 64 of 64. A message's coming costs 20 messages in half a second.
+- **Not solved if this car sends nothing:** neither words nor a number: then nothing is drawn, and BMW's message stays half covered under the look, as before
+  0.23.1. The app page says `BMW's messages: none read from this car yet` until one has been read; the Log's `BMW messages` lines say what came.
+- **Not done:** the car can be asked for the words of a number (`requestCCMessage`), but that is a call of a method and needs the owner's word (SAFETY.md rule 1).
+  Why the collision warning shows over our look is not known. BMW's small mark beside its box is covered with it, not redrawn.
+- The bench: the zone check of 100 scenes (7 with a message) and 84 mid-morph ones without a violation; without a message every preview is 0.23.2's at its full size
+  (no pixel over 2 of 255).
+- **Not seen on this car:** test plan step 44.
+
 Dec 29 2026 (0.23.1, on the bench only): **BMW's own lamps and messages no longer covered** (the owner, of the car, in several looks; the version not said: "some of the factory
 signals do not work": PARK burns red at the top right of the factory cluster, "in some of ours there is nothing, in some it lights and goes"; Auto Hold
 cannot be seen; the lane departure warning's green icon does not light; "the main thing": BMW's messages at the bottom middle, "Outside temperature below

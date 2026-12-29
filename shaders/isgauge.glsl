@@ -67,5 +67,5 @@ void main() {
     vec4 acc = vec4(0.0);
     if (u_gz.x > 0.0) acc = gauges(p) * u_gz.x;
     if (u_lv.x > 0.0) { vec4 l = behind(p) * u_lv.x; acc = l + acc * (1.0 - l.a); }
-    finish(acc, u_t.y, p);
+    finish(acc, u_t.y);
 }

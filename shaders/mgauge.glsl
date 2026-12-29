@@ -96,5 +96,5 @@ void main() {
     vec4 acc = vec4(0.0), k = vec4(0.0);
     if (u_gb.w > 0.0) acc = mgauge(p) * u_gb.w;
     if (u_pr.x > 0.0) k = dial(p) * u_pr.x;
-    finish(k + acc * (1.0 - k.a), u_t.y * lamps(p), p);
+    finish(k + acc * (1.0 - k.a), u_t.y * lamps(p));
 }

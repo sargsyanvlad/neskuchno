@@ -109,5 +109,5 @@ void main() {
         put(l, BAA, max(cov(max(bt, bp.x + hw - 2.0 * hw * max(sh, 0.0))) * step(0.0, sh), cov(ic)));
         l *= u_la.w;
     }
-    finish(l + acc * (1.0 - l.a), u_t.y * lamps(p), p);
+    finish(l + acc * (1.0 - l.a), u_t.y * lamps(p));
 }

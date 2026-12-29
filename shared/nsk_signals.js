@@ -38,6 +38,8 @@ const VCOND = 'de.bmw.infrastructure.VehicleCondition';
 // (cauliflowermossgrape/idrive7-apps live_data, car_vitals and redline; bimmer-lab/apps cluster_themes), written again here.
 const TPMS = 'de.bmw.infotainment.vehicle.TPMS';
 const KOMBI = 'de.bmw.infotainment.KombiIF';
+const KOMBI2 = 'de.bmw.infotainment.KombiInterface_2';           // 0.24.0: BMW's own messages with their words
+const DOORS = 'de.bmw.body.DoorsWindowsRoofMirrors';               // 0.24.0: the switches of the doors, the tailgate, the bonnet
 const MEDIA = 'de.bmw.infotainment.hmi.hmimediastate.HmiMediaState';
 // 0.8.0, the warm-up line: the gearbox oil temperature from the car's analytics data set (cauliflowermossgrape/idrive7-apps warmup, MIT: some cars
 // send it there, some hold it at one number). Read only, like everything here; the gearbox unit itself is never asked.
@@ -71,7 +73,7 @@ const CARPLAY = 'de.bmw.infotainment.a4a.carplay.CarPlayManager';
 const WHITELIST = {
     [CDS]: { statusEngineSpeed2: 'rs', statusEngineTemperature: 'rs' },
     [CDS2]: { statusInjectionVolume: 'rs' },       // 0.22.0: the counter of injected fuel (the current consumption)
-    [VEHICLE2]: { statusCarSpeed2: 'rs' },
+    [VEHICLE2]: { statusCarSpeed2: 'rs', statusDisplayedCCMessage: 'rs' },      // 0.24.0: the number of BMW's own message on the cluster now
     [VINFO]: { statusGearboxDrive: 's', DataPowerTrain2: 's' },
     [FES]: { statusFESVehicleDynamicSwitchHMI: 'rs', statusSwitchDriveDynamicSport2: 'rs',     // 0.7.0: the sport display's boost (POKER's boost card; SPORT's right bar until Dec 7 2026, WHITE RING's boost dial until 0.19.3)
         statusActualValueTorque2: 'rs' },                                                          // 0.8.0: the engine's torque (the turbo cool-down's load)
@@ -79,7 +81,9 @@ const WHITELIST = {
     [VCOND]: { VehicleCondition: 's', vehicleConditionNoCrc: 's' },     // 0.18.1: the copy without a CRC (some cars send only it)
     [TPMS]: { statusTyrePressure: 'rs', statusTyreTemperature: 'rs' },     // Dec 5 2026: the tyres' temperatures (M's left wing)
     [KOMBI]: { statusRangeTankStatus: 'rs', statusBordcomputerAverage: 'rs', statusBordcomputerTravelData: 'rs',
-        statusMenuCCMessage: 'rs' },               // 0.23.1: which of BMW's own messages are listed (shared/nsk_messages.js: their place is kept free)
+        statusMenuCCMessage: 'rs' },               // 0.23.1: the numbers of BMW's own messages listed (shared/nsk_messages.js)
+    [KOMBI2]: { ccList: 'rs', newCCMessage: 'rs' },     // 0.24.0: their words and colours (drawn on the look; watched only while Neskuchno shows: LATE)
+    [DOORS]: { CentralLockingSystemAndPanelStatus: 's', CentralLockingSystemAndPanelStatus2: 's' },     // 0.24.0: the switches of the doors, the tailgate, the bonnet
     [MEDIA]: { playerMetadata: 'rs' },
     [BDS]: { basicDataSet: 's' },                  // 0.8.0: the gearbox oil temperature (warm-up)
     [DDS]: { functionalLibraryData: 'rs' },        // 0.9.0: the cruise control and the speed limit sign
@@ -91,6 +95,8 @@ const WHITELIST = {
 };
 /** The instance an interface is watched on: '1' unless named here (the head unit names HmiMediaState's instances; asking for "1"
  *  makes BMW's installer refuse the whole app, bimmer-lab/apps issue #29). app.json "_instances" says the same. */
+// 0.24.0: watched only while Neskuchno shows: another project's app for this unit saw another app disturbed while it watched KombiInterface_2 in the background
+const LATE = { [KOMBI2]: true };
 const INSTANCES = { [MEDIA]: 'HMI_CID', [GUIDANCE]: 'Main_Instance', [CARPLAY]: 'CarPlayManagerInst1' };       // 0.9.10: the guidance's, CarPlay's
 // fields re-read now and then (the same read as the initial one, a getter, never a write). The car sends a value only when it
 // changes, so a steady speed or temperature would otherwise go quiet; 0.3.0 polls the speed every 2 s and the engine values every
@@ -340,10 +346,11 @@ class Signals {
         this.limits = Object.assign({}, LIMITS, o.limits || {});
         this.onVehicleCondition = o.onVehicleCondition || (() => {});
         this.onStalk = o.onStalk || (() => {});           // 0.9.4: (field, raw value) of the left stalk's switches (the BC button)
-        this.onMessages = o.onMessages || (() => {});     // 0.23.1: (raw value) of the cluster's list of messages (nothing of it is a reading)
+        this.onMessages = o.onMessages || (() => {});     // 0.24.0: (what, raw value, field) of BMW's own messages (shared/nsk_messages.js reads them)
         this.store = {};              // key -> { v, t, n, last, sum }
         this.arr = { rpm: { t: [], i: 0, n: 0 }, speed: { t: [], i: 0, n: 0 } };     // 0.16.2: the rpm's and the speed's arrival times (a ring)
         this.subs = {};               // iface -> watch result (res.available)
+        this.lateN = this.lates = 0;  // 0.24.0: the watch of what is watched only while Neskuchno shows (LATE), how many so far
         this.program = 'D';
         this.gbFirst = null;          // the gearbox oil temperature counts only once it has moved from the first value (some cars hold one number)
         this.gbMoved = false;
@@ -537,7 +544,13 @@ class Signals {
                 this._checkFuel();
             },
         };
-        handlers[KOMBI].statusMenuCCMessage = (v) => this.onMessages(v);
+        handlers[KOMBI].statusMenuCCMessage = (v) => this.onMessages('menu', v);
+        handlers[VEHICLE2].statusDisplayedCCMessage = (v) => this.onMessages('shown', v);
+        handlers[KOMBI2] = { ccList: (v) => { if (this.lateN) this.onMessages('list', v); }, newCCMessage: (v) => { if (this.lateN) this.onMessages('fresh', v); } };
+        handlers[DOORS] = {
+            CentralLockingSystemAndPanelStatus: (v) => this.onMessages('doors', v, '1'),
+            CentralLockingSystemAndPanelStatus2: (v) => this.onMessages('doors', v, '2'),
+        };
         handlers[BDS] = { basicDataSet: (v) => {
             const r = v && v.valueTemperatureTransmissionOil;
             this._once('gearbox oil', 'gearbox oil (BasicDataSet): raw ' + JSON.stringify(r) + ', fields ' + Object.keys(v || {}).length);
@@ -595,21 +608,35 @@ class Signals {
             if (md) { this._put('title', md.title); this._put('artist', md.artist); }
         } };
 
-        const jobs = Object.keys(handlers).map((iface) => {
+        const watch = (iface, n) => {
             // the whitelist is the gate: a field that is not in it is never subscribed
             Object.keys(handlers[iface]).forEach((f) => { if (!WHITELIST[iface] || !WHITELIST[iface][f]) throw new Error('not whitelisted: ' + iface + '.' + f); });
             const opt = POLL_MS[iface] ? { pollMs: POLL_MS[iface] } : undefined;
             return Promise.resolve(this.ctx.signals.watch(iface, INSTANCES[iface] || '1', handlers[iface], this.log, opt)).then((res) => {
+                if (LATE[iface] && n !== this.lateN) { if (res && res.shutdown) res.shutdown(); return; }       // hidden again meanwhile
                 this.subs[iface] = res;
                 this.log.info('signal ' + iface.split('.').pop() + (res && res.error ? ' error: ' + res.error : ' subscribed'));
             }, (e) => this.log.warn('signal ' + iface + ': ' + (e && e.message || e)));
-        });
+        };
+        const jobs = Object.keys(handlers).filter((iface) => !LATE[iface]).map((iface) => watch(iface));
+        this.watchLate = () => Object.keys(LATE).map((iface) => watch(iface, this.lateN));
         const t1 = setTimeout(() => this.logCycles('after 20 s'), 20000);
         const t2 = setInterval(() => this.logCycles('every 10 min'), 600000);
         const t3 = setInterval(() => this._watchProviders(), 1000);
         [t1, t2, t3].forEach((t) => { if (t.unref) t.unref(); });
         this.timers = [t1, t2, t3];
         return Promise.all(jobs).then(() => undefined);
+    }
+
+    /** 0.24.0: Neskuchno shows (what is LATE is watched from now on) or is hidden (no more). lateN: the watch that counts, 0 none. */
+    showing() {
+        if (this.lateN || !this.watchLate) return Promise.resolve();
+        this.lateN = ++this.lates;
+        return Promise.all(this.watchLate()).then(() => undefined);
+    }
+    hiding() {
+        this.lateN = 0;
+        Object.keys(LATE).forEach((iface) => { const s = this.subs[iface]; delete this.subs[iface]; try { if (s && s.shutdown) s.shutdown(); } catch (e) { /* gone */ } });
     }
 
     stop() { this.timers.forEach((t) => { clearTimeout(t); clearInterval(t); }); this.timers = []; }
@@ -632,8 +659,8 @@ class Signals {
 
     providerUp(key) { return this._up(PROVIDER[key]); }
     _up(iface) { const s = this.subs[iface]; return !s || s.available !== false; }       // no answer about availability (older binding, bench) counts as up
-    /** 0.23.1: the cluster's interface with the list of messages answers. */
-    messagesUp() { return this._up(KOMBI); }
+    /** 0.24.0: whether what each source of BMW's messages comes from answers (shared/nsk_messages.js view()). */
+    messagesUp() { return { list: this._up(KOMBI2), shown: this._up(VEHICLE2), menu: this._up(KOMBI), doors: this._up(DOORS) }; }
 
     /** One signal: { value, valid, age } (age in ms, null if never seen). */
     sig(key) {

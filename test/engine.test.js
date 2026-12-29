@@ -9,7 +9,7 @@ const { GLYPH, sq } = require('../shared/nsk_model');
 
 const ALLOWED_OPS = ['hello', 'asset', 'layer', 'bind', 'uniform', 'set', 'animate', 'stop', 'drop', 'font', 'text', 'status'];
 // the core scene's layers: the info block's plates come only with its text layers (a service whose hello has text 1)
-const NAMES = NskEngine.LAYERS.filter((l) => !l.info && !l.text).map((l) => l.name);      // the mock has no text layers: no info plates, no hexa / horizon (0.9.0)
+const NAMES = NskEngine.LAYERS.filter((l) => !l.info && !l.text).map((l) => l.name), NAMES_TEXT = NskEngine.LAYERS.filter((l) => !l.noText).map((l) => l.name);      // the mock has no text layers: no info plates, no hexa / horizon (0.9.0)
 const GLYPH_CH = {}; Object.keys(GLYPH).forEach((k) => { GLYPH_CH[GLYPH[k]] = k; });
 
 /** An engine wired to a mock socket, fake signals and a fake clock (ticks are driven by step()). */
@@ -19,8 +19,7 @@ async function setup(o) {
     const mock = new MockCluster({ path: H.sockPath(), hello: Object.assign({ text: 0 }, x.hello || {}), limits: x.limits, silent: x.silent });
     await mock.start();
     const log = H.makeLog();
-    // 0.23.1: a car whose list of messages has been seen before and is empty now (messages: 'own': the test feeds it itself)
-    const settings = H.makeSettings(Object.assign(x.messages === 'own' ? {} : { ccSeen: true }, x.settings || {}));
+    const settings = H.makeSettings(x.settings || {});
     const sig = H.makeSignals();
     const clock = { t: 1000000 };
     const eng = new NskEngine({ log: log, settings: settings, signals: sig, spec: APP_SPEC }, {
@@ -41,14 +40,14 @@ async function setup(o) {
         return undefined;
     };
     // step(n, dt, feed): n ticks of dt ms of the fake clock; feed() is called before every tick (a car re-sends its cyclic signals)
-    f.step = async (n, dt, feed) => { for (let i = 0; i < (n || 1); i++) { if (x.messages !== 'own' && eng.sig.messagesUp()) sig.messages(); if (feed) feed(i); clock.t += dt || 33; eng._tick(); } await f.sync(); };
+    f.step = async (n, dt, feed) => { for (let i = 0; i < (n || 1); i++) { if (feed) feed(i); clock.t += dt || 33; eng._tick(); } await f.sync(); };
     f.layer = (name) => mock.layers.get(eng.refs[eng.layers.map((l) => l.name).indexOf(name)]);
     f.textOf = (key) => { const t = eng.texts.filter((x) => x.key === key)[0]; const l = t && mock.layers.get(t.ref); return l ? l.text : undefined; };
     f.u = (name, key) => { const l = f.layer(name); return l ? l.uniforms[key] : undefined; };
     // M's rev counters (the mside layer): the rpm, the red end, the (predicted) limit, as fractions of the scale (to 8000)
     f.rev = () => f.u('mside', 'u_st');
     f.text = (name, key) => { const v = f.u(name, key); return v ? v.slice(0, 3).map((g) => (g < 0 ? '' : GLYPH_CH[g])).join('') : undefined; };
-    f.ready = async () => { if (x.messages !== 'own') sig.messages(); sig.condition('FAHREN'); sig.speed(0); sig.rpm(0); sig.gear('P'); };   // a car that is drive-ready, parked
+    f.ready = async () => { sig.condition('FAHREN'); sig.speed(0); sig.rpm(0); sig.gear('P'); };   // a car that is drive-ready, parked
     // show(): on, every asset the engine made at the mock with all its pixels (they stream after the layers, and the two fonts' atlases after
     // the effect layers' assets: 0.10.0's larger M font took longer than the 30 ms that followed under load, the old timing flake), then 30 ms
     f.show = async () => {
@@ -287,7 +286,7 @@ test('subscribes only to the whitelisted fields (read-only), nothing else is cal
     assert.deepStrictEqual(all, {
         'de.bmw.infotainment.vehicle.CDS': ['statusEngineSpeed2', 'statusEngineTemperature'],
         'de.bmw.infotainment.vehicle.CDS2': ['statusInjectionVolume'],            // 0.22.0: the counter of injected fuel
-        'de.bmw.infotainment.vehicle.Vehicle2': ['statusCarSpeed2'],
+        'de.bmw.infotainment.vehicle.Vehicle2': ['statusCarSpeed2', 'statusDisplayedCCMessage'],     // 0.24.0: the number of BMW's message on the cluster now
         'de.bmw.infrastructure.VehicleInformation': ['DataPowerTrain2', 'statusGearboxDrive'],
         'de.bmw.infotainment.drivingexcitement.FES': ['statusActualValueTorque2', 'statusFESVehicleDynamicSwitchHMI', 'statusSwitchDriveDynamicSport2'],
         'de.bmw.infotainment.vehicle.Vehicle': ['statusDayNightChangeOver', 'statusNewCurrentUnitsStatusExt'],
@@ -298,6 +297,7 @@ test('subscribes only to the whitelisted fields (read-only), nothing else is cal
         'de.bmw.infrastructure.analytics.BasicDataSet': ['basicDataSet'],              // 0.8.0: the gearbox oil (subscribed, never polled)
         'de.bmw.infotainment.displaydataserver.DisplayDataServer': ['functionalLibraryData'],      // 0.9.0: the cruise control, the speed limit sign
         'de.bmw.infotainment.displaydata.DisplayDataServer2': ['functionalLibraryData'],
+        'de.bmw.body.DoorsWindowsRoofMirrors': ['CentralLockingSystemAndPanelStatus', 'CentralLockingSystemAndPanelStatus2'],     // 0.24.0: the doors' switches
         'de.bmw.body.Light': ['IndicatorSteeringColumn', 'IndicatorSteeringColumnComplete'],       // 0.9.4: the BC button (subscribed, never polled)
         'de.bmw.infotainment.a4a.carplay.CarPlayManager': ['projectedGuidanceActive'],             // 0.9.10: a route runs (CarPlay)
         'de.bmw.infotainment.navigation.guiding.Guidance': ['guidanceState', 'guidingProvider'],  // 0.9.10: a route runs (BMW's navigation); 0.9.14: whose route
@@ -991,7 +991,7 @@ test('predictive redline follows the oil temperature and is advisory only', asyn
 
 // ---------------------------------------------------------------------------------------------- the info block (0.3.0)
 const { INFO_SLOTS, SCALE_KEYS, M_KEYS, X_KEYS } = require('../shared/nsk_model');
-const NTEXT = INFO_SLOTS.length + SCALE_KEYS.length + M_KEYS.length + X_KEYS.length + require('../shared/nsk_model').A_KEYS.length + require('../shared/nsk_model').WR_KEYS.length;      // the info block's text layers, the scales' numerals, M's readings (0.6.0), the assistants (0.9.0), the seven wrs
+const NTEXT = 1 + INFO_SLOTS.length + SCALE_KEYS.length + M_KEYS.length + X_KEYS.length + require('../shared/nsk_model').A_KEYS.length + require('../shared/nsk_model').WR_KEYS.length;      // the info block's text layers, the scales' numerals, M's readings (0.6.0), the assistants (0.9.0), the seven wrs
 const unsq = (t) => String(t).replace(/[\ue000-\ue07f]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xe000));     // the M font's squared numerals, read back
 const V = require('../shared/visible');
 const outside = (t, r) => t.x + t.w <= r[0] || t.x >= r[2] || t.y + t.h <= r[1] || t.y >= r[3];
@@ -1020,7 +1020,8 @@ test('info block: a service that draws text (hello text 1) gets the plates, one 
         assert.ok(t.y >= V.visibleFromY(t.x) + 40 && t.y >= V.visibleFromY(t.x + t.w) + 40, 'well under the hood');
     });
     assert.ok(f.layer('info'), 'the plates');
-    assert.strictEqual(m.liveLayers().length, NAMES.length + NskEngine.LAYERS.filter((l) => l.info || l.text).length + NTEXT);     // + the plates and the route card (0.9.10), hexa, horizon ... (0.9.0)
+    assert.strictEqual(m.liveLayers().length, NAMES_TEXT.length + NTEXT);
+    assert.strictEqual(NAMES_TEXT.length + NTEXT, 64, 'all of the service\'s 64 (0.24.0: the msg layer and its words in the place of read and gear)');     // + the plates and the route card (0.9.10), hexa, horizon ... (0.9.0)
     // the deadman: the effect layers fade (u_a), the text layers shrink away (their colour is the client's)
     const sc = m.opsOf('animate').filter((a) => a.property === 'scale');
     assert.strictEqual(sc.length, NTEXT);
@@ -1168,13 +1169,13 @@ test('a pop-up of BMW\'s own (slot 0x202 shown in the slot table): every layer t
     await f.show();
     f.sig.range(400, 40);
     await f.step(110, 33);
-    const shown = {}; NAMES.forEach((n) => { shown[n] = f.u(n, 'u_t')[3]; });      // a layer hidden in this look stays at 0
-    assert.ok(['bg', 'mside', 'read', 'gear'].every((n) => shown[n] === 1), JSON.stringify(shown));
+    const shown = {}; NAMES_TEXT.forEach((n) => { shown[n] = f.u(n, 'u_t')[3]; });      // a layer hidden in this look stays at 0
+    assert.ok(['bg', 'mside', 'shift'].every((n) => shown[n] === 1), JSON.stringify(shown));
     const live = f.mock.liveLayers().length;
     f.mock.slotTable = 'slot 0x203 status 2: 0x10004f8 class 0 map 1\nslot 0x202 status 2: 0x1000351 class 0 map 1';
     await f.sync();                                                   // a status answer reaches the engine
     await f.step(10, 33);
-    NAMES.concat(['info']).forEach((n) => assert.strictEqual(f.u(n, 'u_t')[3], 0, n + ' transparent'));
+    NAMES_TEXT.concat(['info']).forEach((n) => assert.strictEqual(f.u(n, 'u_t')[3], 0, n + ' transparent'));
     const t = f.eng.texts.filter((x) => x.key === 'val0')[0];
     assert.strictEqual(Number(String(f.mock.layers.get(t.ref).opts.color).split(/[ ,]/).pop()), 0, 'the text too');
     assert.strictEqual(f.mock.liveLayers().length, live, 'nothing dropped: the slot stays ours');
@@ -1185,7 +1186,7 @@ test('a pop-up of BMW\'s own (slot 0x202 shown in the slot table): every layer t
     await f.step(30, 33);                                             // 1 s: still holding
     assert.strictEqual(f.u('bg', 'u_t')[3], 0, 'held a moment after it went');
     await f.step(30, 33);                                             // 2 s: back
-    NAMES.forEach((n) => assert.strictEqual(f.u(n, 'u_t')[3], shown[n], n + ' back'));
+    NAMES_TEXT.forEach((n) => assert.strictEqual(f.u(n, 'u_t')[3], shown[n], n + ' back'));
     await f.done();
 });
 
@@ -1234,12 +1235,12 @@ test('BMW\'s assisted driving view (0.9.0, slot 0x111 shown): the layers give wa
     let f = await setup({ hello: { text: 1 }, settings: { modeSource: 'manual', manualMode: 'M' } });
     await f.show();
     await f.step(110, 33);
-    const shown = {}; NAMES.forEach((n) => { shown[n] = f.u(n, 'u_t')[3]; });
-    assert.ok(['bg', 'mside', 'read', 'gear'].every((n) => shown[n] === 1), JSON.stringify(shown));
+    const shown = {}; NAMES_TEXT.forEach((n) => { shown[n] = f.u(n, 'u_t')[3]; });
+    assert.ok(['bg', 'mside', 'shift'].every((n) => shown[n] === 1), JSON.stringify(shown));
     f.mock.slotTable = 'slot 0x203 status 2: 0x10004f8 class 0 map 1\nslot 0x111 status 2: 0x1000360 class 0 map 1';
     await f.sync();
     await f.step(10, 33);
-    NAMES.forEach((n) => assert.strictEqual(f.u(n, 'u_t')[3], 0, n + ' transparent'));
+    NAMES_TEXT.forEach((n) => assert.strictEqual(f.u(n, 'u_t')[3], 0, n + ' transparent'));
     assert.ok(f.log.has(/assisted driving view shows \(slot 0x111\): giving way/));
     assert.ok(f.log.has(/BMW assisted driving view \(slot 0x111\): 0x1000360 class 0 map 1/));
     assert.ok(/giving way to BMW's assisted driving view/.test(f.eng.status()), f.eng.status());
@@ -1251,7 +1252,7 @@ test('BMW\'s assisted driving view (0.9.0, slot 0x111 shown): the layers give wa
     f.mock.slotTable = 'slot 0x111 status 2: 0x1000360 class 0 map 0';
     await f.sync();
     await f.step(60, 33);
-    NAMES.forEach((n) => assert.strictEqual(f.u(n, 'u_t')[3], shown[n], n + ' back'));
+    NAMES_TEXT.forEach((n) => assert.strictEqual(f.u(n, 'u_t')[3], shown[n], n + ' back'));
     assert.ok(f.log.has(/BMW assisted driving view \(slot 0x111\): 0x1000360 class 0 map 0/), 'the change is logged');
     await f.done();
     f = await setup({ settings: { assistView: false, giveWay: false } });
@@ -1646,38 +1647,105 @@ test('Show again (0.19.1): the turbo has cooled while Neskuchno was hidden, cold
     await f.done();
 });
 
-test('BMW\'s messages (0.23.1): their place is free in every layer from the first frame until the car\'s own list is known to be empty; a message opens it again, its going closes it 3 s later', async () => {
-    const f = await setup({ messages: 'own', hello: { text: 1 } });
-    const open = () => f.u('bg', 'u_t')[0];
+test('BMW\'s messages (0.24.0): the car\'s list and the number shown become a card with the car\'s words over the whole look; it goes with the number; nothing of the look moves its layer', async () => {
+    const f = await setup({ hello: { text: 1 }, settings: { modeSource: 'manual', manualMode: 'M' } });
+    assert.strictEqual((f.sig.subs[f.sig.I.KOMBI2] || []).length, 0, 'the list is watched only while Neskuchno shows');
     await f.show();
+    assert.strictEqual(f.sig.subs[f.sig.I.KOMBI2].length, 1);
+    await f.step(110, 33);
+    assert.ok(/none read from this car yet/.test(f.eng.status()), f.eng.status());
+    f.sig.ccList([[0, '', 3]]); f.sig.ccShown(0);
     await f.step(3);
-    assert.strictEqual(open(), 1, 'a car that never listed one: free at once');
-    f.sig.messages();
-    await f.step(150, 33, () => f.sig.messages());
-    assert.strictEqual(open(), 1, 'an empty list proves nothing yet');
-    assert.notStrictEqual(f.settings.get('ccSeen'), true);
-    await f.step(30, 33, () => f.sig.messages(40));
-    assert.strictEqual(f.settings.get('ccSeen'), true, 'kept for the next start');
-    await f.step(60, 33, () => f.sig.messages());
-    assert.strictEqual(open(), 1, 'two seconds after it');
-    await f.step(60, 33, () => f.sig.messages());
-    assert.strictEqual(open(), 0, 'closed: the car lists none');
-    await f.step(10, 33, () => f.sig.messages(0, 12));
-    assert.strictEqual(open(), 1, 'a message: free within a third of a second');
-    await f.step(150, 33, () => f.sig.messages());
-    assert.strictEqual(open(), 0);
-    f.settings.set('ccAlways', true);
-    await f.step(10, 33, () => f.sig.messages());
-    assert.strictEqual(open(), 1, 'the setting: always');
-    f.settings.set('ccAlways', false);
-    await f.step(10, 33, () => f.sig.messages());
-    assert.strictEqual(open(), 0);
-    f.clock.t += 40000; f.sig.speed(0); f.sig.rpm(700);
+    const rects = () => NAMES_TEXT.filter((n) => n !== 'msg').map((n) => f.eng.model.rect(n)), full = rects();
+    assert.strictEqual(f.u('msg', 'u_ms')[0], 0);
+    f.sig.ccList([[39, 'Motor zu hei\u00df', 1], [987, 'Fahrbereit', 3]]); f.sig.ccShown(39);
     await f.step(10);
-    assert.strictEqual(open(), 1, 'the list not sent for 40 s: not known, free');
-    assert.strictEqual(f.eng.state, 'on', 'no fail-safe by it');
-    assert.ok(f.log.has(/BMW messages: their place is free \(listed: 40\)/) && f.log.has(/their place is closed/), 'logged');
+    assert.deepStrictEqual([f.u('msg', 'u_ms')[0], f.textOf('cc')], [1, 'Motor zu hei\u00df']);
+    const box = f.layer('msg').opts || f.layer('msg'), z = (n) => f.mock.layers.get(f.eng.texts.filter((t) => t.key === n)[0].ref).opts.z;
+    assert.ok(z('cc') > f.layer('msg').opts.z && f.eng.texts.every((t) => t.key === 'cc' || z(t.key) < f.layer('msg').opts.z), 'over every other layer and word');
+    assert.ok(box.y + box.h <= 720 && f.u('msg', 'u_t')[3] === 1);
+    assert.deepStrictEqual(rects(), full, 'every layer of the look at its place and size');
+    assert.ok(!/none read/.test(f.eng.status()));
+    // BC: the press is the message's own, no page turns
+    const page = f.eng.model.pagesText();
+    f.sig.stalk(0); f.sig.stalk(64); f.clock.t += 200; f.sig.stalk(0);
+    await f.step(2);
+    assert.strictEqual(f.eng.model.pagesText(), page);
+    f.sig.ccList([[987, 'Fahrbereit', 3]]); f.sig.ccShown(0);
+    await f.step(10);
+    assert.strictEqual(f.u('msg', 'u_ms')[0], 0, 'gone; the stored one is not drawn');
+    f.sig.stalk(64); f.clock.t += 200; f.sig.stalk(0);
+    await f.step(2);
+    assert.notStrictEqual(f.eng.model.pagesText(), page, 'now a page');
+    assert.strictEqual(f.eng.state, 'on');
+    assert.ok(f.log.has(/BMW messages: drawn: "Motor zu hei\u00df" \(39, red\)/) && f.log.has(/BMW messages: shown now 39, raw/) && /messages: shown, list 1/.test(f.eng.health()), 'logged');
+    f.eng.hide();
+    assert.strictEqual(f.sig.subs[f.sig.I.KOMBI2].length, 0, 'not watched any more');
+    f.sig.ccShown(39);
+    await f.show();
+    assert.strictEqual(f.sig.subs[f.sig.I.KOMBI2].length, 1, 'and again');
+    await f.step(2);
+    assert.strictEqual(f.textOf('cc'), 'Motor zu hei\u00df', 'up already at the Show: its words are remembered');
     await f.done();
+});
+
+test('BMW\'s messages (0.24.0): the words that make room for the card change their place on the panel only while they are faded out, whichever tick it comes on', async () => {
+    for (let wait = 0; wait < 3; wait++) {
+        const f = await setup({ hello: { text: 1 }, settings: { modeSource: 'manual', manualMode: 'POKER' } });
+        await f.show();
+        f.sig.tyres(2.4, 2.4, 2.5, 2.5);
+        f.sig.ccList([[0, '', 3]]); f.sig.ccShown(0);
+        await f.step(110 + wait, 33);
+        const keys = ['tFL', 'tFR', 'tRL', 'tRR', 'wr6'], at = (k) => f.mock.layers.get(f.eng.texts.filter((t) => t.key === k)[0].ref).opts, alpha = (k) => Number(String(at(k).color).split(/[ ,]/).pop());
+        const home = keys.map((k) => at(k).x);
+        assert.ok(keys.every((k) => alpha(k) > 0.4), keys.map(alpha).join());
+        let moves = 0;
+        const run = async (n) => {
+            for (let i = 0; i < n; i++) {
+                const was = keys.map((k) => at(k).x);
+                await f.step(1, 33);
+                keys.forEach((k, j) => { if (at(k).x !== was[j]) { moves++; assert.ok(alpha(k) < 0.2, k + ' moves at ' + alpha(k) + ', tick ' + wait); } });
+            }
+        };
+        f.sig.ccList([[39, 'Motor zu hei\u00df', 1]]); f.sig.ccShown(39);
+        await run(10);
+        assert.strictEqual(moves, keys.length);
+        f.sig.ccShown(0);
+        await run(10);
+        assert.strictEqual(moves, 2 * keys.length);
+        assert.deepStrictEqual(keys.map((k) => at(k).x), home);
+        await f.done();
+    }
+});
+
+test('BMW\'s messages (0.24.0): one without words, or in letters our font lacks: every layer steps aside and BMW\'s own cluster shows it whole, no fail-safe; then the look again', async () => {
+    const f = await setup({ hello: { text: 1 }, settings: { modeSource: 'manual', manualMode: 'POKER' } });
+    await f.show();
+    await f.step(110, 33);
+    const seen = () => NAMES_TEXT.map((n) => f.u(n, 'u_t')[3]).concat(f.eng.texts.map((t) => Number(String(f.mock.layers.get(t.ref).opts.color).split(/[ ,]/).pop()))).reduce((a, b) => Math.max(a, b), 0);
+    assert.strictEqual(seen(), 1);
+    f.sig.ccList([[0, '', 3]]); f.sig.ccShown(926);
+    await f.step(20, 33);
+    assert.strictEqual(seen(), 0, 'nothing of ours in the way');
+    assert.ok(/giving way to a message of BMW's/.test(f.eng.status()), f.eng.status());
+    f.sig.ccShown(0);
+    await f.step(40, 33);
+    assert.strictEqual(seen(), 1);
+    f.sig.ccList([[40, '\u8f66\u95e8\u5df2\u6253\u5f00', 2]]); f.sig.ccShown(40);
+    await f.step(20, 33);
+    assert.strictEqual(seen(), 0, 'letters we cannot draw');
+    await f.step(700, 33, () => { f.sig.speed(0); f.sig.rpm(700); });
+    assert.deepStrictEqual([seen(), f.textOf('cc')], [1, 'BMW message 40'], 'still up after 20 s: the look with its number');
+    assert.strictEqual(f.eng.state, 'on', 'no fail-safe by it');
+    await f.done();
+    // a service without text layers has no card: BMW's own cluster shows each message
+    const g = await setup({ settings: { modeSource: 'manual', manualMode: 'M' } });
+    await g.show();
+    await g.step(110, 33);
+    g.sig.ccList([[39, 'Motor zu hei\u00df', 1]]); g.sig.ccShown(39);
+    await g.step(20, 33);
+    assert.ok(NAMES.every((n) => g.u(n, 'u_t')[3] === 0));
+    await g.done();
 });
 
 run('engine.test.js').then((n) => process.exit(n ? 1 : 0));

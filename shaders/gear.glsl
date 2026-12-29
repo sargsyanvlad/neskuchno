@@ -63,5 +63,5 @@ void main() {
         float c2 = chev(p - u_ch.xy - vec2(0.0, u_ch.z * 0.62), u_ch.z);
         put(acc, mix(zb, u_c3.rgb, step(0.9, u_ch.w)), max(cov(c1), cov(c2) * 0.55) * u_ch.w);
     }
-    finish(acc, 1.0, p);
+    finish(acc, 1.0);
 }

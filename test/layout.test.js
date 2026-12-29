@@ -22,7 +22,9 @@ const ALLOWED = [['shelf', 'kmh'], ['shelf', 'nodata'], ['kmh', 'nodata'], ['nod
     // 0.18.0, POKER: the drive mode in its box; each card's word, number and unit on it; the widget's other pages on the wide card
     ['pkBox', 'text drv']]
     .concat([['mOilL', 'mOilV', 'unit0'], ['wr5', 'bstV', 'val0'], ['mCoolL', 'mCoolV', 'lbl2']].reduce((a, ks, j) => a.concat(ks.map((k) => ['pkCard' + j, 'text ' + k])), []))
-    .concat(['lbl2', 'val0', 'ln2a', 'ln2b', 'unit0'].map((k) => ['pkWide', 'text ' + k])).concat([['pkWide', 'consBar']]);
+    .concat(['lbl2', 'val0', 'ln2a', 'ln2b', 'unit0'].map((k) => ['pkWide', 'text ' + k])).concat([['pkWide', 'consBar']])
+    // 0.24.0, a message's card over what it covers whole or by a hair of its glow: POKER's two separators, the light under ID8 SPORT's plate, the limit's line
+    .concat(['pkSep1', 'pkSep2', 'plateFoot', 'limit'].map((k) => ['msgCard', k]));
 const CAR = { rpm: 3000, speed: 95, coolant: 60, oil: 60, stage: 'D', gear: 4, program: 'S', driveMode: null, dayNight: 1 };
 // the widest strings the info block can show
 const WORST = { lbl1: 'TYRES \u00b7 KPA', tFL: '2.4', tFR: '240', tRL: '35', tRR: '2.5', lbl2: 'NOW PLAYING', ln2a: null, ln2b: null,
@@ -170,6 +172,8 @@ function cases() {
             [false, true].forEach((rt) => out.push({ design: design, mode: mode, base: mode, page: g + ':media', long: true, route: rt }));      // 0.23.0: a title in two lines, in every look
             out.push({ design: design, mode: mode, base: mode, route: true });            // 0.9.10: the route card (0.17.0: in its own place, over every page)
             M.PAGES[g].slice(1).forEach((pg) => out.push({ design: design, mode: mode, base: mode, page: g + ':' + pg, route: true }));
+            // 0.24.0: a message of BMW's on its card: what makes room for it stands clear in its other place, over every page, with a route and without one
+            M.PAGES[g].forEach((pg, j) => [false, true].forEach((rt) => out.push({ design: design, mode: mode, base: mode, page: j ? g + ':' + pg : undefined, route: rt, card: true })));
         });
     });
     return out;
@@ -177,16 +181,17 @@ function cases() {
 
 function problems(c) {
     const m = new M.NskModel(atlas.meta, { modeSource: 'manual', manualMode: c.mode, design: c.design, bcPage: c.page || '' });
-    if (c.long) m.fit = new Fitter({ j: tf, m: tfm });
+    if (c.long || c.card) m.fit = new Fitter({ j: tf, m: tfm });
     CUT = [];
     // CURVE (0.10.0): the speed's unit follows the number: at the widest speed the car shows (three digits); AMBER (0.12.0): \u00b0C after the
     // coolant too, at its widest (km after the range until 0.17.3)
     const car = Object.assign({ pUnit: c.unit || 'bar' }, CAR, c.mode === 'CURVE' ? { speed: 288 } : c.mode === 'AMBER' ? { speed: 288, coolant: 150 } : {}, c.route ? R_CAR : {}, c.long ? { title: LONG, artist: 'Gyroskop Quartett' } : {});
     for (let i = 0; i < 90; i++) m.step(33, car);
+    if (c.card) { m.message({ text: 'Outside temperature +3 \u00b0C. Drive carefully.', tone: 'yellow', kind: 'warn' }, true); m.step(33, car); }
     const lb = m.layoutBoxes();
     const grp = M.PAGE_GROUP[m.to.key], pg = m._page(m.to.key);
     assert.strictEqual(pg, c.page ? c.page.split(':')[1] : M.PAGES[grp][0], c.design + ' ' + c.mode + ' ' + c.page);      // (0.17.0: the route card is no page)
-    if (c.route) ['routeArrow', 'routeBar'].forEach((id) => assert.ok(lb.boxes.some((b) => b.id === id), c.design + ' ' + c.mode + ': a box for ' + id));
+    if (c.route) (c.card && ['m', 'id8'].indexOf(m.to.key) >= 0 ? ['routeArrow'] : ['routeArrow', 'routeBar']).forEach((id) => assert.ok(lb.boxes.some((b) => b.id === id), c.design + ' ' + c.mode + ': a box for ' + id));
     const PW = PAGE_WORST[grp] && PAGE_WORST[grp][pg] ? PAGE_WORST[grp] : null;          // 0.9.4: a page's own keys at their widest
     const RW = c.route ? R_WORST[grp] : null;                                           // 0.17.0: the route card's keys at their widest
     const items = lb.boxes.slice();
@@ -194,6 +199,7 @@ function problems(c) {
     const worst = Object.assign({}, WORST, WORST.bottom);
     const inf = m.info();
     m.slots().forEach((sl) => {
+        if (sl.key === 'cc') return;          // 0.24.0: the message's words are their card's (below; measured in the test of the card)
         // the info block for its widest strings; the scales' numerals as they are
         const mk = M.M_KEYS.indexOf(sl.key) >= 0 || M.X_KEYS.indexOf(sl.key) >= 0;
         if (RW && RW[sl.key] !== undefined) {
@@ -274,7 +280,18 @@ function problems(c) {
         if (text === '') return;
         items.push({ id: 'text ' + sl.key, layer: 'text', box: textBox(sl, text) });
     });
-    const name = c.design + ' ' + c.mode + (c.page ? ' ' + c.page : '') + (c.route ? ' route' : '') + (c.unit ? ' ' + c.unit : '') + (c.long ? ' long' : '');
+    if (c.card) {
+        // the card, over everything: a word that it reaches goes whole while it shows; what has another place has to be clear of it there, at its widest
+        const q = m._msgBox(), card = [q[0], q[1], q[0] + q[2], q[1] + q[3]], R = M.MSG_ROOM[m.to.key] || {}, gone = c.route && R.route ? R.route.gone || [] : [];
+        const under = (b) => b[0] < card[2] + 2 && b[2] > card[0] - 2 && b[1] < card[3] && b[3] > card[1] - 2;
+        const stays = (k) => !!m._roomOf(k) || (R.assist && M.A_KEYS.indexOf(k) >= 0);
+        for (let i = items.length - 1; i >= 0; i--) {
+            const k = items[i].id.replace(/^text /, '');
+            if (items[i].layer === 'text' && (k === 'cc' || gone.indexOf(k) >= 0 || (under(items[i].box) && !stays(k)))) items.splice(i, 1);
+        }
+        items.push({ id: 'msgCard', layer: 'msg', box: card });
+    }
+    const name = c.design + ' ' + c.mode + (c.card ? ' card' : '') + (c.page ? ' ' + c.page : '') + (c.route ? ' route' : '') + (c.unit ? ' ' + c.unit : '') + (c.long ? ' long' : '');
     const bad = CUT.map((x) => name + ': ' + x);
     for (let i = 0; i < items.length; i++) {
         const a = items[i];
@@ -284,7 +301,7 @@ function problems(c) {
             if (meet(a.box, b.box)) bad.push(name + ': ' + a.id + ' ' + JSON.stringify(a.box) + ' meets ' + b.id + ' ' + JSON.stringify(b.box));
         }
         lb.ribbons.forEach((r) => {
-            if (a.layer === r.name) return;                                     // a ribbon's own numerals sit on it by design
+            if (a.layer === r.name || a.id === 'msgCard') return;               // a ribbon's own numerals sit on it by design; the card lies over the scales' feet
             let best = 1e9, side = 0;
             r.path.forEach((p) => {
                 const d = distBox(a.box, p[0], p[1]);

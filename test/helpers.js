@@ -45,9 +45,10 @@ function makeSignals() {
     const s = {
         calls: calls, subs: subs,
         watch: async (iface, inst, handlers, log, opts) => {
-            const res = { iface: iface, available: false, proxy: null, error: null, shutdown: () => Promise.resolve() };
+            const x = { h: handlers, res: null };
+            const res = x.res = { iface: iface, available: false, proxy: null, error: null, shutdown: () => { subs[iface] = subs[iface].filter((y) => y !== x); return Promise.resolve(); } };
             calls.push({ iface: iface, inst: inst, fields: Object.keys(handlers), opts: opts });
-            (subs[iface] = subs[iface] || []).push({ h: handlers, res: res });
+            (subs[iface] = subs[iface] || []).push(x);
             return res;
         },
         feed(iface, field, value, avail) {
@@ -63,6 +64,7 @@ function makeSignals() {
         DDS: 'de.bmw.infotainment.displaydataserver.DisplayDataServer', DDS2: 'de.bmw.infotainment.displaydata.DisplayDataServer2',      // 0.9.0
         LIGHT: 'de.bmw.body.Light',                                                                                                    // 0.9.4
         CARPLAY: 'de.bmw.infotainment.a4a.carplay.CarPlayManager', GUIDANCE: 'de.bmw.infotainment.navigation.guiding.Guidance',          // 0.9.10
+        KOMBI2: 'de.bmw.infotainment.KombiInterface_2', DOORS: 'de.bmw.body.DoorsWindowsRoofMirrors',                                       // 0.24.0
         MDRIVE: 'de.bmw.infotainment.misc.MDrive',                                                                                     // 0.10.1
     };
     s.I = I;
@@ -86,6 +88,12 @@ function makeSignals() {
         statusUnitOfMeasurementConsumptionBC: 1, statusUnitOfMeasurementSpeedBC: 1 });
     s.injected = (steps) => s.feed(I.CDS2, 'statusInjectionVolume', { injectionVolumeFuelEngine: Math.floor(steps), oilTemperature: 138 });      // 0.22.0: the counter of injected fuel
     s.messages = (a, b, c) => s.feed(I.KOMBI, 'statusMenuCCMessage', { numberCheckControlMessage1: a || 0, numberCheckControlMessage2: b || 65534, numberCheckControlMessage3: c || 65534 });       // 0.23.1
+    // 0.24.0, BMW's own messages as the car sends them (the members' names as its interfaces spell them): the list [[id, words, colour]], one new, the number shown now, the doors
+    s.ccList = (l) => s.feed(I.KOMBI2, 'ccList', l.map((e) => ({ cCListElement: { cCIdentifer: e[0], cCShortName: e[1], cCListSymbolID: 2, cCColor: e[2], cCIndentation: 0, ricResourceID: 0 } })));
+    s.ccNew = (id, name, colour) => s.feed(I.KOMBI2, 'newCCMessage', { cCMessageStruct: { cCIdentifier: id, cCName: name, additionalDescription: '', cCColor: colour } });
+    s.ccShown = (n) => s.feed(I.V2, 'statusDisplayedCCMessage', { statusNumberCheckControlMessageDisplay: n });
+    s.doors = (o) => s.feed(I.DOORS, 'CentralLockingSystemAndPanelStatus2', Object.assign({ statusDoorSwitchDRD: 0, statusDoorSwitchPSD: 0, statusDoorSwitchDRDR: 0, statusDoorSwitchPSDR: 0,
+        statusContactBootLid: 0, statusContactBonnet: 0 }, o || {}));
     s.travel = (h, m, km) => s.feed(I.KOMBI, 'statusBordcomputerTravelData', { rideDurationHours: h, rideDurationMinutes: m, wayPassed: km });
     // 0.9.0, the assistants: the older display data (ldmSymColor, cruiseCtrlSpeedHUD, the speed limit assist) and DisplayDataServer2's set speed
     s.cruise = (colour, speed, limit, extra) => s.feed(I.DDS, 'functionalLibraryData', Object.assign({ ldmSymColor: colour, cruiseCtrlSpeedHUD: speed, statusLimiter: 0,

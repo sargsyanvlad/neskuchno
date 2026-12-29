@@ -25,7 +25,7 @@ async function build() {
     const aBytes = atlas.atlas.w * atlas.atlas.h, gBytes = atlas.grain.w * atlas.grain.h, fBytes = textfont.w * textfont.h, mBytes = textfontM.w * textfontM.h;
     const pix = 2 * (aBytes + gBytes + fBytes + mBytes);
     const nText = new NskModel(atlas.meta, {}).slots().length;
-    const L = NskEngine.LAYERS;
+    const L = NskEngine.LAYERS, LT = L.filter((l) => !l.noText);       // with the service's text layers
     const area = (r) => r[2] * r[3];
     const lines = [];
     const P = (s) => lines.push(s === undefined ? '' : s);
@@ -39,7 +39,7 @@ async function build() {
     P();
     P('| Resource | Neskuchno | Limit it is measured against |');
     P('|---|---|---|');
-    P('| Layers (one connection) | **' + (L.length + nText) + '**: ' + L.length + ' effect layers and ' + nText + ' text layers (the info block, the scales\' numerals, the readings of M and of the 0.9.0 looks; without text layers (no info plates, no hexa, no horizon): ' + L.filter((l) => !l.info && !l.text).length + ') | brief: at most 64, aim 24. cluster-render 0.8+: 64 per client / 96 in all. An older cluster-render allowed 8 per client (confirmed on a car, Nov 5 2026, per the tach-styles bench notes); text layers need 0.8.11, and 0.8.18 is wanted anyway |');
+    P('| Layers (one connection) | **' + (LT.length + nText) + '**: ' + LT.length + ' effect layers and ' + nText + ' text layers (the info block, the scales\' numerals, the readings of M and of the 0.9.0 looks; without text layers (no info plates, no hexa, no horizon): ' + L.filter((l) => !l.info && !l.text).length + ') | brief: at most 64, aim 24. cluster-render 0.8+: 64 per client / 96 in all. An older cluster-render allowed 8 per client (confirmed on a car, Nov 5 2026, per the tach-styles bench notes); text layers need 0.8.11, and 0.8.18 is wanted anyway |');
     P('| Assets | **4** (glyph atlas, grain tile, the two text fonts\' atlases) and 2 fonts | brief: at most 15. cluster-render: 16 per client / 32 in all, 8 fonts per client |');
     P('| Pixel memory | **' + (pix / 1048576).toFixed(2) + ' MiB** (' + KIB(aBytes) + ' + ' + KIB(gBytes) + ' + ' + KIB(fBytes) + ' + ' + KIB(mBytes) + ', each asset counted twice) | 16 MiB for every image of every client together |');
     P('| Largest shader source | ' + Math.max.apply(null, b.rows.map((r) => r.bytes)) + ' bytes | 65 536 bytes per shader (cluster-render) |');
@@ -58,7 +58,7 @@ async function build() {
         P('| ' + i + ' | ' + l.name + ' | ' + l.shader + ' | ' + r.rect.join(', ') + ' | ' + (100 * area(r.rect) / (1920 * 720)).toFixed(0) + ' % | ' + r.bytes + ' |');
     });
     P();
-    P('No layer reaches y = 652: the bottom telltale strip is never painted (`test/engine.test.js`, `test/model.test.js`, `test/zones.test.js`).');
+    P('`read` and `gear` are made only without text layers, the layers `msg`, `mgauge`, `hexa` ... only with them. No layer reaches y = 652, so BMW\'s bottom strip is never painted, with one exception (0.24.0): while a message of BMW\'s shows, the `msg` layer covers the lower half of BMW\'s own message box there (`test/engine.test.js`, `test/model.test.js`, `test/zones.test.js`).');
     P();
     P('## Shaders (GLSL ES 1.00, inlined as the KOMBI compiles them)');
     P();
@@ -91,9 +91,10 @@ async function build() {
     row('Driving: rpm and speed change every tick', traffic.driving);
     row('Worst case: rpm, speed and both temperatures change every tick', traffic.worstCase);
     row('A mode change (about 1.1 s, one look\'s layers fade into the other\'s)', traffic.modeChange);
+    row('BMW shows a message: its card comes onto the look (half a second, ' + traffic.message.messages + ' messages in all)', traffic.message);
     row('The first 3 s after Show (start-up animation)', traffic.startup);
     P();
-    P('The deadman re-arms its animations every 2.5 s (' + (L.length + nText) + ' small messages with the info block, ' + L.filter((l) => !l.info && !l.text).length + ' without).');
+    P('The deadman re-arms its animations every 2.5 s (' + (LT.length + nText) + ' small messages with the info block, ' + L.filter((l) => !l.info && !l.text).length + ' without).');
     P();
     P('## Memory and CPU of the app (not measured)');
     P();

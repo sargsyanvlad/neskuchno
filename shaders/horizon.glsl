@@ -85,5 +85,5 @@ void main() {
     if (u_hz.x > 0.0) acc = horizon(p) * u_hz.x * outOf(u_mp, p);
     if (u_lv.x > 0.0) { vec4 l = road(p) * u_lv.x; acc = l + acc * (1.0 - l.a); }
     if (u_wa.x > 0.0) { vec4 l = wing(p) * u_wa.x; acc = l + acc * (1.0 - l.a); }
-    finish(acc, u_t.y * lamps(p), p);
+    finish(acc, u_t.y * lamps(p));
 }
