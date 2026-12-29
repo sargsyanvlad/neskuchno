@@ -298,11 +298,11 @@ const TURN = T(ev('intersection', Object.assign({ direction: 'RIGHT' }, dist('35
 const mk = (mode, cfg) => new M.NskModel(atlas.meta, Object.assign({ modeSource: 'manual', manualMode: mode }, cfg || {}));
 const run80 = (m, car) => { for (let i = 0; i < 80; i++) m.step(33, car); return m; };
 const withRoute = (r) => Object.assign({}, CAR, { route: r });
-const GROUP = { ID8: 'info', M: 'm', ID8M: 'id8m', CURVE: 'curve', AMBER: 'amber', HORIZON: 'hz', POKER: 'pk' };
+const GROUP = { ID8: 'info', M: 'm', ID8M: 'id8m', CURVE: 'curve', AMBER: 'amber', HORIZON: 'hz', POKER: 'pk', WHITE: 'wd' };
 const LOOKS = Object.keys(GROUP);
 // what each look's card says for TURN: the words, the distance (M's in the speed's squared numerals, with its unit where the look has no key for
-// it), the unit (in the look's numerals' set where it has every letter: AMBER's and POKER's Montserrat, CURVE's and HORIZON's light set), the street
-const UNIT_SET = { amber: M.mt, pk: M.mt, curve: M.lt, hz: M.lt };
+// it), the unit (in the look's numerals' set where it has every letter: AMBER's and POKER's Montserrat, CURVE's, HORIZON's and WHITE's light set), the street
+const UNIT_SET = { amber: M.mt, pk: M.mt, curve: M.lt, hz: M.lt, wd: M.lt };
 const want = (g) => {
     const k = M.ROUTE_KEYS[g], f = UNIT_SET[g] || ((x) => x), u = /[ -~]/.test(f('m')) ? 'm' : f('m');
     return ['TURN RIGHT', k[2] ? '350' : (g === 'm' ? M.sq('350') : '350') + ' m', k[2] ? u : null, 'Tverskaya St'];

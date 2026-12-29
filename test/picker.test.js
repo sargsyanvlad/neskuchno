@@ -39,7 +39,7 @@ test('the looks are the model\'s and the settings\' (and AUTO); the Mode button\
     assert.deepStrictEqual(ids.slice(1).sort(), Model.MODES.slice().sort());
     const opt = APP.settings.find((s) => s.key === 'manualMode').options.map((o) => o[0]);
     assert.deepStrictEqual(opt.slice().sort(), Model.MODES.slice().sort());
-    assert.deepStrictEqual(Picker.CYCLE, ['AUTO', 'M', 'ID8', 'ID8M', 'CURVE', 'AMBER', 'HORIZON', 'POKER']);     // 0.10.0: CURVE last; 0.12.0: AMBER after it; 0.15.0: HORIZON after AMBER; 0.16.0: POKER
+    assert.deepStrictEqual(Picker.CYCLE, ['AUTO', 'M', 'ID8', 'ID8M', 'CURVE', 'AMBER', 'HORIZON', 'POKER', 'WHITE']);     // 0.10.0: CURVE last; 0.12.0: AMBER after it; 0.15.0: HORIZON after AMBER; 0.16.0: POKER; 0.25.0: WHITE
     assert.ok(APP.shared.indexOf('nsk_picker.js') >= 0 && APP.shared.indexOf('nsk_thumbs.js') >= 0, 'both ship');
 });
 
@@ -87,10 +87,11 @@ test('choosing: AUTO follows the car, any other look is the manual choice (the m
     assert.strictEqual(Picker.current(settings({ modeSource: 'manual', manualMode: 'LENS' })), 'M', '0.19.2: LENS went');
     assert.strictEqual(Picker.current(settings({ modeSource: 'manual', manualMode: 'RING' })), 'M', '0.19.3: WHITE RING went');
     const seen = [];
-    for (let i = 0; i < 8; i++) seen.push(Picker.next(s));
-    assert.deepStrictEqual(seen, ['M', 'ID8', 'ID8M', 'CURVE', 'AMBER', 'HORIZON', 'POKER', 'AUTO'], 'the Mode button');
+    for (let i = 0; i < 9; i++) seen.push(Picker.next(s));
+    assert.deepStrictEqual(seen, ['M', 'ID8', 'ID8M', 'CURVE', 'AMBER', 'HORIZON', 'POKER', 'WHITE', 'AUTO'], 'the Mode button');
 });
 
+const OFF = (reason) => 'OFF (fail-safe): ' + reason + '. BMW\'s own cluster is showing. Press Show to try again.';       // as the engine's status()
 test('the state: the words of the status card, the look on the cluster, what AUTO picks', () => {
     let st = Picker.state(fakeEng({ state: 'on', mode: 'M', pick: 'M', drive: 'SPORT' }), settings());
     assert.strictEqual(st.word, 'SHOWING');
@@ -116,7 +117,14 @@ test('the state: the words of the status card, the look on the cluster, what AUT
     assert.strictEqual(Picker.state(fakeEng({ state: 'off', reason: no }), settings(), no).status, no, 'Show\'s answer');
     // 0.19.1: a fail-safe after a Show: the reason, not that Show's old answer (it hid every reason until 0.19.0)
     const why = 'OFF (fail-safe): layer isrev error';
-    assert.strictEqual(Picker.state(fakeEng({ state: 'failed', reason: 'layer isrev error', status: why }), settings(), 'Connecting to cluster-render').status, why);
+    assert.strictEqual(Picker.state(fakeEng({ state: 'failed', reason: 'layer isrev error', status: why }), settings(), 'Connecting to cluster-render').status, 'Layer isrev error');
+    // 0.25.0: the card's one place says nothing twice: a fail-safe its reason and what to do, a Show what is not as it should be
+    const f = OFF('the connection to cluster-render was lost');
+    assert.strictEqual(Picker.statusWords(f, true, false), 'The connection to cluster-render was lost. Press Show to try again.');
+    assert.strictEqual(Picker.statusWords(f + ' (It shows by itself when the car is ready.)', true, false), 'The connection to cluster-render was lost. It shows by itself when the car is ready.');
+    assert.strictEqual(Picker.statusWords('SHOWING ID8M (follows the car) | no data: rpm, speed | deadman unavailable', false, true), 'no data: rpm, speed | deadman unavailable');
+    assert.strictEqual(Picker.statusWords('SHOWING M (manual)', false, true), '');
+    assert.strictEqual(Picker.statusWords(no, false, false), no);
 });
 
 test('the page: a target per look (a tap chooses it), the chosen look framed, the pictures drawn, the status in words', () => {
@@ -169,7 +177,28 @@ test('the words fit: each name with its note in its place, the status card\'s li
     assert.strictEqual(lines.length, 2);
     lines.forEach((l) => assert.ok(r.textWidth(l, S.status, { literal: true }) <= w, l));
     assert.ok(/…$/.test(lines[1]), 'cut with an ellipsis');
-    // the longest choice in two lines, the card's lines (word, choice, status, signals) inside it (0.12.0: two places wide, lower)
+    // 0.25.0, the card one place wide: what it draws, line by line, inside it; every fail-safe's reason whole (four lines in place of the signals')
+    const card = (o, s) => {
+        const got = [], cv = { text: (t, x, y) => { got.push([t, y]); return r.textWidth(t, 15, {}); }, textWidth: (t, z, q) => r.textWidth(t, z, q) };
+        ['roundRect', 'strokeRoundRect'].forEach((k) => { cv[k] = () => {}; });
+        Picker.drawStatus(cv, Picker.state(fakeEng(o), s || settings()));
+        got.forEach((g) => assert.ok(g[1] <= Picker.statusCard().y + Picker.statusCard().h - 4, g[0]));
+        return got.map((g) => g[0]);
+    };
+    ['cluster-render stopped answering (15 s without a status reply)', 'the connection to cluster-render was lost', 'cluster-render did not answer within 8 s (not installed or not running?)',
+        'the car is switching off (vehicle state 3 (STANDBY))', 'the car is not ready for a new layer any more (vehicle state 3 (STANDBY))', 'hello: the service sent no hello we could read',
+        'hello: protocol 2, Neskuchno speaks protocol 1', 'hello: backend is "id8", Neskuchno is made for iDrive 7 (id7)', 'the KOMBI\'s display went away under Neskuchno\'s layers (target panel unavailable)',
+        'the panel target is disabled by cluster-render', 'cluster-render keeps Neskuchno off the display until the next ignition cycle (quarantine)', 'the assets were refused by the client',
+        'the info block\'s mCoolV text layer was refused by the client', 'the M look\'s font was refused by the client'].forEach((why) => {
+        ['', ' (It shows by itself when the car is ready.)'].forEach((auto) => ['AUTO', 'HORIZON'].forEach((sel) => {
+            const got = card({ state: 'failed', reason: why, status: OFF(why) + auto, pick: 'ID8M' }, settings(sel === 'AUTO' ? {} : { modeSource: 'manual', manualMode: sel }));
+            assert.ok(got.length >= 3 && got.length <= 6 && !got.some((t) => /…/.test(t)), JSON.stringify(got));
+            assert.strictEqual(got.slice(2).join(' '), Picker.statusWords(OFF(why) + auto, true, false), 'whole, nothing else under it');
+        }));
+    });
+    const live = card({ state: 'on', mode: 'M', pick: 'M', status: 'SHOWING M (follows the car) | no data: rpm, speed | deadman unavailable' });
+    assert.deepStrictEqual(live, ['SHOWING', 'AUTO: now M · follows the car', 'no data: rpm, speed | deadman unavailable', 'signals: rpm 800, speed 0'], 'the signals last');
+    // the longest choice in two lines, the card's lines (word, choice, status, signals) inside it
     const choice = Picker.wrap(r, 'ID8 SPORT · shows M (no text layers)', S.choice, w, 2, 'label');
     assert.ok(choice.length <= 2 && !/…$/.test(choice[choice.length - 1]), JSON.stringify(choice));
     assert.ok(S.y0 + 2 * S.dc + 2 + 2 * S.ds + 4 <= Picker.statusCard().h, 'the lines fit the card\'s height');

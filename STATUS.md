@@ -30,6 +30,37 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 29 2026 (0.25.0, on the bench only): **WHITE, a new look after the owner's three photos** (the owner: "make a new cluster", with photos of a white-faced
+M cluster: whole by day, its rev counter close up, its red state). By hand only; needs the service's text layers (without them M shows).
+- **Two round white dials with needles.** Left: the speed, 0 to 120 by 20, then by 30 to 270. Right: the rpm, 0 to 8, amber over the last 1000 rpm before the
+  predicted limit and red from it (both move with the limit: lower on cold oil), the rim slotted at every 500 rpm. In each foot a small gauge: the fuel (E, 1/2, F)
+  on the left, the oil 70 to 170 on the right. The gear on a silver plate (`D`, `S4`, `M4`), the drive mode's name in the right disc, READY / OFF in place of
+  RPM x 1000. The rev counter's numerals from the predicted limit red, as on the photos.
+- **Between the dials:** the speed in numbers, the speed limit sign and the lane keeping left of it, the cruise control right of it; the widget, BC turning its
+  pages: a white car from above with the four tyres' pressures and temperatures, the trip, now playing, the consumption now; M's road under it, or, during a
+  route, the next turn in the road's place. In the bottom corners the coolant and the oil in numbers over thin bars.
+- **Its colours.** By day white faces, grey discs, blue needles (the first photo). In the car's Sport and Sport+ black discs with a red glow, red rims, violet
+  needles (the third). By night the discs black, the rims white, the needles blue.
+- **Our own choices, not the photos':** the speedometer ends at 270 (the photos' go on to 300 and 360), the rev counter at 8, as M's (theirs at 7 and 9); a state
+  for the night apart from Sport. **Not drawn:** the badges and plates (BMW's marks), the G-force, the battery (no signal is read), the clock, the outside temperature and the range
+  (BMW's strip shows them), the odometer (no signal), green tyre marks (no tyre status is read: SAFETY.md rule 3).
+- **BMW's own lamps stay free, its messages come on our card** as in every look; the white line over BMW's strip goes while a card shows.
+- **Layers: still 64 of 64.** `faces` is new, for the dials and POKER's cards (`temps` had them until now); `temps` is made only without text layers, as `read` and
+  `gear`. The needles are a part of `msg`, the one layer over the numerals (which are text layers), under BMW's message on it. The white car is ID8 SPORT's (`info`) in
+  white, the icons `assist`'s, the road `bg`'s, the stripes between the dials and the line over BMW's strip `isgauge`'s. The largest shader is `assist`, 2963
+  tokens of the 3000 we allow; `faces` has 2813.
+- **A change from WHITE** to another look takes its white faces, needles and icons away in the first quarter of the change: the next look's light words would
+  stand on white for half a second otherwise.
+- **No new signal.** A value that is not there: a dash, no needle, an empty bar.
+- The app page's picker: nine looks, the status card one place. Its words are shorter for it: a fail-safe says its reason and `Press Show to try again.`, whole, in
+  up to four lines; while Neskuchno shows, only what is not as it should be, and the signals under it.
+- **The other looks** draw as in 0.24.0: all their 100 scenes are the same to the last
+  pixel; of their 84 frames half way between two looks 76 are, and in the 8 between POKER and M or ID8 SPORT six pixels on the edge of a bar round the other way.
+- The bench: the zone check of 113 scenes (8 with a message) and 112 mid-change ones without a violation.
+- **0.24.0 on the car:** the owner, Dec 29 2026: "checked it on the car, everything works as it should". No photo or log; which looks, lamps and messages were seen
+  was not said.
+- **Not seen on this car:** test plan step 45.
+
 Dec 29 2026 (0.24.0, on the bench only): **BMW's own messages drawn on the look** (the owner, of 0.23.2, which made the look smaller while BMW showed a message:
 "no, that will not do. Making it smaller, cutting it off and so on will not do. Either read these messages and draw them on ours, or take them away. One example
 that works now and is drawn over our cluster without cutting is the collision warning").

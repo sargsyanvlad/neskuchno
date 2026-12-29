@@ -19,7 +19,7 @@ test('drive mode mapping (0.7.0; COMFORT gone Dec 5 2026, SPORT Dec 7 2026): Spo
     const want = { 1: 'M', SPORT_DYNAMIC: 'M', 2: 'M', SPORT_EXPERT: 'M', 3: 'ID8M', 4: 'ID8M', 5: 'ID8M', 6: 'ID8M', 7: 'ID8M', ECO_PRO_EFFICIENT: 'ID8M', 8: 'ID8M', 9: 'ID8M', 10: 'ID8M' };
     Object.keys(want).forEach((k) => assert.strictEqual(M.modeFromDrive(isNaN(k) ? k : Number(k)), want[k], 'drive mode ' + k));
     [null, undefined, 0, 11, 99, 'NOPE'].forEach((v) => assert.strictEqual(M.modeFromDrive(v), null, String(v)));
-    assert.deepStrictEqual(M.MODES, ['M', 'ID8', 'ID8M', 'CURVE', 'AMBER', 'HORIZON', 'POKER']);     // 0.9.0: four more, by hand only; Dec 5 2026: COMFORT gone; Dec 6 2026: FIVE DIAL gone; Dec 7 2026: SPORT gone; 0.10.0: CURVE; 0.12.0: AMBER; 0.16.0: POKER; 0.19.2: LENS (0.11.0) gone; 0.19.3: WHITE RING (0.9.0) gone
+    assert.deepStrictEqual(M.MODES, ['M', 'ID8', 'ID8M', 'CURVE', 'AMBER', 'HORIZON', 'POKER', 'WHITE']);     // 0.9.0: four more, by hand only; Dec 5 2026: COMFORT gone; Dec 6 2026: FIVE DIAL gone; Dec 7 2026: SPORT gone; 0.10.0: CURVE; 0.12.0: AMBER; 0.16.0: POKER; 0.19.2: LENS (0.11.0) gone; 0.19.3: WHITE RING (0.9.0) gone; 0.25.0: WHITE
     for (let v = 0; v <= 12; v++) assert.ok([null, 'M', 'ID8M'].indexOf(M.modeFromDrive(v)) >= 0, 'drive mode ' + v + ': ID8, CURVE and AMBER only by hand');
     assert.strictEqual(M.DEFAULTS.manualMode, 'M');
     const names = { 1: 'SPORT', 2: 'SPORT PLUS', 3: 'INDIVIDUAL', 4: 'COMFORT', 5: 'COMFORT PLUS', 6: 'INDIVIDUAL', 7: 'ECO PRO', 8: 'ECO PRO PLUS', 9: 'INDIVIDUAL', 10: 'ADAPTIVE', SPORT_EXPERT: 'SPORT PLUS' };
@@ -65,7 +65,7 @@ test('the sport display\'s boost (0.7.0; POKER\'s boost card; SPORT\'s right bar
     assert.ok(a.info().bstV.color[3] > 0.99);
     const n = pk({ boost: null });
     assert.strictEqual(n.info().bstV.text, '\u2014', 'a dash, never a last value');
-    assert.deepStrictEqual([Math.round(a.uniforms('temps').u_ps[1] * 100), n.uniforms('temps').u_ps[1]], [56, -1], 'the card\'s bar shows the boost (0..2 bar), empty without it');
+    assert.deepStrictEqual([Math.round(a.uniforms('faces').u_ps[1] * 100), n.uniforms('faces').u_ps[1]], [56, -1], 'the card\'s bar shows the boost (0..2 bar), empty without it');
     ['ID8', 'ID8M'].forEach((mode) => assert.strictEqual(mk({ modeSource: 'manual', manualMode: mode, bcPage: 'id8m:trip' }, Object.assign({}, CAR, { boost: 1.12 })).info().bstV.text, '', mode));     // (ID8 SPORT's tyres' page: a temperature, 0.20.0)
     const S = require('../shared/nsk_signals').decode;
     assert.strictEqual(S.boostOf(112, 'bar'), 1.12);
@@ -178,7 +178,7 @@ test('the ribbons are gone (0.9.6; no look drew them after SPORT went, Dec 7 202
     assert.ok(NskEngine.LAYERS.every((l) => l.shader !== 'dial' && !/^dial/.test(l.name)), 'no ribbon layer');
     assert.strictEqual(shaders.layers.dial, undefined, 'no ribbon shader');
     const car = Object.assign({}, CAR, { rpm: 3500 });
-    const own = (L) => L.ms + L.hx + L.is + L.cv + L.ln + L.hz + L.pk;
+    const own = (L) => L.ms + L.hx + L.is + L.cv + L.ln + L.hz + L.pk + L.wd;
     [true, false].forEach((text) => M.MODES.forEach((a) => M.MODES.forEach((b) => [null].concat(M.MODES).forEach((c) => {
         const m = new M.NskModel(atlas.meta, { modeSource: 'manual', manualMode: a });
         m.textLayers = text;
@@ -960,10 +960,10 @@ test('HORIZON (0.15.0): the rpm as dawn on the horizon (the horizon layer; its s
     assert.strictEqual(mkNoText({ modeSource: 'manual', manualMode: 'HORIZON' }, car).to.key, 'm', 'without text layers: M');
 });
 
-test('POKER (0.18.0, after the owner\'s picture): two dials ringed with chips (mgauge, hexa, assist), the box and the row (assist), the cards (temps), the horizon and the road (bg), the car (isgauge; isport until 0.20.0), the shaders\' numbers the model\'s; the readings; dashes without data', () => {
+test('POKER (0.18.0, after the owner\'s picture): two dials ringed with chips (mgauge, hexa, assist), the box and the row (assist), the cards (faces; temps until 0.24.0), the horizon and the road (bg), the car (isgauge; isport until 0.20.0), the shaders\' numbers the model\'s; the readings; dashes without data', () => {
     const fs = require('fs'), path = require('path'), P = M.PK, C = P.cards, f1 = (v) => v.toFixed(1), rd = (d, n) => (d * Math.PI / 180).toFixed(n);
     const src = (n) => fs.readFileSync(path.join(__dirname, '..', 'shaders', n + '.glsl'), 'utf8');
-    const G = src('mgauge'), H = src('hexa'), A = src('assist'), T = src('temps'), B = src('bg');
+    const G = src('mgauge'), H = src('hexa'), A = src('assist'), T = src('faces'), B = src('bg');
     const has = (s, str, what) => assert.ok(s.indexOf(str) >= 0, what + ': ' + str);
     // the dials: their middles (level), scales, face, band, rings, ticks and chips
     assert.ok(P.dl[1] === P.dr[1] && P.dl[0] + P.dr[0] === 1920, 'the dials level, either side of the middle');
@@ -986,7 +986,7 @@ test('POKER (0.18.0, after the owner\'s picture): two dials ringed with chips (m
     has(A, 'abs(p.x - ' + f1(P.sep[0]) + '), abs(p.x - ' + f1(P.sep[1]) + ')), abs(p.x - ' + f1(P.sep[2]) + ')', 'the separators'); has(A, 'abs(p.y - ' + f1(P.row) + ')', 'on the row');
     has(A, 'vec2(' + f1(C.x[0] + C.icon[0]) + ' + ' + f1(C.x[1] - C.x[0]) + ' * j, ' + f1(C.y + C.icon[1]) + '), vec2(' + f1(P.pump[0]) + ', ' + f1(P.pump[1]) + ')', 'the icons');
     assert.ok(C.x[2] - C.x[1] === C.x[1] - C.x[0] && C.x[1] === 960 && P.pump[1] === P.row, 'the cards evenly round the middle');
-    has(T, 'floor((p.x - ' + f1(C.x[0] - (C.x[1] - C.x[0]) / 2) + ') / ' + f1(C.x[1] - C.x[0]) + ')', 'temps: the card nearer');
+    has(T, 'floor((p.x - ' + f1(C.x[0] - (C.x[1] - C.x[0]) / 2) + ') / ' + f1(C.x[1] - C.x[0]) + ')', 'faces: the card nearer');
     has(T, 'vec2(mix(960.0, ' + f1(C.x[0]) + ' + ' + f1(C.x[1] - C.x[0]) + ' * j, w), ' + f1(C.y) + ')', 'their middles');
     has(T, 'q - vec2(' + f1(C.bar[0]) + ', ' + f1(C.bar[1]) + '), p - vec2(' + f1(P.fuel[0]) + ', ' + f1(P.row) + ')', 'the bars');
     has(T, 'sdBox(q, vec2(mix(' + f1(C.wide) + ', ' + f1(C.hw) + ', w), ' + f1(C.hh) + '), ' + f1(C.r) + ')', 'the cards\' size'); has(T, 'mix(' + f1(C.bar[2]) + ', ' + f1(P.fuel[1] - P.fuel[0]) + ', fu)', 'the bars\' lengths');
@@ -997,8 +997,8 @@ test('POKER (0.18.0, after the owner\'s picture): two dials ringed with chips (m
     const f3 = (a) => a.map((v) => v.toFixed(3));
     assert.deepStrictEqual(f3(m.uniforms('mgauge').u_pr), f3([1, 0.5, lim, sp]), 'mgauge: its alpha, 3500 of 7000, the predicted limit, the speed');
     assert.deepStrictEqual(f3(m.uniforms('hexa').u_pv), f3([1, 0.5, sp, 0]), 'hexa: the needles');
-    assert.deepStrictEqual(f3(m.uniforms('temps').u_ps), f3([54 / 80, 0.6, 40 / 70, 66 / 83]), 'the cards\' bars: the oil 50..130, the boost 0..2 bar, the coolant 50..120; the fuel of the tank');
-    assert.deepStrictEqual([m.uniforms('temps').u_wm.slice(2), m.uniforms('assist').u_pk, m.uniforms('bg').u_mw[3], m.uniforms('isgauge').u_lv], [[1, 1], [1, 1, 0, 0], 1, [1, 0, P.road.car[2], P.road.car[1]]]);
+    assert.deepStrictEqual(f3(m.uniforms('faces').u_ps), f3([54 / 80, 0.6, 40 / 70, 66 / 83]), 'the cards\' bars: the oil 50..130, the boost 0..2 bar, the coolant 50..120; the fuel of the tank');
+    assert.deepStrictEqual([m.uniforms('faces').u_pa.slice(0, 2), m.uniforms('assist').u_pk, m.uniforms('bg').u_mw[3], m.uniforms('isgauge').u_lv], [[1, 1], [1, 1, 0, 0], 1, [1, 0, P.road.car[2], P.road.car[1]]]);
     assert.deepStrictEqual([m.rect('mgauge'), m.rect('hexa')], [[100, 63, 1720, 542], [150, 113, 1620, 442]], 'the dials, their ticks');
     const t = (mm) => { const i = mm.info(), o = {}; Object.keys(i).forEach((k) => { o[k] = i[k].text; }); return o; };
     const a = t(m);
@@ -1016,17 +1016,84 @@ test('POKER (0.18.0, after the owner\'s picture): two dials ringed with chips (m
     // the widget\'s other pages: one wide card, no gauges
     m.nextPage(); for (let i = 0; i < 3; i++) m.step(33, car);
     const b = t(m);
-    assert.deepStrictEqual([m._page('pk'), b.lbl2, b.mOilL, b.mOilV, b.wr5, b.bstV, b.unit0, m.uniforms('temps').u_wm[3], m.uniforms('assist').u_pk[1]], ['trip', 'TRIP', '', '', '', '', '', 0, 0], 'the trip');
+    assert.deepStrictEqual([m._page('pk'), b.lbl2, b.mOilL, b.mOilV, b.wr5, b.bstV, b.unit0, m.uniforms('faces').u_pa[1], m.uniforms('assist').u_pk[1]], ['trip', 'TRIP', '', '', '', '', '', 0, 0], 'the trip');
     const rt = mk({ modeSource: 'manual', manualMode: 'POKER' }, Object.assign({}, car, { route: { active: true, turn: { kind: 'turn', angle: 90, other: 0, side: 'right', say: 'TURN RIGHT', dist: '300', unit: 'm', metres: 300, road: 'Tverskaya St' } } }));
     const r = t(rt);
     assert.deepStrictEqual([rt.uniforms('route').u_ra.slice(0, 3), r.lbl0, r.lbl1, r.wr4, r.sub0, r.mOilL], [M.PK_RC.arrow, 'TURN RIGHT', '300', M.mt('m'), 'Tverskaya St', M.mt('Oil Temp')], 'a route: over the box, the cards stay');
     const n = mk({ modeSource: 'manual', manualMode: 'POKER' }, Object.assign({}, car, { coolant: null, oil: null, rpm: null, fuel: null, boost: null, speed: null, stage: null, gear: null }));
     const d = t(n);
-    assert.deepStrictEqual([d.mCoolV, d.mOilV, d.bstV, d.mGear, n.uniforms('mgauge').u_pr[1], n.uniforms('mgauge').u_pr[3], n.uniforms('hexa').u_pv.slice(1, 3), n.uniforms('temps').u_ps],
+    assert.deepStrictEqual([d.mCoolV, d.mOilV, d.bstV, d.mGear, n.uniforms('mgauge').u_pr[1], n.uniforms('mgauge').u_pr[3], n.uniforms('hexa').u_pv.slice(1, 3), n.uniforms('faces').u_ps],
         ['—', '—', '—', M.mt('-'), -1, -1, [-1, -1], [-1, -1, -1, -1]], 'dashes, no needle, empty bars');
     const off = mk({ modeSource: 'manual', manualMode: 'M' }, car);
-    assert.deepStrictEqual([off.uniforms('mgauge').u_pr[0], off.uniforms('hexa').u_pv[0], off.uniforms('bg').u_mw[3], off.uniforms('temps').u_wm[2], off.uniforms('assist').u_pk[0], off.rect('hexa')], [0, 0, 0, 0, 0, [0, 0, 1, 1]], 'M: none of it');
+    assert.deepStrictEqual([off.uniforms('mgauge').u_pr[0], off.uniforms('hexa').u_pv[0], off.uniforms('bg').u_mw[3], off.uniforms('faces').u_pa[0], off.uniforms('assist').u_pk[0], off.rect('hexa')], [0, 0, 0, 0, 0, [0, 0, 1, 1]], 'M: none of it');
     assert.strictEqual(mkNoText({ modeSource: 'manual', manualMode: 'POKER' }, car).to.key, 'm', 'without text layers: M');
+});
+
+test('WHITE (0.25.0, after the owner\'s photos of a white-faced cluster): two dials with needles (faces, msg, the ground between them isgauge), the shaders\' numbers the model\'s; the speed, the rpm, the fuel and the oil on their scales; red in Sport, dark by night; dashes and no needle without data; nothing of it in another look', () => {
+    const fs = require('fs'), path = require('path'), W = M.WD, f1 = (v) => v.toFixed(1), src = (n) => fs.readFileSync(path.join(__dirname, '..', 'shaders', n + '.glsl'), 'utf8');
+    const F = src('faces'), N = src('msg'), A = src('assist'), G = src('isgauge');
+    const has = (s, str, what) => assert.ok(s.indexOf(str) >= 0, what + ': ' + str);
+    assert.ok(W.dl[1] === W.dr[1] && W.dl[0] + W.dr[0] === 1920, 'the dials level, either side of the middle');
+    has(F, 'vec2(mix(' + f1(W.dl[0]) + ', ' + f1(W.dr[0]) + ', s), ' + f1(W.dl[1]) + ')', 'faces: the dials\' middles');
+    has(N, 'vec2(p.x < 960.0 ? ' + f1(W.dl[0]) + ' : ' + f1(W.dr[0]) + ', ' + f1(W.dl[1]) + ')', 'msg: the needles\'');
+    // the scale: its span, a long tick at every numeral (12 of the speed's, 9 of the rpm's) and one between; the px of arc a share of it is at r
+    has(F, 'a / ' + f1(W.span) + ' + 0.5, n = mix(' + f1(2 * (W.speed.length - 1)) + ', ' + f1(2 * W.rpmMax / 1000) + ', s)', 'the scale'); has(F, 'px = ' + (W.span * Math.PI / 180).toFixed(4) + ' * r', 'its arc');
+    has(F, 'max(r - ' + f1(W.face) + ', -ft)', 'the face'); has(F, 'cov(r - ' + f1(W.disc) + ')', 'its disc'); has(F, 'q.y - ' + f1(W.small[1]) + ')', 'the foot\'s gauge'); has(F, 'cov((u_wd.w - ' + W.amber / W.rpmMax + ' - f) * px)', 'the amber zone'); has(F, 'step(u_wd.w - ' + W.amber / W.rpmMax + ', m)', 'the rim\'s');
+    has(F, 'q - vec2(' + f1(W.plate[0]) + ', ' + f1(W.plate[1]) + ')', 'the gear\'s plate'); has(F, 'vec2(' + f1(W.plate[2]) + ', ' + f1(W.plate[3]) + '), 7.0)', 'its size');
+    has(F, 'vec2(g.x - ' + f1(W.ef[0]) + ', q.y - ' + f1(W.ef[1]) + ')', 'E and F');
+    has(F, '(p.x - mix(' + f1(W.corner.bar[0]) + ', ' + f1(1920 - W.corner.bar[1]) + ', s)) / ' + f1(W.corner.bar[1] - W.corner.bar[0]), 'the corners\' bars'); has(F, 'abs(p.y - ' + f1(W.corner.bar[2]) + ')', 'their height');
+    has(G, 'abs(p.x - 960.0) - ' + f1((W.line[1] - W.line[0]) / 2 - 10) + ', 0.0), p.y - ' + f1(W.line[2] + 10) + ')) - 10.0)', 'the line over BMW\'s strip');
+    has(N, 'length(v) - mix(' + f1(W.hub) + ', ' + f1(W.small[2]) + ', j)', 'the hubs'); has(N, 'n = mix(' + f1(W.needle[0] / 2) + ', ' + f1(W.needle[1] / 2) + ', j)', 'the needles\' lengths'); has(N, 'q.y - ' + f1(W.small[1]) + ', j)', 'the small one\'s hub');
+    const I = W.icon;
+    has(A, 'vec2(mix(mix(' + f1(I[0][0]) + ', ' + f1(I[2][0]) + ', lo), mix(' + f1(I[1][0]) + ', ' + f1(I[3][0]) + ', lo), rt), mix(' + f1(I[0][1]) + ', ' + f1(I[2][1]) + ', lo))', 'assist: the icons');
+    // the speed's scale: linear between its numerals, never off it
+    assert.deepStrictEqual([-5, 0, 20, 110, 120, 135, 270, 400].map(M.wdSpeedU).map((v) => v.toFixed(4)), [0, 0, 1 / 11, 5.5 / 11, 6 / 11, 6.5 / 11, 1, 1].map((v) => v.toFixed(4)));
+    const car = Object.assign({}, CAR, { rpm: 3000, speed: 60, oil: 120, coolant: 90, fuel: 83 / 2, driveMode: 4, dayNight: 1, tyres: { FL: 2.4, FR: 2.4, RL: 2.5, RR: 2.5 }, pUnit: 'bar' });
+    const at = (o, cfg) => mk(Object.assign({ modeSource: 'manual', manualMode: 'WHITE' }, cfg), Object.assign({}, car, o)), ang = (u, k) => Math.atan2(u[k], u[k + 1]) * 180 / Math.PI;
+    const m = at({}), g = m.uniforms('msg'), near = (a, b, what) => assert.ok(Math.abs(a - b) < 0.05, what + ': ' + a + ' for ' + b);
+    // each needle points at its numeral: the numeral's own middle (wdAt) on the needle's line
+    [0, 1].forEach((j) => { const c = j ? W.dr : W.dl, p = M.wdAt(j, 3); near(ang(j ? g.u_w1 : g.u_w0, 0), Math.atan2(p[0] - c[0], c[1] - p[1]) * 180 / Math.PI, ['60 km/h', '3000 rpm'][j]); });
+    near(ang(g.u_w0, 2), 0, 'half a tank: straight down'); near(ang(g.u_w1, 2), 0, 'the oil at 120: straight down');
+    near(ang(at({ fuel: 0 }).uniforms('msg').u_w0, 2), -W.foot / 2, 'an empty tank at E'); near(ang(at({ oil: 200 }).uniforms('msg').u_w1, 2), W.foot / 2, 'the oil past its scale: its end');
+    assert.ok(M.wdAt(0, 0)[0] < W.dl[0] && W.ef[0] > 0, 'E on the left, as the 0');
+    const t = (mm) => { const i = mm.info(), o = {}; Object.keys(i).forEach((k) => { o[k] = i[k].text; }); return o; }, a = t(m), plain = (x) => Array.from(x).map((c) => { const u = c.codePointAt(0); return u >= 0xE000 ? String.fromCharCode((u - 0xE000) % 0x80) : c; }).join('');
+    assert.deepStrictEqual(['mSpeed', 'mGear', 'drv', 'mCoolV', 'mOilV', 'tFL', 'tRR', 'lbl2'].map((k) => a[k]), [M.sq('60'), M.sq('D'), M.it('COMFORT'), M.mt('90 \u00b0C'), M.mt('120 \u00b0C'), '2.4', '2.5', 'TYRES \u00b7 BAR']);
+    assert.deepStrictEqual(M.SCALE_KEYS.concat(M.WR_KEYS).map((k) => plain(a[k])), W.speed.slice(0, 8).concat([0, 1, 2, 3, 4, 5, 6, 7], W.speed.slice(8), [8, 70, 170]).map(String), 'every numeral of both scales, the oil\'s ends');
+    // Sport and Sport+ red (and dark), the others not; by night dark, not red
+    const st = (o, cfg) => { const u = at(o, cfg).uniforms('faces').u_wd; return u.slice(1, 3); };
+    assert.deepStrictEqual([st({}), st({ driveMode: 1 }), st({ driveMode: 2 }), st({ driveMode: 7 }), st({ dayNight: 2 }), st({}, { dayNight: 'night' }), st({ driveMode: null })], [[0, 0], [1, 1], [1, 1], [0, 0], [0, 1], [0, 1], [0, 0]]);
+    // the words in the discs: dark ink on the light disc, light on the dark one
+    const lum = (o, k) => { const c = at(o).info()[k].color; return (c[0] + c[1] + c[2]) / 3; };
+    ['drv', 'mUnit', 'bstL'].forEach((k) => assert.ok(lum({}, k) < 0.35 && lum({ driveMode: 2 }, k) > 0.6 && lum({ dayNight: 2 }, k) > 0.6, k + ': ' + [lum({}, k), lum({ driveMode: 2 }, k), lum({ dayNight: 2 }, k)]));
+    // dashes, no needle, empty bars without data (a cosine of 9: no needle in the shader)
+    const n = at({ rpm: null, speed: null, oil: null, coolant: null, fuel: null, stage: null, gear: null }), u = n.uniforms('msg'), d = t(n);
+    assert.deepStrictEqual([u.u_w0, u.u_w1, n.uniforms('faces').u_wb.slice(0, 2)], [[0, 9, 0, 9], [0, 9, 0, 9], [-1, -1]]);
+    assert.ok([d.mCoolV, d.mOilV].every((x) => x.indexOf('\u2014') === 0) && plain(d.mGear) === '-' && !/\d/.test(plain(d.mSpeed)), JSON.stringify([d.mCoolV, d.mOilV, d.mGear, d.mSpeed]));
+    // the car on the tyres' page alone, with the info block; the line over BMW's strip gone under a message's card
+    const iv = (o, cfg) => at(o, cfg).uniforms('info').u_iv || [0, 0, 0, 0];      // (none: the layer 1 px)
+    assert.deepStrictEqual([iv({}), iv({}, { bcPage: 'wd:trip' })[2], iv({}, { info: false })[2]], [[W.car[0], W.car[1], 1, W.car[2]], 0, 0]);
+    const line = (mm) => mm.uniforms('isgauge').u_wg.slice(0, 2), msg = at({});
+    msg.message({ text: 'Driver\'s door open', tone: 'white', kind: 'words' }, 1000); for (let k = 0; k < 40; k++) msg.step(50, car);
+    assert.deepStrictEqual([line(m), line(msg)], [[1, 1], [1, 0]], 'the stripes and the line; the line gone under a message');
+    // the rev counter's numerals from the predicted limit red, as the photos' (the 8 too), whatever the drive mode; the speed's never
+    const isRed = (c) => c[0] > 0.3 && c[1] < 0.2 * c[0];
+    const red = (o) => { const i = at(o).info(); return M.SCALE_KEYS.slice(8).concat(['wr4']).map((k) => (isRed(i[k].color) ? 1 : 0)).join(''); };
+    assert.deepStrictEqual([red({}), red({ driveMode: 2 }), red({ dayNight: 2 }), red({ oil: 60 })], ['000000011', '000000011', '000000011', '000000111'], 'warm: the 7 and the 8; oil at 60 (a limit of 5250): the 6 too');
+    M.SCALE_KEYS.slice(0, 8).concat(['wr0', 'wr3', 'wr5', 'wr6']).forEach((k) => assert.ok(a[k] && !isRed(m.info()[k].color), k));
+    // nothing of it in another look (each skipped in its shader, its layer 1 px)
+    const off = mk({ modeSource: 'manual', manualMode: 'M' }, car), drawn = (mm) => [mm.uniforms('faces').u_wd[0], mm.uniforms('msg').u_wc[3], mm.uniforms('assist').u_pk[2], mm.uniforms('isgauge').u_wg[0]];
+    assert.deepStrictEqual([drawn(off), off.rect('faces'), off.rect('isgauge')], [[0, 0, 0, 0], [0, 0, 1, 1], [0, 0, 1, 1]]);
+    // a change from it: its white faces, needles, icons and ground gone before the next look's light words come (a quarter of the change), and they stay gone
+    // when another look is chosen on the way; a change to it brings them with its words
+    const go = at({}), to = (x, k) => { x.configure(Object.assign({}, x.cfg, { modeSource: 'manual', manualMode: k })); }, run = (x, ms) => { for (let k = 0; k < ms / 10; k++) x.step(10, car); };
+    to(go, 'AMBER'); run(go, 100); const early = drawn(go);
+    assert.ok(early.every((v) => v > 0 && v < 1 && v === early[0]), 'going together: ' + early);
+    run(go, 250); assert.deepStrictEqual([drawn(go), go.view.L.wd > 0.5], [[0, 0, 0, 0], true], 'gone while its share of the words still stands');
+    to(go, 'POKER'); run(go, 100); assert.deepStrictEqual(drawn(go), [0, 0, 0, 0], 'another look on the way: still gone');
+    to(go, 'WHITE'); run(go, 600); assert.ok(drawn(go).every((v) => v > 0.2 && v < 1), 'back to it: ' + drawn(go)); run(go, 1500);
+    assert.deepStrictEqual(drawn(go), [1, 1, 1, 1]);
+    assert.ok(off.rect('msg')[2] < 400, 'the msg layer round the limit chip at most ' + off.rect('msg'));
+    assert.strictEqual(mkNoText({ modeSource: 'manual', manualMode: 'WHITE' }, car).to.key, 'm', 'without text layers: M');
 });
 
 test('no reading BMW\'s strip shows (0.17.3, the owner: "our data and the factory cluster\'s are shown twice: remove them, except the drive modes"): no look, page, route or no route, writes the range; the fuel\'s gauges stay', () => {
@@ -1035,7 +1102,7 @@ test('no reading BMW\'s strip shows (0.17.3, the owner: "our data and the factor
     const car = Object.assign({}, CAR, { range: 7777, fuel: 54, tripKm: 37, tripMin: 64, cons: 9.8, avgSpeed: 51, tyres: { FL: 2.4, FR: 2.4, RL: 2.5, RR: 2.5 }, pUnit: 'bar', title: 'Song', artist: 'Band' });
     const plain = (x) => String(x || '').replace(/[\ue000-\ue1ff]/g, (c) => String.fromCharCode((c.charCodeAt(0) - 0xe000) % 0x80));     // every set's glyphs read back
     const seen = [];
-    ['ID8', 'M', 'ID8M', 'CURVE', 'AMBER', 'HORIZON', 'POKER'].forEach((mode) => {
+    M.MODES.forEach((mode) => {
         [null, { active: true, turn: null }].forEach((route) => {
             const m = mk({ modeSource: 'manual', manualMode: mode }, Object.assign({}, car, { route: route }));
             M.PAGES[M.PAGE_GROUP[m.to.key]].forEach(() => {
@@ -1049,7 +1116,7 @@ test('no reading BMW\'s strip shows (0.17.3, the owner: "our data and the factor
     assert.ok(Object.keys(M.PAGES).every((g) => M.PAGES[g].indexOf('range') < 0), 'no range page');
     // the fuel's gauges stay (the owner: "keep the gauges"): ID8 SPORT's gauge, POKER's bar (its stack until 0.18.0), AMBER's bar
     const lit = (mode, layer, key, j) => mk({ modeSource: 'manual', manualMode: mode }, car).uniforms(layer)[key][j];
-    assert.ok(lit('ID8M', 'isgauge', 'u_g1', 3) > 0 && lit('POKER', 'temps', 'u_ps', 3) > 0 && lit('AMBER', 'shift', 'u_lb', 0) > 0);
+    assert.ok(lit('ID8M', 'isgauge', 'u_g1', 3) > 0 && lit('POKER', 'faces', 'u_ps', 3) > 0 && lit('AMBER', 'shift', 'u_lb', 0) > 0);
 });
 
 test('one car in every look but ID8 SPORT (the owner, Dec 6 2026): the info block\'s tyre card draws shaders/car.glsl\'s wheels (0.21.0: M\'s too, in its right wing); ID8 SPORT its whole car (0.20.0, after its picture) on its tyres\' page', () => {
@@ -1062,7 +1129,8 @@ test('one car in every look but ID8 SPORT (the owner, Dec 6 2026): the info bloc
     assert.ok(a[0][2] === 1 && a[1] === 1 && a[2] === 0, 'the tyres\' page: the whole car, what is round it, no four wheels');
     assert.ok(a[3][0] <= a[0][0] - 100 && a[3][0] + a[3][2] >= a[0][0] + 100 && a[3][1] <= a[0][1] - 180 && a[3][1] + a[3][3] >= a[0][1] + 185, 'the info layer\'s rectangle round it, its shadow and the dots: ' + a[3]);
     assert.deepStrictEqual([b[0][2], b[1], off[1]], [0, 0, 0], 'another page, the info block off: none');
-    assert.strictEqual(mk({ modeSource: 'manual', manualMode: 'ID8', bcPage: 'info:tyres' }).uniforms('info').u_iv[2], 0, 'no other look');
+    assert.strictEqual(mk({ modeSource: 'manual', manualMode: 'ID8', bcPage: 'info:tyres' }).uniforms('info').u_iv[2], 0, 'no other look (but WHITE, 0.25.0: its test)');
+    assert.strictEqual(a[0][3], 0, 'ID8 SPORT\'s blue, at 1');
     // the info block's car is shown on ID8's tyres page (0.9.12: its card on the right, 1.15 times: 0.506), not on its first page (the trip)
     const u = mk({ modeSource: 'manual', manualMode: 'ID8', bcPage: 'info:tyres' }).uniforms('info');
     assert.ok(u.u_ik[3] === 1 && Math.abs(u.u_ik[2] - 0.44 * 1.15) < 1e-9, 'ID8 tyres ' + u.u_ik);
@@ -1091,6 +1159,7 @@ test('the rpm\'s bar and its numerals (0.19.1): in every look the bar stands at 
         ID8M: [(m) => m.uniforms('isrev').u_ra[1] * m.uniforms('isrev').u_rc[2], null],
         HORIZON: [(m) => m.uniforms('horizon').u_hz[1] * 7, () => 7],
         POKER: [(m) => m.uniforms('mgauge').u_pr[1] * 7, () => 7],
+        WHITE: [(m) => { const w = m.uniforms('msg').u_w1; return (Math.atan2(w[0], w[1]) * 180 / Math.PI / M.WD.span + 0.5) * 8; }, () => 8],      // (the needle's angle)
     };
     Object.keys(bars).forEach((mode) => [6000, 7000, 8000].forEach((max) => [3000, 6700, 7900].forEach((rpm) => {
         const top = bars[mode][1] ? bars[mode][1](max) : 2 * Math.ceil(max / 2000), k = bars[mode][0](at(mode, max, rpm));
@@ -1172,10 +1241,10 @@ test('BMW\'s lamps (0.23.1, the owner: PARK, Auto Hold and the lane departure wa
     [[1774, 175, 1871, 205], [1835, 220, 1905, 249]].forEach((b) => [b[0], b[2]].forEach((x) => [b[1], b[3]].forEach((y) => assert.ok(V.lampAt(x, y), 'BMW\'s lamp at ' + [x, y]))));
     assert.ok(!V.lampAt(960, 300) && !V.lampAt(300, 300) && !V.lampAt(1900, 500), 'not the rest of the panel');
     // the background and every look's own layers that reach there cut themselves (the pixels: tools/zone_check.py)
-    ['bg', 'mgauge', 'hexa', 'isport', 'isrev', 'curve', 'shift', 'horizon', 'assist'].forEach((n) => assert.ok(/finish\(.*lamps\(p\).*\);/.test(glsl(n)), n + '.glsl'));
+    ['bg', 'mgauge', 'hexa', 'isport', 'isrev', 'curve', 'shift', 'horizon', 'assist', 'faces'].forEach((n) => assert.ok(/finish\(.*lamps\(p\).*\);/.test(glsl(n)), n + '.glsl'));
 });
 
-const LOOKS7 = ['M', 'ID8', 'ID8M', 'CURVE', 'AMBER', 'HORIZON', 'POKER'], GROUP7 = { M: 'm', ID8: 'info', ID8M: 'id8m', CURVE: 'curve', AMBER: 'amber', HORIZON: 'hz', POKER: 'pk' };
+const LOOKS7 = ['M', 'ID8', 'ID8M', 'CURVE', 'AMBER', 'HORIZON', 'POKER', 'WHITE'], GROUP7 = { M: 'm', ID8: 'info', ID8M: 'id8m', CURVE: 'curve', AMBER: 'amber', HORIZON: 'hz', POKER: 'pk', WHITE: 'wd' };
 const fitter = () => new (require('../shared/nsk_fit').Fitter)({ j: require('../shared/nsk_textfont'), m: require('../shared/nsk_textfont_m') });
 const TURN = { active: true, turn: { kind: 'turn', angle: 90, other: 0, side: 'right', say: 'TURN RIGHT', dist: '350', unit: 'm', metres: 350, road: 'Leningradskoye Shosse' } };
 const ENGINE = { text: 'Motor zu hei\u00df. Vorsichtig anhalten.', tone: 'red', kind: 'warn' };

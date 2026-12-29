@@ -7,6 +7,8 @@
 //   other), in Neskuchno's own drawing: its shadow, tyres, body and cabin, the rear window, the tail lights, the bumper, the exhausts. AMBER's
 //   stands on the road between its dials (the horizon layer's), in the picture's px pressed to 0.97 of its height about its top (as the dials);
 //   POKER's (0.18.0) u_lv.z times as large, its middle at y u_lv.w, on the road between its dials' feet.
+// WHITE's ground (0.25.0), in the same layer, skipped while its alpha is 0: between its dials (the faces layer's) two dim slanted stripes and a white
+//   line over BMW's strip, its ends turned down.
 // Small and without a loop or a texture read; every other look gives it a 1 px rectangle.
 uniform vec4 u_g0;   // the coolant gauge: its left edge's x at its foot, the foot's y, the top's y, its fill (fraction, whole sevenths, -1: none)
 uniform vec4 u_g1;   // the fuel gauge, likewise
@@ -14,6 +16,7 @@ uniform vec4 u_gz;   // the gauges' alpha, the coolant's hot end (fraction, a se
 uniform vec4 u_c0;   // ink (rgb), -
 uniform vec4 u_c1;   // red (rgb), -
 uniform vec4 u_lv;   // the car from behind: its alpha, -, POKER's scale (0: AMBER's), its middle's y
+uniform vec4 u_wg;   // WHITE's ground: its alpha, the line over BMW's strip's (0 under a message's card), -, -
 
 float seg(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)); }
 
@@ -62,10 +65,19 @@ vec4 gauges(vec2 p) {
     return acc;
 }
 
+vec4 ground(vec2 p) {
+    vec4 z = vec4(0.0);
+    float x = p.x + 0.55 * p.y - 1240.0;
+    put(z, mix(vec3(0.02, 0.3, 0.38), vec3(0.42, 0.04, 0.09), step(0.0, x)), cov(abs(abs(x) - 28.0) - 21.0) * sstep(129.0, 160.0, p.y) * sstep(330.0, 170.0, p.y) * 0.6);
+    put(z, vec3(0.8), cov(abs(length(vec2(max(abs(p.x - 960.0) - 300.0, 0.0), p.y - 654.0)) - 10.0) - 0.9) * step(p.y, 652.0) * u_wg.y);
+    return z;
+}
+
 void main() {
     vec2 p = u_box.xy + v_uv * u_box.zw;
     vec4 acc = vec4(0.0);
     if (u_gz.x > 0.0) acc = gauges(p) * u_gz.x;
     if (u_lv.x > 0.0) { vec4 l = behind(p) * u_lv.x; acc = l + acc * (1.0 - l.a); }
+    if (u_wg.x > 0.0) { vec4 l = ground(p) * u_wg.x; acc = l + acc * (1.0 - l.a); }
     finish(acc, u_t.y);
 }

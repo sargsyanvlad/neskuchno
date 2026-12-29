@@ -97,13 +97,13 @@ test('the pages: each look\'s list, the saved text read back (anything unknown i
     // (HORIZON's trip always on its left, POKER's tyres always in its row: no page of theirs)
     assert.deepStrictEqual(M.PAGES, { info: ['trip', 'media', 'cons', 'tyres', 'off'], m: ['trip', 'media', 'cons', 'tyres'], id8m: ['tyres', 'trip', 'media', 'cons'],      // (0.20.0: ID8 SPORT's tyres first, as its picture)
         curve: ['media', 'cons', 'tyres', 'trip'],
-        amber: ['tyres', 'trip', 'media', 'cons'], hz: ['media', 'cons', 'tyres'], pk: ['gauges', 'trip', 'media', 'cons'] });     // 0.10.0: CURVE's widget in the middle, now playing first (the owner's picture); 0.12.0: AMBER's in its right dial, the tyres first (the picture); 0.19.2: LENS's went with it; 0.19.3: WHITE RING's too
+        amber: ['tyres', 'trip', 'media', 'cons'], hz: ['media', 'cons', 'tyres'], pk: ['gauges', 'trip', 'media', 'cons'], wd: ['tyres', 'trip', 'media', 'cons'] });     // 0.10.0: CURVE's widget in the middle, now playing first (the owner's picture); 0.12.0: AMBER's in its right dial, the tyres first (the picture); 0.19.2: LENS's went with it; 0.19.3: WHITE RING's too; 0.25.0: WHITE's between its dials, the car with its tyres first (its photos)
     // 0.22.0 (the owner, Dec 28 2026: "too much information in M's widgets, make the music a widget of its own, add the current consumption")
     Object.keys(M.PAGES).forEach((g) => ['media', 'cons'].forEach((p) => assert.ok(M.PAGES[g].indexOf(p) >= 0, g + ': ' + p + ' (the owner, Dec 6 and Dec 28 2026)')));
     Object.keys(M.PAGES).forEach((g) => { if (M.ROUTE_KEYS[g].indexOf(M.SONG2[g]) >= 0) assert.fail(g + ': a long title\'s second line in a key of the route card'); });
-    assert.deepStrictEqual(M.PAGE_GROUP, { id8: 'info', m: 'm', id8m: 'id8m', curve: 'curve', amber: 'amber', hz: 'hz', pk: 'pk' });
-    assert.deepStrictEqual(M.parsePages(''), { info: 'trip', m: 'trip', id8m: 'tyres', curve: 'media', amber: 'tyres', hz: 'media', pk: 'gauges' });
-    assert.deepStrictEqual(M.parsePages('info:tyres m:tyres,id8m:media  curve:tyres amber:media hz:tyres pk:trip'), { info: 'tyres', m: 'tyres', id8m: 'media', curve: 'tyres', amber: 'media', hz: 'tyres', pk: 'trip' });
+    assert.deepStrictEqual(M.PAGE_GROUP, { id8: 'info', m: 'm', id8m: 'id8m', curve: 'curve', amber: 'amber', hz: 'hz', pk: 'pk', wd: 'wd' });
+    assert.deepStrictEqual(M.parsePages(''), { info: 'trip', m: 'trip', id8m: 'tyres', curve: 'media', amber: 'tyres', hz: 'media', pk: 'gauges', wd: 'tyres' });
+    assert.deepStrictEqual(M.parsePages('info:tyres m:tyres,id8m:media  curve:tyres amber:media hz:tyres pk:trip wd:media'), { info: 'tyres', m: 'tyres', id8m: 'media', curve: 'tyres', amber: 'media', hz: 'tyres', pk: 'trip', wd: 'media' });
     assert.deepStrictEqual(M.parsePages('info:range id8m:range curve:range hz:trip'), M.parsePages(''), '0.17.3: a saved range page (and HORIZON\'s trip page): the first page');
     assert.deepStrictEqual(M.parsePages('lens:trip amber:trip'), Object.assign(M.parsePages(''), { amber: 'trip' }), '0.19.2: a saved page of LENS, which went, is dropped');
     assert.deepStrictEqual(M.parsePages('ring:tyres pk:trip'), Object.assign(M.parsePages(''), { pk: 'trip' }), '0.19.3: a saved page of WHITE RING, which went, is dropped');
@@ -113,9 +113,9 @@ test('the pages: each look\'s list, the saved text read back (anything unknown i
     ['media', 'cons', 'tyres'].forEach((x) => assert.strictEqual(M.parsePages('m:' + x).m, x));
     assert.strictEqual(M.parsePages('id8m:trip').id8m, 'trip', '0.20.0: a saved page of ID8 SPORT stays');
     const m = mk({ manualMode: 'ID8', bcPage: 'info:media curve:trip' });
-    assert.strictEqual(m.pagesText(), 'info:media m:trip id8m:tyres curve:trip amber:tyres hz:media pk:gauges');
+    assert.strictEqual(m.pagesText(), 'info:media m:trip id8m:tyres curve:trip amber:tyres hz:media pk:gauges wd:tyres');
     m.configure(Object.assign({}, m.cfg, { bcPage: 'm:tyres' }));
-    assert.strictEqual(m.pagesText(), 'info:trip m:tyres id8m:tyres curve:media amber:tyres hz:media pk:gauges', 'a changed setting is read');
+    assert.strictEqual(m.pagesText(), 'info:trip m:tyres id8m:tyres curve:media amber:tyres hz:media pk:gauges wd:tyres', 'a changed setting is read');
 });
 
 test('a press turns the shown look\'s widget to its next page and round; each look keeps its own; the dots show, then fade', () => {
@@ -139,13 +139,13 @@ test('a press turns the shown look\'s widget to its next page and round; each lo
     m.configure(Object.assign({}, m.cfg, { manualMode: 'ID8' }));     // back: ID8 kept its page
     for (let i = 0; i < 80; i++) m.step(33, CAR);
     assert.strictEqual(m.nextPage().name, 'cons');
-    assert.strictEqual(m.pagesText(), 'info:cons m:media id8m:tyres curve:media amber:tyres hz:media pk:gauges');
+    assert.strictEqual(m.pagesText(), 'info:cons m:media id8m:tyres curve:media amber:tyres hz:media pk:gauges wd:tyres');
 });
 
 test('no pages without the text layers, the info block or the setting: each widget on its first page, whatever was saved', () => {
-    const saved = 'info:tyres m:tyres id8m:media curve:trip amber:trip hz:tyres pk:trip';
+    const saved = 'info:tyres m:tyres id8m:media curve:trip amber:trip hz:tyres pk:trip wd:tyres';
     [{ info: false }, { bcButton: false }].forEach((c) => {
-        ['ID8', 'M', 'ID8M', 'CURVE', 'AMBER', 'HORIZON', 'POKER'].forEach((mode) => {
+        ['ID8', 'M', 'ID8M', 'CURVE', 'AMBER', 'HORIZON', 'POKER', 'WHITE'].forEach((mode) => {
             const m = mk(Object.assign({ manualMode: mode, bcPage: saved }, c));
             assert.strictEqual(m.nextPage(), null, mode + ' ' + JSON.stringify(c));
             assert.strictEqual(m._page(m.to.key), null);
@@ -186,7 +186,7 @@ test('ID8\'s card on the right (0.9.12): the trip in three rows, now playing, th
 
 test('M\'s pages in every look (0.23.0): the consumption now with its unit, its bar in the widget (the route layer\'s; M\'s the horizon layer\'s) with the average\'s mark, the average under it; per hour and an empty bar standing; dashes without data; the bar on its page only; the trip without the average consumption', () => {
     const LOOKS = { ID8: ['info', 'lbl2', 'ln2a', 'lbl1'], ID8M: ['id8m', 'lbl1', 'val0', 'ln2a'], CURVE: ['curve', 'lbl2', 'val0', 'unit0'], AMBER: ['amber', 'lbl2', 'val0', 'unit0'],
-        HORIZON: ['hz', 'lbl2', 'val0', 'unit0'], POKER: ['pk', 'lbl2', 'val0', 'unit0'] };
+        HORIZON: ['hz', 'lbl2', 'val0', 'unit0'], POKER: ['pk', 'lbl2', 'val0', 'unit0'], WHITE: ['wd', 'lbl2', 'val0', 'unit0'] };
     const car = Object.assign({}, CAR, { flow: 11.2 }), now = 11.2 / CAR.speed * 100;
     Object.keys(LOOKS).forEach((mode) => {
         const g = LOOKS[mode][0], K = LOOKS[mode].slice(1).concat(['ln2b']), at = (c, over) => mk(Object.assign({ manualMode: mode, bcPage: g + ':cons' }, over), c);

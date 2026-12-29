@@ -10,8 +10,12 @@ const atlas = require('../shared/nsk_atlas');
 const STOP = { rpm: 0, speed: 0, stage: 'D', gear: 1, program: 'D', driveMode: null, dayNight: 1, coolant: 90, oil: 95 };
 const at = (mode) => new M.NskModel(atlas.meta, { modeSource: 'manual', manualMode: mode });
 const steps = (m, n, input, dt) => { for (let i = 0; i < n; i++) m.step(dt || 33, input); return m; };
-const SLOT = { M: 'bstL', ID8: 'bstL', ID8M: 'bstL', HORIZON: 'bstL' };
-const UNIT = { M: '1/min x 1000', ID8: '', ID8M: M.it('RPM x 1000'), HORIZON: 'RPM x 1000' };
+// every look: its key, the set of the font its word is written in, the unit it takes the place of
+const plain = (s) => s;
+const LOOKS = {
+    M: ['m', plain, '1/min x 1000'], ID8: ['id8', plain, ''], ID8M: ['id8m', M.it, 'RPM x 1000'], CURVE: ['curve', M.lt, ''], AMBER: ['amber', M.mt, '1/min x 1000'],
+    HORIZON: ['hz', plain, 'RPM x 1000'], POKER: ['pk', M.mt, 'x1000 rpm'], WHITE: ['wd', M.it, 'RPM x 1000'],
+};
 
 test('READY: drive-ready (state 10) with the engine stopped, once a valid rpm under 300 has held 800 ms; never while cranking', () => {
     const m = at('M');
@@ -58,18 +62,20 @@ test('no word during a mode change or the start-up sweep', () => {
 });
 
 test('each look puts the word in its rev counter\'s unit text (ID8: under its gear), shown; the unit is back when the engine runs', () => {
-    Object.keys(SLOT).forEach((mode) => {
+    assert.deepStrictEqual(Object.keys(LOOKS).sort(), M.MODES.slice().sort(), 'every look');
+    Object.keys(LOOKS).forEach((mode) => {
+        const key = LOOKS[mode][0], set = LOOKS[mode][1];
         ['READY', 'OFF'].forEach((w) => {
             const m = steps(at(mode), 40, Object.assign({}, STOP, { vstate: w === 'OFF' ? 7 : 10 }));
-            assert.strictEqual(m.to.key, mode === 'HORIZON' ? 'hz' : mode.toLowerCase(), mode);
-            const t = m.info()[SLOT[mode]];
-            assert.strictEqual(t.text, mode === 'ID8M' ? M.it(w) : w, mode + ' ' + w);      // (0.20.0: ID8 SPORT's slanted)
+            assert.strictEqual(m.to.key, key, mode);
+            const t = m.info().bstL;
+            assert.strictEqual(t.text, set(w), mode + ' ' + w);
             assert.ok(t.color[3] > 0, mode + ': shown');
-            const sl = m.slots().filter((x) => x.key === SLOT[mode])[0];
+            const sl = m.slots().filter((x) => x.key === 'bstL')[0];
             assert.ok(sl && Array.from(w).length <= (sl.max || M.KEY_MAX[sl.key]), mode + ': fits its slot\'s glyphs');
         });
         const r = steps(at(mode), 40, Object.assign({}, STOP, { vstate: 10, rpm: 750 }));
-        assert.strictEqual(r.info()[SLOT[mode]].text, UNIT[mode], mode + ': the unit while the engine runs');
+        assert.strictEqual(r.info().bstL.text, set(LOOKS[mode][2]), mode + ': the unit while the engine runs');
     });
     const id8 = steps(at('ID8'), 40, Object.assign({}, STOP, { vstate: 10 })).slots().filter((x) => x.key === 'bstL')[0];
     const gear = at('ID8').slots().filter((x) => x.key === 'mGear')[0];

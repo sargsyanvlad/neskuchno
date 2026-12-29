@@ -14,14 +14,14 @@
 // POKER (0.18.0, redrawn after the owner's picture; a card table in lines from 0.16.0 to 0.17.3): near black, a dark red glow behind the
 // drive mode's box and the cards; between the dials' feet a red horizon over the road: its line flat over the middle and falling at its
 // ends, brightest in the middle, a red glow over it, darker under it, and the road's two edges from M's vanishing point (the car on it is
-// the isport layer's); still (shared/nsk_model.js's PK).
+// the isgauge layer's); still (shared/nsk_model.js's PK).
 uniform sampler2D u_grain;
 uniform vec4 u_c0;   // floor colour in the middle (rgb), grain amount
 uniform vec4 u_c1;   // floor colour at the edge (rgb), vignette strength
 uniform vec4 u_c2;   // accent (rgb), glow strength
 uniform vec4 u_w;    // start-up scan: x px, strength, grain visibility; M's icons beside its corner arcs (0.21.0; 0: none)
 uniform vec4 u_mp;   // 0.19.0: HORIZON's map window (x, y, w, h; w 0: none): see-through, the phone's map is drawn under this layer
-uniform vec4 u_mw;   // M's wings' alpha, M's road's alpha, HORIZON's sky's alpha (0.15.0), POKER's (0.16.0; 0.18.0 its horizon and road)
+uniform vec4 u_mw;   // M's wings' alpha, M's road's alpha (WHITE's too, 0.25.0), HORIZON's sky's alpha (0.15.0), POKER's (0.16.0; 0.18.0 its horizon and road)
 
 // a streak of the road: a ray from the vanishing point with dx / dy = k, seen from y0 to y1, w px wide
 float ray(float m, float dy, float k, float y0, float y1, float w) {

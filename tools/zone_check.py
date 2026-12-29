@@ -9,7 +9,7 @@ onto a transparent canvas and measures, per layer, where it has alpha:
     layer. The panel is drawn over them (until 0.23.0 this file said under them, which the car showed to be wrong);
   - in the scenes with a message of BMW's on the look (msg_*, 0.24.0): BMW's own box and its mark (visible.js MESSAGES) covered whole by the layers
     together, so nothing of it shows cut off; the msg layer in BMW's strip only over the box's lower half, between the clock and the drive mode;
-  - outside what the driver can see (hood curve and slanted corners): the reading layers (read, gear, temps) must have none.
+  - outside what the driver can see (hood curve and slanted corners): the reading layers (READING_LAYERS below) must have none.
 
   python3 -I tools/zone_check.py [--json out.json]     exit 1 on a violation
 Needs: playwright + Chrome (the same as tools/render.py). Run tools/make_preview.js first.
@@ -23,7 +23,7 @@ spec = importlib.util.spec_from_file_location('nsk_render', os.path.join(ROOT, '
 R = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(R)
 # the layers that carry readings: none of their pixels may sit in any zone or under the hood
-READING_LAYERS = ('read', 'gear', 'temps', 'info', 'msg')
+READING_LAYERS = ('read', 'gear', 'temps', 'faces', 'info', 'msg')      # (0.25.0: faces, POKER's cards (temps' until then) and WHITE's dials)
 STRIP_X = (702, 1226)      # where the msg layer may cover BMW's strip (nsk_model.js MSG.strip); the box's own edges: read off photos, 3 px either way
 
 JS = """

@@ -14,7 +14,7 @@ uniform vec4 u_la;   // the lane keeping: x, y of its middle, half height, alpha
 uniform vec4 u_lc;   // the left lane line's colour (rgb), -1: none, 0: solid, 1: dashed
 uniform vec4 u_rc;   // the right one's
 uniform vec4 u_wc;   // the steering wheel's colour (rgb), alpha (0: none)
-uniform vec4 u_pk;   // POKER (0.18.0): its alpha, 1 its cards' icons (the gauges' page), -, -
+uniform vec4 u_pk;   // POKER (0.18.0): its alpha, 1 its cards' icons (the gauges' page); WHITE (0.25.0): its icons' alpha; -
 
 // POKER: a club's distance in px (q: px from its middle, y down; s: its size, the leaves' tops at -0.46 s, the stem's foot at 0.5 s)
 float club(vec2 q, float s) {
@@ -40,21 +40,32 @@ vec4 poker(vec2 p) {
     put(acc, rd * mix(0.85, 1.2, step(277.0, p.y)), cov(abs(b) - 1.1) + exp(-abs(b) / 5.0) * 0.4);
     put(acc, rd, cov(abs(p.y - 279.0) - 1.3) * step(157.0, h.x) * sstep(275.0, 160.0, h.x));
     put(acc, vec3(0.4), cov(min(min(abs(p.x - 576.0), abs(p.x - 675.0)), abs(p.x - 1176.0)) - 0.6) * step(abs(p.y - 615.0), 15.0));
-    // the icons in white lines: the oil's can, the boost's turbine, the coolant's thermometer over a wave (on the gauges' page), the fuel's pump
-    float j = clamp(floor((p.x - 664.5) / 197.0), 0.0, 2.0), fu = step(520.0, p.y);
-    vec2 o = p - mix(vec2(714.0 + 197.0 * j, 370.0), vec2(189.0, 615.0), fu);
-    float ic = fu > 0.5 ? min(abs(sdBox(o - vec2(-3.0, 1.0), vec2(6.5, 10.5), 1.5)), seg(o, vec2(4.0, -2.0), vec2(9.0, 3.0))) - 1.2
+    return acc;
+}
+
+// the icons in white, o px from their middle: 0 the oil's can, 1 the boost's turbine, 2 the coolant's thermometer over a wave, 3 the fuel's pump
+// in POKER's lines, 4 WHITE's pump: its body with a window, its foot, its hose
+float icon(vec2 o, float j) {
+    float b = abs(o.x + 3.0);
+    return j > 3.5 ? min(max(max(b - 6.5, abs(o.y) - 10.5), 0.6 - max(b - 4.0, abs(o.y + 4.8) - 3.2)),
+            min(max(b - 8.5, abs(o.y - 11.0) - 1.2), min(max(abs(o.x - 8.4) - 0.9, abs(o.y - 1.5) - 6.5), max(abs(o.x - 6.0) - 3.3, abs(o.y - 7.3) - 0.8))))
+        : j > 2.5 ? min(abs(sdBox(o - vec2(-3.0, 1.0), vec2(6.5, 10.5), 1.5)), seg(o, vec2(4.0, -2.0), vec2(9.0, 3.0))) - 1.2
         : j < 0.5 ? min(min(abs(sdBox(o - vec2(-3.0, 3.0), vec2(11.0, 5.5), 2.0)), seg(o, vec2(8.0, 1.0), vec2(19.0, -5.0))) - 1.0, length(o - vec2(20.0, 5.0)) - 1.8)
         : j < 1.5 ? min(min(abs(length(o) - 11.0), abs(length(o) - 4.5)), seg(o, vec2(0.0, -11.0), vec2(14.0, -11.0))) - 1.1
         : min(min(abs(seg(o, vec2(0.0, -12.0), vec2(0.0, 2.0)) - 2.5) - 1.0, length(o - vec2(0.0, 5.0)) - 4.5), abs(o.y - 13.0 - 1.6 * sin(o.x * 0.55)) - 0.9 + step(15.0, abs(o.x)) * 9.0);
-    put(acc, vec3(0.92), cov(ic) * max(u_pk.y, fu));
-    return acc;
 }
 
 void main() {
     vec2 p = u_box.xy + v_uv * u_box.zw;
     vec4 acc = vec4(0.0);
     if (u_pk.x > 0.0) acc = poker(p) * u_pk.x;
+    // POKER's icons: its cards' (on the gauges' page) and its row's pump; WHITE's: the pump and the can at the dials' feet, the thermometer and the can
+    // in the bottom corners; in a change between the two the ones shown more, so none jumps
+    float j = clamp(floor((p.x - 664.5) / 197.0), 0.0, 2.0), lo = step(520.0, p.y), rt = step(960.0, p.x), ia = (u_pk.x - u_pk.z) * max(u_pk.y, lo);
+    vec2 o = mix(vec2(714.0 + 197.0 * j, 370.0), vec2(189.0, 615.0), lo);
+    j = mix(j, 3.0, lo);
+    if (u_pk.z > u_pk.x) { lo = step(572.0, p.y); o = vec2(mix(mix(330.0, 50.0, lo), mix(1318.0, 1862.0, lo), rt), mix(531.0, 611.0, lo)); j = (4.0 - 2.0 * lo) * (1.0 - rt); ia = u_pk.z - u_pk.x; }
+    put(acc, vec3(0.92), cov(icon(p - o, j)) * ia);
     // the sign: a soft shadow, the red ring, the white disc
     float d = length(p - u_sa.xy) - u_sa.z;
     put(acc, vec3(0.0), exp(-max(d, 0.0) / 5.0) * 0.55 * u_sa.w);

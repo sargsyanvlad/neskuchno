@@ -23,6 +23,8 @@ const ALLOWED = [['shelf', 'kmh'], ['shelf', 'nodata'], ['kmh', 'nodata'], ['nod
     ['pkBox', 'text drv']]
     .concat([['mOilL', 'mOilV', 'unit0'], ['wr5', 'bstV', 'val0'], ['mCoolL', 'mCoolV', 'lbl2']].reduce((a, ks, j) => a.concat(ks.map((k) => ['pkCard' + j, 'text ' + k])), []))
     .concat(['lbl2', 'val0', 'ln2a', 'ln2b', 'unit0'].map((k) => ['pkWide', 'text ' + k])).concat([['pkWide', 'consBar']])
+    // 0.25.0, WHITE: the gear on its silver plate
+    .concat([['wdPlate', 'text mGear']])
     // 0.24.0, a message's card over what it covers whole or by a hair of its glow: POKER's two separators, the light under ID8 SPORT's plate, the limit's line
     .concat(['pkSep1', 'pkSep2', 'plateFoot', 'limit'].map((k) => ['msgCard', k]));
 const CAR = { rpm: 3000, speed: 95, coolant: 60, oil: 60, stage: 'D', gear: 4, program: 'S', driveMode: null, dayNight: 1 };
@@ -114,6 +116,7 @@ const R_WORST = {
     amber: { lbl0: R_SAY, lbl1: R_DIST, bstV: inSet(M.mt), sub0: null },
     hz: { lbl0: R_SAY, lbl1: R_DIST, wr4: inSet(M.lt), sub0: null },
     pk: { lbl0: R_SAY, lbl1: R_DIST, wr4: R_UNIT, sub0: null },
+    wd: { lbl0: R_SAY, lbl1: R_DIST, bstV: inSet(M.lt), sub0: null },
 };
 // 0.15.0, HORIZON's own (the gear's letter as it is: its number follows it, the test below), its number, the speed, the row's numbers at their widest (a dash without them), the drive mode's
 // widest names with S or M, the rev counter's unit or READY / OFF
@@ -132,6 +135,13 @@ const WORST_PK = { mGear: ['M8', 'S8', 'D', 'P'].map(M.mt), mSpeed: [M.mt('288')
     drv: ['INDIVIDUAL', 'COMFORT+', 'ECO PRO+', 'SPORT+', 'ADAPTIVE'].map(M.mt).concat(['\u2014']), mOilL: [M.mt('Oil Temp')], mCoolL: [M.mt('Coolant')], wr5: [M.mt('Boost')],
     mOilV: ['215', '-40', '188'].map(M.mt).concat(['\u2014']), mCoolV: ['215', '-40', '188'].map(M.mt).concat(['\u2014']), bstV: ['-0.8', '2.0', '1.8'].map(M.mt).concat(['\u2014']),
     wr6: ['bar', 'psi', 'kPa'].map(M.mt) };
+// 0.25.0, WHITE's widget between the dials: the car with its tyres first, the trip, now playing, the consumption (AMBER's pages' strings)
+PAGE_WORST.wd = { keys: INFO_KEYS_ALL(), tyres: PAGE_WORST.amber.tyres, trip: PAGE_WORST.amber.trip, media: PAGE_WORST.amber.media, cons: PAGE_WORST.amber.cons };
+// its own: the gear on the plate, the speed, km/h, RPM x 1000 or READY / OFF, the drive mode's widest names, the corners' coolant and oil, the small
+// gauges' words (the scales' numerals as they are)
+const WORST_WD = { mGear: ['M8', 'S8', 'D', 'N', 'P'].map(M.sq), mSpeed: ['288', '--'].map(M.sq), mUnit: [M.it('km/h')], bstL: ['RPM x 1000', 'READY', 'OFF'].map(M.it),
+    drv: ['COMFORT PLUS', 'ECO PRO PLUS', 'SPORT PLUS', 'INDIVIDUAL', 'ADAPTIVE'].map(M.it).concat(['\u2014']), mCoolL: [M.mt('120')], mOilL: [M.mt('1/2')],
+    mCoolV: ['215', '-40', '188'].map((x) => M.mt(x + ' \u00b0C')).concat(['\u2014' + M.mt(' \u00b0C')]), mOilV: ['215', '-40', '188'].map((x) => M.mt(x + ' \u00b0C')).concat(['\u2014' + M.mt(' \u00b0C')]) };
 const LONG = 'Jumping Gypsy \u00c9pique and the Rhapsody of the Jingle Boys (Remastered Song 2021)';      // a title with tall letters and tails in both its lines
 const R_CAR = { route: { active: true, turn: { kind: 'turn', angle: 90, other: 0, side: 'right', say: 'TURN RIGHT', dist: '350', unit: 'm', metres: 350, road: 'Street' } } };
 // the assistants (0.9.0): the widest set speed and sign
@@ -166,7 +176,7 @@ function cases() {
     Object.keys(M.DESIGNS).forEach((design) => {
         M.MODES.forEach((mode) => {
             out.push({ design: design, mode: mode, base: mode });
-            const g = M.PAGE_GROUP[mode === 'HORIZON' ? 'hz' : mode === 'POKER' ? 'pk' : mode.toLowerCase()];     // (CURVE: 'curve')
+            const g = M.PAGE_GROUP[mode === 'HORIZON' ? 'hz' : mode === 'POKER' ? 'pk' : mode === 'WHITE' ? 'wd' : mode.toLowerCase()];     // (CURVE: 'curve')
             M.PAGES[g].slice(1).forEach((pg) => out.push({ design: design, mode: mode, base: mode, page: g + ':' + pg }));      // 0.9.4: every page
             if (mode === 'ID8M') ['kPa', 'psi'].forEach((u) => out.push({ design: design, mode: mode, base: mode, unit: u }));      // 0.20.0: its pressures with each unit (bar: the others)
             [false, true].forEach((rt) => out.push({ design: design, mode: mode, base: mode, page: g + ':media', long: true, route: rt }));      // 0.23.0: a title in two lines, in every look
@@ -255,6 +265,11 @@ function problems(c) {
         if (m.to.key === 'pk' && WORST_PK[sl.key]) {            // 0.18.0, POKER: its own at their widest (the cards' only on their page)
             if (inf[sl.key].text === '') return;
             const bs = WORST_PK[sl.key].map((w) => textBox(sl, w));
+            items.push({ id: 'text ' + sl.key, layer: 'text', box: bs.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]) });
+            return;
+        }
+        if (m.to.key === 'wd' && WORST_WD[sl.key]) {            // 0.25.0, WHITE: its own at their widest
+            const bs = WORST_WD[sl.key].map((w) => textBox(sl, w));
             items.push({ id: 'text ' + sl.key, layer: 'text', box: bs.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]) });
             return;
         }
@@ -356,6 +371,25 @@ test('POKER (0.18.0): both dials whole in what the driver sees: the chips\' oute
         const b = textBox(sl, m.info().drv.text), side = (x, y) => Math.abs(x - B[0]) + Math.abs(y - B[1]) - B[3];      // the box's slanted sides at 45 degrees
         if (b[1] < B[1] - B[2] + 6 || b[3] > B[1] + B[2] - 6 || side(b[0], b[1]) > -8 || side(b[2], b[3]) > -8 || CUT.length) bad.push(dm + ': ' + JSON.stringify(b.map(Math.round)) + ' ' + CUT.join(' '));
     });
+    assert.ok(bad.length === 0, bad.slice(0, 12).join('\n') + (bad.length > 12 ? '\n... ' + bad.length : ''));
+});
+
+test('WHITE (0.25.0): both dials whole in what the driver sees: the rims clear of the hood, the slanted corners, BMW\'s lamps and strip; every drive mode\'s name inside the disc, over the hub', () => {
+    const W = M.WD, bad = [];
+    [W.dl, W.dr].forEach((c, j) => {
+        for (let d = 0; d < 360; d++) {
+            const a = d * Math.PI / 180, x = c[0] + (W.R + 1) * Math.sin(a), y = c[1] - (W.R + 1) * Math.cos(a);
+            if (y < V.visibleFromY(x) + 6 || y > 650 || V.lampAt(x, y)) bad.push(['the speedometer', 'the rev counter'][j] + ' at ' + d + ' degrees: ' + [x, y].map(Math.round));
+        }
+    });
+    [1, 2, 3, 4, 5, 7, 8, 10, null].forEach((dm) => ['D', 'S'].forEach((prog) => {
+        const m = new M.NskModel(atlas.meta, { modeSource: 'manual', manualMode: 'WHITE' });
+        for (let i = 0; i < 90; i++) m.step(33, Object.assign({}, CAR, { driveMode: dm, program: prog }));
+        const sl = m.slots().filter((x) => x.key === 'drv')[0];
+        CUT = [];
+        const b = textBox(sl, m.info().drv.text), far = Math.max.apply(null, [[0, 1], [2, 1], [0, 3], [2, 3]].map((q) => Math.hypot(b[q[0]] - W.dr[0], b[q[1]] - W.dr[1])));
+        if (far > W.disc - 8 || b[3] > W.dr[1] - W.hub - 8 || CUT.length) bad.push(dm + ' ' + prog + ': ' + JSON.stringify(b.map(Math.round)) + ' ' + Math.round(far) + ' ' + CUT.join(' '));
+    }));
     assert.ok(bad.length === 0, bad.slice(0, 12).join('\n') + (bad.length > 12 ? '\n... ' + bad.length : ''));
 });
 

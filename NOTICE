@@ -18,8 +18,8 @@ Used, unchanged or adapted:
 - The info block's text font (shared/nsk_textfont.js): a baked distance-field atlas derived from Jost (the Latin and Cyrillic letters, digits and some
   punctuation), SIL Open Font License 1.1, Copyright 2020 The Jost Project Authors (licenses/OFL-Jost.txt).
 - The M look's text font (shared/nsk_textfont_m.js, 0.6.0): a baked distance-field atlas derived from Orbitron (the squared numerals of the
-  rev counters, the gear and the speed), Saira (the words, units and the bars' labels, and the squared 7; since 0.20.0 ID8 SPORT's slanted words),
-  since 0.10.0 Inter (CURVE's light numerals and units) and since 0.12.1 Montserrat (AMBER's numerals and units, POKER's words), all SIL Open Font License 1.1:
+  rev counters, the gear and the speed), Saira (the words, units and the bars' labels, and the squared 7; since 0.20.0 ID8 SPORT's slanted words, since 0.25.0 WHITE's),
+  since 0.10.0 Inter (CURVE's, HORIZON's and WHITE's light numerals, their units) and since 0.12.1 Montserrat (AMBER's numerals and units, POKER's words, WHITE's small gauges), all SIL Open Font License 1.1:
   Copyright 2018 The Orbitron Project Authors (https://github.com/theleagueof/orbitron), with Reserved Font Name "Orbitron" (licenses/OFL-Orbitron.txt);
   Copyright 2020 The Saira Project Authors (https://github.com/Omnibus-Type/Saira) (licenses/OFL-Saira.txt);
   Copyright (c) 2016-2023 The Inter Project Authors (https://github.com/rsms/inter) (licenses/OFL-Inter.txt);

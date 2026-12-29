@@ -114,13 +114,14 @@ const LAYERS = [                       // draw order = z
     { name: 'isgauge', shader: 'isgauge', samplers: {}, text: true },    // 0.20.0: ID8 SPORT's gauges (isrev's until then); AMBER's and POKER's car (isport's until then)
     { name: 'curve', shader: 'curve', samplers: {}, text: true },    // 0.10.0: CURVE's chevrons, its lattice and the song's cover (likewise)
     { name: 'info', shader: 'info', samplers: {}, info: true },      // the info block's plates (0.3.0), only with its text layers; under the readings since 0.5.0 (M's left card holds the temperatures)
-    { name: 'temps', shader: 'temps', samplers: { u_font: 'atlas' } },
-    { name: 'route', shader: 'route', samplers: {}, info: true },    // 0.9.10: the route card's arrow and bar; 0.23.0: the current consumption's bar in the widget, over POKER's card (temps') (only with the info block: their words are its text layers)
+    { name: 'temps', shader: 'temps', samplers: { u_font: 'atlas' }, noText: true },     // (0.25.0: only without text layers: no look shows its rows with them; POKER's cards went to faces)
+    { name: 'faces', shader: 'faces', samplers: {}, text: true },    // 0.25.0: WHITE's dials; POKER's cards and the fuel's bar (temps' until then)
+    { name: 'route', shader: 'route', samplers: {}, info: true },    // 0.9.10: the route card's arrow and bar; 0.23.0: the current consumption's bar in the widget, over POKER's card (faces') (only with the info block: their words are its text layers)
     { name: 'read', shader: 'read', samplers: { u_font: 'atlas' }, noText: true },     // (0.24.0: only without text layers: with them they drew NO DATA and the limit chip alone, the msg layer's now)
     { name: 'gear', shader: 'gear', samplers: { u_font: 'atlas' }, noText: true },
     { name: 'shift', shader: 'shift', samplers: {} },                // M's hairline under the gear (COMFORT's shift lights until Dec 5 2026); 0.12.0: AMBER's dials and the row under them; alpha 0 in the other looks
     { name: 'assist', shader: 'assist', samplers: {}, text: true },  // 0.9.0: the cruise control's symbol, the speed limit sign, the lane keeping (the numbers are text)
-    { name: 'msg', shader: 'msg', samplers: { u_font: 'atlas' }, text: true, z: 200 },     // 0.24.0: BMW's own message over everything of ours (its words: the text layer `cc` over it); NO DATA, the limit chip
+    { name: 'msg', shader: 'msg', samplers: { u_font: 'atlas' }, text: true, z: 200 },     // 0.24.0: BMW's own message over everything of ours (its words: the text layer `cc` over it); NO DATA, the limit chip; 0.25.0: under those, WHITE's needles, which pass over its numerals (text layers)
 ];
 const MSG_Z = 201;                          // the message's words: over its card (the msg layer's z), which is over every other layer
 const MAX_LAYERS = 64, MAX_ASSETS = 15;     // the budgets of the brief (the service's: 64 / 96 layers, 16 / 32 assets)
