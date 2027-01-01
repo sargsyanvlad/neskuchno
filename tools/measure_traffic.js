@@ -2,7 +2,8 @@
 /**
  * measure_traffic.js - what the engine sends to cluster-render in a few typical situations, counted at the mock socket
  * (bench/mock_cluster.js) with a fake clock at the engine's real 30 Hz. Used by test/budget.test.js and tools/make_budget_doc.js.
- * The numbers are messages and bytes the engine writes; they are not cluster-render's own load.
+ * The numbers are messages and bytes the engine writes; they are not cluster-render's own load. 0.25.1: with every layer there from the
+ * start (on the car they come in turn, see nsk_engine.js _stageNext: the same messages over some 10 s, not more).
  */
 const path = require('path');
 const H = require('../test/helpers');
@@ -14,7 +15,7 @@ async function session() {
     await mock.start();
     const log = H.makeLog(), settings = H.makeSettings(), sig = H.makeSignals();
     const clock = { t: 5000000 };
-    const eng = new NskEngine({ log, settings, signals: sig, spec: { id: 'neskuchno', config: {} } }, { manual: true, socketPath: mock.path, now: () => clock.t, tickMs: 2000000000 });
+    const eng = new NskEngine({ log, settings, signals: sig, spec: { id: 'neskuchno', config: {} } }, { manual: true, socketPath: mock.path, now: () => clock.t, tickMs: 2000000000, pace: H.ALL_AT_ONCE });
     await eng.start();
     sig.condition('FAHREN'); sig.speed(0); sig.rpm(0); sig.gear('P');
     eng.show();

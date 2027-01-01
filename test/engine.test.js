@@ -24,6 +24,7 @@ async function setup(o) {
     const clock = { t: 1000000 };
     const eng = new NskEngine({ log: log, settings: settings, signals: sig, spec: APP_SPEC }, {
         socketPath: mock.path, now: () => clock.t, manual: true, connectTimeoutMs: x.connectTimeoutMs || 20000, limits: x.limits_signals,
+        pace: x.pace || H.ALL_AT_ONCE,             // 0.25.1: the tests of the order itself ask for the car's (pace: {})
     });
     await eng.start();
     const f = { mock, log, settings, sig, clock, eng };
@@ -76,11 +77,13 @@ test('starts OFF and draws nothing, whatever the car says', async () => {
 // --- 0.17.0, the automatic Show (setting autoShow, off by default) ------------------------------------------------------------------
 // the automatic Show's clock: _autoTick() once per call after the fake clock moved (its timer runs once a second on the car)
 const autoTicks = async (f, n, dt) => { for (let i = 0; i < n; i++) { f.clock.t += dt || 1000; f.eng._autoTick(); } await H.sleep(5); };
+/** 0.25.1: the car drive-ready with its engine running, for the 30 s the automatic Show waits (the tick that sees the engine, then 30). */
+const autoUp = async (f) => { f.ready(); f.sig.rpm(700); await autoTicks(f, 31); };
 
 test('the automatic Show (0.17.0): off by default, nothing is drawn by itself, whatever the car says', async () => {
     const f = await setup();
     assert.strictEqual(f.settings.get('autoShow'), false, 'off by default (app.json)');
-    f.ready();
+    await autoUp(f);
     await autoTicks(f, 30);
     await H.sleep(50);
     assert.strictEqual(f.eng.state, 'off');
@@ -89,18 +92,19 @@ test('the automatic Show (0.17.0): off by default, nothing is drawn by itself, w
     await f.done();
 });
 
-test('the automatic Show (0.17.0): with the setting, it shows once the car has been ready 3 s; again after the car was switched off and on; the user\'s Hide holds it off until then', async () => {
+test('the automatic Show (0.17.0): with the setting, it shows 30 s after the engine started (0.25.1); again after the car was switched off and on; the user\'s Hide holds it off until then', async () => {
     const f = await setup({ settings: { autoShow: true } });
-    assert.ok(/Shows by itself when the car is ready/.test(f.eng.status()), f.eng.status());
+    assert.ok(/Shows by itself 30 s after the engine starts/.test(f.eng.status()), f.eng.status());
     await autoTicks(f, 5);
     assert.strictEqual(f.eng.state, 'off', 'no vehicle state yet: nothing');
     f.sig.condition('PARKEN_BN_IO');
     await autoTicks(f, 5);
     assert.strictEqual(f.eng.state, 'off', 'parked: nothing');
-    f.ready();
-    await autoTicks(f, 2);
-    assert.strictEqual(f.eng.state, 'off', 'ready under 3 s: not yet');
-    await autoTicks(f, 2);
+    f.ready(); f.sig.rpm(700);
+    await autoTicks(f, 30);
+    assert.strictEqual(f.eng.state, 'off', 'the engine runs under 30 s: not yet');
+    assert.strictEqual(f.mock.conns.length, 0, 'not even a connection');
+    await autoTicks(f, 1);
     await H.waitFor(() => f.eng.state === 'on', 3000, 'shown by itself');
     assert.ok(f.log.has(/automatic Show \(try 1 of 6, vehicle state 10\)/), f.log.lines.join('\n'));
     assert.ok(Number(f.settings.get('autoShowAt')) > 0, 'the guard\'s mark while it is young');
@@ -113,21 +117,22 @@ test('the automatic Show (0.17.0): with the setting, it shows once the car has b
     assert.strictEqual(f.settings.get('autoShow'), true, 'a switch-off is no failure of ours');
     await autoTicks(f, 10);
     assert.strictEqual(f.eng.state, 'failed', 'not while it is switching off');
-    f.sig.condition('FAHREN');
-    await autoTicks(f, 4);
+    await autoUp(f);
     await H.waitFor(() => f.eng.state === 'on', 3000, 'shown again on the next drive');
     // the user's Hide: off until the car is switched off and on (or Show)
     f.eng.hide();
-    await autoTicks(f, 30);
+    f.sig.rpm(700);
+    await autoTicks(f, 60);
     assert.strictEqual(f.eng.state, 'off', 'Hide holds it off');
     assert.strictEqual(Number(f.settings.get('autoShowAt')), 0);
-    f.sig.condition('WOHNEN'); f.sig.condition('FAHREN');
-    await autoTicks(f, 4);
+    f.sig.condition('WOHNEN');
+    await autoUp(f);
     await H.waitFor(() => f.eng.state === 'on', 3000, 'the next drive');
     // the setting off: nothing by itself
     f.eng.hide();
     f.settings.set('autoShow', false);
-    f.sig.condition('WOHNEN'); f.sig.condition('FAHREN');
+    f.sig.condition('WOHNEN');
+    await autoUp(f);
     await autoTicks(f, 10);
     assert.strictEqual(f.eng.state, 'off');
     await f.done();
@@ -135,8 +140,7 @@ test('the automatic Show (0.17.0): with the setting, it shows once the car has b
 
 test('the automatic Show (0.17.0): a fail-safe within a minute of its layers coming up turns the setting off and it stays off; a later one keeps the setting but stays off this drive', async () => {
     const f = await setup({ settings: { autoShow: true } });
-    f.ready();
-    await autoTicks(f, 4);
+    await autoUp(f);
     await H.waitFor(() => f.eng.state === 'on', 3000, 'shown by itself');
     await autoTicks(f, 20);
     f.eng.failSafe('layer bg error: a bench test');
@@ -145,12 +149,12 @@ test('the automatic Show (0.17.0): a fail-safe within a minute of its layers com
     assert.strictEqual(Number(f.settings.get('autoShowAt')), 0);
     assert.ok(f.log.has(/automatic Show turned off: a fail-safe 2\d s after its layers came up \(layer bg error: a bench test\)/), f.log.lines.join('\n'));
     f.settings.set('autoShow', true);           // even with the setting back on: a fail-safe stays off this drive
-    await autoTicks(f, 30);
+    f.sig.rpm(700);
+    await autoTicks(f, 60);
     assert.strictEqual(f.eng.state, 'failed', 'no automatic Show after a fail-safe this drive');
     // the user's Show; then a fail-safe after a clean minute keeps the setting (this drive stays off)
     const g = await setup({ settings: { autoShow: true } });
-    g.ready();
-    await autoTicks(g, 4);
+    await autoUp(g);
     await H.waitFor(() => g.eng.state === 'on', 3000, 'shown by itself');
     await autoTicks(g, 61);
     g.eng.failSafe('the connection to cluster-render was lost');
@@ -163,8 +167,8 @@ test('the automatic Show (0.17.0): a fail-safe within a minute of its layers com
 test('the automatic Show (0.17.0): cluster-render not up yet is tried again, 10 s apart, 6 times a drive; then it waits for Show', async () => {
     const f = await setup({ settings: { autoShow: true }, connectTimeoutMs: 100 });
     await f.mock.stop();                          // no service yet (a boot)
-    f.ready();
-    await autoTicks(f, 3);
+    f.ready(); f.sig.rpm(700);
+    await autoTicks(f, 30);
     for (let i = 1; i <= 6; i++) {
         await autoTicks(f, 1, i === 1 ? 1000 : 10000);
         await H.waitFor(() => f.eng.state === 'failed', 3000, 'try ' + i + ' failed');
@@ -177,8 +181,8 @@ test('the automatic Show (0.17.0): cluster-render not up yet is tried again, 10 
     // the service comes up; the next drive tries again (with the usual time to answer)
     f.eng.connectTimeoutMs = 20000;
     await f.mock.start();
-    f.sig.condition('WOHNEN'); f.sig.condition('FAHREN');
-    await autoTicks(f, 4);
+    f.sig.condition('WOHNEN');
+    await autoUp(f);
     await H.waitFor(() => f.eng.state === 'on', 3000, 'shown on the next drive');
     await f.done();
 });
@@ -188,7 +192,7 @@ test('the automatic Show (0.17.0): a Show the app did not live through (its mark
     assert.strictEqual(f.settings.get('autoShow'), false);
     assert.strictEqual(Number(f.settings.get('autoShowAt')), 0);
     assert.ok(f.log.has(/automatic Show turned off: the last one \(2023-11-14T22:13:20.000Z\) did not live a clean minute/), f.log.lines.join('\n'));
-    f.ready();
+    await autoUp(f);
     await autoTicks(f, 10);
     assert.strictEqual(f.eng.state, 'off');
     const g = await setup({ settings: { autoShow: false, autoShowAt: 1700000000000 } });
@@ -227,8 +231,7 @@ test('the KOMBI\'s display going away under the layers (0.17.1): every layer goe
 
 test('the KOMBI\'s display going away (0.17.1): the automatic Show turns off 10 s later, whenever it happens; not when the car switches off meanwhile', async () => {
     const f = await setup({ settings: { autoShow: true } });
-    f.ready();
-    await autoTicks(f, 4);
+    await autoUp(f);
     await H.waitFor(() => f.eng.state === 'on', 3000, 'shown by itself');
     f.mock.send(PANEL('shown'));
     await f.sync();
@@ -246,8 +249,7 @@ test('the KOMBI\'s display going away (0.17.1): the automatic Show turns off 10 
     assert.strictEqual(f.eng.state, 'failed', 'stays off this drive');
     // the KOMBI going dark with the car switching off: the setting stays, the next drive shows by itself
     const g = await setup({ settings: { autoShow: true } });
-    g.ready();
-    await autoTicks(g, 4);
+    await autoUp(g);
     await H.waitFor(() => g.eng.state === 'on', 3000, 'shown by itself');
     g.mock.send(PANEL('shown'));
     await g.sync();
@@ -258,16 +260,14 @@ test('the KOMBI\'s display going away (0.17.1): the automatic Show turns off 10 
     assert.ok(g.log.has(/automatic Show stays on: the KOMBI went dark with the car switching off/), g.log.lines.join('\n'));
     await autoTicks(g, 15);
     assert.strictEqual(g.settings.get('autoShow'), true);
-    g.sig.condition('FAHREN');
-    await autoTicks(g, 4);
+    await autoUp(g);
     await H.waitFor(() => g.eng.state === 'on', 3000, 'the next drive');
     await f.done(); await g.done();
 });
 
 test('cluster-render\'s quarantine (0.17.1): it stays off with the reason, and the automatic Show turns off', async () => {
     const f = await setup({ settings: { autoShow: true } });
-    f.ready();
-    await autoTicks(f, 4);
+    await autoUp(f);
     await H.waitFor(() => f.eng.state === 'on', 3000, 'shown by itself');
     f.mock.send({ ev: 'quarantine', reason: 'the display service went away twice within 10 min after this app\'s layers' });
     await H.waitFor(() => f.eng.state === 'failed', 3000, 'failed');
@@ -278,6 +278,265 @@ test('cluster-render\'s quarantine (0.17.1): it stays off with the reason, and t
     assert.strictEqual(f.eng.state, 'failed');
     await f.done();
 });
+
+// --- 0.25.1, later and in turn: the KOMBI went away under 0.25.0's layers on the car (Jan 1 2027) ------------------------------------------
+test('the automatic Show (0.25.1): ignition on alone never shows; 30 s from the engine\'s start; an engine stopped by Auto Start/Stop meanwhile changes nothing, the ignition on without the engine starts it anew', async () => {
+    const f = await setup({ settings: { autoShow: true } });
+    f.sig.condition('PRUEFEN_ANALYSE_DIAGNOSE'); f.sig.speed(0); f.sig.rpm(0); f.sig.gear('P');
+    await autoTicks(f, 120);
+    assert.strictEqual(f.eng.state, 'off', 'ignition on, no engine: nothing, however long');
+    assert.ok(!f.log.has(/automatic Show: the engine runs/));
+    f.sig.condition('FAHREN');
+    await autoTicks(f, 60);
+    assert.strictEqual(f.eng.state, 'off', 'drive-ready and the engine not started yet: nothing');
+    f.sig.rpm(1100);
+    await autoTicks(f, 10);
+    assert.ok(f.log.has(/automatic Show: the engine runs \(vehicle state 10\); it shows 30 s from now/), f.log.lines.join('\n'));
+    f.sig.condition('PRUEFEN_ANALYSE_DIAGNOSE'); f.sig.rpm(0);          // the engine stopped again, ignition on
+    await autoTicks(f, 60);
+    assert.strictEqual(f.eng.state, 'off', 'the count starts anew with the engine');
+    f.sig.condition('FAHREN'); f.sig.rpm(900);
+    await autoTicks(f, 10);
+    f.sig.rpm(0);                                                       // Auto Start/Stop at a light, the car still drive-ready
+    await autoTicks(f, 20);
+    assert.strictEqual(f.eng.state, 'off', '29 s');
+    await autoTicks(f, 1);
+    await H.waitFor(() => f.eng.state === 'on', 0, 'shown by itself');
+    assert.strictEqual(f.log.lines.filter((l) => /automatic Show \(try/.test(l)).length, 1);
+    await f.done();
+});
+
+// connected, no layer yet: the engine's question for the status text (once a second on the car)
+const askDisplay = async (f, n) => { for (let i = 0; i < n; i++) { f.clock.t += 1000; if (f.mock.display >= 0) f.mock.display++; f.eng._askDisplay(); await H.sleep(8); } };
+
+test('the KOMBI\'s display (0.25.1): nothing is sent to it until it has been up 30 s; the page says why; then its going away is a loss though no `shown` was told', async () => {
+    const f = await setup({ settings: { autoShow: true } });
+    f.mock.display = -1;
+    f.ready();
+    assert.ok(f.eng.show().ok);
+    await H.waitFor(() => /not up yet/.test(f.eng.status()), 0, 'waiting for the display');
+    await askDisplay(f, 40);
+    assert.strictEqual(f.eng.state, 'connecting');
+    f.mock.send(PANEL('unavailable', 'display service not available'));
+    f.mock.display = 0;                            // it comes up
+    f.mock.send(PANEL('idle'));
+    await askDisplay(f, 12);
+    assert.strictEqual(f.eng.status(), 'Waiting for the cluster\'s display (up 12 s, 30 s needed)');
+    f.mock.send(PANEL('unavailable', 'display service not available'));       // and goes again, with nothing of ours on it: no failure, the count starts anew
+    f.mock.display = -1;
+    await askDisplay(f, 2);
+    assert.strictEqual(f.eng.state, 'connecting');
+    f.mock.display = 0;
+    f.mock.send(PANEL('idle'));
+    await askDisplay(f, 29);
+    assert.strictEqual(f.eng.state, 'connecting');
+    assert.strictEqual(f.mock.opsOf('layer').length + f.mock.opsOf('asset').length + f.mock.opsOf('font').length, 0, 'nothing for the display so far');
+    assert.deepStrictEqual(Array.from(new Set(f.mock.ops.map((o) => o.op))), ['hello', 'status']);
+    await askDisplay(f, 1);
+    await H.waitFor(() => f.eng.state === 'on', 0, 'on');
+    assert.ok(f.log.has(/cluster display: up 30 s, the layers come/), f.log.lines.join('\n'));
+    assert.strictEqual(f.log.lines.filter((l) => /cluster display: (not up yet|just up)/.test(l)).length, 4, 'said once per change');
+    f.mock.send(PANEL('unavailable', 'display service not available'));
+    await H.waitFor(() => f.eng.state === 'failed', 0, 'a loss');
+    assert.ok(/^the KOMBI's display went away under Neskuchno's layers/.test(f.eng.reason), f.eng.reason);
+    assert.ok(f.log.has(/at the fail-safe: look M, \d+ of \d+ layers \+ 0 text made, .* panel target unavailable, the cluster's display up 30 s, vehicle state 10 \| rpm 0/), f.log.lines.join('\n'));
+    await autoTicks(f, 11);
+    assert.strictEqual(f.settings.get('autoShow'), false);
+    await f.done();
+});
+
+test('the KOMBI\'s display (0.25.1): a service that does not say how long it has been up: the panel target decides; one that answers no status at all: the same after 5 s', async () => {
+    const f = await setup();
+    f.mock.noStatus = true;
+    f.ready(); f.eng.show();
+    await H.waitFor(() => f.eng.disp, 0, 'connected');
+    f.mock.send(PANEL('unavailable', 'display service not available'));
+    await askDisplay(f, 20);
+    assert.strictEqual(f.eng.state, 'connecting', 'the target says it is not up');
+    assert.ok(f.log.has(/cluster display: no status reply in 5 s, going by the panel target/));
+    f.mock.send(PANEL('idle'));
+    await H.sleep(20);
+    await askDisplay(f, 29);
+    assert.strictEqual(f.eng.state, 'connecting', 'seen coming up: 30 s from then');
+    await askDisplay(f, 2);
+    assert.strictEqual(f.eng.state, 'on');
+    await f.done();
+    const g = await setup();                       // nothing told at all
+    g.mock.noStatus = true;
+    g.ready(); g.eng.show();
+    await H.waitFor(() => g.eng.disp, 0, 'connected');
+    await askDisplay(g, 4);
+    assert.strictEqual(g.eng.state, 'connecting');
+    await askDisplay(g, 2);
+    assert.strictEqual(g.eng.state, 'on');
+    await g.done();
+});
+
+test('waiting for the KOMBI\'s display (0.25.1): Hide and the car switching off end it, no layer made; the next drive shows by itself', async () => {
+    const f = await setup({ settings: { autoShow: true } });
+    f.mock.display = 3;
+    await autoUp(f);
+    await H.waitFor(() => /up 3 s/.test(f.eng.status()), 0, 'waiting');
+    f.sig.condition('FAHRBEREITSCHAFT_BEENDEN');
+    assert.strictEqual(f.eng.state, 'failed');
+    assert.strictEqual(f.eng.disp, null);
+    assert.ok(!f.log.has(/at the fail-safe/), 'a drive\'s own end is no failure: no line of the scene');
+    f.mock.display = 100;
+    await autoUp(f);
+    await H.waitFor(() => f.eng.state === 'on', 0, 'the next drive');
+    f.eng.hide();
+    f.mock.display = 3;
+    f.eng.show();
+    await H.waitFor(() => /up 3 s/.test(f.eng.status()), 0, 'waiting again');
+    const made = f.mock.opsOf('layer').length;
+    f.eng.hide();
+    assert.strictEqual(f.eng.state, 'off');
+    await H.sleep(30);
+    assert.strictEqual(f.mock.opsOf('layer').length, made);
+    assert.strictEqual(f.mock.conns.length, 0);
+    await f.done();
+});
+
+test('the KOMBI\'s display back after a moment no event told of (0.25.1): its up time fell, a loss like any other', async () => {
+    const f = await setup();
+    f.mock.display = 200;
+    await f.show();
+    f.mock.display = 260; f.eng._askStatus();
+    await H.waitFor(() => f.eng.dispUp === 260, 0, 'read');
+    f.mock.display = 259; f.eng._askStatus();      // (a reply on its way: no fall)
+    await H.waitFor(() => f.eng.dispUp === 259, 0, 'read');
+    assert.strictEqual(f.eng.state, 'on');
+    f.mock.display = 4; f.eng._askStatus();
+    await H.waitFor(() => f.eng.state === 'failed', 0, 'a loss');
+    assert.ok(/^the KOMBI's display went away under Neskuchno's layers \(it came back 4 s ago\)/.test(f.eng.reason), f.eng.reason);
+    await f.done();
+    const g = await setup();                       // not back yet, and the target's event did not come
+    g.mock.display = 200;
+    await g.show();
+    g.mock.display = -1; g.eng._askStatus();
+    await H.waitFor(() => g.eng.state === 'failed', 0, 'a loss');
+    assert.ok(/^the KOMBI's display went away under Neskuchno's layers \(its display service is not available\)/.test(g.eng.reason), g.eng.reason);
+    await g.done();
+});
+
+/** Show with the car's own pace: ticks of the fake clock, each one's messages at the mock and its answers back. `each` sees every tick. */
+const inTurn = async (f, each, ms) => {
+    f.ready(); f.sig.rpm(800);
+    const r = f.eng.show();
+    assert.ok(r.ok, r.msg);
+    await H.waitFor(() => f.eng.state === 'on', 0, 'on');
+    await f.sync();
+    if (each) each(-50);                           // the first layer came with the answer, before any tick
+    for (let t = 0; t < (ms || 30000) && f.eng.state === 'on' && f.eng.stage; t += 50) {
+        f.sig.rpm(800); f.sig.speed(0);
+        await f.step(1, 50);
+        if (each) each(t);
+    }
+};
+/** What the display holds, by name: the layers' places, uniforms and samplers, the texts (no clock: u_t and the animations go on). */
+const sceneOf = (f) => {
+    const o = {};
+    f.eng.layers.forEach((L, i) => { const l = f.mock.layers.get(f.eng.refs[i]), x = l.opts; const u = Object.assign({}, l.uniforms); delete u.u_t;
+        o[L.name] = { z: x.z, r: [x.x, x.y, x.w, x.h], u, b: Object.keys(l.binds).sort(), a: Object.keys(l.anims).length, alive: l.uniforms.u_a }; });
+    f.eng.texts.forEach((t) => { const l = f.mock.layers.get(t.ref), x = l.opts; o['text ' + t.key] = { z: x.z, r: [x.x, x.y, x.w, x.h], s: l.text, al: x.align, sp: x.spacing, c: x.color, a: Object.keys(l.anims).length }; });
+    return o;
+};
+
+['M', 'ID8', 'ID8M', 'CURVE', 'AMBER', 'HORIZON', 'POKER', 'WHITE'].forEach((mode) => test('the layers in turn (0.25.1), ' + mode + ' first: its own, one shader at a time, then the words, all see-through until the look is whole; the others\' after it; the scene then is the one made all at once', async () => {
+    const settings = { modeSource: 'manual', manualMode: mode, warmup: false };
+    const f = await setup({ hello: { text: 1 }, settings, pace: {} });
+    f.mock.display = 100;
+    const came = [];                               // [clock, name] of every layer as the engine made it
+    let whole = 0, last = 0;
+    const note = () => {
+        const n = f.eng.refs.filter((r) => r).length;
+        assert.ok(n - last <= 1, 'one shader a tick at most');
+        if (n > last) f.eng.layers.forEach((L, i) => { if (f.eng.refs[i] && !came.some((c) => c[1] === L.name)) came.push([f.clock.t, L.name, f.eng.building, f.eng._inLook(L)]); });
+        last = n;
+        if (f.eng.building) {
+            f.eng.layers.forEach((L) => { const u = f.layer(L.name); if (u) { assert.strictEqual(u.uniforms.u_a, undefined, L.name + ': u_a not set yet'); assert.strictEqual(u.uniforms.u_t ? u.uniforms.u_t[3] : 0, 0, L.name + ' see-through'); } });
+            f.eng.texts.forEach((t) => assert.strictEqual(t.color[3], 0, t.key + ' see-through'));
+            assert.ok(/its layers are coming/.test(f.eng.status()));
+        } else if (!whole) {
+            whole = f.clock.t;
+            assert.strictEqual(f.eng.texts.length, NTEXT, 'every word is there');
+            assert.ok(f.eng.layers.every((L, i) => f.eng.refs[i] || !f.eng._inLook(L)), 'every layer of the look is there');
+        }
+    };
+    const t0 = f.clock.t;
+    await inTurn(f, note);
+    assert.strictEqual(f.eng.state, 'on', f.eng.reason);
+    assert.strictEqual(f.eng.stage, null, 'all made');
+    const look = came.filter((c) => c[2]), rest = came.filter((c) => !c[2]);
+    assert.ok(look.length >= 4 && look.length <= 10 && look.every((c) => c[3]), mode + ': the look\'s own first: ' + look.map((c) => c[1]).join(' '));
+    assert.strictEqual(came.length, f.eng.layers.length);
+    look.slice(1).forEach((c, i) => assert.ok(c[0] - look[i][0] >= 250, c[1] + ' ' + (c[0] - look[i][0]) + ' ms after ' + look[i][1]));
+    assert.ok(rest[0][0] - whole >= 2000, 'the others\' not before the look has settled');
+    rest.slice(1).forEach((c, i) => assert.ok(c[0] - rest[i][0] >= 500, c[1]));
+    assert.ok(whole - t0 < 5000, mode + ' whole after ' + (whole - t0) + ' ms');
+    assert.ok(f.log.has(/layers: the look is whole \d\.\d s after the first \(mode /) && f.log.has(/layers: all made \d+\.\d s after the first/));
+    // the same scene as all at once
+    const g = await setup({ hello: { text: 1 }, settings });
+    await g.show();
+    for (const x of [f, g]) await x.step(260, 33, () => { x.sig.rpm(800); x.sig.speed(0); });
+    const sc = sceneOf(f);
+    assert.deepStrictEqual(sc, sceneOf(g));
+    // whichever came first: each layer's height over the others is its place in the list (or its own), the words over them all
+    f.eng.layers.forEach((L, i) => assert.strictEqual(sc[L.name].z, L.z || i, L.name));
+    f.eng.texts.forEach((t, i) => assert.strictEqual(sc['text ' + t.key].z, t.key === 'cc' ? 201 : f.eng.layers.length + i, t.key));
+    assert.deepStrictEqual(f.mock.warnings.filter((w) => /target/.test(w)).concat(g.mock.warnings.filter((w) => /target/.test(w))), [], 'nothing runs off the panel');
+    await f.done(); await g.done();
+}, 60000));
+
+test('the layers in turn (0.25.1): none before the display shows the last one (2 s at most where the service does not say); nothing more at all while the panel is not ours', async () => {
+    const f = await setup({ hello: { text: 1 }, pace: {} });
+    f.mock.display = 100;
+    f.mock.autoShow = false;                       // the mock says nothing of the layers' states
+    const at = [];
+    let n = 0;
+    await inTurn(f, () => { const k = f.eng.refs.filter((r) => r).length; if (k > n) at.push(f.clock.t); n = k; }, 9000);
+    assert.ok(at.length >= 4, 'it goes on');
+    at.slice(1).forEach((t, i) => assert.ok(t - at[i] >= 2000 && t - at[i] <= 2100, (t - at[i]) + ' ms'));
+    await f.done();
+    const g = await setup({ hello: { text: 1 }, pace: {} });
+    g.mock.display = 100;
+    g.mock.autoShow = false;
+    await inTurn(g, (t) => { if (!t) g.mock.send(PANEL('waiting', 'held by stock')); }, 20000);
+    assert.ok(g.eng.refs.filter((r) => r).length <= 2, 'held back: ' + g.eng.refs.filter((r) => r).length);
+    assert.ok(g.eng.building);
+    g.mock.autoShow = true;
+    g.mock.send(PANEL('shown'));
+    Array.from(g.mock.layers.keys()).forEach((ref) => g.mock.setLayerState(ref, 'shown'));
+    await g.sync();
+    for (let i = 0; i < 600 && g.eng.stage; i++) { g.sig.rpm(800); g.sig.speed(0); await g.step(1, 50); }
+    assert.strictEqual(g.eng.stage, null, 'the panel is ours again: the rest came');
+    assert.strictEqual(g.eng.building, false);
+    await g.done();
+}, 60000);
+
+test('the layers in turn (0.25.1): another look picked while they come has its own before the rest; a message of BMW\'s and the deadman reach the late ones; a refusal among them drops everything', async () => {
+    const f = await setup({ hello: { text: 1 }, settings: { modeSource: 'manual', manualMode: 'M' }, pace: {} });
+    f.mock.display = 100;
+    let picked = 0;
+    const late = [];
+    await inTurn(f, () => {
+        if (!f.eng.building && !picked) { picked = f.clock.t; f.settings.set('manualMode', 'CURVE'); }
+        if (picked) f.eng.layers.forEach((L, i) => { if (f.eng.refs[i] && late.indexOf(L.name) < 0) late.push(L.name); });
+    });
+    assert.ok(late.indexOf('curve') >= 0 && late.indexOf('curve') < late.indexOf('isport') && late.indexOf('curve') < late.indexOf('faces'), late.join(' '));
+    NAMES_TEXT.forEach((name) => { assert.deepStrictEqual(f.u(name, 'u_a'), [1], name); assert.strictEqual(Object.keys(f.layer(name).anims).length, 1, name + ' has the deadman'); });
+    assert.ok(f.eng.texts.every((t) => Object.keys(f.mock.layers.get(t.ref).anims).length === 1));
+    await f.done();
+    const g = await setup({ hello: { text: 1 }, pace: {} });
+    g.mock.display = 100;
+    await inTurn(g, (t) => { if (t === 500) g.mock.refuse('layer', 'too many layers', 1); });
+    assert.strictEqual(g.eng.state, 'failed');
+    assert.ok(/refused layer: too many layers/.test(g.eng.reason), g.eng.reason);
+    assert.ok(g.log.has(/at the fail-safe: look M, \d of 15 layers \+ \d+ text made, the look not whole yet/), g.log.lines.slice(-4).join('\n'));
+    await H.waitFor(() => g.mock.liveLayers().length === 0 && g.mock.conns.length === 0, 0, 'nothing left');
+    assert.strictEqual(g.eng.stage, null);
+    await g.done();
+}, 60000);
 
 test('subscribes only to the whitelisted fields (read-only), nothing else is called', async () => {
     const f = await setup();
@@ -1547,8 +1806,7 @@ test('the car no longer ready when cluster-render answers (0.19.1, rule 12): no 
         assert.strictEqual(f.mock.opsOf('layer').length + f.mock.liveLayers().length, 0);
         assert.ok(/not ready for a new layer any more/.test(f.eng.status()), f.eng.status());
         assert.strictEqual(f.settings.get('autoShow'), true, 'no failure of ours');
-        f.sig.condition('FAHREN');
-        await autoTicks(f, 15);
+        await autoUp(f);
         await H.waitFor(() => f.eng.state === 'on', 0, 'the automatic Show again once the car is ready');
         await f.done();
     }
@@ -1562,7 +1820,7 @@ test('the user\'s Show before cluster-render is up (0.19.1): with the setting on
     await H.waitFor(() => f.eng.state === 'failed', 0, 'no service yet');
     f.eng.connectTimeoutMs = 20000;
     await f.mock.start();
-    await autoTicks(f, 14);
+    await autoUp(f);
     await H.waitFor(() => f.eng.state === 'on', 0, 'shown by itself');
     await f.done();
     const g = await setup({ connectTimeoutMs: 100 });              // the setting off: nothing by itself
@@ -1571,7 +1829,8 @@ test('the user\'s Show before cluster-render is up (0.19.1): with the setting on
     g.eng.show();
     await H.waitFor(() => g.eng.state === 'failed', 0, 'no service yet');
     await g.mock.start();
-    await autoTicks(g, 40);
+    g.sig.rpm(700);
+    await autoTicks(g, 60);
     assert.strictEqual(g.eng.state, 'failed');
     await g.done();
 });
@@ -1614,8 +1873,7 @@ test('the info block turned on while showing (0.19.1): no words without their pl
 test('an orderly end of the process (0.19.1, exit code 0) within a minute of an automatic Show is no sign of trouble; a crash leaves the guard\'s mark', async () => {
     for (const orderly of [true, false]) {
         const f = await setup({ settings: { autoShow: true } });
-        f.ready();
-        await autoTicks(f, 4);
+        await autoUp(f);
         await H.waitFor(() => f.eng.state === 'on', 0, 'shown by itself');
         assert.ok(Math.abs(Number(f.settings.get('autoShowAt')) - Date.now()) < 60000, 'the mark is a date');
         f.eng.stop(orderly);

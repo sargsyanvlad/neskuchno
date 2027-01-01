@@ -17,6 +17,8 @@
  *   m.setLayerState(ref, state, reason)
  *   m.killConnections()                closes the sockets (the client sees a lost connection)
  *   m.silent = true                    never answers a hello
+ *   m.noStatus = true                  never answers a status request
+ *   m.display = 12                     the KOMBI's display up 12 s, in the status text as the service says it (-1: not up; undefined: no such line)
  */
 const net = require('net');
 const fs = require('fs');
@@ -53,6 +55,7 @@ class MockCluster extends EventEmitter {
         for (const k of Object.keys(this.hello)) if (this.hello[k] === undefined) delete this.hello[k];
         this.limits = Object.assign({}, DEFAULT_LIMITS, x.limits || {});
         this.silent = !!x.silent;
+        this.noStatus = false;
         this.autoShow = x.autoShow !== false;
         this.server = null;
         this.conns = [];
@@ -61,6 +64,7 @@ class MockCluster extends EventEmitter {
         this.assets = new Map();
         this.fonts = new Map();
         this.slotTable = '';
+        this.display = undefined;            // 0.25.1: the KOMBI's display in the status text: seconds up, -1 not up, undefined: no such line
         this.source = null;                  // 0.19.0: a map producer of another app (mapSource())
         this.hosted = null;                  // the host from layers of `map`: { conn, m }
         this.refusals = [];
@@ -292,7 +296,9 @@ class MockCluster extends EventEmitter {
             return undefined;
         case 'status':
             // tests put the KOMBI's slot table rows here, as the service prints them: 'slot 0x202 status 2: 0x1000351 class 0 map 1'
-            return this.send({ ev: 'status', text: 'mock: ' + this.liveLayers().length + ' layers' + (this.slotTable ? '\n' + this.slotTable : '') + this._sourceText() }, conn);
+            if (this.noStatus) return undefined;
+            return this.send({ ev: 'status', text: 'mock: ' + this.liveLayers().length + ' layers' + (this.display === undefined ? '' : '\ndcsm: Dcsm2 ' +
+                (this.display < 0 ? 'not available for 3 s' : 'available for ' + Math.floor(this.display) + ' s') + '; subscription: no answer yet') + (this.slotTable ? '\n' + this.slotTable : '') + this._sourceText() }, conn);
         default:
             this.warnings.push('op not known to the mock: ' + m.op);
             return this._error(conn, m, 'unknown op ' + m.op);

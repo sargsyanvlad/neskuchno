@@ -13,9 +13,14 @@
  * lamps (shared/visible.js lampAt) and, while the car lists one, its messages (shared/nsk_messages.js), or draw anything on its own after
  * a boot unless the user asked for it: the state at every start is OFF until the user presses Show, or (0.17.0, the setting
  * autoShow, off by default, the owner: "make it possible to turn the cluster on not every time but permanently") until the
- * car is ready (see _autoTick: the same vehicle state Show needs, held 3 s; cluster-render not up yet is tried again a few
- * times; any other fail-safe within a minute of an automatic Show, or a Show the app did not live through, turns the setting
- * off for later starts; the user's Hide holds it off until the car is switched off and on or Show is pressed).
+ * car is ready (see _autoTick: the engine has run and the vehicle state lets a layer be made for 30 s; 3 s of such a state until
+ * 0.25.0; cluster-render not up yet is tried again a few times; any other fail-safe within a minute of an automatic Show, or a
+ * Show the app did not live through, turns the setting off for later starts; the user's Hide holds it off until the car is switched off and on or Show is pressed).
+ *
+ * How the layers come (0.25.1, after the KOMBI went away under them on the car, Jan 1 2027: the cause is not proven, this takes the
+ * likeliest one out): only once cluster-render says that the KOMBI's display has been up DISPLAY_UP_S seconds (_askDisplay), and a few at
+ * a time (_stageNext, PACE): the look shown first, a shader at a time, each once the display shows the one before, then the words, all see-
+ * through over BMW's own cluster until the whole look is there (_reveal); the other looks' layers after that.
  *
  * Fail-safe (docs/SAFETY.md maps every line of this to a rule):
  *   - state 'off' | 'connecting' | 'on' | 'failed'. In 'failed' nothing is drawn and nothing retries; only the user's Show
@@ -52,11 +57,13 @@ const Route = require('./nsk_route');                // 0.9.10: the route's next
 
 const TICK_MS = 33;
 const CONNECT_TIMEOUT_MS = 5000;
-// 0.17.0, the automatic Show (setting autoShow, off by default): looked at once a second; the car ready (a vehicle state that lets a layer be
-// made) this long first; cluster-render not answering (not up yet after a boot) tried again this often, this many times a drive; an automatic
+// 0.17.0, the automatic Show (setting autoShow, off by default): looked at once a second; the car ready this long first (0.25.1: the engine has
+// run, AUTO_RUN_RPM or more, and the vehicle state lets a layer be made; 3 s of such a state alone until then, which ignition on gives while the
+// KOMBI itself is still starting); cluster-render not answering (not up yet after a boot) tried again this often, this many times a drive; an automatic
 // Show that falls into a fail-safe within this long of its layers coming up (other than the car switching off) turns the setting off
 const AUTO_TICK_MS = 1000;
-const AUTO_SETTLE_MS = 3000;
+const AUTO_SETTLE_MS = 30000;
+const AUTO_RUN_RPM = 400;
 const AUTO_RETRY_MS = 10000;
 const AUTO_TRIES = 6;
 const AUTO_GUARD_MS = 60000;
@@ -68,7 +75,21 @@ const CONNECT_FAIL = /^(cluster-render did not answer|could not connect|the conn
 // (the KOMBI goes dark with the car). cluster-render's own loss guard keeps an app that made it restart twice in 10 min off the display until
 // the next ignition cycle: a `quarantine` event in place of the hello, the same.
 const AUTO_LOST_GRACE_MS = 10000;
+const PANEL_ON = ['shown', 'lingering'];        // 0.25.1: the panel target's states in which our layers are on the display
 const KOMBI_LOST = /^(the KOMBI's display went away|cluster-render keeps Neskuchno off the display)/;
+// 0.25.1: no layer until the KOMBI's display has been up this long: cluster-render's status text says so (`dcsm: Dcsm2 available for 12 s`, its
+// README and src/dcsm2_port.cpp: facts only; another app for this unit waits as long before its first frames), asked once a second. A service
+// that does not say it (the bench, an old one): the panel target's state decides, and a display that came up on this connection waits the same.
+const DISPLAY_UP_S = 30;
+const DISPLAY_ASK_MS = 1000;
+const DISPLAY_REPLY_MS = 5000;
+const DISPLAY_LINE = /^\s*dcsm: Dcsm2 (?:available for (\d+) s|not available)/m;
+// 0.25.1: the layers come in turn. The KOMBI compiles each shader it has not had inside one pass of its renderer, and its watchdog restarts
+// the cluster when a pass takes 1.2 s (cluster-render's README); cluster-render itself lets 16 new ones through at once, which was all of ours.
+// fx: ms between two shaders of the look shown (and the one before must be on the display, `held` ms at most); texts of the text layers every
+// `text` ms (one shader, the first alone); the look is shown once all of it is on the display (`whole` ms at most after the last of it); the
+// other looks' layers from `after` ms later, `rest` ms apart.
+const PACE = { fx: 250, held: 2000, text: 100, texts: 6, whole: 8000, after: 2000, rest: 500 };
 const DEADMAN_KEYS = '0:1 4200:1 5000:0';
 const DEADMAN_SCALE = '0:1,1,1 4200:1,1,1 5000:0,0,0';     // the text layers' deadman: they shrink away (their u_color is the client's)
 const DEADMAN_REARM_MS = 2500;
@@ -136,7 +157,7 @@ const monotonic = () => { const t = process.hrtime(); return t[0] * 1000 + Math.
 class NskEngine {
     /**
      * ctx: { log, settings (kit Settings: get/set/onChange), spec, signals (the kit's, watch only) }
-     * deps (tests): { Client, now, socketPath, tickMs, connectTimeoutMs, limits (signal age limits) }
+     * deps (tests): { Client, now, socketPath, tickMs, connectTimeoutMs, limits (signal age limits), pace (PACE's members; 0 ms: all at once) }
      */
     constructor(ctx, deps) {
         const d = deps || {};
@@ -147,6 +168,7 @@ class NskEngine {
         this.now = d.now || monotonic;
         this.manual = !!d.manual;          // tests: no timer of the engine's own, the test drives _tick, _askStatus, _armDeadman, _autoTick and route.tick
         this.tickMs = d.tickMs || TICK_MS;
+        this.pace = Object.assign({}, PACE, d.pace || {});
         this.connectTimeoutMs = d.connectTimeoutMs || CONNECT_TIMEOUT_MS;
         const cfg = (ctx.spec && ctx.spec.config) || {};
         // NSK_BENCH_SOCKET only counts together with NSK_BENCH=1: the bench's mock; it is never set on the car
@@ -163,10 +185,17 @@ class NskEngine {
         // switches off meanwhile)
         this.auto = { tries: 0, last: 0, readyAt: 0, held: false, retry: false, pending: false, onAt: 0, gaveUp: false, lostAt: 0, lostWhy: '' };
         this.panelUp = false;           // 0.17.1: the panel target was up (a state other than unavailable) on this connection
+        this.panelState = '';           // 0.25.1: its state as last told ('' not told yet), and when it came up on this connection (0: not seen coming)
+        this.panelAt = 0;
+        this.disp = null;               // 0.25.1: waiting for the KOMBI's display before the first layer: { at, replied, said }
+        this.dispUp = null;             // its seconds up as the status text last said (null: it does not say)
+        this.waitTimer = null;
+        this.stage = null;              // 0.25.1: the layers still to come (_stageNext): { t0, at, ref, shownAt }; null: all are made
+        this.building = false;          // the look shown is not whole yet: every layer stays see-through
         this.autoTimer = null;
         this.cr = null;
         this.hello = null;
-        this.refs = [];                 // layer refs in this.layers order
+        this.refs = [];                 // layer refs in this.layers order (0.25.1: 0 for one not made yet)
         this.layers = [];               // the LAYERS entries this scene has (the info plates only with the info block)
         this.texts = [];                // the info block's text layers: { key, ref, text, color }
         this.fontRef = 0;
@@ -175,6 +204,7 @@ class NskEngine {
         this.textOn = false;
         this.assetRefs = {};
         this.layerState = {};
+        this.layerWhy = {};             // 0.25.1: ref -> the reason that came with its state
         this.sent = {};                 // layer name -> { uniform -> the numbers last sent }
         this.rects = {};                // layer name -> the rect last sent ([x, y, w, h])
         this.anim = {};                 // layer ref -> deadman animation id
@@ -241,7 +271,7 @@ class NskEngine {
             }
         }
         this.autoTimer = this._every(() => this._autoTick(), AUTO_TICK_MS);
-        if (this.settings.get('autoShow') === true) this.reason = 'Shows by itself when the car is ready (setting), or press Show';
+        if (this.settings.get('autoShow') === true) this.reason = 'Shows by itself ' + AUTO_SETTLE_MS / 1000 + ' s after the engine starts (setting), or press Show';
         if (!this.manual) this.route.start();
         return this.sig.start().then(() => undefined, (e) => this.log.warn('signals: ' + (e && e.message || e)));
     }
@@ -348,6 +378,9 @@ class NskEngine {
         try {
             this.hello = null;
             this.panelUp = false;
+            this.panelState = '';
+            this.panelAt = 0;
+            this.dispUp = null;
             const cr = new this.Client(this.appId, this.socketPath);
             this.cr = cr;
             // keep the service's hello as it came (the client keeps only parts of it): it goes to the log for the parked test
@@ -393,14 +426,16 @@ class NskEngine {
     /** Anything that is not the user's Hide: drops everything, stays off until the user presses Show. */
     failSafe(reason) {
         this.failCount++;
+        const was = this.state === 'on' && !/^the car is switching off/.test(reason) ? this._sceneText() : '';       // (every drive's own end is no failure)
         this.log.warn('FAIL-SAFE: ' + reason + ' -> all layers dropped, factory cluster restored, staying off');
+        if (was) this.log.info('at the fail-safe: ' + was);
         this._autoFail(reason);
         this._teardown('failed', reason);
     }
 
     // ------------------------------------------------------------------------------------------ the automatic Show (0.17.0)
-    /** Once a second: with the setting on, Show by itself when the car is ready (the vehicle state Show needs, held AUTO_SETTLE_MS; a state
-     *  must have been seen, whatever requireVehicleState says), from off, or from a fail-safe that may be tried again (the car switched off
+    /** Once a second: with the setting on, Show by itself when the car is ready (0.25.1: the engine has run, and the vehicle state is one Show
+     *  needs, for AUTO_SETTLE_MS; a state must have been seen, whatever requireVehicleState says), from off, or from a fail-safe that may be tried again (the car switched off
      *  and on, cluster-render not up yet: AUTO_TRIES a drive, AUTO_RETRY_MS apart); never after the user's Hide until the car is switched
      *  off and on. A clean AUTO_GUARD_MS after its layers came up clears the guard's mark. */
     _autoTick() {
@@ -426,7 +461,13 @@ class NskEngine {
             if (this.settings.get('autoShow') !== true) { A.readyAt = 0; return; }
             if (this.state === 'on' || this.state === 'connecting' || (this.state === 'failed' && !A.retry) || A.held) return;
             if (!this.vs.anySeen() || this.vs.hold()) { A.readyAt = 0; return; }
-            if (!A.readyAt) A.readyAt = now;
+            // 0.25.1: the engine has run in this drive readiness (Auto Start/Stop may have stopped it since); at ignition on alone nothing
+            const rpm = this.sig.sig('rpm'), runs = rpm.valid && rpm.value >= AUTO_RUN_RPM;
+            if (!runs && (!A.readyAt || this.vs.state === 7)) { A.readyAt = 0; return; }
+            if (!A.readyAt) {
+                A.readyAt = now;
+                this.log.info('automatic Show: the engine runs (vehicle state ' + this.vs.text() + '); it shows ' + AUTO_SETTLE_MS / 1000 + ' s from now');
+            }
             if (now - A.readyAt < AUTO_SETTLE_MS || (A.last && now - A.last < AUTO_RETRY_MS)) return;
             if (A.tries >= AUTO_TRIES) {
                 if (!A.gaveUp) { A.gaveUp = true; this.log.warn('automatic Show: ' + AUTO_TRIES + ' tries this drive, cluster-render did not answer; press Show'); }
@@ -494,7 +535,10 @@ class NskEngine {
         if (this.rearm) clearInterval(this.rearm);
         if (this.connectTimer) clearTimeout(this.connectTimer);
         if (this.statusTimer) clearInterval(this.statusTimer);
-        this.timer = this.rearm = this.connectTimer = this.statusTimer = null;
+        if (this.waitTimer) clearInterval(this.waitTimer);
+        this.timer = this.rearm = this.connectTimer = this.statusTimer = this.waitTimer = null;
+        this.disp = this.stage = null;
+        this.building = false;
         this.popup = { last: 0, slot: '', count: 0 };
         this.slotsShown = null;
         this.slotLogs = 0;
@@ -517,7 +561,7 @@ class NskEngine {
             try { this.texts.forEach((t) => { try { cr.drop(t.ref); } catch (e) { /* gone */ } }); } catch (e) { /* gone */ }
             try { if (this.fontRef) cr.drop(this.fontRef); } catch (e) { /* gone */ }
             try { if (this.fontRefM) cr.drop(this.fontRefM); } catch (e) { /* gone */ }
-            try { this.refs.forEach((r) => { try { cr.drop(r); } catch (e) { /* gone */ } }); } catch (e) { /* gone */ }
+            try { this.refs.forEach((r) => { try { if (r) cr.drop(r); } catch (e) { /* gone */ } }); } catch (e) { /* gone */ }
             try { Object.keys(this.assetRefs).forEach((k) => { try { cr.drop(this.assetRefs[k]); } catch (e) { /* gone */ } }); } catch (e) { /* gone */ }
             try { cr.removeAllListeners(); cr.on('error', () => {}); } catch (e) { /* gone */ }
             try { cr.close(); } catch (e) { /* gone */ }
@@ -531,6 +575,7 @@ class NskEngine {
         this.textOn = false;
         this.assetRefs = {};
         this.layerState = {};
+        this.layerWhy = {};
         this.sent = {};
         this.rects = {};
         this.anim = {};
@@ -563,6 +608,49 @@ class NskEngine {
         // 0.19.0, hosting (hello.host_layers, the map window) are used only where the hello offers them. A service whose hello is missing entirely (old / odd build) is not trusted.
         if (!this.hello) return this.failSafe('hello: the service sent no hello we could read');
         if (h.proto !== undefined && Number(h.proto) !== 1) return this.failSafe('hello: protocol ' + h.proto + ', Neskuchno speaks protocol 1');
+        // 0.25.1: no layer yet: first how long the KOMBI's display has been up
+        cr.on('status', (text) => this._onStatus(cr, text));
+        this.reason = 'Connected; asking how long the cluster\'s display has been up';
+        this.disp = { at: this.now(), replied: false, said: '' };
+        this.waitTimer = this._every(() => this._askDisplay(), DISPLAY_ASK_MS);
+        this._askDisplay();
+    }
+
+    /** 0.25.1, once a second while connected without a layer: ask for the status text, which says how long the KOMBI's display has been up. */
+    _askDisplay() {
+        const cr = this.cr, D = this.disp;
+        if (!cr || !D || this.state !== 'connecting') return;
+        if (this.vs.hold()) { this.failSafe('the car is not ready for a new layer any more (vehicle state ' + this.vs.text() + ')'); return; }
+        if (!D.replied && this.now() - D.at >= DISPLAY_REPLY_MS) {       // a service that does not answer it: the panel target's state alone
+            this.log.warn('cluster display: no status reply in ' + DISPLAY_REPLY_MS / 1000 + ' s, going by the panel target (' + (this.panelState || 'not told') + ')');
+            D.replied = true;
+        }
+        if (D.replied && this.dispUp === null) { this._displayStep(cr); if (!this.disp) return; }
+        try { cr.status(); } catch (e) { /* gone */ }
+    }
+
+    /** The seconds the KOMBI's display has been up, as the status text says: -1 not up, null it does not say. */
+    _displayUp(text) {
+        const m = DISPLAY_LINE.exec(text);
+        return !m ? null : m[1] === undefined ? -1 : Number(m[1]);
+    }
+
+    /** Up long enough: the layers. Not yet: say so, and wait. */
+    _displayStep(cr) {
+        const D = this.disp;
+        // not said: the panel target's state; one that came up on this connection counts from then
+        const up = this.dispUp !== null ? this.dispUp : this.panelState === 'unavailable' ? -1 : this.panelAt ? Math.floor((this.now() - this.panelAt) / 1000) : null;
+        if (up !== null && (up < DISPLAY_UP_S || this.panelState === 'unavailable')) {
+            const say = up < 0 || this.panelState === 'unavailable' ? 'not up yet' : 'just up';
+            this.reason = 'Waiting for the cluster\'s display (' + (say === 'not up yet' ? say : 'up ' + up + ' s, ' + DISPLAY_UP_S + ' s needed') + ')';
+            if (D.said !== say) { D.said = say; this.log.info('cluster display: ' + say + (up >= 0 ? ' (' + up + ' s)' : '') + ', no layer until it has been up ' + DISPLAY_UP_S + ' s'); }
+            return;
+        }
+        this.log.info('cluster display: ' + (up === null ? 'the service does not say how long it has been up; panel target ' + (this.panelState || 'not told') : 'up ' + up + ' s') + ', the layers come');
+        if (this.waitTimer) clearInterval(this.waitTimer);
+        this.waitTimer = null;
+        this.disp = null;
+        if (up !== null) this.panelUp = true;        // it is up: from here on its going away is a loss, whatever the target's events said
         try { this._build(cr); } catch (e) { this.failSafe('building the layers failed: ' + (e && e.stack || e)); }
     }
 
@@ -583,6 +671,7 @@ class NskEngine {
         const name = this._nameOf(ref);
         if (this.layerState[ref] !== st) this.log.info('layer ' + (name || ref) + ' ' + st + (reason ? ': ' + reason : ''));
         this.layerState[ref] = st;
+        this.layerWhy[ref] = reason || '';
         if (st === 'error') this.failSafe('layer ' + (name || ref) + ' error: ' + reason);
     }
 
@@ -595,11 +684,17 @@ class NskEngine {
         if (name !== 'panel') return;
         // 0.17.1: the KOMBI's display went away under our layers (it was up on this connection): every layer goes at once. Unavailable
         // before it was ever up (the KOMBI not up yet after a boot) is no failure: the layers wait for it, as at any start
+        const before = this.panelState;
+        this.panelState = st;
         if (st === 'unavailable') {
-            if (this.panelUp && (this.state === 'on' || this.state === 'connecting')) {
+            this.panelAt = 0;
+            if (this.panelUp && this.state === 'on') {        // (0.25.1: while connected without a layer it is no loss of ours: the wait goes on)
                 return this.failSafe('the KOMBI\'s display went away under Neskuchno\'s layers (target panel unavailable' + (reason ? ': ' + reason : '') + ')');
             }
-        } else this.panelUp = true;
+        } else {
+            this.panelUp = true;
+            if (before === 'unavailable') this.panelAt = this.now();
+        }
         // (cluster-render's README: disabled is always 0 in its newer builds; kept for older ones)
         if (disabled) this.failSafe('the panel target is disabled by cluster-render');
     }
@@ -644,24 +739,17 @@ class NskEngine {
         this.sig.showing().catch((e) => this.log.warn('signals: ' + (e && e.message || e)));      // 0.24.0: what is watched only from now on
         this._stepMessages(true);        // BMW's message may be up already
         this._stepModel(this.tickMs);
-        this.refs = [];
-        for (let i = 0; i < this.layers.length; i++) {
-            const L = this.layers[i];
-            const rect = this.model.rect(L.name);
-            const ref = cr.effect({ target: 'panel', klass: 'content', z: L.z || i, x: rect[0], y: rect[1], w: rect[2], h: rect[3], fs: shaders.layers[L.shader].fs });
-            if (!ref) return this.failSafe('the ' + L.name + ' layer was refused by the client');
-            this.refs.push(ref);
-            Object.keys(L.samplers).forEach((s) => cr.bind(ref, s, this.assetRefs[L.samplers[s]]));
-            this.rects[L.name] = rect.slice();
-        }
+        this.refs = this.layers.map(() => 0);
         this.sent = {};
         this.layers.forEach((L) => { this.sent[L.name] = {}; });
-        this._pushUniforms(true);
-        this.refs.forEach((ref) => cr.uniform(ref, 'u_a', [1]));     // u_a is 0 until it is set: every layer is opaque only from here
-        if (this.textOn && !this._buildInfo(cr)) return undefined;
-        this._startup();
-        if (this._deadmanWanted()) this._armDeadman(true);
-        else { this.deadman.user = true; this.log.info('the render-side deadman is off in the settings'); }
+        this.texts = [];
+        if (this.textOn && !this._makeFonts(cr)) return undefined;
+        // 0.25.1: the layers in turn, the look shown first and see-through until it is whole (with no pace, in a test, all of it here)
+        this.building = true;
+        if (this.pace.fx > 0) this.model.vis = 0;
+        this.stage = { t0: this.now(), at: this.now(), ref: 0, shownAt: 0 };
+        this._stageNext(this.now());
+        if (this.cr !== cr) return undefined;             // refused: the fail-safe is done
         this.state = 'on';
         this.reason = 'Showing';
         this._autoOn();                 // 0.17.0: an automatic Show's layers are up: the guard watches it
@@ -669,32 +757,137 @@ class NskEngine {
         this.timer = this._every(() => this._tick(), this.tickMs);
         // (0.19.0: asked for whatever the settings say: the map window needs it, and may be turned on while showing)
         {
-            cr.on('status', (text) => this._onStatus(cr, text));
             this.unanswered = 0;
             this.answered = false;
             this.statusTimer = this._every(() => this._askStatus(), STATUS_MS);
             this._askStatus();              // at once: a pop-up of BMW's may be up already
         }
-        this.log.info('Neskuchno on the cluster: ' + this.layers.length + ' layers, 2 assets' + (this.textOn ? ', ' + this.texts.length + ' text layers and 2 fonts' : ', no text layers (the service draws none)')
-            + (this.infoOn ? ', the info block' : ', no info block (' + (this.settings.get('info') === false ? 'off in the settings' : 'the service draws no text layers') + ')') + ', mode ' + this.model.mode);
+        this.log.info('Neskuchno on the cluster: ' + this.layers.length + ' layers, 2 assets' + (this.textOn ? ', ' + this.model.slots().length + ' text layers and 2 fonts' : ', no text layers (the service draws none)')
+            + (this.infoOn ? ', the info block' : ', no info block (' + (this.settings.get('info') === false ? 'off in the settings' : 'the service draws no text layers') + ')') + ', mode ' + this.model.mode + (this.stage ? '; they come in turn' : ''));
     }
 
-    /** The text layers' two fonts (one R8 atlas each: the info block's, the M look's numerals and words) and the text layers, over the effect
-     *  layers. false: the client refused one (fail-safe done). */
-    _buildInfo(cr) {
+    // ------------------------------------------------------------------------------------------ the layers in turn (0.25.1)
+    /** Does the look shown draw in this layer now (a layer no look of the moment uses is a 1 px rectangle)? BMW's own messages' always. */
+    _inLook(L) { const r = this.model.rect(L.name); return L.name === 'msg' || r[2] * r[3] > 1; }
+
+    /** The next layer to make: of the look shown (a change of look counts at once), or any other. -1: none. */
+    _nextLayer(look) {
+        for (let i = 0; i < this.layers.length; i++) if (!this.refs[i] && (!look || this._inLook(this.layers[i]))) return i;
+        return -1;
+    }
+
+    /** Is the layer on the display, or has nothing to show yet (an empty text)? Not while it waits for its turn, its shader or what it samples. */
+    _settledLayer(ref) {
+        const st = this.layerState[ref];
+        return !!st && st !== 'waiting' && !(st === 'stalled' && /asset|atlas|font/.test(this.layerWhy[ref]));
+    }
+
+    /** May the next piece come: `gap` ms after the last, which the display must show by now (`held` ms later at the latest: a service that does not
+     *  say it). While the panel target itself is not on the display (BMW's content or another app holds it, the KOMBI's display is not up) nothing
+     *  more is sent after the first layer: what waits there would reach the KOMBI at once later. */
+    _mayCome(now, gap) {
+        const S = this.stage, P = this.pace;
+        if (!S.ref) return true;
+        if (now - S.at < gap) return false;
+        if (this._settledLayer(S.ref)) return true;
+        if (this.panelState && PANEL_ON.indexOf(this.panelState) < 0) { S.at = now - gap; return false; }
+        return now - S.at >= P.held;
+    }
+
+    /** Each tick while layers are still to come: the look's layers one by one, then the words, then the whole look at once; the rest after it. */
+    _stageNext(now) {
+        const P = this.pace;
+        for (;;) {
+            const S = this.stage;
+            if (!S) return;
+            let i = this._nextLayer(true);
+            if (i >= 0) {
+                if (!this._mayCome(now, P.fx)) return;
+                if (!this._makeLayer(i)) return;
+                S.at = now; S.ref = this.refs[i];
+                continue;
+            }
+            if (this.textOn && this.texts.length < this.model.slots().length) {
+                if (!this._mayCome(now, P.text)) return;
+                if (!this._makeTexts(this.texts.length ? P.texts : 1)) return;
+                S.at = now; S.ref = this.texts[this.texts.length - 1].ref;
+                continue;
+            }
+            if (this.building) {
+                const late = this.refs.concat(this.texts.map((t) => t.ref)).filter((ref) => ref && !this._settledLayer(ref)).length;
+                const off = this.panelState && PANEL_ON.indexOf(this.panelState) < 0;
+                if (P.whole > 0 && late && (off || now - S.at < P.whole)) return;
+                this._reveal(now, late);
+                continue;
+            }
+            i = this._nextLayer(false);
+            if (i < 0) {
+                this.log.info('layers: all made ' + ((now - S.t0) / 1000).toFixed(1) + ' s after the first');
+                this.stage = null;
+                return;
+            }
+            if (now - S.shownAt < P.after || !this._mayCome(now, P.rest)) return;
+            if (!this._makeLayer(i)) return;
+            S.at = now; S.ref = this.refs[i];
+        }
+    }
+
+    /** The look shown is whole: it comes over BMW's own cluster at once, with the start-up animation and the deadman. */
+    _reveal(now, late) {
+        const S = this.stage, n = this.refs.filter((r) => r).length;
+        this.building = false;
+        S.shownAt = now;
+        this.refs.forEach((ref) => { if (ref) this.cr.uniform(ref, 'u_a', [1]); });     // u_a is 0 until it is set: every layer is opaque only from here
+        this._startup();
+        if (this._deadmanWanted()) this._armDeadman(true);
+        else { this.deadman.user = true; this.log.info('the render-side deadman is off in the settings'); }
+        this.log.info('layers: the look is whole ' + ((now - S.t0) / 1000).toFixed(1) + ' s after the first (mode ' + this.model.mode + ', ' + n + ' layers + ' + this.texts.length + ' text)'
+            + (late ? '; ' + late + ' not on the display yet' : ''));
+    }
+
+    /** One effect layer, with its uniforms (u_a stays 0 until the look is whole). false: refused (fail-safe done). */
+    _makeLayer(i) {
+        const cr = this.cr, L = this.layers[i], rect = this.model.rect(L.name);
+        const ref = cr.effect({ target: 'panel', klass: 'content', z: L.z || i, x: rect[0], y: rect[1], w: rect[2], h: rect[3], fs: shaders.layers[L.shader].fs });
+        if (!ref) { this.failSafe('the ' + L.name + ' layer was refused by the client'); return false; }
+        this.refs[i] = ref;
+        Object.keys(L.samplers).forEach((s) => cr.bind(ref, s, this.assetRefs[L.samplers[s]]));
+        this.rects[L.name] = rect.slice();
+        this._pushLayer(i, true);
+        if (!this.building) {
+            cr.uniform(ref, 'u_a', [1]);
+            if (this.deadman.armed && this.deadman.ok) this._armLayer(ref);
+        }
+        return true;
+    }
+
+    /** What the scene is now, for the log line beside a fail-safe (0.25.1: the KOMBI's loss on Jan 1 2027 left no word of it). */
+    _sceneText() {
+        const S = this.stage, made = this.refs.filter((r) => r).length;
+        return 'look ' + this.model.mode + ', ' + made + ' of ' + this.layers.length + ' layers + ' + this.texts.length + ' text made' + (this.building ? ', the look not whole yet' : S ? ', the other looks\' to come' : '')
+            + ', ' + this.frames + ' frames, ' + this.messages + ' messages, panel target ' + (this.panelState || 'not told') + ', the cluster\'s display ' + (this.dispUp === null ? 'up time not said' : this.dispUp < 0 ? 'not up' : 'up ' + this.dispUp + ' s')
+            + ', vehicle state ' + this.vs.text() + ' | ' + this.signalsLine();
+    }
+
+    /** The text layers' two fonts (one R8 atlas each: the info block's, the M look's numerals and words). false: the client refused one (fail-safe done). */
+    _makeFonts(cr) {
         this.fontRef = cr.font({ target: 'panel', w: textfont.w, h: textfont.h, pixels: textfont.bytes(), line: textfont.line, glyphs: textfont.glyphs, sdf: textfont.sdf });
         if (!this.fontRef) { this.failSafe('the info block\'s font was refused by the client'); return false; }
         this.fontRefM = cr.font({ target: 'panel', w: textfontM.w, h: textfontM.h, pixels: textfontM.bytes(), line: textfontM.line, glyphs: textfontM.glyphs, sdf: textfontM.sdf });
         if (!this.fontRefM) { this.failSafe('the M look\'s font was refused by the client'); return false; }
-        const slots = this.model.slots();
-        const inf = this.model.info(slots);
-        this.texts = [];
-        for (let i = 0; i < slots.length; i++) {
+        return true;
+    }
+
+    /** The next n text layers, over the effect layers. false: the client refused one (fail-safe done). */
+    _makeTexts(n) {
+        const cr = this.cr, slots = this.model.slots(), inf = this.model.info(slots), from = this.texts.length;
+        for (let i = from; i < Math.min(slots.length, from + n); i++) {
             const sl = slots[i], v = inf[sl.key] || { text: '', color: [0, 0, 0, 0] };
             const ref = cr.text({ target: 'panel', klass: 'content', z: sl.key === 'cc' ? MSG_Z : this.layers.length + i, x: sl.x, y: sl.y, w: sl.w, h: sl.h, font: sl.font === 'm' ? this.fontRefM : this.fontRef,
                 max: sl.max, align: sl.align, spacing: sl.spacing, size: 0, color: v.color, text: v.text });
             if (!ref) { this.failSafe('the info block\'s ' + sl.key + ' text layer was refused by the client'); return false; }
             this.texts.push({ key: sl.key, ref: ref, text: v.text, color: v.color.slice(), rect: [sl.x, sl.y, sl.w, sl.h], align: sl.align, spacing: sl.spacing });
+            if (!this.building && this.deadman.armed && this.deadman.ok) this._armLayer(ref, true);
         }
         return true;
     }
@@ -732,6 +925,19 @@ class NskEngine {
      */
     _onStatus(cr, text) {
         if (this.cr !== cr || typeof text !== 'string') return;
+        // 0.25.1: how long the KOMBI's display has been up; less than before: it went and came back meanwhile, whatever the target's events said
+        const up = this._displayUp(text), was = this.dispUp;
+        this.dispUp = up;
+        if (this.state === 'connecting') {
+            if (!this.disp) return;
+            this.disp.replied = true;
+            this._displayStep(cr);
+            return;
+        }
+        if (was !== null && was >= 0 && up !== null && up < was - 2) {
+            this.failSafe('the KOMBI\'s display went away under Neskuchno\'s layers (' + (up < 0 ? 'its display service is not available' : 'it came back ' + up + ' s ago') + ')');
+            return;
+        }
         this.unanswered = 0;
         this.answered = true;
         this.map.onStatus(text);
@@ -808,8 +1014,9 @@ class NskEngine {
         const cr = this.cr;
         if (!cr) return;
         this.refs.forEach((ref) => {
+            if (!ref) return;
             if (this.anim[ref]) { try { cr.stop(ref, this.anim[ref]); } catch (e) { /* gone */ } }
-            try { cr.uniform(ref, 'u_a', [1]); } catch (e) { /* gone */ }
+            if (!this.building) { try { cr.uniform(ref, 'u_a', [1]); } catch (e) { /* gone */ } }
         });
         this.texts.forEach((t) => { if (this.anim[t.ref]) { try { cr.stop(t.ref, this.anim[t.ref]); } catch (e) { /* gone */ } } });
         this.anim = {};
@@ -817,7 +1024,7 @@ class NskEngine {
 
     /** 0.19.1: the deadman's setting changed while the layers are up (until then it took the next Show). */
     _deadmanSetting() {
-        if (this.state !== 'on') return;
+        if (this.state !== 'on' || this.building) return;         // (0.25.1: not whole yet: _reveal looks at the setting)
         if (!this._deadmanWanted() && this.deadman.armed) {
             if (this.rearm) clearInterval(this.rearm);
             this.rearm = null;
@@ -832,20 +1039,18 @@ class NskEngine {
     _armDeadman(first) {
         const cr = this.cr;
         if (!cr) return;
-        this.refs.forEach((ref) => {
-            if (!this.deadman.ok) return;
-            const id = cr.animate(ref, { property: 'uniform', name: 'u_a', keys: DEADMAN_KEYS, loop: false, anim: this.anim[ref] || 0 });
-            if (id) this.anim[ref] = id;
-        });
-        this.texts.forEach((t) => {
-            if (!this.deadman.ok) return;
-            const id = cr.animate(t.ref, { property: 'scale', keys: DEADMAN_SCALE, loop: false, anim: this.anim[t.ref] || 0 });
-            if (id) this.anim[t.ref] = id;
-        });
+        this.refs.forEach((ref) => { if (ref && this.deadman.ok) this._armLayer(ref); });
+        this.texts.forEach((t) => { if (this.deadman.ok) this._armLayer(t.ref, true); });
         this.deadman.armed = true;
         if (first) {
             this.rearm = this._every(() => { try { if (this.state === 'on') this._armDeadman(false); } catch (e) { this.log.warn('deadman: ' + (e && e.message || e)); } }, DEADMAN_REARM_MS);
         }
+    }
+
+    _armLayer(ref, text) {
+        const id = this.cr.animate(ref, text ? { property: 'scale', keys: DEADMAN_SCALE, loop: false, anim: this.anim[ref] || 0 }
+            : { property: 'uniform', name: 'u_a', keys: DEADMAN_KEYS, loop: false, anim: this.anim[ref] || 0 });
+        if (id) this.anim[ref] = id;
     }
 
     /** The start-up animation: a needle sweep only at a verified standstill in P; otherwise a plain fade-in. */
@@ -859,7 +1064,7 @@ class NskEngine {
 
     /** Replay button (a setting): only when parked; otherwise refused. */
     replayStartup() {
-        if (this.state !== 'on') { this.log.info('replay start-up: not shown'); return false; }
+        if (this.state !== 'on' || this.building) { this.log.info('replay start-up: not shown'); return false; }
         const i = this.sig.read();
         if (!this._standstill(i)) { this.log.info('replay start-up refused: not verified parked (speed 0, P)'); return false; }
         this.model.startupStart(true);
@@ -877,7 +1082,7 @@ class NskEngine {
      *  nothing of BMW's to give way to (our layers are see-through then: a map left under them would lie over BMW's pop-up). Both ways at once:
      *  the window closes in the frame the map goes. */
     _stepMap() {
-        const cr = this.cr, on = this.settings.get('mapWindow') === true && !!cr.hostLayers && this.infoOn && !this._givingWay() && this.model.mapFits();
+        const cr = this.cr, on = this.settings.get('mapWindow') === true && !!cr.hostLayers && this.infoOn && !this.building && !this._givingWay() && this.model.mapFits();
         this.map.step(on, this.sig.read().speed);
         this.model.mapWindow(on && this.map.open());
     }
@@ -917,9 +1122,10 @@ class NskEngine {
             if (tk.n > 1) { tk.gapMax = Math.max(tk.gapMax, gap); if (gap > 50) tk.over50++; if (gap > 100) tk.over100++; }
             if (this.vs.drop()) return this.failSafe('the car is switching off (vehicle state ' + this.vs.text() + ')');
             this._stepMessages(false);
-            this.model.giveWay(this._givingWay());
+            this.model.giveWay(this._givingWay() || this.building);
             this._stepMap();
             this._stepModel(dt);
+            if (this.stage) { this._stageNext(t); if (this.state !== 'on') return; }        // 0.25.1: the next layer, if it is its turn
             this._logWord();
             this._pushUniforms(false);
             this._pushInfo();
@@ -936,30 +1142,31 @@ class NskEngine {
     _pushUniforms(force) {
         const cr = this.cr;
         if (!cr) return;
+        for (let i = 0; i < this.layers.length; i++) if (this.refs[i]) this._pushLayer(i, force);
+    }
+
+    _pushLayer(i, force) {
         // 0.16.2: compared as numbers, the declared names looked up once per shader: about 2 MB a second less garbage for Node 8's collector
         // (its pauses stop every bar), the same messages
-        for (let i = 0; i < this.layers.length; i++) {
-            const L = this.layers[i], ref = this.refs[i];
-            if (!ref) continue;
-            const u = this.model.uniforms(L.name), sendable = sendableOf(L.shader), sent = this.sent[L.name];
-            const rect = this.model.rect(L.name), was = this.rects[L.name];
-            if (!was || was[0] !== rect[0] || was[1] !== rect[1] || was[2] !== rect[2] || was[3] !== rect[3]) {
-                this.rects[L.name] = rect.slice();
-                cr.set(ref, { x: rect[0], y: rect[1], w: rect[2], h: rect[3] });
-                this.messages++;
-                delete sent.u_box;
-            }
-            for (const name in u) {
-                if (!sendable[name]) continue;           // a name the shader does not declare (or a sampler) is not sent
-                const v = u[name], old = sent[name];
-                let same = !force && !!old && old.length === v.length;
-                for (let k = 0; same && k < v.length; k++) same = old[k] === q3(v[k]);
-                if (same) continue;
-                const vals = v.map(q3);
-                sent[name] = vals;
-                cr.uniform(ref, name, vals);
-                this.messages++;
-            }
+        const cr = this.cr, L = this.layers[i], ref = this.refs[i];
+        const u = this.model.uniforms(L.name), sendable = sendableOf(L.shader), sent = this.sent[L.name];
+        const rect = this.model.rect(L.name), was = this.rects[L.name];
+        if (!was || was[0] !== rect[0] || was[1] !== rect[1] || was[2] !== rect[2] || was[3] !== rect[3]) {
+            this.rects[L.name] = rect.slice();
+            cr.set(ref, { x: rect[0], y: rect[1], w: rect[2], h: rect[3] });
+            this.messages++;
+            delete sent.u_box;
+        }
+        for (const name in u) {
+            if (!sendable[name]) continue;           // a name the shader does not declare (or a sampler) is not sent
+            const v = u[name], old = sent[name];
+            let same = !force && !!old && old.length === v.length;
+            for (let k = 0; same && k < v.length; k++) same = old[k] === q3(v[k]);
+            if (same) continue;
+            const vals = v.map(q3);
+            sent[name] = vals;
+            cr.uniform(ref, name, vals);
+            this.messages++;
         }
     }
 
@@ -972,7 +1179,7 @@ class NskEngine {
         const sig = this.sig;
         const bad = ['rpm', 'speed'].filter((k) => !sig.sig(k).valid);
         return 'SHOWING ' + m.mode + (this.settings.get('modeSource') === 'manual' ? ' (manual)' : ' (follows the car)') +
-            (bad.length ? ' | no data: ' + bad.join(', ') : '') + (this.deadman.ok ? '' : ' | deadman unavailable') + (this._givingWay() ? ' | giving way to ' + (this.ccAside ? 'a message of BMW\'s' : ASSIST_SLOTS.indexOf(this.popup.slot) >= 0 ? 'BMW\'s assisted driving view' : 'a BMW pop-up') : '') + (this.cc.proven() ? '' : ' | BMW\'s messages: none read from this car yet') + (this.infoOn ? '' : ' | no info block' + (this.settings.get('info') === false ? ' (off)' : this.textOn ? ' (from the next Show)' : ' (no text layers)')) +
+            (bad.length ? ' | no data: ' + bad.join(', ') : '') + (this.building ? ' | its layers are coming (BMW\'s own cluster until the look is whole)' : '') + (this.deadman.ok ? '' : ' | deadman unavailable') + (this._givingWay() ? ' | giving way to ' + (this.ccAside ? 'a message of BMW\'s' : ASSIST_SLOTS.indexOf(this.popup.slot) >= 0 ? 'BMW\'s assisted driving view' : 'a BMW pop-up') : '') + (this.cc.proven() ? '' : ' | BMW\'s messages: none read from this car yet') + (this.infoOn ? '' : ' | no info block' + (this.settings.get('info') === false ? ' (off)' : this.textOn ? ' (from the next Show)' : ' (no text layers)')) +
             (Object.keys(this.layerState).some((r) => this.layerState[r] !== 'shown') ? ' | layers: ' + Object.keys(this.layerState).filter((r) => this.layerState[r] !== 'shown').map((r) => (this._nameOf(Number(r)) || r) + '=' + this.layerState[r]).join(' ') : '');
     }
 

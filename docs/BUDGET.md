@@ -88,10 +88,13 @@ Counted at the mock socket with a fake clock at the engine's real tick. A unifor
 |---|---|---|
 | Steady cruise (nothing changes) | 0 | 0 |
 | Driving: rpm and speed change every tick | 45 | 2655 |
-| Worst case: rpm, speed and both temperatures change every tick | 198 | 10908 |
-| A mode change (about 1.1 s, one look's layers fade into the other's) | 121 | 8378 |
+| Worst case: rpm, speed and both temperatures change every tick | 198 | 10939 |
+| A mode change (about 1.1 s, one look's layers fade into the other's) | 121 | 8381 |
 | BMW shows a message: its card comes onto the look (half a second, 34 messages in all) | 69 | 5612 |
-| The first 3 s after Show (start-up animation) | 258 | 20939 |
+| The first 3 s after Show (start-up animation) | 258 | 20951 |
+
+Counted with every layer there from the start. On the car (0.25.1) they come in turn: the look shown first, one shader at most every 0.25 s, its words after
+them, the whole look at once after about 2 to 3.3 s on the bench; the other looks' layers one every half second, all there after 8 to 9.3 s.
 
 The deadman re-arms its animations every 2.5 s (64 small messages with the info block, 6 without).
 

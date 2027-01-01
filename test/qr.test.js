@@ -262,6 +262,20 @@ test('a fail-safe\'s reason is a key line (0.19.1), the first of them; the end o
     assert.ok(/^FAIL-SAFE: layer isrev error/.test(LogQR.keyRows(new Canvas(1600, 520), k).rows[0].text));
 });
 
+test('what was on the cluster at a fail-safe and how its layers came are key lines (0.25.1), on the first screen; no row without them', () => {
+    const li = [at('21:47:56', 'at the fail-safe: look WHITE, 15 of 15 layers + 49 text made, 2100 frames, 5200 messages, panel target unavailable, the cluster\'s display up 130 s, vehicle state 10 (FAHREN) | rpm 820, speed 0'),
+        at('21:47:56', 'FAIL-SAFE: the KOMBI\'s display went away under Neskuchno\'s layers (target panel unavailable) -> all layers dropped, factory cluster restored, staying off', 'WARN'),
+        at('21:46:55', 'layers: all made 8.5 s after the first'), at('21:46:49', 'layers: the look is whole 2.8 s after the first (mode WHITE, 7 layers + 49 text)'),
+        at('21:46:46', 'cluster display: up 61 s, the layers come'), at('21:46:10', 'cluster display: just up (25 s), no layer until it has been up 30 s')];
+    const k = LogQR.keyLines(li.concat(KEYLOG)), by = {};
+    k.forEach((g) => { by[g.name] = g.items.map((i) => i.time); });
+    assert.deepStrictEqual(by.layers, ['21:46:55', '21:46:49', '21:46:46']);
+    assert.deepStrictEqual(by['at the fail-safe'], ['21:47:56']);
+    const text = (l) => LogQR.keyRows(new Canvas(1600, 520), LogQR.keyLines(l)).rows.map((r) => r.text).join('');
+    ['look WHITE, 15 of 15 layers', 'display up 130 s', 'all made 8.5 s', 'whole 2.8 s', 'up 61 s'].forEach((w) => assert.ok(text(li.concat(KEYLOG)).indexOf(w) >= 0, 'on the screen: ' + w));
+    assert.ok(!/cluster display|layers: |at the fail-safe/.test(text(KEYLOG)), 'quiet: no row before a first Show');
+});
+
 test('the fuel counter\'s lines are key lines (0.22.0): its raw value and its litres against the trip computer\'s; no row without them', () => {
     const li = [at('18:52:00', 'fuel counter: over 20 km 1.81 l by the counter (a step a microlitre), 1.80 l by the trip computer (+-0.23)'),
         at('18:42:00', 'fuel counter: over 10 km 0.91 l by the counter (a step a microlitre), 0.90 l by the trip computer (+-0.20)'), at('18:30:00', 'fuel counter: raw {"injectionVolumeFuelEngine":1234,"oilTemperature":138}')];

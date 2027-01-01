@@ -19,7 +19,7 @@ async function setup(o) {
     await mock.start();
     const log = H.makeLog(), settings = H.makeSettings(Object.assign({}, HZ, x.settings)), sig = H.makeSignals(), clock = { t: 1000000 };
     const eng = new NskEngine({ log: log, settings: settings, signals: sig, spec: { id: 'neskuchno', config: {} } },
-        { socketPath: mock.path, now: () => clock.t, tickMs: 2000000000 });
+        { socketPath: mock.path, now: () => clock.t, tickMs: 2000000000, pace: H.ALL_AT_ONCE });
     await eng.start();
     const f = { mock, log, settings, sig, clock, eng, kmh: 0 };
     const reply = () => new Promise((res) => { const t = setTimeout(res, 500); eng.cr.once('status', () => { clearTimeout(t); res(); }); eng.cr.status(); });

@@ -7,7 +7,7 @@ cluster-render (the cluster service of the idrive-apps project) and installed by
 
 > **Unofficial.** An independent hobby project, not affiliated with, endorsed by or connected to BMW AG. BMW and the names of its models are trademarks of their owners and are used here only to say which car this is for.
 
-> **Status: 0.25.0, this version not verified on a car** (0.24.0 was: Dec 29 2026, the owner's word). Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
+> **Status: 0.25.1, this version not verified on a car** (0.24.0 was: Dec 29 2026, the owner's word; **under 0.25.0 the whole cluster restarted once, Jan 1 2027, the cause not known**). Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
 > a software WebGL renderer that draws the app's real shaders. The pictures in `preview/` are not photos of a car. What must be checked on the car, and in what
 > order, is in [docs/PARKED_TEST_PLAN.md](docs/PARKED_TEST_PLAN.md). Read [docs/SAFETY.md](docs/SAFETY.md) before the first Show.
 >
@@ -100,14 +100,14 @@ You need cluster-render **0.8.18 or newer** and mgu Store.
 1. In mgu Store add a source with this repository (or put the folder in a repository of your own and add that).
 2. Install **Neskuchno**. The Store builds it on the car with the real `oap-sdk`. This machine has no `oap-sdk`, so no package is shipped: the repository
    is the source, in the layout the kit expects (`mgu-repo.json`, `apps/neskuchno/`, `shared/`, `kit/`).
-3. Open the app. It starts **OFF** after every boot (0.17.0: unless the setting **Show by itself** is on, off by default: then it shows once the car is
-   ready, again after the car was switched off and on, never after your Hide until then; a failure turns the setting off again). **Show** draws Neskuchno on the cluster, **Hide** gives BMW's own cluster back at once, a tap on a look's
+3. Open the app. It starts **OFF** after every boot (0.17.0: unless the setting **Show by itself** is on, off by default: then it shows 30 s after
+   the engine starts (0.25.1), again after the car was switched off and on, never after your Hide until then; a failure turns the setting off again). **Show** draws Neskuchno on the cluster, **Hide** gives BMW's own cluster back at once, a tap on a look's
    picture chooses it (AUTO or one of the eight; **Mode** goes round them where taps do not reach the page), **All settings** has the rest.
 
 Then follow `docs/PARKED_TEST_PLAN.md`, parked, before using it on the road.
 
 ### Settings
-Show by itself whenever the car is ready (0.17.0, off by default), mode follows (car / my choice), my look, design, day / night (auto / day / night), brightness (40-100 %),
+Show by itself 30 s after the engine starts (0.17.0, off by default; 0.25.1: 30 s, the engine), mode follows (car / my choice), my look, design, day / night (auto / day / night), brightness (40-100 %),
 tachometer maximum (6000 / 7000 / 8000), redline (advisory) 5500-7000, predictive redline, the warm-up line, the widgets with the route card and the map,
 the BC button turns the widget's pages (0.9.4), the route card (0.9.10), HORIZON's map (0.19.0, experimental, off by default), give way to BMW's pop-ups and to its
 assisted driving view (0.9.0), the shift cue's margin (ID8 SPORT), play the start-up now (parked only), the render-side deadman, wait for the vehicle state. The defaults are the safe ones.
@@ -115,7 +115,8 @@ assisted driving view (0.9.0), the shift cue's margin (ID8 SPORT), play the star
 ## How it works
 
 - `shared/nsk_engine.js` connects to the cluster-render socket only when you press Show, checks the service's `hello` (iDrive 7, a 1920x720 panel, protocol 1),
-  then creates 4 small assets and 2 fonts, 15 effect layers and 49 text layers (6 effect layers on a service without text layers), and pushes changed uniforms at up to 30 Hz.
+  waits until the KOMBI's display has been up 30 s, then creates 4 small assets and 2 fonts, 15 effect layers and 49 text layers (6 effect layers on a service without text
+  layers), in turn since 0.25.1: the look shown first, see-through until it is whole. It pushes changed uniforms at up to 30 Hz.
   Anything unexpected drops everything and stays off (`failSafe`); since 0.17.1 also the KOMBI's display going away under its layers (the KOMBI
   restarting: cluster-render maps the same layers again when it is back), which also turns the automatic Show off.
 - `shared/nsk_model.js` is pure: drive mode, readings and clock in, uniforms out. `shared/nsk_signals.js` reads six interfaces through the kit's
