@@ -30,7 +30,32 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
-Dec 29 2026 (0.25.0, on the bench only): **WHITE, a new look after the owner's three photos** (the owner: "make a new cluster", with photos of a white-faced
+Jan 1 2027 (0.25.1, on the bench only): **shown by itself later, the layers in turn** (the owner: "yes, do 0.25.1", after the KOMBI restarted under 0.25.0, below)
+- **What the car showed with 0.25.0** (the owner's words, three photos of a fault scanner and one of the Log's key lines; WHITE chosen, `Show by itself` on):
+  - First: the owner got in and the cluster was black at once. `autoShow` stayed on, so Neskuchno saw no loss then; whether BMW's strip at the bottom showed is not known.
+  - The next time WHITE was on already, went off while running and **the whole cluster restarted**. The log: 21:47:56 `target panel unavailable: display service not
+    available`, about 70 s after the Show; every layer dropped, `autoShow` turned off at 21:48:07, as 0.17.1 made it. The stored faults read a minute later: KOMBI
+    E10603 (its Ethernet link was reset), the head unit's E1C600 and E1C602 (poor signal on its Ethernet link), among others.
+  - **The cause is not known.** The same fault and the same kind of drop are reported for this generation without Neskuchno too (a map on the cluster, 10 s to 2 min after
+    it came on). WHITE is not heavy by our measures: about 70 messages a second while driving (M 38, POKER 109), its drawing cost that of M. What did stand out: the
+    automatic Show came 4 s after ignition on, while the KOMBI itself may still be starting, and all 16 shaders (some 42 000 tokens) went to it at once; cluster-render's
+    README: the KOMBI compiles new shaders inside one pass of its renderer, and a pass of 1.2 s restarts the cluster. 0.25.1 takes both out. **It is not a proven fix.**
+- **The automatic Show waits for the engine:** 30 s after it has started (400 rpm or more, in a vehicle state that lets a layer be made), not 3 s after ignition on. Ignition
+  on alone never shows; an engine stopped by Auto Start/Stop meanwhile does not start the count anew. No rpm from the car: no automatic Show. The setting's words say it.
+- **No layer before the KOMBI's display has been up 30 s**, whoever pressed Show: cluster-render's status text says for how long (`dcsm: Dcsm2 available for 12 s`). Until then
+  the page says `Waiting for the cluster's display (up 12 s, 30 s needed)`. A service that does not say it: the panel target's state decides.
+- **The layers come in turn.** First those of the look shown, one shader at most every 0.25 s and not before the display shows the one before, then its words; all of it see-through
+  over BMW's own cluster until the look is whole, then it comes at once with the start-up animation: 2 to 3.3 s after the first layer on the bench. The other looks' layers one
+  every half second after that, all there after 8 to 9.3 s. Another look picked meanwhile has its own first. While the panel is not ours (a pop-up of BMW's) nothing more is sent.
+- **The KOMBI's display gone is also seen in its up time:** it fell, or is not there any more, though no event said so: every layer dropped, the automatic Show off, as 0.17.1.
+- A fail-safe now writes down what was on the cluster: the look, the layers made, the frames and messages so far, how long the display had been up, the signals.
+- ID8 SPORT's drive mode word had a text layer that began 29 px left of the panel (since 0.20.0). The bench refused it when ID8 SPORT was the first look shown; cluster-render's
+  source takes it. Now 232 px wide round the same middle: the word stands where it stood.
+- **The looks draw as in 0.25.0:** every number of its 113 scenes and 112 mid-change ones is the same but for that one layer's box; no shader changed. No new layer or signal.
+- **Also shown on the car:** 0.24.0 (Dec 29 2026, the owner: "checked it on the car, everything works as it should"; no photo or log).
+- **Not seen on this car:** test plan step 46.
+
+Dec 29 2026 (0.25.0, on the bench only; on the car Jan 1 2027: above): **WHITE, a new look after the owner's three photos** (the owner: "make a new cluster", with photos of a white-faced
 M cluster: whole by day, its rev counter close up, its red state). By hand only; needs the service's text layers (without them M shows).
 - **Two round white dials with needles.** Left: the speed, 0 to 120 by 20, then by 30 to 270. Right: the rpm, 0 to 8, amber over the last 1000 rpm before the
   predicted limit and red from it (both move with the limit: lower on cold oil), the rim slotted at every 500 rpm. In each foot a small gauge: the fuel (E, 1/2, F)

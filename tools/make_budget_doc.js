@@ -94,6 +94,9 @@ async function build() {
     row('BMW shows a message: its card comes onto the look (half a second, ' + traffic.message.messages + ' messages in all)', traffic.message);
     row('The first 3 s after Show (start-up animation)', traffic.startup);
     P();
+    P('Counted with every layer there from the start. On the car (0.25.1) they come in turn: the look shown first, one shader at most every 0.25 s, its words after');
+    P('them, the whole look at once after about 2 to 3.3 s on the bench; the other looks\' layers one every half second, all there after 8 to 9.3 s.');
+    P();
     P('The deadman re-arms its animations every 2.5 s (' + (LT.length + nText) + ' small messages with the info block, ' + L.filter((l) => !l.info && !l.text).length + ' without).');
     P();
     P('## Memory and CPU of the app (not measured)');

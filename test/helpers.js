@@ -117,4 +117,7 @@ function makeSignals() {
     return s;
 }
 
-module.exports = { ROOT, APP, sleep, waitFor, sockPath, makeLog, makeSettings, makeSignals };
+// 0.25.1: on the car the layers come in turn (nsk_engine.js _stageNext); a test or a measure of the scene itself has them all at once: no pace
+const ALL_AT_ONCE = { fx: 0, held: 0, text: 0, texts: 99, whole: 0, after: 0, rest: 0 };
+
+module.exports = { ALL_AT_ONCE, ROOT, APP, sleep, waitFor, sockPath, makeLog, makeSettings, makeSignals };

@@ -1267,7 +1267,7 @@ const X_AT = {
     id8: { drv: [960, 180], dcap: 18, wrm: [960, 425], wcap: 15,        // 0.9.0: over the speed; under it (Dec 6 2026: larger)
         rd: [ID8_GEAR[0], 382, 15] },                                     // 0.9.11: OFF / READY (bstL) under the gear (0.9.12: beside the speed)
     // ID8 SPORT (Dec 6 2026): the drive mode in its box at the bottom left, the line under the plate under the LIMIT chip, RPM x 1000 over the rev bar
-    id8m: { drv: IS.box, dcap: IS.dcap, dtone: 'ink', dset: 'it', dw: 290, wrm: [900, 632], rl: [1545, 104, 15] },      // (0.20.0: slanted)
+    id8m: { drv: IS.box, dcap: IS.dcap, dtone: 'ink', dset: 'it', dw: 232, wrm: [900, 632], rl: [1545, 104, 15] },      // (0.20.0: slanted; 0.25.1: no wider than the panel's left edge allows round the box's middle)
     // CURVE (0.10.0): the drive mode in its box (slots() sizes the box to the name), the warm-up line under the gear, the rev counter's unit
     // (OFF / READY) left of the right scale's top numeral where the picture has "ePower %" (ul: its right end, middle, cap)
     curve: { drv: cvBox('').slice(0, 2), dcap: CV.dcap, dtone: 'zoneC', dw: CV_BAND - 14, wrm: CV.wrm, wcap: 13, uv: CV_RU, vset: 'lt',     // (uv, 0.17.0: bstV the route card's unit)

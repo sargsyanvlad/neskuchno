@@ -196,6 +196,14 @@ test('the words fit: each name with its note in its place, the status card\'s li
             assert.strictEqual(got.slice(2).join(' '), Picker.statusWords(OFF(why) + auto, true, false), 'whole, nothing else under it');
         }));
     });
+    // 0.25.1: what the page says before the look is there, whole too
+    [['connecting', 'Connected; asking how long the cluster\'s display has been up'], ['connecting', 'Waiting for the cluster\'s display (not up yet)'],
+        ['connecting', 'Waiting for the cluster\'s display (up 12 s, 30 s needed)'], ['off', 'Shows by itself 30 s after the engine starts (setting), or press Show'],
+        ['on', 'SHOWING HORIZON (manual) | its layers are coming (BMW\'s own cluster until the look is whole)']].forEach((x) => {
+        const got = card({ state: x[0], reason: x[1], status: x[1], mode: 'HORIZON', pick: 'ID8M' }, settings({ modeSource: 'manual', manualMode: 'HORIZON' }));
+        assert.ok(!got.some((t) => /…/.test(t)), JSON.stringify(got));
+        assert.ok(got.join(' ').indexOf(Picker.statusWords(x[1], false, x[0] === 'on')) >= 0, JSON.stringify(got));
+    });
     const live = card({ state: 'on', mode: 'M', pick: 'M', status: 'SHOWING M (follows the car) | no data: rpm, speed | deadman unavailable' });
     assert.deepStrictEqual(live, ['SHOWING', 'AUTO: now M · follows the car', 'no data: rpm, speed | deadman unavailable', 'signals: rpm 800, speed 0'], 'the signals last');
     // the longest choice in two lines, the card's lines (word, choice, status, signals) inside it
